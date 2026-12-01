@@ -6,15 +6,18 @@
 // UX-MONITOR-004-AC01; EC08–EC20).
 
 import { screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { id } from '../../shell/mock';
 import { useMockServer } from '../../shell/mock/node';
 import { WF_52D, resetMonitoringMockState } from './__mocks__';
 import { resetDeliberationMock, scenarios } from './__mocks__/deliberation';
-import { P, agentRun, openStream, page, problem, renderMonitoring, step, textOf, workflow, type AgentRun, type Workflow } from './test-helpers';
+import { P, agentRun, at, openStream, page, problem, renderMonitoring, step, textOf, workflow, type AgentRun, type Workflow } from './test-helpers';
 import { feature } from '.';
 
 const mock = useMockServer({ features: [feature] });
+afterEach(() => {
+  vi.useRealTimers();
+});
 beforeEach(() => {
   resetMonitoringMockState();
   resetDeliberationMock(scenarios.round1());
@@ -325,6 +328,9 @@ describe('Workflow: chế độ xem (S03)', () => {
   });
 
   it('đang chạy (EC20)', async () => {
+    // Fixed clock: the run started at at(9), so the row reads 05:00 whatever the real date is.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(at(14)));
     const { wf, runs } = three('Running');
     serve(() => wf, () => runs);
     await open(wf, '?view=steps');
@@ -336,7 +342,7 @@ describe('Workflow: chế độ xem (S03)', () => {
     expect(textOf(current)).toContain('3/3');
     // The running dot is the chip's data-running (reduced motion: the shell's motion.css keeps it still).
     expect(within(current).getByText('Running').hasAttribute('data-running')).toBe(true);
-    expect(textOf(current)).toMatch(/đang chạy \d{2}:\d{2}/);
+    expect(textOf(current)).toContain('đang chạy 05:00');
     expect(screen.getByLabelText('Thời gian chạy')).toBeTruthy();
   });
 });
