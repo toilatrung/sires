@@ -153,8 +153,6 @@ Trạng thái 01/11/2026: PRD v1.0 có 21 section, cả 21 Đã hoàn thành; 26
 
 ## Nhật ký
 
-- 02/12/2026: Lập [báo cáo nghiên cứu phương án PH-01](overview/bao-cao-nghien-cuu-phuong-an-ph01.html), ghi thứ tự kiểm trích dẫn trước phê duyệt theo yêu cầu.
-
 - 28/10/2026: Người dùng duyệt cấu trúc tài liệu, yêu cầu style đơn giản, học thuật. Đã dựng bộ khung PRD v0.1 từ outline đã chốt.
 - 29/10/2026: Người dùng yêu cầu biên soạn bắt đầu từ mục 1. Đã viết chi tiết mục 1: mục đích, đối tượng, cấu trúc PRD, thứ tự ưu tiên khi mâu thuẫn, tầm nhìn, PRB-01–05, nguyên tắc sản phẩm, ba lớp, GOAL-01–03, người dùng mục tiêu, glossary, quy ước (P0–P2, trạng thái, từ ngữ bắt buộc, mã ID, tiền tố DOMAIN, Given/When/Then) và OQ-001–005.
 - 29/10/2026: Người dùng duyệt mục 1 (OQ-001–005 vẫn mở). Đã viết chi tiết mục 2: định nghĩa MVP gắn với WF-01–07, SCOPE-01–11 kèm ranh giới (SCOPE-10 Diagram tách riêng, cần xác nhận), ràng buộc chung, OOS-01–04 (outline) và OOS-05–10 (đề xuất), FUT-01–03, tiêu chí gán P0/P1/P2 (chưa gán), OQ-006–011. Thêm mã SCOPE/OOS/FUT.
