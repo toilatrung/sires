@@ -6,7 +6,7 @@
 // UX-MONITOR-004-AC01; EC08–EC20).
 
 import { screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { id } from '../../shell/mock';
 import { useMockServer } from '../../shell/mock/node';
 import { WF_52D, resetMonitoringMockState } from './__mocks__';
@@ -326,6 +326,7 @@ describe('Workflow: chế độ xem (S03)', () => {
 
   it('đang chạy (EC20)', async () => {
     const { wf, runs } = three('Running');
+    vi.spyOn(Date, 'now').mockReturnValue(Date.parse(runs[2]!.startedAt!) + 72_000);
     serve(() => wf, () => runs);
     await open(wf, '?view=steps');
     expect(screen.getByText('2/3 bước xong')).toBeTruthy();
@@ -336,7 +337,7 @@ describe('Workflow: chế độ xem (S03)', () => {
     expect(textOf(current)).toContain('3/3');
     // The running dot is the chip's data-running (reduced motion: the shell's motion.css keeps it still).
     expect(within(current).getByText('Running').hasAttribute('data-running')).toBe(true);
-    expect(textOf(current)).toMatch(/đang chạy \d{2}:\d{2}/);
+    expect(textOf(current)).toContain('đang chạy 01:12');
     expect(screen.getByLabelText('Thời gian chạy')).toBeTruthy();
   });
 });
