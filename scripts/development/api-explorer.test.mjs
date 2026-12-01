@@ -72,3 +72,14 @@ test('escape contract text in the offline report to prevent script injection', (
   assert.ok(html.includes('id="status"'));
   assert.ok(html.includes('id="scope"'));
 });
+
+test('show the mock data deployment and shortcuts to each kind of API', () => {
+  const inventory = buildInventory();
+  const html = renderHtml(inventory);
+  assert.ok(html.includes('Mock data đã triển khai'));
+  assert.ok(html.includes('API hạ tầng thật (' + inventory.counts.real + ')'));
+  assert.ok(html.includes('data-filter-status="mock" data-filter-scope="public"'));
+  assert.ok(html.includes('data-filter-status="mock" data-filter-scope="oidc-provider"'));
+  assert.ok(html.includes('data-filter-status="mock" data-filter-scope="browser-msw"'));
+  assert.ok(html.includes('Schema mock_auth trong sires_gateway'));
+});

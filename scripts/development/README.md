@@ -175,7 +175,7 @@ pnpm --filter @sires/e2e exec playwright test tests/mock-auth.spec.ts --project=
 
 ## API Explorer
 
-Chạy `pnpm api:explorer` rồi mở `dist/api-explorer/index.html`. HTML offline có tìm kiếm, bộ lọc trạng thái/phạm vi và liên kết về mã nguồn hoặc hợp đồng. `inventory.json` cùng thư mục dùng cho công cụ khác. `node scripts/development/api-explorer.mjs --json` xuất JSON ra stdout.
+Chạy `pnpm api:explorer` rồi mở `dist/api-explorer/index.html`. Đầu báo cáo tóm tắt dữ liệu mock đã triển khai và có nút lọc đến từng nhóm API. Bảng endpoint hỗ trợ tìm kiếm, lọc trạng thái/phạm vi và mở liên kết về mã nguồn hoặc hợp đồng. `inventory.json` cùng thư mục dùng cho công cụ khác. `node scripts/development/api-explorer.mjs --json` xuất JSON ra stdout.
 
 | Nhãn | Cách xác định |
 | --- | --- |

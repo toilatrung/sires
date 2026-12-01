@@ -241,13 +241,12 @@ export function buildInventory() {
         'apps/gateway/src/mock-auth/mock-auth.spec.ts',
         'infra/local/oidc-mock/README.md',
       ],
-      gaps: [
-        'Launcher chạy provider PID-00160 tại localhost:9400, gateway ở cổng 3000 và web ở cổng 5173. Mock auth bị chặn trong production.',
-        'Provider có hai tài khoản mẫu A/B. Gateway OIDC dùng PKCE, state, nonce và kiểm chữ ký qua JWKS.',
-        'PostgreSQL sires_gateway lưu tài khoản mẫu, callback đang chờ và phiên trong schema mock_auth. Gateway mã hóa trạng thái callback và phiên chứa token.',
-        'Chế độ demo nghiệp vụ MSW và chế độ OIDC local chạy riêng. Hồ sơ của OIDC local chỉ đọc.',
-        'Tích hợp eTroyOne và Identity thật vẫn cần xác minh ở môi trường có dịch vụ thật.',
+      implemented: [
+        { title: 'Provider eTroyOne Mock', text: 'PID-00160 chạy tại localhost:9400 với hai tài khoản mẫu A/B. Provider sinh ID token, access token, refresh token và khóa ký cho môi trường local.' },
+        { title: 'Gateway và PostgreSQL', text: 'Gateway xử lý đăng nhập, callback, phiên, hồ sơ chỉ đọc và đăng xuất. PKCE, state, nonce và JWKS bảo vệ luồng OIDC. Schema mock_auth trong sires_gateway lưu account theo issuer/sub, callback đang chờ và phiên. ID phiên được băm. Callback và phiên chứa token được mã hóa. Refresh dùng khóa dòng PostgreSQL. Logout kiểm Origin và CSRF rồi xóa phiên.' },
+        { title: 'Dữ liệu demo trên web', text: 'Service Worker (MSW) trả fixture của từng khu vực hoặc phản hồi mẫu sinh từ OpenAPI. Chế độ này chạy riêng với chế độ OIDC local.' },
       ],
+      pending: 'eTroyOne và Identity thật vẫn cần xác minh khi dịch vụ thật khả dụng. Kết quả health chỉ chứng minh có handler hạ tầng trong repo.',
     },
     endpoints: rows.sort((a, b) => a.id.localeCompare(b.id)),
   };
@@ -264,6 +263,18 @@ export function renderHtml(inventory) {
   const options = Object.entries(LABELS)
     .map(([key, label]) => `<option value="${key}">${label}</option>`)
     .join('');
+  const groups = [
+    ['real', 'infrastructure', 'API hạ tầng thật', 'GET /health theo từng service'],
+    ['mock', 'public', 'Gateway mock · PostgreSQL', 'Đăng nhập, callback, phiên, hồ sơ và đăng xuất'],
+    ['mock', 'oidc-provider', 'Provider eTroyOne Mock', 'Discovery, authorize, token, UserInfo, JWKS, revoke, end session và health'],
+    ['mock', 'browser-msw', 'Mock dữ liệu nghiệp vụ · MSW', 'Fixture theo khu vực và các phản hồi mẫu sinh từ OpenAPI'],
+    ['contract-only', '', 'Chỉ có đặc tả', 'Các operation OpenAPI chưa tìm thấy handler'],
+    ['unverified', '', 'Chưa xác minh', 'Các ứng viên cần kiểm đăng ký route và nguồn dữ liệu'],
+  ];
+  const shortcuts = groups.map(([status, scope, title, description]) => {
+    const count = inventory.endpoints.filter((row) => row.status === status && (!scope || row.scope === scope)).length;
+    return `<li><button type="button" class="${status}" data-filter-status="${status}" data-filter-scope="${scope}">${escape(title)} (${count})</button> <span>${escape(description)}</span></li>`;
+  }).join('');
   const rows = inventory.endpoints
     .map(
       (row) => `<tr data-status="${row.status}" data-scope="${row.scope}">
@@ -282,16 +293,18 @@ body{font:16px/1.6 system-ui,sans-serif;background:#faf8f2;color:#252b2a;margin:
 h1{margin-bottom:0}a{color:#255a89}small{color:#555}code{overflow-wrap:anywhere}table{width:100%;min-width:850px;border-collapse:collapse;background:white}
 th,td{text-align:left;padding:16px;border-bottom:1px solid #ddd;vertical-align:top}th{background:#eeeae0}td:nth-child(3){width:33%}
 .real{color:#176543}.mock{color:#865200}.contract-only{color:#555}.unverified{color:#a23535}
-.filters{display:flex;gap:16px;flex-wrap:wrap;margin:24px 0}input,select{font:inherit;padding:8px;max-width:100%;box-sizing:border-box}
+.filters{display:flex;gap:16px;flex-wrap:wrap;margin:24px 0}input,select,button{font:inherit;padding:8px;max-width:100%;box-sizing:border-box}
+.groups{list-style:none;padding:0}.groups button{cursor:pointer;background:white;border:1px solid #c9c3b7;border-radius:4px;font-weight:600}.groups span{display:inline-block;margin-left:6px}
 label{display:flex;flex-direction:column}.table-wrap{overflow:auto}details{margin-top:10px}summary{cursor:pointer}li{margin-bottom:8px}
 @media(max-width:700px){body{padding:16px}th,td{padding:10px}}
 </style></head><body>
 <h1>API Explorer</h1><p>SIRes · eTroyOne · <time>${escape(inventory.generatedAt)}</time></p><p>${escape(inventory.basis)}</p>
-<p>${Object.entries(inventory.counts)
-    .map(([key, count]) => `<strong class="${key}">${escape(LABELS[key])}: ${count}</strong>`)
-    .join(' · ')}</p>
-<details open><summary>Đánh giá OIDC Mock · rà soát 27/11/2026</summary><p>${escape(inventory.review.conclusion)}</p><ul>${inventory.review.gaps.map((gap) => `<li>${escape(gap)}</li>`).join('')}</ul>
-<p>${inventory.review.evidence.map((file) => `<a href="${escape(pathToFileURL(resolve(ROOT, file)).href)}">${escape(file)}</a>`).join(' · ')}</p></details>
+<section aria-labelledby="api-groups"><h2 id="api-groups">API nào thật, API nào mock</h2><ul class="groups">${shortcuts}</ul></section>
+<section aria-labelledby="mock-data"><h2 id="mock-data">Mock data đã triển khai</h2><p>${escape(inventory.review.conclusion)}</p>
+<ul>${inventory.review.implemented.map(({ title, text }) => `<li><strong>${escape(title)}</strong> · ${escape(text)}</li>`).join('')}</ul>
+<p>${escape(inventory.review.pending)}</p>
+<p>${inventory.review.evidence.map((file) => `<a href="${escape(pathToFileURL(resolve(ROOT, file)).href)}">${escape(file)}</a>`).join(' · ')}</p></section>
+<h2>Danh sách endpoint</h2>
 <div class="filters"><label>Tìm endpoint, service, operationId<input id="search" type="search" placeholder="/auth, /token, identity…"></label>
 <label>Trạng thái<select id="status"><option value="">Tất cả</option>${options}</select></label>
 <label>Phạm vi<select id="scope"><option value="">Tất cả</option>${[...new Set(inventory.endpoints.map((row) => row.scope))].map((scope) => `<option>${escape(scope)}</option>`).join('')}</select></label></div>
@@ -303,6 +316,7 @@ const search=document.getElementById('search'),status=document.getElementById('s
 const rows=[...document.querySelectorAll('tbody tr')];
 function filter(){let count=0;for(const row of rows){row.hidden=!(row.textContent.toLocaleLowerCase('vi').includes(search.value.toLocaleLowerCase('vi'))&&(!status.value||row.dataset.status===status.value)&&(!scope.value||row.dataset.scope===scope.value));if(!row.hidden)count++;}document.getElementById('result').textContent=count+' / '+rows.length+' endpoint';}
 for(const control of [search,status,scope])control.addEventListener('input',filter);filter();
+for(const button of document.querySelectorAll('.groups button'))button.addEventListener('click',()=>{search.value='';status.value=button.dataset.filterStatus;scope.value=button.dataset.filterScope;filter();search.focus();});
 </script></body></html>`;
 }
 
