@@ -150,6 +150,48 @@ Script của SPK-01 tự đọc file khi biến môi trường chưa có key ([R
 | `clean-windows.ps1`, `clean-wsl.sh` | Dọn môi trường thừa (trên) |
 | `set-provider-keys.ps1` | Nhập key provider vào file của máy Dev (trên) |
 
+## Chạy SIRes với eTroyOne Mock
+
+Từ gốc repo chạy `pnpm dev:mock` rồi mở http://localhost:5173. Launcher build gateway và dùng lại OpenID Provider giả lập `@sires/oidc-mock` của PID-00160 tại http://localhost:9400. PostgreSQL dùng service local hiện có. Nếu DB chưa phản hồi và chưa đặt DSN riêng, launcher khởi động riêng PostgreSQL trong compose. Nhấn Ctrl+C để dừng web, gateway và provider do launcher mở.
+
+Bấm **Đăng nhập bằng eTroyOne**, chọn tài khoản mẫu A hoặc B trong [hướng dẫn provider mock](../../infra/local/oidc-mock/README.md#client-và-tài-khoản-cục-bộ). Dùng `localhost` cho web và provider để cookie và callback khớp. Hồ sơ trả về tên/email mẫu theo tài khoản đã đăng nhập, ở chế độ chỉ đọc. `pnpm dev:mock --skip-build` dùng lại bản build. `pnpm mock:oidc` chỉ bật provider trên loopback.
+
+| Thành phần | Nguồn dữ liệu |
+| --- | --- |
+| eTroyOne Mock | Hai tài khoản mẫu lấy từ fixture local. Phiên IdP, khóa ký và token do tiến trình provider sinh. |
+| Gateway Mock | Account, pending login và phiên lưu trong schema `mock_auth` của PostgreSQL `sires_gateway`. Account khớp theo issuer/sub. ID phiên được băm và payload được mã hóa khi lưu. |
+| Web và API nghiệp vụ | Chế độ OIDC dùng hồ sơ chỉ đọc và tắt MSW. Chế độ demo riêng của web tạo dữ liệu nghiệp vụ giả lập trong trình duyệt. |
+
+Gateway dùng PKCE, state, nonce và xác minh chữ ký qua JWKS. `GET /auth/session` gia hạn phiên còn hiệu lực, `GET /me` đọc hồ sơ. Đăng xuất xóa phiên PostgreSQL, xóa cookie và thử thu hồi refresh token. Gateway nhận POST kèm Origin cùng app và CSRF từ session. Form trình duyệt chuyển về `/sign-in` sau khi đăng xuất, còn client dùng header `X-CSRF-Token` nhận 204. Lượt đăng nhập tiếp theo luôn hỏi lại tài khoản mẫu. Khởi động lại gateway giữ dữ liệu PostgreSQL. Provider khởi động lại sẽ tạo khóa và trạng thái IdP mới.
+
+`SIRES_AUTH_MODE=mock` bật module riêng trên loopback và bị chặn trong production. `VITE_AUTH_MODE=mock` bật trải nghiệm mock trên web. `SIRES_MOCK_DATABASE_URL` có thể trỏ PostgreSQL local khác. Checkout này chưa tích hợp eTroyOne thật hoặc Identity thật vào luồng mock.
+
+Khi launcher đang chạy, mở terminal khác để kiểm thử trình duyệt.
+
+```powershell
+$env:SIRES_MOCK_E2E='1'
+pnpm --filter @sires/e2e exec playwright test tests/mock-auth.spec.ts --project=vi
+```
+
+## API Explorer
+
+Chạy `pnpm api:explorer` rồi mở `dist/api-explorer/index.html`. HTML offline có tìm kiếm, bộ lọc trạng thái/phạm vi và liên kết về mã nguồn hoặc hợp đồng. `inventory.json` cùng thư mục dùng cho công cụ khác. `node scripts/development/api-explorer.mjs --json` xuất JSON ra stdout.
+
+| Nhãn | Cách xác định |
+| --- | --- |
+| API thật · hạ tầng | Health handler được đăng ký trong entry point/module. |
+| Mock · dữ liệu giả lập | Operation gateway khớp registry eTroyOne Mock, route của provider hoặc operation public do MSW xử lý trong chế độ demo riêng. |
+| Chỉ có đặc tả | Có trong OpenAPI nhưng chưa thấy ứng viên handler ở service tương ứng. |
+| Chưa xác minh | Có controller/router ứng viên cần đối chiếu wiring, phụ thuộc và nguồn dữ liệu. |
+
+Explorer đối chiếu OpenAPI public/internal và các `$ref` cục bộ, registry gateway, route provider, cấu hình MSW và entry point của service. Bộ dò handler NestJS/FastAPI dựa vào dấu hiệu trong mã nguồn, nên cần rà tay nếu route đăng ký động. Hàng `browser-msw` mô tả một chế độ riêng nên có thể cùng đường dẫn với hàng public. Operation chưa có override trong chế độ đó dùng fallback sinh từ hợp đồng. Health của chính provider vẫn gắn nhãn mock vì chạy trên provider giả lập. Báo cáo chỉ phản ánh checkout và không gửi request đến deployment.
+
+Gateway và provider thêm `X-SIRes-API-Source: mock` và `X-SIRes-Auth-Provider: eTroyOne Mock`. Gateway thêm `X-SIRes-Data-Store: postgresql`. Dấu hiệu của MSW là `X-SIRes-Mock`.
+
+```powershell
+node --test scripts/development/api-explorer.test.mjs
+```
+
 ---
 
 <!-- SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 -->

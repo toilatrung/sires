@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import logo from '../../shell/assets/sires-logo.svg';
 import { useNavigate, useSearchParams } from 'react-router';
 import { REASON_PARAM, REASON_SESSION_EXPIRED, RETURN_TO_PARAM, safeReturnTo, useApi, useSession, useShell } from '../../shell';
+import { oidcMockEnabled } from '../../shell/mock-enabled';
 import { NS } from './shared';
 
 /** Codes the gateway puts in `error` (H3); anything else shows as login_failed (EC07). */
@@ -61,7 +62,7 @@ export function SignInScreen() {
   const signIn = () => {
     if (leaving) return;
     setLeaving(true);
-    if (isMockMode()) {
+    if (!oidcMockEnabled && isMockMode()) {
       navigate(returnTo, { replace: true });
       return;
     }
@@ -75,7 +76,7 @@ export function SignInScreen() {
         <h1 id="sires-signin-title" className="sires-signin__title">
           {t('signIn.title')}
         </h1>
-        <p className="sires-signin__lead">{t('signIn.lead')}</p>
+        <p className="sires-signin__lead">{oidcMockEnabled ? t('signIn.mockNotice') : t('signIn.lead')}</p>
         {error && (
           <div role="alert" className="sires-signin__banner" data-tone="error">
             <strong>{t(`signIn.error.${error}.title`)}</strong>

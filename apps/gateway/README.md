@@ -132,8 +132,13 @@ pnpm local:migrate gateway
 có từ PID-00014; trước đó `local:migrate` báo bỏ qua gateway. Làm tương tự khi chuyển sang nhánh có migration gateway
 khác bản đã áp.
 
+## eTroyOne Mock local
+
+Chạy bằng [pnpm dev:mock](../../scripts/development/README.md#chạy-sires-với-etroyone-mock). Chế độ này dùng provider eTroyOne giả lập có sẵn của SIRes. Gateway chạy luồng OIDC và lưu tài khoản mẫu, trạng thái callback và phiên vào schema `mock_auth` của PostgreSQL `sires_gateway`. Gateway mã hóa trạng thái callback và payload phiên chứa token. ID phiên chỉ lưu băm. Refresh dùng khóa dòng PostgreSQL để tránh dùng lại refresh token đồng thời.
+
+Mock bật bằng SIRES_AUTH_MODE=mock ở môi trường local và từ chối chạy trong production. Khi bỏ biến này, gateway dùng SessionModule hiện có. Response mock ghi X-SIRes-API-Source, X-SIRes-Auth-Provider và X-SIRes-Data-Store để nhận diện nguồn.
+
 ---
 
 <!-- SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 -->
-
 SIRes — Copyright © 2026 The eTroy development team · eTroy One platform. Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited. See [LICENSES.md](../../LICENSES.md).

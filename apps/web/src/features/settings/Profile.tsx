@@ -7,6 +7,7 @@
 // one save button sends updateProfile, then updatePreferences with the new ETag. Text fields use the shell's draft
 // store so an expired session does not lose them (UX-STATE-004).
 
+import { oidcMockEnabled } from '../../shell/mock-enabled';
 import type { PublicApi } from '@sires/contracts';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -189,6 +190,22 @@ export function ProfileScreen() {
   }
 
   const account = resource.value.data.account;
+  if (oidcMockEnabled) {
+    return (
+      <SettingsLayout title={t('profile.title')}>
+        <section className="sires-settings__panel">
+          <p>{t('signIn.mockNotice')}</p>
+          <dl>
+            <dt>{t('profile.displayName')}</dt>
+            <dd>{account.profile.displayName}</dd>
+            <dt>{t('profile.email')}</dt>
+            <dd>{account.profile.email ?? '—'}</dd>
+          </dl>
+        </section>
+      </SettingsLayout>
+    );
+  }
+
   const errorText = (field: keyof Errors) =>
     errors[field] && (
       <span id={`sires-profile-${field}-error`} className="sires-settings__field-error">

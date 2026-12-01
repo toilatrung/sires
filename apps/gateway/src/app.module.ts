@@ -5,9 +5,10 @@
 import { Module } from '@nestjs/common';
 import { HealthModule } from '@sires/platform';
 import { manifest } from './manifest';
+import { MockAuthModule } from './mock-auth/mock-auth.module';
 import { SessionModule } from './session';
 
 @Module({
-  imports: [HealthModule.forService(manifest), SessionModule],
+  imports: [HealthModule.forService(manifest), MockAuthModule.forEnvironment(process.env) ?? SessionModule],
 })
 export class AppModule {}

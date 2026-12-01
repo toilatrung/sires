@@ -47,7 +47,7 @@ describe('Profile (S05)', () => {
     const email = input(/^Email/);
     expect(email.value).toBe('thao@example.org');
     expect(email.readOnly).toBe(true);
-    expect(screen.getByText('Chỉ đọc · do eTroy quản lý')).toBeTruthy();
+    expect(screen.getByText('Chỉ đọc · do eTroyOne quản lý')).toBeTruthy();
     const toggle = screen.getByRole('switch', { name: 'Dùng lĩnh vực nghiên cứu làm context cho agent · Tắt' });
     expect(toggle.getAttribute('aria-checked')).toBe('false');
     expect(container.querySelector('input[type="password"]')).toBeNull();

@@ -99,6 +99,8 @@ function handler(mock: Awaited<ReturnType<typeof createProvider>>, config: MockC
   const callback = mock.provider.callback();
   const queueToken = serialTokenEndpoint();
   return (req: IncomingMessage, res: ServerResponse): void => {
+    res.setHeader('X-SIRes-API-Source', 'mock');
+    res.setHeader('X-SIRes-Auth-Provider', 'eTroyOne Mock');
     const pathname = new URL(req.url ?? '/', 'http://mock.invalid').pathname;
     if (req.method === 'GET' && pathname === '/health') {
       res.statusCode = 200;

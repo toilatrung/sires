@@ -39,6 +39,10 @@ pnpm --filter @sires/web dev:mock
 
 Hoặc đặt `VITE_SIRES_MOCK=1` trước `dev`. Khu vực thêm mock của mình và dùng mock trong test theo [src/shell/mock/README.md](src/shell/mock/README.md).
 
+## eTroyOne Mock local
+
+Chạy [pnpm dev:mock](../../scripts/development/README.md#chạy-sires-với-etroyone-mock) rồi mở http://localhost:5173. VITE_AUTH_MODE=mock nối màn đăng nhập, hồ sơ chỉ đọc và đăng xuất vào gateway local. Nhãn mock trên màn đăng nhập và hồ sơ cho biết trang đang dùng tài khoản mẫu. Chế độ này tắt MSW để các request xác thực thực sự đi qua gateway và PostgreSQL. Chế độ demo nghiệp vụ dùng MSW vẫn có thể chạy riêng.
+
 ---
 
 <!-- SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 -->
