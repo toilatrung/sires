@@ -173,25 +173,6 @@ $env:SIRES_MOCK_E2E='1'
 pnpm --filter @sires/e2e exec playwright test tests/mock-auth.spec.ts --project=vi
 ```
 
-## API Explorer
-
-Chạy `pnpm api:explorer` rồi mở `dist/api-explorer/index.html`. Đầu báo cáo tóm tắt dữ liệu mock đã triển khai và có nút lọc đến từng nhóm API. Bảng endpoint hỗ trợ tìm kiếm, lọc trạng thái/phạm vi và mở liên kết về mã nguồn hoặc hợp đồng. `inventory.json` cùng thư mục dùng cho công cụ khác. `node scripts/development/api-explorer.mjs --json` xuất JSON ra stdout.
-
-| Nhãn | Cách xác định |
-| --- | --- |
-| API thật · hạ tầng | Health handler được đăng ký trong entry point/module. |
-| Mock · dữ liệu giả lập | Operation gateway khớp registry eTroyOne Mock, route của provider hoặc operation public do MSW xử lý trong chế độ demo riêng. |
-| Chỉ có đặc tả | Có trong OpenAPI nhưng chưa thấy ứng viên handler ở service tương ứng. |
-| Chưa xác minh | Có controller/router ứng viên cần đối chiếu wiring, phụ thuộc và nguồn dữ liệu. |
-
-Explorer đối chiếu OpenAPI public/internal và các `$ref` cục bộ, registry gateway, route provider, cấu hình MSW và entry point của service. Bộ dò handler NestJS/FastAPI dựa vào dấu hiệu trong mã nguồn, nên cần rà tay nếu route đăng ký động. Hàng `browser-msw` mô tả một chế độ riêng nên có thể cùng đường dẫn với hàng public. Operation chưa có override trong chế độ đó dùng fallback sinh từ hợp đồng. Health của chính provider vẫn gắn nhãn mock vì chạy trên provider giả lập. Báo cáo chỉ phản ánh checkout và không gửi request đến deployment.
-
-Gateway và provider thêm `X-SIRes-API-Source: mock` và `X-SIRes-Auth-Provider: eTroyOne Mock`. Gateway thêm `X-SIRes-Data-Store: postgresql`. Dấu hiệu của MSW là `X-SIRes-Mock`.
-
-```powershell
-node --test scripts/development/api-explorer.test.mjs
-```
-
 ---
 
 <!-- SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 -->
