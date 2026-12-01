@@ -42,7 +42,7 @@ Khi biên soạn phải diễn giải ý PO hoặc dựa vào điều chưa ki�
 
 ## Duyệt hàng loạt bằng phiếu chốt
 
-Khi nhiều OQ cần PO trả lời cùng lúc: lập trang phiếu chốt (`overview/phieu-chot-*.html`) liệt kê từng OQ, phương án, đề xuất, ô trả lời. PO trả lời → cấp mã `PC-NN` cho phiếu, áp dụng từng câu theo “PO trả lời Open Question”, ghi DEC cho các quyết định, căn cứ ghi `(PC-NN)`.
+Khi nhiều OQ cần PO trả lời cùng lúc: lập trang phiếu chốt `tickets/sign-offs/PC-NN-<chủ-đề>.html` (mã đề nghị lấy từ `docs_context.md` khi lập, chủ đề tiếng Anh) và ghi vào sổ phiếu `tickets/sign-offs/index.html`; phiếu liệt kê từng OQ, phương án, đề xuất, ô trả lời. PO trả lời → ghi phiếu đã chốt ở sổ phiếu, áp dụng từng câu theo “PO trả lời Open Question”, ghi DEC cho các quyết định, căn cứ ghi `(PC-NN)`.
 
 ## Thêm hình
 

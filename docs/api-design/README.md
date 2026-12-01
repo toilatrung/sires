@@ -16,7 +16,7 @@ Phải sửa ở nguồn mục 1, 2 của PID-00058 (H6, H15), chốt theo đề
 
 ### Thay đổi trước — tín hiệu SSE và đăng xuất RP-initiated, PC-05 P2, P3 (27/11/2026)
 
-Phiếu chốt cuối PH-01 ([PC-05](../overview/phieu-chot-cuoi-ph01.html)) P2, P3, chốt theo đề xuất (PO ủy quyền 26/11/2026); yêu cầu từ PID-00012 H5, H9 (chặn S12, S14).
+Phiếu chốt cuối PH-01 ([PC-05](../tickets/sign-offs/PC-05-ph01-final.html)) P2, P3, chốt theo đề xuất (PO ủy quyền 26/11/2026); yêu cầu từ PID-00012 H5, H9 (chặn S12, S14).
 
 - `paths/14-shared-context-and-orchestration-architecture.yaml#/events` (`streamEvents`) và `components/schemas/orchestration.yaml#/Event`: `Last-Event-ID` không còn phát lại được (cũ hơn 24 giờ của log, ADR-07; không có trong log của tài khoản; sai định dạng) → gateway vẫn trả `200`, gửi đầu luồng bản ghi `event: replay.unavailable`, rồi chỉ phát sự kiện mới. `Event.type` thêm `replay.unavailable` (không phải message AsyncAPI; chỉ có `id`, `type`, `at`; `id` là vị trí mới nhất của log). Không dùng mã phản hồi vì `EventSource` không đọc được status khi tự nối lại. Tương thích ngược (thêm giá trị enum ở phản hồi). Kiến trúc F-03 đổi `resync` thành `replay.unavailable`. Hiện thực phía gateway: PID-00040. `openapi.yaml` khai thêm `components.schemas.Event` (trỏ `orchestration.yaml#/Event`) để bundle và `PublicApi` của `@sires/contracts` có type `Event` (PID-00012 S05, PID-00013 S03; yêu cầu của phiên PID-00012 và phiếu I1 của PID-00013); cùng lúc sửa ref hỏng `common.yaml#/Id`, `common.yaml#/Timestamp` trong `x-event-schema` của `/events` ở bundle cũ (nay là `#/components/schemas/Id`, `#/components/schemas/Timestamp`; `redocly lint dist/openapi.bundled.yaml` sạch).
 - `paths/15-settings-and-sign-in.yaml#/auth/logout` (`logout`): bỏ `204`, `401` và header `X-CSRF-Token`; web gửi form HTML (`application/x-www-form-urlencoded`, trường bắt buộc `csrfToken`); `303` tới `end_session_endpoint` của IdP đang cấu hình (eTroy OIDC; cục bộ và staging PH-02 là OIDC mock PID-00160) kèm `client_id`, `post_logout_redirect_uri` (ADR-27), không gửi `id_token_hint`; không còn phiên thì `303` tới `post_logout_redirect_uri`; sai token thì `403`. Đổi phá vỡ nhưng chưa có bên gọi hay hiện thực (PID-00012 S14, PID-00038 chưa làm), nên sửa thẳng trong `0.1.0-mvp`. Quy ước CSRF ở `openapi.yaml`, `parameters.yaml#/CsrfToken`, `responses.yaml#/Forbidden`, `index.html` và kiến trúc 10.5 ghi ngoại lệ này. Hiện thực phía gateway: PID-00038 (guard CSRF của PID-00014 nhận trường `csrfToken` cho riêng route này).
@@ -33,7 +33,7 @@ Theo “Phải sửa ở nguồn” của PID-00036 (H3, H11, H14, H16), chốt 
 - Tương thích ngược: chỉ thêm trường chỉ đọc, nới kiểu, thêm tham số tùy chọn; `startLogin` đổi `503` sang `302` khi chưa có hiện thực (PID-00038 chưa làm). `dist/openapi.bundled.yaml` dựng lại, lint sạch.
 ### Thay đổi trước — mã lỗi provider `invalid_request`, DEC-62 (27/11/2026)
 
-Phiếu chốt cuối PH-01 ([PC-05](../overview/phieu-chot-cuoi-ph01.html)) S-OQ-113, S-M1, chốt theo đề xuất (PO ủy quyền 26/11/2026); trả lời OQ-113 (DEC-62).
+Phiếu chốt cuối PH-01 ([PC-05](../tickets/sign-offs/PC-05-ph01-final.html)) S-OQ-113, S-M1, chốt theo đề xuất (PO ủy quyền 26/11/2026); trả lời OQ-113 (DEC-62).
 
 - `components/schemas/common.yaml#/ProviderErrorCode`: thêm `invalid_request` — provider từ chối yêu cầu bằng HTTP 400 không thuộc mã khác (tham số không hợp lệ; schema hay khai báo công cụ bị từ chối); cố định, không thử lại. Mô tả theo kiến trúc 8.4 (đã thêm dòng ánh xạ và bảy bổ sung của SPK-01).
 - Tương thích ngược với bên đọc theo hợp đồng (thêm giá trị enum ở dữ liệu trả về: `ProviderConnection` kiểm tra, `AgentRun.error`, `AgentRunResult` nội bộ). Danh mục đóng trong mã phải thêm cùng giá trị: `sires_common.model_gateway.ProviderErrorCode` (luồng platform); adapter thật ở PID-00070.
@@ -79,7 +79,7 @@ Căn cứ: PRD 10 (DISC-SCHOLAR-003, DISC-SCHOLAR-004, DISC-AUTHOR-001), 15 (UX-
 ### Thay đổi trước — DEC-61, PO chốt 22/11/2026
 
 - Chỉ đổi mô tả: `paths/10-academic-discovery-and-trusted-library.yaml` (`listDiscoverySources`) và `DiscoverySearchRequest.source` ghi Google Scholar chỉ dùng khi Researcher chọn, trong giới hạn lượt tìm mỗi phiên làm việc của agent, cho tài liệu OpenAlex không có (DEC-61, trả lời OQ-114). Không đổi schema, enum hay operation.
-- Tham số hạn mức, `AuthorSearchRequest.source`, `DiscoverySource.role` và endpoint connector, kế hoạch công bố (DEC-61, trả lời OQ-115) sửa sau khi PO chốt [phiếu chốt PC-03](../overview/phieu-chot-google-scholar.html).
+- Tham số hạn mức, `AuthorSearchRequest.source`, `DiscoverySource.role` và endpoint connector, kế hoạch công bố (DEC-61, trả lời OQ-115) sửa sau khi PO chốt [phiếu chốt PC-03](../tickets/sign-offs/PC-03-google-scholar.html).
 - `dist/openapi.bundled.yaml` dựng lại bằng `npx @redocly/cli@2.11.1 bundle openapi.yaml -o dist/openapi.bundled.yaml`.
 
 ### Nguồn discovery theo DEC-60, PO chốt 22/11/2026
