@@ -1,0 +1,79 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Phân tích phương án triển khai 34 PID, chín spike và thứ tự kiểm citation trước phê duyệt.">
+<title>Báo cáo nghiên cứu phương án triển khai PH-01 | SIRes</title>
+<link rel="icon" href="assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="index.html"><img src="assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / PRD</a><span><a href="phieu-chot-cuoi-ph01.html">Phiếu chốt cuối PH-01</a> · Báo cáo nghiên cứu phương án triển khai PH-01</span></header>
+<main id="main-content">
+<p class="eyebrow">Kế hoạch triển khai · Báo cáo</p>
+
+<h1>Báo cáo nghiên cứu phương án triển khai PH-01 của SIRes</h1>
+<p class="meta">Đề xuất — chờ PO duyệt · Cập nhật 02/12/2026 · <a href="../../agent/execution/taskboard.html">Taskboard</a></p>
+<div class="table-wrap"><table><thead><tr><th scope="col">Thông tin</th><th scope="col">Nội dung</th></tr></thead><tbody>
+<tr><td>Phạm vi</td><td>PID-00001 đến PID-00034 trên taskboard SIRes</td></tr>
+<tr><td>Mục tiêu đánh giá</td><td>Xác định những vấn đề nền tảng có thể khiến các nhóm phải dừng triển khai nghiệp vụ ở PH-02 để quay lại sửa PH-01</td></tr>
+<tr><td>Căn cứ</td><td>Scope của 34 PID, PC-04, PC-05, báo cáo triển khai và kết quả các spike tại phiên bản 0bf61d9</td></tr>
+<tr><td>Ngày lập</td><td>01/12/2026</td></tr>
+<tr><td>Cách đọc</td><td>“Bằng chứng” là kết quả đã ghi trong hồ sơ. “PO chọn” là lựa chọn cá nhân của người đánh giá. Các số đo chỉ áp dụng trong điều kiện thử nghiệm được nêu.</td></tr>
+</tbody></table></div>
+<h2>1. Các vấn đề trọng tâm và quyết định đề xuất</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">Vấn đề triển khai</th><th scope="col">Bằng chứng và ảnh hưởng</th><th scope="col">Phương án chọn và lý do</th><th scope="col">Phương án bỏ hoặc hoãn và lý do</th></tr></thead><tbody>
+<tr><td>1. Kiểm thử có thể đạt dù quyền truy cập hoặc trạng thái dữ liệu sai</td><td>Fixture HTTP của gateway có thể đạt 27/27 test khi chạy bằng superuser. Ở manuscript, một biểu thức CHECK từng cho phép chuyển sang Accepted khi kết quả kiểm citation còn NULL. Cả hai đều có thể tạo cảm giác hệ thống đã bảo vệ đúng dữ liệu.</td><td>Ưu tiên cao nhất. Kiểm vai trò DB ngay khi fixture khởi tạo. Chạy ca hai tài khoản, thiếu tenant context và thiếu trường bắt buộc bằng đúng quyền ứng dụng. Giữ FORCE RLS và policy chỉ đọc hẹp cho tra phiên trước khi biết tenant.</td><td>Bỏ FORCE RLS hoặc cấp BYPASSRLS: mở rộng quyền quá nhu cầu. Chỉ kiểm schema hoặc validation ở UI: không phát hiện được lỗi hành vi của các đường ghi khác.</td></tr>
+<tr><td>2. Hợp đồng API đổi nhưng CI có thể dùng kết quả cũ</td><td>PID-00009 ghi nhận mã sinh từ hợp đồng từng thiếu trong hash của task phụ thuộc. G19 đã sửa. G21 là trường hợp riêng do contracts:test đọc YAML thật, cần khai báo đúng đầu vào cache.</td><td>Giữ codegen và CI theo phạm vi ảnh hưởng. Kiểm hai chiều: đổi riêng YAML thì đúng consumer phải chạy lại; giữ nguyên đầu vào thì cache phải trúng. Cách này bảo vệ cả tính đúng và tốc độ phản hồi.</td><td>Tắt cache toàn repo: làm chậm mọi PR. Chỉ theo dõi thời gian CI: một pipeline có thể chạy nhanh vì bỏ sót consumer.</td></tr>
+<tr><td>3. Migration chạy trên DB trắng nhưng có thể lỗi khi nâng cấp</td><td>Hai nhánh từng cùng tạo migration 0001. Chỉ đổi tên file có thể khiến DB đã nâng cấp bỏ qua thay đổi. Migration cấu trúc, migration dữ liệu theo tenant và tạo extension còn yêu cầu các quyền khác nhau.</td><td>Kiểm cả dựng mới và nâng cấp từ phiên bản trước. Cập nhật DDL nguồn trước bản sao, giữ thứ tự migration đúng, để infra cấp role/grant/extension và để service dùng quyền đã thiết kế.</td><td>Chỉ dựng DB trắng: bỏ sót lỗi nâng cấp. Cấp quyền rộng cho service hoặc dựng thủ công theo máy: che lỗi cấu hình và làm tăng chênh lệch local–staging.</td></tr>
+<tr><td>4. Từng service chạy được nhưng luồng liên thông vẫn có thể sai</td><td>Broker có thể chưa sẵn sàng, giao lại message hoặc ngắt khi consumer đang dừng. Ở phía web, SSE có thể nối lại sau khi lịch sử sự kiện đã hết.</td><td>Giữ một luồng tích hợp chuẩn. Ghi trạng thái, audit và outbox cùng giao dịch; consumer nhận lại sự kiện chỉ tạo một hiệu ứng; reconnect có backoff; web tải lại dữ liệu khi nhận replay.unavailable.</td><td>Ghi DB rồi publish riêng: có thể mất event giữa hai bước. Khử trùng trong bộ nhớ: mất hiệu lực sau restart. Chỉ dùng mock: khó phát hiện sai thứ tự commit/ack.</td></tr>
+</tbody></table></div>
+<p>Lựa chọn nếu chỉ đủ nguồn lực cho một việc: kiểm đúng vai trò DB và đúng dữ liệu biên. Đây là nhóm đã có bằng chứng cụ thể về test xanh sai điều kiện. Phạm vi sửa hẹp nhưng giúp tăng độ tin cậy cho gateway, identity và các service dùng chung nền tenancy. <a href="../../docs/overview/phieu-chot-ph01.html">PC-04</a> · <a href="../../docs/overview/phieu-chot-cuoi-ph01.html">PC-05</a> · <a href="../../agent/execution/PID-00009/report.md">PID-00009</a></p>
+<h3>PID-00030 · Kiểm tra trích dẫn trước khi phê duyệt</h3>
+<ol><li>Kiểm <code>citation_check_passed IS TRUE</code>. Nếu giá trị là <code>FALSE</code> hoặc <code>NULL</code>, dừng tại bước này.</li><li>Sau khi trích dẫn đạt, mới kiểm <code>approval</code>. Nếu thiếu phê duyệt, giữ đề xuất ở trạng thái hiện tại.</li><li>Chỉ cho chuyển sang <code>Accepted</code> khi đã qua cả hai bước.</li></ol>
+<pre><code>CHECK (
+  status &lt;&gt; 'Accepted'
+  OR (citation_check_passed IS TRUE AND approval IS NOT NULL)
+)</code></pre>
+<p>Đây là thứ tự xử lý nghiệp vụ đề xuất. Ràng buộc CHECK hiện tại bảo vệ trạng thái lúc ghi bằng cách yêu cầu cả hai điều kiện. PostgreSQL có quyền chọn thứ tự đánh giá các toán hạng của AND. Để kiểm thứ tự nghiệp vụ, ca thử cần xác nhận bước phê duyệt chỉ được gọi sau khi trích dẫn đạt. EC10 đã kiểm việc chặn ghi khi thiếu kết quả trích dẫn. <a href="../../agent/execution/PID-00030/report.md">Bằng chứng EC10 và DBQ-11</a> · <a href="../database/ddl/manuscript.sql">DDL manuscript</a></p>
+<h2>2. Bảng đánh giá chín spike của PH-01</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">Spike</th><th scope="col">Kết quả đã nghiên cứu</th><th scope="col">Phương án chọn và lý do</th><th scope="col">Phương án chưa chọn và lý do</th></tr></thead><tbody>
+<tr><td>SPK-10 · PID-00006 — Service mẫu và CI</td><td>5/5 workflow đạt, lần chậm nhất 203 giây trên PR mẫu. Có kiểm giao dịch, lọc trùng và cách ly tài khoản.</td><td>Giữ service mẫu làm chuẩn triển khai để các nhóm tái sử dụng một luồng đã chạy thật. Giữ số đo làm baseline cho loại PR tương ứng.</td><td>Dùng 203 giây làm cam kết cho toàn repo: thiếu căn cứ. Ngưỡng 10,14 phút của PID-00009 lấy từ một tập khác gồm 20 lần push main.</td></tr>
+<tr><td>SPK-01 · PID-00021 — Framework và provider</td><td>Pydantic AI, LangGraph và vòng gọi tự viết đều đạt các ô so sánh. Lần 3 đo được OpenAI qua proxy; Claude thiếu kênh và Gemini hết giờ.</td><td>Pydantic AI sau ModelGateway cho một Agent Run. Usage khớp số đếm gateway, phù hợp kiến trúc đã có orchestration riêng. Ghi năng lực theo provider × model × đường gọi.</td><td>LangGraph: xem lại khi một Run cần đồ thị hoặc khôi phục trạng thái riêng. Vòng tự viết: tăng bảo trì. Công bố đủ ba provider: vượt kết quả đã đo.</td></tr>
+<tr><td>SPK-08 · PID-00022 — Context</td><td>Context điển hình vừa model; mức trần có thể vượt cửa sổ. Khi năm API stub có đuôi trễ, p95 cả lượt đọc song song khoảng 3,7 lần trung vị độ trễ mỗi API.</td><td>Đọc song song các nguồn độc lập, đặt ngân sách token theo lớp và giao chống trùng cho library. Đo lại với DB, xác thực và mạng staging thật.</td><td>Đưa cả thư viện vào prompt: tiêu tốn token. Dựng kho context tập trung ngay: thêm đồng bộ và phân quyền trước khi xác định điểm nghẽn.</td></tr>
+<tr><td>SPK-02 · PID-00015 — OIDC</td><td>Discovery, PKCE, refresh và logout đã được kiểm trên stub. Kết nối eTroy thật còn phụ thuộc nonce, redirect URI và logout.</td><td>Dùng mock để tiếp tục phát triển, sau đó kiểm riêng login/logout trên kết nối thật khi có URL staging và đầu mối eTroy.</td><td>Đợi eTroy thật cho mọi việc: chặn các luồng độc lập. Dùng kết quả stub để xác nhận production: bỏ ngỏ hành vi của nhà cung cấp thật.</td></tr>
+<tr><td>SPK-03 · PID-00025 — Nguồn học thuật và parser</td><td>Đã thử OpenAlex và parser. PID-00024 tích hợp Citation.js sau adapter. SerpApi còn phụ thuộc key, quota và điều kiện sử dụng.</td><td>Giữ Citation.js cho BibTeX/RIS. Dùng OpenAlex trước, Scholar bổ sung theo hạn mức. Đo chi phí trên mỗi reference bổ sung mà Researcher thực sự giữ lại.</td><td>Tự viết RIS hoặc đổi parser ngay: chưa có mẫu lỗi chứng minh lợi ích. Gọi Scholar cho mọi truy vấn: tăng chi phí và bản trùng.</td></tr>
+<tr><td>SPK-04 · PID-00027 — Truy xuất có lọc</td><td>Với 500 reference, quét chính xác đạt recall 1,00 so với đối chứng; p95 cache ấm 1,04–1,08 giây. Khi lạnh hoàn toàn, trung vị 3,9–6,4 giây. Một cấu hình HNSW có truy vấn recall bằng 0.</td><td>Giữ PostgreSQL/pgvector và quét chính xác theo project ở quy mô đã thử. Ưu tiên đo cache lạnh và tối ưu nhánh full-text trước khi đổi nền dữ liệu.</td><td>HNSW mặc định: có nguy cơ bỏ đoạn đúng. Vector database riêng: tăng chi phí vận hành, đồng bộ và kiểm tenant khi chưa chứng minh lợi ích tại quy mô project.</td></tr>
+<tr><td>SPK-05 · PID-00028 — Trích xuất PDF</td><td>13/13 PDF gốc qua bước kiểm lớp chữ. Đánh giá định lượng chủ yếu bao phủ văn xuôi. Ba bản scan thật trong mẫu đều đã có OCR.</td><td>Giữ pypdfium2, lưu trang và tọa độ đoạn trích. Kiểm bảng, công thức, tài liệu hai cột và OCR trên tập độc lập khi triển khai chức năng sử dụng kết quả.</td><td>OCR toàn bộ: tăng CPU, độ trễ và có thể giảm chất lượng lớp chữ tốt. Từ chối mọi scan: loại tài liệu cũ vẫn dùng được.</td></tr>
+<tr><td>SPK-06 · PID-00031 — Sandbox LaTeX</td><td>Khi image có sẵn, p95 từ tạo pod đến Running khoảng 2,17 giây. Phép đo chưa bao phủ đầy đủ queue, tranh slot và tải image khoảng 1,3 GB trên node mới.</td><td>Giữ gVisor. Dùng hai worker ấm làm cấu hình thử; chốt kích thước pool bằng thời gian Build Queued → Running, thời gian hoàn tất và RAM khi chạy đồng thời.</td><td>Pool lớn ngay: chiếm RAM khi rảnh. Khởi tạo hoàn toàn theo yêu cầu: dễ chậm trên node lạnh. Chưa đủ dữ liệu để ấn định dung lượng vận hành.</td></tr>
+<tr><td>SPK-07 · PID-00032 — Render Mermaid</td><td>18/18 trường hợp cho kết quả đúng kỳ vọng. Mỗi trường hợp chạy một lượt.</td><td>Giữ cấu hình render cô lập. Đo lặp sơ đồ lớn và job đồng thời khi xây runner, tách thời gian chờ khỏi thời gian render.</td><td>Suy ra p95 hoặc công suất từ 18 ca: các ca khác loại và chưa có đủ lượt lặp để đưa ra cam kết hiệu năng.</td></tr>
+</tbody></table></div>
+<p>Nguồn số liệu: <a href="../../agent/execution/PID-00006/report.md">Service mẫu</a> · <a href="../../agent/execution/PID-00021/report.md">Provider</a> · <a href="../../agent/execution/PID-00022/report.md">Context</a> · <a href="../../agent/execution/PID-00015/report.md">OIDC</a> · <a href="../../agent/execution/PID-00025/report.md">Discovery</a> · <a href="../../agent/execution/PID-00027/report.md">Retrieval</a> · <a href="../../agent/execution/PID-00028/report.md">PDF</a> · <a href="../../agent/execution/PID-00031/report.md">LaTeX</a> · <a href="../../agent/execution/PID-00032/report.md">Mermaid</a></p>
+<h2>3. Bảng phân định phạm vi PH-01 và phần bàn giao</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">Hạng mục</th><th scope="col">Đầu ra cần giữ trong PH-01</th><th scope="col">Phần bàn giao sang pha sử dụng</th><th scope="col">Lý do</th></tr></thead><tbody>
+<tr><td>Web shell và mock · PID-00012–00013</td><td>Client API/SSE, trạng thái chung, locale, logout và mock theo hợp đồng.</td><td>Kiểm cookie, CSRF, replay hết hạn và khôi phục phiên trên chuỗi web–gateway thật.</td><td>Shell thống nhất giúp các khu vực web phát triển song song. Hành vi liên quan phiên và mạng cần môi trường tích hợp.</td></tr>
+<tr><td>Hạ tầng · PID-00009–00011</td><td>Dockerfile, Helm chart chung, giao diện Terraform trung lập cloud và local có thể dựng lại.</td><td>Deploy tự động lên staging, HTTPS cố định, migration và /ready kiểm DB/broker.</td><td>Đủ nền cho PH-02 mà chưa phát sinh quyết định nhà cung cấp cloud trước khi có tải đại diện.</td></tr>
+<tr><td>Service nghiệp vụ · PID-00017–00020, 00023–00024, 00026, 00029–00030</td><td>Ranh giới sở hữu dữ liệu, migration, state machine, khung module và kiểm các bất biến DB.</td><td>Hoàn thiện claim anchor, vị trí citation, hành vi parser và báo cáo nghiên cứu trong ticket trực tiếp sử dụng.</td><td>Giữ PH-01 tập trung vào phần dùng chung; kiểm nghiệp vụ ở thời điểm có đầu vào và người dùng thực tế của tính năng.</td></tr>
+<tr><td>Eval và E2E · PID-00033–00034</td><td>CSV UTF-8 dùng được với Excel vi-VN, đầu ra JSONL xác định, Playwright vi/en và seed tái lập được.</td><td>Gán metric theo agent, chạy smoke trên service thật và kiểm chuỗi PDF → evidence → claim → citation.</td><td>Công cụ kiểm thử cần có sẵn từ PH-01. Đánh giá chất lượng sản phẩm cần một luồng hoàn chỉnh và bộ đáp án phù hợp.</td></tr>
+</tbody></table></div>
+<h2>4. Bảng ưu tiên hành động</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">Ưu tiên</th><th scope="col">Việc thực hiện</th><th scope="col">Bằng chứng hoàn thành</th><th scope="col">Lý do xếp hạng</th></tr></thead><tbody>
+<tr><td>1</td><td>Kiểm luồng ghi trên DB thật với đúng role, hai tenant, dữ liệu thiếu trường và sự kiện giao trùng.</td><td>Tài khoản không đọc chéo dữ liệu; dữ liệu sai bị chặn; cùng sự kiện chỉ tạo một hiệu ứng nghiệp vụ.</td><td>Xử lý điểm yếu đã có bằng chứng và bảo vệ nhiều service nhất.</td></tr>
+<tr><td>2</td><td>Kiểm CI khi chỉ sửa YAML hợp đồng, sau đó chạy lại khi giữ nguyên đầu vào.</td><td>Consumer bị ảnh hưởng chạy lại và bắt lỗi; lần chạy không đổi đầu vào vẫn trúng cache.</td><td>Giữ khả năng phát triển độc lập giữa TS, Python và web.</td></tr>
+<tr><td>3</td><td>Dựng một service từ môi trường sạch và nâng cấp cùng service từ phiên bản trước.</td><td>Role, migration, quyền runtime, broker và readiness đều hoạt động ở cả hai đường triển khai.</td><td>Đây là phép kiểm sát nhất với mục tiêu để nhóm mới bắt đầu làm nghiệp vụ mà không phải sửa nền.</td></tr>
+<tr><td>4</td><td>Bàn giao chín spike cùng giới hạn bằng chứng.</td><td>Mỗi spike ghi rõ phương án đã chọn, điều kiện đã đo và việc phải đo lại. Các kết quả qua proxy, stub, cache ấm hoặc image sẵn đều có nhãn.</td><td>Giúp pha sau sử dụng đúng kết quả PH-01 và dành ngân sách thử nghiệm cho phần còn thiếu.</td></tr>
+</tbody></table></div>
+<p>Quyết định đề nghị: Giữ kiến trúc nền hiện tại. Nếu ngân sách PH-01 còn hạn chế, phân bổ theo thứ tự đúng quyền và dữ liệu → CI bắt được lỗi hợp đồng → môi trường dựng lại và nâng cấp được.</p>
+</main>
+<footer>AI Research Assistant · Báo cáo hoàn tất PH-01. · © 2026 eTroy · <a href="../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>
