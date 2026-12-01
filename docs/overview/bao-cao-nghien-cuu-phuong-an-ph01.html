@@ -16,7 +16,7 @@
 <body>
 <a class="skip-link" href="#main-content">Đến nội dung chính</a>
 <div class="document">
-<header class="site-header"><a class="brand" href="index.html"><img src="assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / PRD</a><span><a href="phieu-chot-cuoi-ph01.html">Phiếu chốt cuối PH-01</a> · Báo cáo nghiên cứu phương án triển khai PH-01</span></header>
+<header class="site-header"><a class="brand" href="index.html"><img src="assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / PRD</a><span><a href="../tickets/sign-offs/PC-05-ph01-final.html">Phiếu chốt cuối PH-01</a> · Báo cáo nghiên cứu phương án triển khai PH-01</span></header>
 <main id="main-content">
 <p class="eyebrow">Kế hoạch triển khai · Báo cáo</p>
 
@@ -36,7 +36,7 @@
 <tr><td>3. Migration chạy trên DB trắng nhưng có thể lỗi khi nâng cấp</td><td>Hai nhánh từng cùng tạo migration 0001. Chỉ đổi tên file có thể khiến DB đã nâng cấp bỏ qua thay đổi. Migration cấu trúc, migration dữ liệu theo tenant và tạo extension còn yêu cầu các quyền khác nhau.</td><td>Kiểm cả dựng mới và nâng cấp từ phiên bản trước. Cập nhật DDL nguồn trước bản sao, giữ thứ tự migration đúng, để infra cấp role/grant/extension và để service dùng quyền đã thiết kế.</td><td>Chỉ dựng DB trắng: bỏ sót lỗi nâng cấp. Cấp quyền rộng cho service hoặc dựng thủ công theo máy: che lỗi cấu hình và làm tăng chênh lệch local–staging.</td></tr>
 <tr><td>4. Từng service chạy được nhưng luồng liên thông vẫn có thể sai</td><td>Broker có thể chưa sẵn sàng, giao lại message hoặc ngắt khi consumer đang dừng. Ở phía web, SSE có thể nối lại sau khi lịch sử sự kiện đã hết.</td><td>Giữ một luồng tích hợp chuẩn. Ghi trạng thái, audit và outbox cùng giao dịch; consumer nhận lại sự kiện chỉ tạo một hiệu ứng; reconnect có backoff; web tải lại dữ liệu khi nhận replay.unavailable.</td><td>Ghi DB rồi publish riêng: có thể mất event giữa hai bước. Khử trùng trong bộ nhớ: mất hiệu lực sau restart. Chỉ dùng mock: khó phát hiện sai thứ tự commit/ack.</td></tr>
 </tbody></table></div>
-<p>Lựa chọn nếu chỉ đủ nguồn lực cho một việc: kiểm đúng vai trò DB và đúng dữ liệu biên. Đây là nhóm đã có bằng chứng cụ thể về test xanh sai điều kiện. Phạm vi sửa hẹp nhưng giúp tăng độ tin cậy cho gateway, identity và các service dùng chung nền tenancy. <a href="../../docs/overview/phieu-chot-ph01.html">PC-04</a> · <a href="../../docs/overview/phieu-chot-cuoi-ph01.html">PC-05</a> · <a href="../../agent/execution/PID-00009/report.md">PID-00009</a></p>
+<p>Lựa chọn nếu chỉ đủ nguồn lực cho một việc: kiểm đúng vai trò DB và đúng dữ liệu biên. Đây là nhóm đã có bằng chứng cụ thể về test xanh sai điều kiện. Phạm vi sửa hẹp nhưng giúp tăng độ tin cậy cho gateway, identity và các service dùng chung nền tenancy. <a href="../tickets/sign-offs/PC-04-ph01-completion.html">PC-04</a> · <a href="../tickets/sign-offs/PC-05-ph01-final.html">PC-05</a> · <a href="../../agent/execution/PID-00009/report.md">PID-00009</a></p>
 <h3>PID-00030 · Kiểm tra trích dẫn trước khi phê duyệt</h3>
 <ol><li>Kiểm <code>citation_check_passed IS TRUE</code>. Nếu giá trị là <code>FALSE</code> hoặc <code>NULL</code>, dừng tại bước này.</li><li>Sau khi trích dẫn đạt, mới kiểm <code>approval</code>. Nếu thiếu phê duyệt, giữ đề xuất ở trạng thái hiện tại.</li><li>Chỉ cho chuyển sang <code>Accepted</code> khi đã qua cả hai bước.</li></ol>
 <pre><code>CHECK (
