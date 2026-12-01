@@ -40,7 +40,7 @@ Không có trong phạm vi.
 
 ## 5. Yêu cầu thêm
 
-Nguồn: phiếu chốt cuối PH-01 PC-05 (`docs/overview/phieu-chot-cuoi-ph01.html`); phiên điều phối của PO giao với ủy quyền nguyên văn của PO (26–27/11/2026): “PH-01 đang trong giai đoạn hoàn thiện, các vấn đề còn chưa đạt thì tự đề xuất và hoàn thiện cho xong giúp tôi … Các vấn đề phát sinh hãy chốt theo đề xuất”. Mỗi mục chọn phương án đề xuất của PC-05: chốt theo đề xuất (PO ủy quyền 26/11/2026).
+Nguồn: phiếu chốt cuối PH-01 PC-05 (`docs/tickets/sign-offs/PC-05-ph01-final.html`); phiên điều phối của PO giao với ủy quyền nguyên văn của PO (26–27/11/2026): “PH-01 đang trong giai đoạn hoàn thiện, các vấn đề còn chưa đạt thì tự đề xuất và hoàn thiện cho xong giúp tôi … Các vấn đề phát sinh hãy chốt theo đề xuất”. Mỗi mục chọn phương án đề xuất của PC-05: chốt theo đề xuất (PO ủy quyền 26/11/2026).
 
 | # | Người yêu cầu | Nguyên văn | Phân loại | Quyết định | Đã làm, kiểm bằng |
 | --- | --- | --- | --- | --- | --- |

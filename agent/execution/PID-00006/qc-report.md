@@ -105,7 +105,7 @@ Quyết định PO: trả lời câu hỏi về G1, G2, G4 của Lần 1 bằng 
 
 Người chạy: QC độc lập do PO `toilatrung` giao (không mang kết luận của Dev, không sửa mã). Mã nguồn: PR #108 (tác giả `T1xNTH`), nhánh `platform/testcontainers-timeouts-g2`, commit `a61cf79a19bed86c8af4f4780bcebd2bfe02a210`; base `origin/main` `a367f0b`. PR có 2 commit, cả hai có chữ ký (`verified: true`): `f43344d` (PC-04 A6: `libs/ts/testing/` `src/vitest/timeouts.ts`, `timeouts.spec.ts`, `src/vitest/index.ts`, `src/index.ts`, `package.json` (đường dẫn con `./vitest`), `vitest.config.ts`; `libs/ts/platform/vitest.config.ts`; `libs/ts/sample-service/vitest.config.ts`) và `a61cf79` (G2: `sample.service.ts`, `sample.spec.ts`, `index.ts`, `package.json`, `README.md` của `libs/ts/sample-service`). PR không đổi `pnpm-lock.yaml`. Lúc QC, `main` đã có thêm `74f25d1` (#105, chỉ `report.md`, `self-qc.md`); `git merge-tree` không xung đột.
 
-Căn cứ (`docs/overview/phieu-chot-ph01.html` trên `main`):
+Căn cứ (`docs/tickets/sign-offs/PC-04-ph01-completion.html` trên `main`):
 - **PC-04 A4** (G2 của Lần 1): “Sửa trong PH-01: service mẫu dùng loại sự kiện riêng, không dùng `task.activated` hay hợp đồng thật; nếu CI kiểm hợp đồng không nhận sự kiện ngoài hợp đồng thì dừng và báo PO, không sửa hợp đồng.”
 - **PC-04 A6** (quy ước, không thuộc PID nào; PO giao ghi ở file này): “`testTimeout` 60 s, `hookTimeout` 180 s; khai một lần ở `@sires/testing`, mỗi project dùng trong `vitest.config.ts` của mình; luồng platform áp cho project của luồng mình, luồng khác áp khi chạm tới.”
 

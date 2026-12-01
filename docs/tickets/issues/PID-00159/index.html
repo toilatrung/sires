@@ -19,7 +19,7 @@
 <header class="site-header"><a class="brand" href="../../index.html"><img src="../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00159</span></header>
 <main id="main-content">
 <p class="eyebrow">Ticket · PID-00159</p><h1>PID-00159 — Môi trường cục bộ: vai trò database theo service, đúng database 3.2</h1>
-<p class="meta">Xác nhận: PO trả lời I1 ngày 21/11/2026; hồ sơ xác nhận Sẵn sàng 27/11/2026 theo <a href="../../../overview/phieu-chot-cuoi-ph01.html">PC-05</a> P6 (chốt theo đề xuất (PO ủy quyền 26/11/2026)) · Soạn 18/11/2026 theo quyết định chung D4 của PO · Làm rõ 18/11/2026, nhận câu trả lời 21/11/2026 theo spec-clarify-skill (lô PH-01) · Dev thực thi theo spec-execution-skill</p>
+<p class="meta">Xác nhận: PO trả lời I1 ngày 21/11/2026; hồ sơ xác nhận Sẵn sàng 27/11/2026 theo <a href="../../sign-offs/PC-05-ph01-final.html">PC-05</a> P6 (chốt theo đề xuất (PO ủy quyền 26/11/2026)) · Soạn 18/11/2026 theo quyết định chung D4 của PO · Làm rõ 18/11/2026, nhận câu trả lời 21/11/2026 theo spec-clarify-skill (lô PH-01) · Dev thực thi theo spec-execution-skill</p>
 <details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#files">Tài liệu trong hồ sơ</a></li>
 <li><a href="#s-1">1. Ticket</a></li>
 <li><a href="#s-2">2. Tiêu chí nghiệm thu</a></li>
@@ -88,7 +88,7 @@
 
 <h2 id="s-4">4. Cổng sẵn sàng</h2>
 <div class="table-wrap"><table><thead><tr><th scope="col">Căn cứ</th><th scope="col">Spec</th><th scope="col">Phụ thuộc</th><th scope="col">Câu hỏi</th><th scope="col">Môi trường</th></tr></thead><tbody>
-<tr><td>Có: hồ sơ xác nhận 27/11/2026 (<a href="../../../overview/phieu-chot-cuoi-ph01.html">PC-05</a> P6, chốt theo đề xuất (PO ủy quyền 26/11/2026))</td><td>Có (spec-docs-skill, 18/11/2026)</td><td>Đạt: không có PID phải xong trước</td><td>Đạt: I1 đã trả lời (H3)</td><td>Docker Engine trong WSL2 (Windows) hoặc Docker trên Linux; <code>pnpm local:up</code> chạy được (<code>scripts/development/README.md</code>)</td></tr>
+<tr><td>Có: hồ sơ xác nhận 27/11/2026 (<a href="../../sign-offs/PC-05-ph01-final.html">PC-05</a> P6, chốt theo đề xuất (PO ủy quyền 26/11/2026))</td><td>Có (spec-docs-skill, 18/11/2026)</td><td>Đạt: không có PID phải xong trước</td><td>Đạt: I1 đã trả lời (H3)</td><td>Docker Engine trong WSL2 (Windows) hoặc Docker trên Linux; <code>pnpm local:up</code> chạy được (<code>scripts/development/README.md</code>)</td></tr>
 </tbody></table></div>
 
 <h2 id="s-5">5. Làm rõ</h2>
@@ -107,7 +107,7 @@
 <ul><li>H3 (từ <a href="others/issues.html#i1">I1</a>): Ở môi trường cục bộ, migration của mỗi service đăng nhập bằng vai trò nào để bảng, hàm do migration tạo thuộc <code>sires_&lt;svc&gt;_owner</code>? → Đ: Phương án A — mỗi service thêm <code>sires_&lt;svc&gt;_migrator</code>: LOGIN, mật khẩu cục bộ <code>sires-local</code>, thành viên của <code>sires_&lt;svc&gt;_owner</code>, <code>ALTER ROLE sires_&lt;svc&gt;_migrator SET role = 'sires_&lt;svc&gt;_owner'</code> để mỗi phiên tự chuyển sang owner, CONNECT chỉ database của service; owner giữ NOLOGIN. DSN migrator cục bộ: <code>postgres://sires_&lt;svc&gt;_migrator:sires-local@localhost:5432/sires_&lt;svc&gt;</code>. Kèm theo: PO thêm tên vai trò vào database 3.2 để Terraform tạo giống vậy ở staging. · Ảnh hưởng: P5, S03 gỡ chặn, PID-00159-AC05, S04 (README), EC06, EC11, EC12; 11 vai trò mới (tổng 55); mã migration không cần <code>SET ROLE</code> — PID-00020 đã merge đọc <code>DATABASE_MIGRATOR_URL</code> dùng được nguyên; database 3.2 (đã sửa 21/11/2026)</li>
 <li>Trạng thái: chưa đặt Sẵn sàng — không còn phiếu chặn; chờ PO xác nhận hồ sơ (R-04).</li></ul>
 <h3 id="phien-3">Phiên 27/11/2026 (xác nhận hồ sơ, PC-05 P6)</h3>
-<ul><li>Căn cứ: <a href="../../../overview/phieu-chot-cuoi-ph01.html">PC-05</a> mục P6, phương án đề xuất “Xác nhận Sẵn sàng; làm ngay trong PH-01”; chốt theo đề xuất (PO ủy quyền 26/11/2026). Hồ sơ giữ nguyên như lập ngày 18/11/2026 và H3; mật khẩu cục bộ <code>sires-local</code> giữ như spec. PO đã chọn staging tạm chạy cục bộ trên máy PO (PC-04 B7) nên compose này cũng là nền cho test migration bằng vai trò thật (QC PID-00016 G2, PID-00026).</li>
+<ul><li>Căn cứ: <a href="../../sign-offs/PC-05-ph01-final.html">PC-05</a> mục P6, phương án đề xuất “Xác nhận Sẵn sàng; làm ngay trong PH-01”; chốt theo đề xuất (PO ủy quyền 26/11/2026). Hồ sơ giữ nguyên như lập ngày 18/11/2026 và H3; mật khẩu cục bộ <code>sires-local</code> giữ như spec. PO đã chọn staging tạm chạy cục bộ trên máy PO (PC-04 B7) nên compose này cũng là nền cho test migration bằng vai trò thật (QC PID-00016 G2, PID-00026).</li>
 <li>Sửa nguồn không chặn: tickets 1.1 “Môi trường local” thêm “và vai trò theo database 3.2 (PID-00159)” cùng lượt (mục “Phải sửa ở nguồn”).</li>
 <li>Trạng thái: <strong>Sẵn sàng</strong>.</li></ul>
 <h3 id="sua-o-nguon">Phải sửa ở nguồn</h3>
