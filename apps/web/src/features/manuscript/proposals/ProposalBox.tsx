@@ -13,6 +13,7 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ErrorState, StatusChip } from '../../../shell';
+import { projectAreaPath, projectClaimPath } from '../../../shell/context';
 import { citeKeys, dataOf, type Proposal } from '../model';
 import { useManuscript } from '../state';
 import { agentLabel } from '../ui';
@@ -181,7 +182,7 @@ function Box({
   const claimGroups = new Map<string, number>();
   for (const claim of claims) claimGroups.set(claim.supportStatus, (claimGroups.get(claim.supportStatus) ?? 0) + 1);
   const firstClaim = proposal.claimIds?.[0];
-  const evidenceLink = firstClaim ? `/projects/${encodeURIComponent(projectId)}/evidence/claims/${encodeURIComponent(firstClaim)}` : `/projects/${encodeURIComponent(projectId)}/evidence`;
+  const evidenceLink = firstClaim ? projectClaimPath(projectId, firstClaim) : projectAreaPath(projectId, 'evidence');
 
   const meta = [
     ...(proposal.taskId ? [taskKey ?? ''] : []),

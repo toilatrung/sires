@@ -7,10 +7,10 @@
 // `vite build` (mode production) even when NODE_ENV is not, so builds keep only this empty function
 // (shell/mock/build.spec.ts). Areas guard their mocks with the same `mockEnabled`.
 
-import { mockEnabled, oidcMockEnabled } from '../shell/mock-enabled';
+import { isMockMode } from '../shell/mock-auth';
 
 export async function startMocks(): Promise<void> {
-  if (!oidcMockEnabled && mockEnabled && (import.meta.env.MODE === 'mock' || import.meta.env.VITE_SIRES_MOCK === '1')) {
+  if (isMockMode()) {
     const [{ startMockWorker }, { features }] = await Promise.all([import('../shell/mock/browser'), import('../shell/features')]);
     await startMockWorker(features);
   }

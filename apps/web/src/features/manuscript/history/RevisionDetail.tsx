@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { ErrorState, useApi } from '../../../shell';
+import { projectClaimPath } from '../../../shell/context';
 import { type ManuscriptFile, type Proposal, type Revision } from '../model';
 import { useManuscript } from '../state';
 import { agentLabel, useActorLabel } from '../ui';
@@ -95,7 +96,7 @@ export function RevisionDetail({ revision, source, taskKey, onBack, onRestored }
           )}
           {(proposal?.claimIds ?? []).map((claimId, index) => (
             <li key={claimId}>
-              <Link to={`/projects/${project}/evidence/claims/${encodeURIComponent(claimId)}`}>
+              <Link to={projectClaimPath(projectId, claimId)}>
                 {claims[claimId] ? t('history.claim', { statement: claims[claimId] }) : t('history.claimFallback', { n: index + 1 })}
               </Link>
             </li>

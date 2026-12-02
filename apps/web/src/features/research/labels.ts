@@ -7,6 +7,7 @@
 
 import type { TFunction } from 'i18next';
 import { formatDateTime, formatTime } from '../../shell';
+import { projectClaimPath } from '../../shell/context';
 import type { Schemas } from './data';
 
 const enc = encodeURIComponent;
@@ -14,7 +15,7 @@ const enc = encodeURIComponent;
 /** Addresses of PRD 4.3 / H3 (and the links to other areas the screens open). */
 export const paths = {
   evidence: (projectId: string, tab?: 'references' | 'claims' | 'evidence') => `/projects/${enc(projectId)}/evidence${tab ? `?tab=${tab}` : ''}`,
-  claim: (projectId: string, claimId: string) => `/projects/${enc(projectId)}/claims/${enc(claimId)}`,
+  claim: projectClaimPath,
   evidenceItem: (projectId: string, evidenceId: string) => `/projects/${enc(projectId)}/evidence/${enc(evidenceId)}`,
   artifacts: (projectId: string) => `/projects/${enc(projectId)}/artifacts`,
   artifact: (projectId: string, artifactId: string, query: { version?: string; compare?: string } = {}) => {

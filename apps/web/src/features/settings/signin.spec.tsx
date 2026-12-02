@@ -106,19 +106,21 @@ describe('SignIn (S02)', () => {
 });
 
 describe('SignIn chế độ mock', () => {
-  it('chế độ mock (EC12)', async () => {
+  it('xác nhận tài khoản mẫu rồi mới mở trang đích trong chế độ mock', async () => {
     vi.stubEnv('VITE_SIRES_MOCK', '1');
     try {
       signedOut();
       const { user, browser, router } = renderSettings('/sign-in?returnTo=/settings/agents');
-      // In this test the mock session is signed out, so the frame sends the user back to /sign-in afterwards;
-      // what matters is that the button went straight to returnTo without leaving for eTroyOne.
       const visited: string[] = [];
       router.subscribe((state) => visited.push(state.location.pathname));
       await user.click(await screen.findByRole('button', { name: 'Đăng nhập bằng eTroyOne' }));
+      expect(await screen.findByRole('dialog', { name: 'Xác thực eTroyOne mock' })).toBeTruthy();
+      expect(visited).not.toContain('/settings/agents');
+      await user.click(screen.getByRole('button', { name: 'Dùng tài khoản mẫu' }));
       await waitFor(() => expect(visited).toContain('/settings/agents'));
       expect(browser.assigned).toEqual([]);
     } finally {
+      sessionStorage.removeItem('sires.mock.expiresAt');
       vi.unstubAllEnvs();
     }
   });

@@ -48,3 +48,7 @@ export function routeContext(pathname: string): RouteContext {
 export function projectAreaPath(projectId: string, area: RailArea): string {
   return `/projects/${encodeURIComponent(projectId)}/${AREA_SEGMENT[area]}`;
 }
+
+export function projectClaimPath(projectId: string, claimId: string): string {
+  return `/projects/${encodeURIComponent(projectId)}/claims/${encodeURIComponent(claimId)}`;
+}
