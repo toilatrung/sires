@@ -154,7 +154,7 @@ Script của SPK-01 tự đọc file khi biến môi trường chưa có key ([R
 
 Từ gốc repo chạy `pnpm dev:mock` rồi mở http://localhost:5173. Launcher build gateway và dùng lại OpenID Provider giả lập `@sires/oidc-mock` của PID-00160 tại http://localhost:9400. PostgreSQL dùng service local hiện có. Nếu DB chưa phản hồi và chưa đặt DSN riêng, launcher khởi động riêng PostgreSQL trong compose. Nhấn Ctrl+C để dừng web, gateway và provider do launcher mở.
 
-Bấm **Đăng nhập bằng eTroyOne**, chọn tài khoản mẫu A hoặc B trong [hướng dẫn provider mock](../../infra/local/oidc-mock/README.md#client-và-tài-khoản-cục-bộ). Dùng `localhost` cho web và provider để cookie và callback khớp. Hồ sơ trả về tên/email mẫu theo tài khoản đã đăng nhập, ở chế độ chỉ đọc. `pnpm dev:mock --skip-build` dùng lại bản build. `pnpm mock:oidc` chỉ bật provider trên loopback.
+Bấm **Đăng nhập bằng eTroyOne** để vào ngay bằng tài khoản mẫu A. Dùng `pnpm dev:mock --manual-login` để mở form và chọn tài khoản A hoặc B theo [hướng dẫn provider mock](../../infra/local/oidc-mock/README.md#client-và-tài-khoản-cục-bộ). Dùng `localhost` cho web và provider để cookie và callback khớp. Hồ sơ mẫu ở chế độ chỉ đọc. `pnpm dev:mock --skip-build` dùng lại bản build. `pnpm mock:oidc` chỉ bật provider trên loopback.
 
 | Thành phần | Nguồn dữ liệu |
 | --- | --- |
@@ -162,7 +162,7 @@ Bấm **Đăng nhập bằng eTroyOne**, chọn tài khoản mẫu A hoặc B tr
 | Gateway Mock | Account, pending login và phiên lưu trong schema `mock_auth` của PostgreSQL `sires_gateway`. Account khớp theo issuer/sub. ID phiên được băm và payload được mã hóa khi lưu. |
 | Web và API nghiệp vụ | Chế độ OIDC dùng hồ sơ chỉ đọc và tắt MSW. Chế độ demo riêng của web tạo dữ liệu nghiệp vụ giả lập trong trình duyệt. |
 
-Gateway dùng PKCE, state, nonce và xác minh chữ ký qua JWKS. `GET /auth/session` gia hạn phiên còn hiệu lực, `GET /me` đọc hồ sơ. Đăng xuất xóa phiên PostgreSQL, xóa cookie và thử thu hồi refresh token. Gateway nhận POST kèm Origin cùng app và CSRF từ session. Form trình duyệt chuyển về `/sign-in` sau khi đăng xuất, còn client dùng header `X-CSRF-Token` nhận 204. Lượt đăng nhập tiếp theo luôn hỏi lại tài khoản mẫu. Khởi động lại gateway giữ dữ liệu PostgreSQL. Provider khởi động lại sẽ tạo khóa và trạng thái IdP mới.
+Gateway dùng PKCE, state, nonce và xác minh chữ ký qua JWKS. `GET /auth/session` gia hạn phiên còn hiệu lực, `GET /me` đọc hồ sơ. Đăng xuất xóa phiên PostgreSQL, xóa cookie và thử thu hồi refresh token. Gateway nhận POST kèm Origin cùng app và CSRF từ session. Form trình duyệt chuyển về `/sign-in` sau khi đăng xuất, còn client dùng header `X-CSRF-Token` nhận 204. Lần đăng nhập tiếp theo bắt đầu khi người dùng bấm nút. Khởi động lại gateway giữ dữ liệu PostgreSQL. Provider khởi động lại sẽ tạo khóa và trạng thái IdP mới.
 
 `SIRES_AUTH_MODE=mock` bật module riêng trên loopback và bị chặn trong production. `VITE_AUTH_MODE=mock` bật trải nghiệm mock trên web. `SIRES_MOCK_DATABASE_URL` có thể trỏ PostgreSQL local khác. Checkout này chưa tích hợp eTroyOne thật hoặc Identity thật vào luồng mock.
 
@@ -172,6 +172,8 @@ Khi launcher đang chạy, mở terminal khác để kiểm thử trình duyệt
 $env:SIRES_MOCK_E2E='1'
 pnpm --filter @sires/e2e exec playwright test tests/mock-auth.spec.ts --project=vi
 ```
+
+Để chạy thêm ca hai tài khoản, khởi động launcher với `--manual-login` và đặt thêm `SIRES_MOCK_MANUAL_E2E=1` trong terminal chạy test.
 
 ---
 

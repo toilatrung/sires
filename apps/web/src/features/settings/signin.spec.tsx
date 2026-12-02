@@ -106,7 +106,7 @@ describe('SignIn (S02)', () => {
 });
 
 describe('SignIn chế độ mock', () => {
-  it('xác nhận tài khoản mẫu rồi mới mở trang đích trong chế độ mock', async () => {
+  it('mở trang đích sau một lần bấm trong chế độ mock', async () => {
     vi.stubEnv('VITE_SIRES_MOCK', '1');
     try {
       signedOut();
@@ -114,9 +114,6 @@ describe('SignIn chế độ mock', () => {
       const visited: string[] = [];
       router.subscribe((state) => visited.push(state.location.pathname));
       await user.click(await screen.findByRole('button', { name: 'Đăng nhập bằng eTroyOne' }));
-      expect(await screen.findByRole('dialog', { name: 'Xác thực eTroyOne mock' })).toBeTruthy();
-      expect(visited).not.toContain('/settings/agents');
-      await user.click(screen.getByRole('button', { name: 'Dùng tài khoản mẫu' }));
       await waitFor(() => expect(visited).toContain('/settings/agents'));
       expect(browser.assigned).toEqual([]);
     } finally {

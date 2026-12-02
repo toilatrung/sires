@@ -10,7 +10,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import logo from '../../shell/assets/sires-logo.svg';
 import { useNavigate, useSearchParams } from 'react-router';
-import { ConfirmDialog, REASON_PARAM, REASON_SESSION_EXPIRED, RETURN_TO_PARAM, safeReturnTo, useApi, useSession, useShell } from '../../shell';
+import { REASON_PARAM, REASON_SESSION_EXPIRED, RETURN_TO_PARAM, safeReturnTo, useApi, useSession, useShell } from '../../shell';
 import { isMockMode, startMockSession } from '../../shell/mock-auth';
 import { oidcMockEnabled } from '../../shell/mock-enabled';
 import { NS } from './shared';
@@ -29,7 +29,6 @@ export function SignInScreen() {
   const session = useSession();
   const navigate = useNavigate();
   const [leaving, setLeaving] = useState(false);
-  const [mockDialogOpen, setMockDialogOpen] = useState(false);
   const mock = isMockMode();
 
   const rawError = params.get('error');
@@ -59,11 +58,12 @@ export function SignInScreen() {
 
   const signIn = () => {
     if (leaving) return;
+    setLeaving(true);
     if (mock) {
-      setMockDialogOpen(true);
+      startMockSession();
+      navigate(returnTo, { replace: true });
       return;
     }
-    setLeaving(true);
     browser.assign(api.url('/auth/login', { returnTo }));
   };
 
@@ -89,7 +89,7 @@ export function SignInScreen() {
             {t('signIn.expired')}
           </div>
         )}
-        <button type="button" className="sires-button sires-signin__action" data-variant="primary" aria-haspopup={mock ? 'dialog' : undefined} disabled={leaving} onClick={signIn}>
+        <button type="button" className="sires-button sires-signin__action" data-variant="primary" disabled={leaving} onClick={signIn}>
           {leaving ? (
             t('signIn.leaving')
           ) : (
@@ -98,24 +98,9 @@ export function SignInScreen() {
             </>
           )}
         </button>
-        <p className="sires-signin__note">{t(mock ? 'signIn.mock.note' : 'signIn.note')}</p>
+        <p className="sires-signin__note">{t(mock || oidcMockEnabled ? 'signIn.mock.note' : 'signIn.note')}</p>
       </section>
       <p className="sires-signin__footer">{t('signIn.footer')}</p>
-      {mock && mockDialogOpen && (
-        <ConfirmDialog
-          title={t('signIn.mock.title')}
-          cancelLabel={t('signIn.mock.cancel')}
-          confirmLabel={t('signIn.mock.confirm')}
-          onCancel={() => setMockDialogOpen(false)}
-          onConfirm={() => {
-            startMockSession();
-            setMockDialogOpen(false);
-            navigate(returnTo, { replace: true });
-          }}
-        >
-          <p>{t('signIn.mock.description')}</p>
-        </ConfirmDialog>
-      )}
     </div>
   );
 }

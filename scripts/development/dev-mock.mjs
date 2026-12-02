@@ -12,8 +12,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const providerOnly = process.argv.includes('--provider-only');
 const skipBuild = process.argv.includes('--skip-build');
-if (process.argv.slice(2).some((arg) => !['--provider-only', '--skip-build'].includes(arg))) {
-  throw new Error('Dùng: pnpm dev:mock [--skip-build] hoặc pnpm mock:oidc');
+const manualLogin = process.argv.includes('--manual-login');
+if (process.argv.slice(2).some((arg) => !['--provider-only', '--skip-build', '--manual-login'].includes(arg))) {
+  throw new Error('Dùng: pnpm dev:mock [--skip-build] [--manual-login] hoặc pnpm mock:oidc');
 }
 if (process.env.NODE_ENV === 'production') throw new Error('Không chạy mock trong production.');
 const env = {
@@ -128,7 +129,11 @@ try {
   if (closing) process.exit(0);
   if (!providerOnly) await ensurePostgres();
   const { startMock } = await import(pathToFileURL(resolve(root, 'infra/local/oidc-mock/dist/main.js')).href);
-  provider = await startMock({ env, host: '127.0.0.1' });
+  provider = await startMock({
+    env,
+    host: '127.0.0.1',
+    ...(!providerOnly && !manualLogin ? { autoLoginClientId: env.SIRES_MOCK_CLIENT_ID } : {}),
+  });
   console.log('eTroyOne Mock: http://localhost:9400');
   if (!providerOnly) {
     start(['dist/main.js'], resolve(root, 'apps/gateway'));

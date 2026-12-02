@@ -39,7 +39,7 @@ pnpm --filter @sires/web dev:mock
 
 Hoặc đặt `VITE_SIRES_MOCK=1` trước `dev`. Khu vực thêm mock của mình và dùng mock trong test theo [src/shell/mock/README.md](src/shell/mock/README.md).
 
-Chọn **Đăng nhập bằng eTroyOne** rồi **Dùng tài khoản mẫu** để vào giao diện demo. Phiên demo giữ khi tải lại trong cùng tab và kết thúc khi đăng xuất.
+Bấm **Đăng nhập bằng eTroyOne** để vào giao diện demo bằng tài khoản mẫu. Phiên demo giữ khi tải lại trong cùng tab và kết thúc khi đăng xuất.
 
 Với `SIRES_BROWSER_MOCK_E2E=1`, chạy `pnpm --filter @sires/e2e e2e mock-browser-auth.spec.ts` và `pnpm --filter @sires/e2e e2e mock-merged-ui.spec.ts --project=vi` trong khi web mock đang chạy.
 
@@ -53,7 +53,7 @@ Với `SIRES_BROWSER_MOCK_E2E=1`, chạy `pnpm --filter @sires/e2e e2e mock-brow
 
 ## eTroyOne Mock local
 
-Chạy [pnpm dev:mock](../../scripts/development/README.md#chạy-sires-với-etroyone-mock) rồi mở http://localhost:5173. VITE_AUTH_MODE=mock nối màn đăng nhập, hồ sơ chỉ đọc và đăng xuất vào gateway local. Nhãn mock trên màn đăng nhập và hồ sơ cho biết trang đang dùng tài khoản mẫu. Chế độ này tắt MSW để các request xác thực thực sự đi qua gateway và PostgreSQL. Chế độ demo nghiệp vụ dùng MSW vẫn có thể chạy riêng.
+Chạy [pnpm dev:mock](../../scripts/development/README.md#chạy-sires-với-etroyone-mock) rồi mở http://localhost:5173. Bấm **Đăng nhập bằng eTroyOne** một lần để dùng tài khoản mẫu qua gateway local và PostgreSQL. Dùng `pnpm dev:mock --manual-login` khi cần chọn tài khoản khác. Chế độ này tắt MSW và hiển thị hồ sơ chỉ đọc.
 
 ---
 

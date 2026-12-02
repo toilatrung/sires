@@ -21,7 +21,6 @@ function mockResponse(page: Page, operation: string, method = 'GET') {
 async function signIn(page: Page, path: string) {
   await page.goto(path);
   await page.getByRole('button', { name: 'Đăng nhập bằng eTroyOne' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Dùng tài khoản mẫu' }).click();
   await expect(page).toHaveURL(new URL(path, page.url()).href);
   return page.getByRole('main');
 }

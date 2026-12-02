@@ -7,16 +7,19 @@ import { expect, test, type Page } from '@playwright/test';
 const origin = 'http://localhost:5173';
 const firstAccount = 'researcher-a@sires.test';
 const secondAccount = 'researcher-b@sires.test';
+const manual = process.env['SIRES_MOCK_MANUAL_E2E'] === '1';
 
 test.skip(process.env['SIRES_MOCK_E2E'] !== '1', 'Chạy pnpm dev:mock và đặt SIRES_MOCK_E2E=1.');
 test.use({ baseURL: origin });
 
 async function login(page: Page, email: string) {
   await page.getByRole('button', { name: /Đăng nhập bằng eTroyOne|Sign in with eTroyOne/ }).click();
-  await expect(page).toHaveURL(/^http:\/\/localhost:9400\/interaction\//);
-  await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Mật khẩu').fill('sires-local');
-  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  if (manual) {
+    await expect(page).toHaveURL(/^http:\/\/localhost:9400\/interaction\//);
+    await page.getByLabel('Email').fill(email);
+    await page.getByLabel('Mật khẩu').fill('sires-local');
+    await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
+  }
   await expect(page).toHaveURL(origin + '/settings/profile');
   await expect(page.getByText(email, { exact: true })).toBeVisible();
 }
@@ -44,6 +47,7 @@ test('uses the local provider and PostgreSQL, restores the session and signs out
 });
 
 test('returns distinct PostgreSQL accounts for the two seed identities', async ({ browser, page }) => {
+  test.skip(!manual, 'Chạy pnpm dev:mock --manual-login và đặt SIRES_MOCK_MANUAL_E2E=1.');
   await page.goto('/settings/profile');
   await login(page, firstAccount);
   const accountA = await (await page.request.get('/api/v1/me')).json();

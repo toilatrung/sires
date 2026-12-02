@@ -6,7 +6,7 @@ import { expect, test } from '@playwright/test';
 
 test.skip(process.env['SIRES_BROWSER_MOCK_E2E'] !== '1', 'Chỉ chạy với web dev:mock cục bộ.');
 
-test('xác nhận tài khoản mẫu, mở hồ sơ, khôi phục phiên và đăng xuất', async ({ page }, info) => {
+test('bấm đăng nhập một lần, mở hồ sơ, khôi phục phiên và đăng xuất', async ({ page }, info) => {
   const vi = info.project.name === 'vi';
   const width = vi ? 1440 : 390;
   await page.setViewportSize({ width, height: vi ? 900 : 844 });
@@ -20,26 +20,6 @@ test('xác nhận tài khoản mẫu, mở hồ sơ, khôi phục phiên và đ�
 
   await signIn.focus();
   await page.keyboard.press('Enter');
-  const dialog = page.getByRole('dialog', { name: vi ? 'Xác thực eTroyOne mock' : 'eTroyOne mock sign-in' });
-  const cancel = dialog.getByRole('button', { name: vi ? 'Quay lại' : 'Go back' });
-  const confirm = dialog.getByRole('button', { name: vi ? 'Dùng tài khoản mẫu' : 'Use sample account' });
-  await expect(dialog).toHaveCSS('padding', '24px');
-  await expect(cancel).toBeFocused();
-  await page.keyboard.press('Shift+Tab');
-  await expect(confirm).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(cancel).toBeFocused();
-  await page.screenshot({ path: info.outputPath(`popup-${width}.png`), animations: 'disabled' });
-  await page.keyboard.press('Escape');
-  await expect(dialog).toBeHidden();
-  await expect(signIn).toBeFocused();
-  await expect(page).toHaveURL(/\/sign-in\?returnTo=/);
-
-  await signIn.click();
-  await cancel.click();
-  await expect(dialog).toBeHidden();
-  await signIn.click();
-  await confirm.click();
   await expect(page).toHaveURL(/\/settings\/profile$/);
   await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible();
   const account = page.getByRole('button', { name: /(?:Tài khoản|Account): Nguyễn Thị Minh Anh/ });
@@ -71,9 +51,6 @@ test('hiện lỗi đăng nhập, đổi ngôn ngữ và đăng nhập lại sau
   await page.getByRole('button', { name: vi ? 'EN' : 'VI', exact: true }).click();
   await expect(page.getByRole('heading', { name: vi ? 'Sign in to SIRes' : 'Đăng nhập vào SIRes' })).toBeVisible();
   await page.getByRole('button', { name: vi ? 'Sign in with eTroyOne' : 'Đăng nhập bằng eTroyOne' }).click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toHaveCSS('--sires-dialog-from', 'none');
-  await dialog.getByRole('button', { name: vi ? 'Use sample account' : 'Dùng tài khoản mẫu' }).click();
   await expect(page).toHaveURL(/\/dashboard$/);
   if (!vi) await page.getByRole('button', { name: /^(Mở menu|Open menu)$/ }).click();
   const account = page.getByRole('button', { name: /(?:Tài khoản|Account): Nguyễn Thị Minh Anh/ });
@@ -84,7 +61,6 @@ test('hiện lỗi đăng nhập, đổi ngôn ngữ và đăng nhập lại sau
   await expect(page).toHaveURL(/reason=session-expired/);
   await expect(page.getByRole('status')).toContainText(/hết hạn|expired/i);
   await page.getByRole('button', { name: /^(Đăng nhập bằng eTroyOne|Sign in with eTroyOne)$/ }).click();
-  await dialog.getByRole('button', { name: /^(Dùng tài khoản mẫu|Use sample account)$/ }).click();
   await expect(page).toHaveURL(/\/settings\/profile$/);
   await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible();
 });

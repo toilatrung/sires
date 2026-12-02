@@ -62,6 +62,12 @@ async function refused(env: NodeJS.ProcessEnv, message: RegExp): Promise<void> {
 }
 
 describe('chặn theo môi trường', () => {
+  it('chặn đăng nhập tự động trên staging hoặc ngoài loopback', async () => {
+    const autoLoginClientId = STAGING_CLIENT.client_id;
+    await expect(startMock({ env: staging(), host: '127.0.0.1', autoLoginClientId })).rejects.toThrow(/chỉ dùng .* loopback/);
+    await expect(startMock({ env: { OIDC_MOCK_ENV: 'local' }, host: '0.0.0.0', autoLoginClientId })).rejects.toThrow(/chỉ dùng .* loopback/);
+  });
+
   it('thiếu, rỗng, production hay giá trị khác thì từ chối, không mở cổng (AC08 ca 1, 2; EC01)', async () => {
     await refused({}, /OIDC_MOCK_ENV phải là local hoặc staging/);
     await refused({ OIDC_MOCK_ENV: '' }, /OIDC_MOCK_ENV/);
