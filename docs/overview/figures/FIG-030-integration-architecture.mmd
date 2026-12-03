@@ -2,6 +2,7 @@
 %% Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
 %% SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
 %% FIG-030 — Integration architecture (section 17)
+%% Cập nhật 04/12/2026 theo PC-07 G2: OpenAlex mặc định, Google Scholar qua SerpApi khi Researcher chọn (DEC-60), connector Google Scholar (DEC-61, PC-05 GS-B9).
 flowchart LR
   subgraph App[AI Research Assistant]
     O[Orchestrator] --> AR[Agent registry]
@@ -9,6 +10,7 @@ flowchart LR
     O --> PA[Provider adapter interface]
     SA --> PA
     SA --> SAD[Source adapter interface]
+    CON[Google Scholar connector<br/>profile sync, publication plan]
     SA --> RET[Retrieval service]
     IDX[Indexing pipeline] --> VDB[(Vector database)]
     RET --> VDB
@@ -19,6 +21,9 @@ flowchart LR
   PA --> C[Anthropic Claude]
   PA --> OA[OpenAI]
   PA --> G[Google Gemini]
-  SAD --> GS[Google Scholar<br/>method per spike]
+  SAD --> OAX[OpenAlex<br/>default source]
+  SAD --> SERP[SerpApi]
+  CON --> SERP
+  SERP --> GS[Google Scholar<br/>opt-in, run and monthly quota]
   IDX --> EMB[Embedding model]
   RET --> EMB

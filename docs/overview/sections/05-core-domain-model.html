@@ -18,7 +18,7 @@
 <div class="document">
 <header class="site-header"><a class="brand" href="../index.html"><img src="../assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / PRD</a><span>v1.0 · 31/10/2026</span></header>
 <main id="main-content">
-<p class="eyebrow">Product Requirements Document · Section 05</p><h1>5. Core Domain Model</h1><p class="meta">Trạng thái biên soạn: Đã duyệt — bản cuối 31/10/2026 (phiếu chốt PC-01); bổ sung 01/11/2026: Deliberation, Deliberation Entry, Context Snapshot (DEC-47, DEC-48), Waiting for User → Paused (DEC-53); đồng bộ sau rà soát 01/11/2026 (Plan Version, Agent Model Assignment, 5.10) · Cơ sở: outline đã chốt, mục 1–4, mục 20.1</p><div class="note"><p>Mục này định nghĩa các entity của sản phẩm ở mức khái niệm: mục đích, thuộc tính chính, ownership, vòng đời và các quy tắc luôn phải đúng (<em>invariant</em>). Schema chi tiết, enumeration và chuyển trạng thái đầy đủ ở <a href="18-data-and-state-specifications.html">mục 18</a>. Tên trạng thái trong mục này là chuẩn cho toàn PRD. Nhóm entity lấy từ outline (<strong>Confirmed</strong>); thuộc tính, trạng thái và invariant là <strong>Assumption</strong> trừ khi ghi khác. Điểm chưa quyết định ở <a href="#s-5-12">5.12</a>.</p></div><details class="local-toc"><summary>Nội dung trong mục</summary><ul><li><a href="#s-5-0">Nguyên tắc mô hình</a></li>
+<p class="eyebrow">Product Requirements Document · Section 05</p><h1>5. Core Domain Model</h1><p class="meta">Trạng thái biên soạn: Đã duyệt — bản cuối 31/10/2026 (phiếu chốt PC-01); bổ sung 01/11/2026: Deliberation, Deliberation Entry, Context Snapshot (DEC-47, DEC-48), Waiting for User → Paused (DEC-53); đồng bộ sau rà soát 01/11/2026 (Plan Version, Agent Model Assignment, 5.10); đồng bộ 04/12/2026 theo phiếu chốt PC-07 (PO chốt 04/12/2026, G2) với Google Scholar trong discovery, connector Google Scholar và kế hoạch công bố đã viết ở 10, 17.2, 18 (PC-05 nhóm II): nguyên tắc 1 ở 5.0, Workflow ở 5.4, Discovered Result ở 5.6, 5.10 (quan hệ, OWN-02), Account / Profile và nhóm mới Scholar Profile, Scholar Publication, Publication Plan Item ở 5.11; nguồn của Manuscript Revision ở 5.8 thêm bản nộp Task Manual (PC-07 C3, DEC-68) · Cơ sở: outline đã chốt, mục 1–4, mục 20.1, PC-05, PC-07</p><div class="note"><p>Mục này định nghĩa các entity của sản phẩm ở mức khái niệm: mục đích, thuộc tính chính, ownership, vòng đời và các quy tắc luôn phải đúng (<em>invariant</em>). Schema chi tiết, enumeration và chuyển trạng thái đầy đủ ở <a href="18-data-and-state-specifications.html">mục 18</a>. Tên trạng thái trong mục này là chuẩn cho toàn PRD. Nhóm entity lấy từ outline (<strong>Confirmed</strong>); thuộc tính, trạng thái và invariant là <strong>Assumption</strong> trừ khi ghi khác. Điểm chưa quyết định ở <a href="#s-5-12">5.12</a>.</p></div><details class="local-toc"><summary>Nội dung trong mục</summary><ul><li><a href="#s-5-0">Nguyên tắc mô hình</a></li>
 <li><a href="#s-5-1">5.1. Research Project</a></li>
 <li><a href="#s-5-2">5.2. Research Plan</a></li>
 <li><a href="#s-5-3">5.3. Task</a></li>
@@ -35,7 +35,7 @@
 
 <h2 id="s-5-0">Nguyên tắc mô hình</h2>
 <ol>
-<li><strong>Hai cấp ownership</strong> (Confirmed — OQ-004): mọi entity thuộc đúng một <em>Account</em>; entity cấp project thuộc thêm đúng một <em>Research Project</em>. Trusted Reference, Provider Connection, Agent Model Assignment, Profile là cấp tài khoản; mọi entity còn lại là cấp project.</li>
+<li><strong>Hai cấp ownership</strong> (Confirmed — OQ-004): mọi entity thuộc đúng một <em>Account</em>; entity cấp project thuộc thêm đúng một <em>Research Project</em>. Trusted Reference, Provider Connection, Agent Model Assignment, Profile là cấp tài khoản; Scholar Profile, Scholar Publication, Publication Plan Item (<a href="#s-5-11-scholar">5.11</a>; bổ sung 04/12/2026) cũng là cấp tài khoản; mọi entity còn lại là cấp project.</li>
 <li><strong>Actor trên mọi thay đổi</strong> (Confirmed — OQ-004): mỗi bản ghi tạo, sửa, phê duyệt hay chuyển trạng thái ghi actor (Researcher, agent cụ thể kèm Agent Run, hoặc System) và thời điểm.</li>
 <li><strong>Phiên bản bất biến</strong>: nội dung đã được phê duyệt hoặc chấp nhận (Plan Version đã duyệt, Artifact Version accepted, Manuscript Revision) không bị sửa tại chỗ; thay đổi tạo bản mới.</li>
 <li><strong>Tách ba lớp</strong> (1.2): trạng thái nghiên cứu (Plan, Task) tách khỏi trạng thái điều phối (Workflow, Agent Run) và khỏi dữ liệu dùng chung (Shared Context, Reference, Evidence, Artifact). Kết quả ở lớp điều phối không tự đổi trạng thái lớp nghiên cứu.</li>
@@ -123,7 +123,7 @@
 <th scope="col">Entity</th>
 <th scope="col">Thuộc tính chính</th>
 </tr></thead><tbody>
-<tr><td>Workflow</td><td>workflowId, projectId, loại (plan_proposal, task_execution, discovery, indexing, synthesis, manuscript_edit, diagram, deliberation, recovery…), taskId (nếu có), Plan Version baseline, người kích hoạt, trạng thái, bước hiện tại, thời điểm bắt đầu/kết thúc, lỗi cuối, checkpoint gần nhất.</td></tr>
+<tr><td>Workflow</td><td>workflowId, projectId, loại (plan_proposal, task_execution, discovery, indexing, synthesis, manuscript_edit, diagram, deliberation, recovery…), taskId (nếu có), Plan Version baseline, người kích hoạt, trạng thái, bước hiện tại, thời điểm bắt đầu/kết thúc, lỗi cuối, checkpoint gần nhất; với loại discovery: hạn mức Google Scholar hiệu lực của lần chạy (ghi khi bắt đầu) và số lượt đã dùng, mỗi trang kết quả SerpApi là một lượt (<a href="10-academic-discovery-and-trusted-library.html#disc-scholar-003">DISC-SCHOLAR-003</a>; PC-05 GS-A1, GS-A2).</td></tr>
 <tr><td>Workflow Step</td><td>Thứ tự, mô tả, agent được giao, trạng thái, đầu vào (tham chiếu), đầu ra (tham chiếu), prompt đang chờ.</td></tr>
 <tr><td>Agent Run</td><td>agentRunId, agent (Orchestrator hoặc một trong tám Specialist Agent; với Analysis Agent ghi thêm instance), Provider Connection và model thực tế, tóm tắt context đầu vào, đầu ra (tham chiếu artifact, evidence, claim…), hành động/công cụ đã gọi, usage, thời gian, trạng thái, lỗi, số lần thử.</td></tr>
 <tr><td>Checkpoint</td><td>Workflow, bước, thời điểm, trạng thái các bước, tham chiếu đầu ra đã lưu.</td></tr>
@@ -170,7 +170,7 @@
 <th scope="col">Thuộc tính chính</th>
 <th scope="col">Trạng thái</th>
 </tr></thead><tbody>
-<tr><td>Discovered Result</td><td>Tài khoản</td><td>Nguồn (Google Scholar), truy vấn, metadata thô, liên kết nguồn, thời điểm, Agent Run.</td><td><code>New</code>, <code>Selected</code>, <code>Rejected</code>, <code>Imported</code></td></tr>
+<tr><td>Discovered Result</td><td>Tài khoản</td><td>Nguồn (<code>openalex</code> hoặc <code>google_scholar</code>; DEC-60, PC-05 GS-A7), truy vấn, metadata thô, liên kết nguồn, thời điểm, Agent Run.</td><td><code>New</code>, <code>Selected</code>, <code>Rejected</code>, <code>Imported</code></td></tr>
 <tr><td>Reference</td><td>Tài khoản</td><td>referenceId, metadata chuẩn hóa (tiêu đề, tác giả, năm, venue, DOI/định danh, URL), BibTeX key, nguồn gốc (discovered result hoặc nhập thủ công), phiên bản metadata, thông tin duyệt/thu hồi.</td><td>Duyệt: <code>Pending Approval</code>, <code>Trusted</code>, <code>Rejected</code>, <code>Revoked</code>. Indexing: <code>Not Indexed</code>, <code>Queued</code>, <code>Indexing</code>, <code>Indexed</code>, <code>Failed</code>, <code>Unavailable</code></td></tr>
 <tr><td>Source Document</td><td>Tài khoản</td><td>Nội dung truy cập hợp lệ của Reference (ví dụ PDF do người dùng cung cấp hoặc nguồn mở), trích xuất văn bản, các đoạn (chunk) có định danh và vị trí; vector embedding trong vector database (Confirmed — 20.1, RAG). Chốt (biên soạn 30/10/2026; PO duyệt 31/10/2026, PC-01): index một lần ở cấp tài khoản và dùng lại cho mọi project chọn Reference đó; truy xuất luôn lọc theo Project Reference Selection.</td><td>Theo trạng thái indexing của Reference</td></tr>
 <tr><td>Project Reference Selection</td><td>Project</td><td>projectId, referenceId, người chọn, thời điểm, lý do.</td><td><code>Active</code>, <code>Removed</code></td></tr>
@@ -181,6 +181,7 @@
 <p><strong>Invariant:</strong></p>
 <ul>
 <li>Chỉ Reference <code>Trusted</code> mới được chọn vào project, được index để truy xuất và được dùng làm citation (Confirmed — 10.5, GOAL-03). Discovered Result không bao giờ là nguồn của evidence.</li>
+<li>Trong một lần chạy discovery, kết quả Google Scholar và OpenAlex là một danh sách Discovered Result đã khử trùng theo DOI rồi theo tiêu đề và năm; khi trùng, giữ kết quả OpenAlex (<a href="10-academic-discovery-and-trusted-library.html#disc-scholar-004">DISC-SCHOLAR-004</a>; PC-05 GS-A7; PC-07 G1, DEC-71).</li>
 <li>Evidence luôn tham chiếu một Reference và một vị trí cụ thể; không có evidence “không nguồn”.</li>
 <li>Claim <code>Accepted</code> có mức hỗ trợ khác <code>Not Assessed</code>. Claim <code>Unsupported</code> được phép tồn tại nhưng phải hiển thị rõ nhãn đó ở mọi nơi dùng nó (KPI-01, 1.3).</li>
 <li>Khi Reference bị <code>Revoked</code>: evidence của nó chuyển <code>Stale</code>; claim, citation và Task phụ thuộc mang cờ needs review; citation tới reference đã thu hồi không qua kiểm tra citation cho đến khi được thay (LIB-LIFECYCLE-001; OQ-018 đã giải quyết).</li>
@@ -206,7 +207,7 @@
 </tr></thead><tbody>
 <tr><td>Manuscript</td><td>manuscriptId, projectId, chế độ khởi tạo (<code>Default</code> / <code>Blank</code> — Confirmed 20.1), file chính (main.tex), cấu hình build (compiler, file chính), revision hiện hành.</td><td>—</td></tr>
 <tr><td>Manuscript File</td><td>Đường dẫn, loại (tex, bib, figure, khác), nội dung hiện hành.</td><td><code>Active</code>, <code>Deleted</code></td></tr>
-<tr><td>Manuscript Revision</td><td>Số revision, tập thay đổi file, actor, nguồn (Researcher sửa trực tiếp hoặc Change Proposal được chấp nhận), Task/artifact liên quan, thời điểm.</td><td>Bất biến</td></tr>
+<tr><td>Manuscript Revision</td><td>Số revision, tập thay đổi file, actor, nguồn (Researcher sửa trực tiếp, Change Proposal được chấp nhận, hoặc bản nộp Task Manual có file bản thảo — <a href="20-assumptions-constraints-and-open-questions.html#dec-68">DEC-68</a>), Task/artifact liên quan, thời điểm.</td><td>Bất biến</td></tr>
 <tr><td>Change Proposal</td><td>Diff đề xuất bởi Writing Agent (hoặc nhập sơ đồ), revision gốc, Task, evidence/claim dùng, Agent Run.</td><td><code>Proposed</code>, <code>Accepted</code>, <code>Rejected</code>, <code>Outdated</code> (file đã đổi so với revision gốc)</td></tr>
 <tr><td>Bibliography Entry</td><td>BibTeX key, referenceId (Trusted Reference), nội dung BibTeX sinh từ metadata.</td><td>Theo trạng thái Reference</td></tr>
 <tr><td>Build</td><td>Revision được build, thời điểm, log, PDF (nếu thành công), danh sách lỗi/cảnh báo.</td><td><code>Queued</code>, <code>Running</code>, <code>Succeeded</code>, <code>Failed</code></td></tr>
@@ -253,15 +254,18 @@ Research Project 1──* Artifact 1──* Artifact Version
 Research Project 1──0..1 Manuscript 1──* Manuscript File
 Manuscript 1──* Manuscript Revision, Change Proposal, Build, Bibliography Entry
 Agent Run 1──* (Artifact Version | Evidence | Claim | Change Proposal | Discovered Result | Deliberation Entry)
+Account 1──0..1 Scholar Profile 1──* Scholar Publication
+Account 1──* Publication Plan Item *──0..1 Research Project, *──0..1 Manuscript   (liên kết tùy chọn)
+Publication Plan Item *──0..1 Scholar Publication   (đề xuất đánh dấu Đã công bố từ đối chiếu)
 mọi entity ──* Audit Event</code></pre>
-<p class="status">FIG-002 — Entity relationship. Nguồn Mermaid: <a href="../figures/FIG-002-entity-relationships.mmd">figures/FIG-002-entity-relationships.mmd</a>; phụ lục D.</p>
+<p class="status">FIG-002 — Entity relationship. Nguồn Mermaid: <a href="../figures/FIG-002-entity-relationships.mmd">figures/FIG-002-entity-relationships.mmd</a>; phụ lục D. Ba dòng Scholar Profile, Scholar Publication, Publication Plan Item bổ sung 04/12/2026 theo PC-07 G2 (<a href="#s-5-11-scholar">5.11</a>), thêm vào FIG-002 cùng ngày.</p>
 <h3>Quy tắc ownership và tham chiếu</h3>
 <div class="table-wrap"><table><thead><tr>
 <th scope="col">Quy tắc</th>
 <th scope="col">Nội dung</th>
 </tr></thead><tbody>
 <tr><td>OWN-01</td><td>Entity cấp project chỉ tham chiếu entity cùng project, hoặc entity cấp tài khoản của cùng account.</td></tr>
-<tr><td>OWN-02</td><td>Entity cấp tài khoản không tham chiếu entity của một project cụ thể, trừ quan hệ ngược được tính toán (ví dụ “Reference đang được dùng ở project nào”).</td></tr>
+<tr><td>OWN-02</td><td>Entity cấp tài khoản không tham chiếu entity của một project cụ thể, trừ quan hệ ngược được tính toán (ví dụ “Reference đang được dùng ở project nào”) và liên kết tùy chọn của Publication Plan Item tới một Research Project và Manuscript của cùng tài khoản (<a href="17-integrations-and-external-dependencies.html#req-int-scholar-010">INT-SCHOLAR-010</a>, PC-05 GS-B5; bổ sung 04/12/2026).</td></tr>
 <tr><td>OWN-03</td><td>Không entity nào tham chiếu sang account khác.</td></tr>
 <tr><td>OWN-04</td><td>Xóa hoặc lưu trữ project không ảnh hưởng Trusted Reference; Project Reference Selection của project đó chuyển <code>Removed</code>.</td></tr>
 <tr><td>OWN-05</td><td>Entity được provenance tham chiếu (Agent Run, Artifact Version, Evidence, Revision) không bị xóa vật lý khi project còn tồn tại.</td></tr>
@@ -274,13 +278,27 @@ mọi entity ──* Audit Event</code></pre>
 <th scope="col">Cấp</th>
 <th scope="col">Thuộc tính chính</th>
 </tr></thead><tbody>
-<tr><td>Account / Profile</td><td>Tài khoản</td><td>accountId, định danh eTroy OIDC (<code>sub</code>; DEC-26, ASM-13), Profile (họ tên, đơn vị, lĩnh vực nghiên cứu, ảnh đại diện, URL hồ sơ Google Scholar), Preferences (ngôn ngữ giao diện, ngôn ngữ phản hồi, công tắc đưa lĩnh vực nghiên cứu vào context, Ngưỡng kiểm chứng) — DEC-24, DEC-38.</td></tr>
+<tr><td>Account / Profile</td><td>Tài khoản</td><td>accountId, định danh eTroy OIDC (<code>sub</code>; DEC-26, ASM-13), Profile (họ tên, đơn vị, lĩnh vực nghiên cứu, ảnh đại diện, URL hồ sơ Google Scholar — một URL mỗi tài khoản, là liên kết hồ sơ cho connector Google Scholar, INT-SCHOLAR-008), Preferences (ngôn ngữ giao diện, ngôn ngữ phản hồi, công tắc đưa lĩnh vực nghiên cứu vào context, Ngưỡng kiểm chứng, Google Scholar trong discovery: dùng hay không và hạn mức lượt tìm mỗi lần chạy, DISC-SCHOLAR-003) — DEC-24, DEC-38; bộ đếm lượt Google Scholar (SerpApi) mỗi tháng của tài khoản (DISC-SCHOLAR-003, PC-05 GS-A6).</td></tr>
 <tr><td>Provider Connection</td><td>Tài khoản</td><td>Tên, provider (<code>anthropic</code>, <code>openai</code>, <code>google</code>), base URL, API key (mã hóa, chỉ hiển thị dạng che), trạng thái kiểm tra (<code>Untested</code>, <code>Valid</code>, <code>Invalid</code>), danh sách model khả dụng.</td></tr>
 <tr><td>Agent Model Assignment</td><td>Tài khoản</td><td>Agent (Orchestrator, Discovery, Reference Processing, Evidence Retrieval, Synthesis, Writing, Verification, Analysis, Diagram, hoặc <em>default</em>), instance (<code>A</code> hoặc <code>B</code>, bắt buộc với Analysis Agent và chỉ dùng cho agent này; DEC-47, DEC-48), Provider Connection, model, cảnh báo thiếu năng lực, <code>sameModelWarning</code> (chỉ đọc; bật khi hai instance Analysis Agent có cùng provider và model hiệu lực, kể cả khi cùng thừa kế <em>default</em>). Duy nhất theo (account, agent, instance) — DEC-50.</td></tr>
 <tr><td>Conversation / Message</td><td>Tài khoản (global) hoặc Project</td><td>Ngữ cảnh (global hoặc projectId), active task tại thời điểm gửi, người gửi (Researcher hoặc agent), nội dung, prompt nhúng.</td></tr>
 <tr><td>Pending Action / Notification</td><td>Tài khoản hoặc Project</td><td>Loại (4.4), đối tượng liên quan, trạng thái (<code>Open</code>, <code>Resolved</code>, <code>Expired</code>; notification: <code>Unread</code>, <code>Read</code>).</td></tr>
 <tr><td>Audit Event</td><td>Tài khoản hoặc Project</td><td>Actor (Researcher / agent + Agent Run / System), hành động, đối tượng và phiên bản, giá trị trước/sau (tóm tắt), APR liên quan, thời điểm. Chỉ ghi thêm (14.8).</td></tr>
 </tbody></table></div>
+
+<h3 id="s-5-11-scholar">Scholar Profile, Scholar Publication, Publication Plan Item</h3>
+<p class="status">Bổ sung 04/12/2026 theo <a href="../../tickets/sign-offs/PC-07-consolidated.html">PC-07</a> G2: chép lại ở mức khái niệm các entity của connector Google Scholar và kế hoạch công bố đã chốt ở <a href="17-integrations-and-external-dependencies.html#s-17-2">17.2</a> (INT-SCHOLAR-008–INT-SCHOLAR-013) và <a href="18-data-and-state-specifications.html#req-data-pubplan-001">18</a> (ScholarProfile, ScholarPublication, PublicationPlanItem, PublicationPlanStatus): Confirmed — chốt theo đề xuất (PO ủy quyền 26/11/2026), <a href="../../tickets/sign-offs/PC-05-ph01-final.html">PC-05</a> GS-B1–GS-B8, Priority P1 (GS-B10); mã trạng thái tiếng Anh và các điểm trước ghi Assumption ở 17.2, 18: PO chốt 04/12/2026 (PC-07 G1, <a href="20-assumptions-constraints-and-open-questions.html#dec-71">DEC-71</a>).</p>
+<div class="table-wrap"><table><thead><tr>
+<th scope="col">Entity</th>
+<th scope="col">Cấp</th>
+<th scope="col">Thuộc tính chính</th>
+</tr></thead><tbody>
+<tr><td>Scholar Profile</td><td>Tài khoản</td><td>Tối đa một mỗi tài khoản, gắn với URL hồ sơ Google Scholar ở Profile. Dữ liệu tổng hợp của lần đồng bộ thành công gần nhất: tên, đơn vị, lĩnh vực quan tâm, tổng trích dẫn, h-index, i10-index; thời điểm đồng bộ thành công gần nhất; thời điểm và lỗi của lần đồng bộ gần nhất (INT-SCHOLAR-008, INT-SCHOLAR-009).</td></tr>
+<tr><td>Scholar Publication</td><td>Tài khoản</td><td>Công bố của hồ sơ: tiêu đề, tác giả, nơi đăng, năm, số trích dẫn, liên kết. Chỉ đọc, lấy từ Google Scholar, thay khi đồng bộ.</td></tr>
+<tr><td>Publication Plan Item</td><td>Tài khoản</td><td>Tiêu đề, nơi dự định đăng (tạp chí, hội nghị), hạn nộp, trạng thái, ghi chú; liên kết tùy chọn tới một Research Project và Manuscript của SIRes; đề xuất đánh dấu Đã công bố từ đối chiếu (tham chiếu Scholar Publication khớp tiêu đề) (INT-SCHOLAR-010, INT-SCHOLAR-011). Không thuộc project nào.</td></tr>
+</tbody></table></div>
+<p><strong>Trạng thái Publication Plan Item</strong> (PublicationPlanStatus; bảng chuyển ở <a href="18-data-and-state-specifications.html#s-18-2">18.2</a>): <code>Planned</code> (Dự kiến) → <code>Drafting</code> (Đang viết) → <code>Submitted</code> (Đã nộp) → <code>Under Review</code> (Đang phản biện) → <code>Accepted</code> (Được chấp nhận) → <code>Published</code> (Đã công bố); <code>Rejected</code> (Bị từ chối) từ <code>Submitted</code> hoặc <code>Under Review</code>, nộp lại về <code>Drafting</code> hoặc <code>Submitted</code>. Mục mới ở <code>Planned</code>; <code>Published</code> là trạng thái cuối.</p>
+<p><strong>Invariant:</strong> mỗi tài khoản có tối đa một URL hồ sơ Google Scholar và một Scholar Profile. Đồng bộ thành công thay toàn bộ dữ liệu tổng hợp và danh sách Scholar Publication trong một thao tác; đồng bộ lỗi giữ nguyên dữ liệu lần trước (INT-SCHOLAR-009, DATA-PUBPLAN-001). Chỉ Researcher chuyển trạng thái Publication Plan Item; mục chỉ chuyển <code>Published</code> từ đối chiếu khi Researcher xác nhận đề xuất, System không tự đánh dấu (INT-SCHOLAR-011). Dữ liệu chỉ chủ tài khoản đọc; agent chỉ đọc khi Researcher yêu cầu, không tự đưa vào context (INT-SCHOLAR-013). Connector chỉ đọc Google Scholar, không ghi gì lên đó (DEC-61).</p>
 
 <h2 id="s-5-12">5.12. Open Questions của mục 5</h2>
 <div class="table-wrap"><table><thead><tr>

@@ -10,7 +10,7 @@ Skill của **PO**, chốt theo OQ-103 (08/11/2026). Hợp đồng là ranh gi�
 ```
 Dev  spec-execution-skill: thiếu hợp đồng → dừng slice, ghi “Yêu cầu hợp đồng”, báo PO
 PO   contract-updating-skill: kiểm, chốt, sửa docs/api-design, PR hợp đồng, merge
-Dev  merge main → sinh lại type → làm tiếp slice
+Dev  merge develop → sinh lại type → làm tiếp slice
 ```
 
 Cú pháp:
@@ -41,7 +41,7 @@ Dev ghi ở dòng **Yêu cầu hợp đồng**, mục 6 của `agent/execution/P
 - **Không đổi schema database ở đây.** DDL tham chiếu là chuẩn (DEC-57); cần đổi bảng thì ghi `DBQ-NN`, slice chờ câu trả lời.
 - **PR hợp đồng chỉ chứa hợp đồng và ghi vết.** Không chạm mã service, để một PR không cuốn nhiều luồng (quy tắc 1.4.1).
 - **Không sửa tay `docs/api-design/dist/`**; dựng lại bằng lệnh bundle.
-- **Git theo `AGENT.md`:** nhánh `contracts/<mô-tả-ngắn>` từ `main` mới nhất, stage đúng đường dẫn, không thêm dòng ghi công cho agent; chỉ commit, push, tạo PR khi PO yêu cầu trong phiên.
+- **Git theo `AGENT.md`:** nhánh `contracts/<mô-tả-ngắn>` từ `develop` mới nhất, PR vào `develop` (DEC-59), stage đúng đường dẫn, không thêm dòng ghi công cho agent; chỉ commit, push, tạo PR khi PO yêu cầu trong phiên.
 
 ## Quy trình
 
@@ -84,10 +84,10 @@ Dev ghi ở dòng **Yêu cầu hợp đồng**, mục 6 của `agent/execution/P
 8. **PR hợp đồng.** Khi PO yêu cầu: tiêu đề nêu thay đổi; mô tả gồm PID gửi yêu cầu, operation hoặc message đổi, tương thích ngược hay không, luồng bị ảnh hưởng, kết quả kiểm. PO merge.
 9. **Báo Dev** sau khi merge, để Dev không phải đoán lúc nào làm tiếp được:
    ```
-   Hợp đồng cho PID-NNNNN đã vào main (PR #N).
+   Hợp đồng cho PID-NNNNN đã vào develop (PR #N).
    Đổi: <operationId, message>. Tương thích ngược: có | không.
    Làm tiếp:
-     git fetch origin && git merge origin/main
+     git fetch origin && git merge origin/develop
      pnpm nx run @sires/contracts:generate
      spec-execution-skill PID-NNNNN S0x
    ```

@@ -4,7 +4,18 @@
 Trạng thái: **Assumption — bản đề xuất của biên soạn**, chưa phải quyết định kiến trúc; technology stack chưa chọn (DEC-27, OQ-091).
 Kế hoạch triển khai lập riêng, ngoài PRD (DEC-49); spec không gắn milestone.
 
-### Thay đổi gần nhất — dữ liệu SSE `chat.delta`, Agent Run của lượt trả lời, PID-00058 (27/11/2026)
+### Thay đổi gần nhất — trùng DOI, hạn mức Google Scholar, usage tổng hợp, nhóm Audit Event, PC-07 (04/12/2026)
+
+PO chốt ở [phiếu chốt PC-07](../tickets/sign-offs/PC-07-consolidated.html) mục C1 (DEC-66), E1, F2, F3 (cùng B5 cho con số hạn mức tháng). Tương thích ngược: chỉ thêm operation, trường và tham số tùy chọn, giá trị ví dụ và mô tả; không đổi DDL.
+
+- **C1 — trùng DOI (DEC-66; LIB-IMPORT-001-AC03, LIB-IMPORT-002-AC02, PRD 18.5).** Mục nhập trùng DOI không tự tạo reference, ở trạng thái trùng lặp kèm đề xuất gộp; “Tạo reference riêng” khi metadata nguồn sai tạo Reference Pending Approval mang `duplicateWarnings` (`matchedOn = doi`), duyệt riêng. `importDiscoveredResults` thêm `createSeparateIds` (mã phải có trong `discoveredResultIds`); `ReferenceManualCreate` thêm `createSeparate` (boolean, mặc định `false`; schema thêm `type: object` + `properties` cạnh `oneOf`); phản hồi `201` của `createReferenceManually` thêm `duplicates[]` (`input`, `entry`, `duplicateOfReferenceId`, `duplicateOfReferenceStatus`); mô tả `DiscoveredResult.importState`, `Reference.duplicateWarnings` theo DEC-66; `x-decisions: [DEC-66]` ở `importDiscoveredResults`, `createReferenceManually`, `createReferenceProposals`. `internal/library.yaml` (`createReferenceProposals`): library tự kiểm DOI, trùng thì không tạo, mục vào `rejected` với `code = duplicate_doi` (thêm vào ví dụ `WriteAck.rejected.code`), trừ mục trong `createSeparateIds`. DEC-66 chỉ nêu trùng Trusted Reference; trùng reference chưa Trusted tạm xử lý như vậy (Assumption, chờ PO). PDF (`importReferenceFromPdf`) chưa có cách báo mục trùng và tạo riêng, chờ PO.
+- **E1 — hạn mức Google Scholar giữa orchestration và library.** orchestration giữ `Workflow.scholarSearch.limit`, `used` và gửi phần còn lại qua `AgentRunWorkOrder.scholarLimit` (mới, `internal/schemas.yaml`); agent-core chuyển vào `scholarLimit` (mới) của `searchSourcesTool`, trừ dần trong Agent Run; library gọi SerpApi, đếm hạn mức tháng theo tài khoản và trả `scholarUsed`, `limitReached` (schema mới `ScholarLimitReached`: `reason` `run_limit` | `monthly_limit`, `pending`); agent-core báo tổng ở `AgentRunResult.scholarSearch`, `AgentRunFailure.scholarSearch` (schema mới `ScholarSearchReport`: `used`, `limitReached`); orchestration cộng vào `Workflow.scholarSearch`. library không đọc `googleScholar` trong `search`, `authorSearch` của tool. `DiscoverySource.monthlyQuota`: library đếm `used`; `limit` mặc định 250 lượt/tháng mỗi tài khoản cho dev và staging, đổi bằng cấu hình (B5). Mô tả `startAgentRun`, `submitAgentRunResult`, `submitAgentRunFailure`, `Workflow.scholarSearch` theo cách chia này. Kiến trúc 3 sửa theo mô tả này ở phiên khác.
+- **F2 — usage tổng hợp (NFR-USAGE-002).** Operation mới `getUsageSummary` (`GET /usage`, tag `Orchestration`, P1) ở `paths/14-…` vì mục 16 không có file `paths/` riêng và orchestration sở hữu Agent Run, usage (kiến trúc 3); gateway định tuyến như API công khai khác của orchestration, không cần hợp đồng nội bộ. Lọc `projectId`, `taskId`, `agent`, `providerConnectionId`, `from`, `to` (theo `AgentRun.endedAt`), nhóm `groupBy` (`UsageGroupBy`: `project`, `task`, `agent`, `providerConnection`); phản hồi `UsageSummary` (`groupBy`, `total`, `groups[]` của `UsageGroup`), dùng lại `UsageTotal`; tổng các nhóm bằng `total`. Hiện thực: luồng orchestration; giao diện: PID-00059.
+- **F3 — nhóm “Loại sự kiện” của History.** `AuditEvent.category` (tùy chọn) và schema mới `AuditEventCategory` (`approval`, `change`, `decision`, `agent_event`); tham số mới `AuditEventCategoryFilter` (`category`, mảng, `style: form`, `explode: false`) ở `listProjectAuditEvents`, `listAccountAuditEvents`. audit gán nhóm theo `action` bằng bảng action → category do PO duyệt (bảng chưa có trong hợp đồng); service nguồn không gửi (`audit.recorded` ghi rõ); không vào `required`. `exportProjectAuditEvents` không thêm lọc, JSON và CSV có `category`.
+- `openapi.yaml`: path `/usage`, mô tả tag `Orchestration`; `index.html`: path 14 có 27 operation, tổng 136 path, 168 operation. `dist/openapi.bundled.yaml` dựng lại bằng `npx @redocly/cli@2.11.1 bundle openapi.yaml -o dist/openapi.bundled.yaml`; lint `openapi.yaml`, 9 file `internal/`, `events/asyncapi.yaml` sạch.
+- Ticket cần cập nhật mục 2.3 (chưa sửa trong thay đổi này): PID-00059 (I1, I2), PID-00098 (LIB-IMPORT-002-AC02, EC25), PID-00076, PID-00050, PID-00046.
+
+### Thay đổi trước — dữ liệu SSE `chat.delta`, Agent Run của lượt trả lời, PID-00058 (27/11/2026)
 
 Phải sửa ở nguồn mục 1, 2 của PID-00058 (H6, H15), chốt theo đề xuất (PO ủy quyền 26/11/2026). Tương thích ngược: chỉ thêm trường tùy chọn ở phản hồi và mô tả.
 
@@ -201,7 +212,7 @@ Theo cấu trúc `docs/overview/`: một trang mục lục, các file nội dung
 | [events/asyncapi.yaml](events/asyncapi.yaml) | Sự kiện và lệnh qua RabbitMQ (AsyncAPI 3.0) | architecture 3.5, 6.4 |
 
 File `paths/` hiện có: 07, 08, 09, 10, 11, 12, 13, 14, 15. Mục 15 chỉ gồm 15.12 Settings and Sign-in cùng 17.7 eTroy OIDC.
-Các mục còn lại của PRD không sinh endpoint riêng; ràng buộc của chúng (16 NFR, 17 tích hợp, 18 dữ liệu) nằm trong quy ước chung và schema.
+Các mục còn lại của PRD không sinh endpoint riêng; ràng buộc của chúng (16 NFR, 17 tích hợp, 18 dữ liệu) nằm trong quy ước chung và schema. Ngoại lệ: `GET /usage` (NFR-USAGE-002) đặt ở `paths/14-…` cạnh Agent Run, vì orchestration sở hữu usage (PC-07 F2).
 
 ## Quy ước
 

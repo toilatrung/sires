@@ -183,7 +183,19 @@
     summary: Nhập kết quả đã chọn thành Reference chờ duyệt (từng cái hoặc theo lô)
     description: |
       Tạo Reference ở Pending Approval (Reference Processing Agent chuẩn hóa metadata) và pending action
-      `reference_approval`. Kết quả trùng với reference đã có được đánh dấu cảnh báo, không tạo bản sao.
+      `reference_approval`. Kết quả trùng với reference đã có được đánh dấu cảnh báo, không tạo bản sao, trừ khi Researcher
+      chọn “Tạo reference riêng” (dưới đây).
+
+      Trùng DOI (PO chốt 04/12/2026, PC-07 C1, DEC-66; LIB-IMPORT-001-AC03, LIB-METADATA-001, PRD 18.5): mục có DOI trùng
+      Trusted Reference của tài khoản không tự tạo reference mới; mục ở `importState.status = duplicate` kèm đề xuất gộp,
+      tức dùng reference có sẵn `duplicateOfReferenceId` (trạng thái ở `duplicateOfReferenceStatus`). DOI trùng reference
+      chưa Trusted (Pending Approval, Rejected, Revoked) tạm xử lý như trùng Trusted Reference (Assumption, chờ PO: DEC-66
+      chỉ nêu Trusted Reference). Khi metadata nguồn sai, Researcher chọn “Tạo reference riêng”: gửi lại mục đó trong một
+      lô mới, có mã trong cả `discoveredResultIds` và `createSeparateIds`; System tạo Reference Pending Approval mới dù
+      trùng DOI, reference mới mang `duplicateWarnings` (`matchedOn = doi`) trỏ reference có sẵn và được duyệt riêng, không
+      đi chung lô (LIB-APPROVAL-001, `decideReferences`). DOI không phải ràng buộc duy nhất (PRD 18.5). Nghi trùng (tiêu đề
+      chuẩn hóa, năm, tác giả đầu) vẫn tạo reference kèm `duplicateWarnings` (`title_author_year`) để Researcher gộp hoặc
+      giữ riêng như trước.
 
       Trạng thái từng mục (LIB-IMPORT-001 bước 1): mỗi kết quả gửi đi có `importState` (`queued` khi nhận lô, rồi
       `processing`, `created`, `duplicate` hoặc `failed` kèm `error`). Client đọc bằng `listDiscoveredResults` với
@@ -191,6 +203,7 @@
       kết thúc; không có sự kiện riêng cho từng mục. Lý do lỗi của từng mục ở `importState.error`, không lấy từ
       `Workflow.lastError`. Thêm 27/11/2026 (chốt theo đề xuất, PO ủy quyền 26/11/2026; PID-00098 mục 4).
     x-requirements: [LIB-IMPORT-001, LIB-METADATA-001, DATA-IDEMP-001]
+    x-decisions: [DEC-66]
     x-priority: P0
     parameters:
       - $ref: ../components/parameters.yaml#/IdempotencyKey
@@ -207,6 +220,15 @@
                 type: array
                 minItems: 1
                 maxItems: 200
+                items: { $ref: ../components/schemas/common.yaml#/Id }
+              createSeparateIds:
+                type: array
+                maxItems: 200
+                description: |
+                  Mục Researcher chọn “Tạo reference riêng” khi trùng DOI vì metadata nguồn sai (PC-07 C1, DEC-66): mỗi mã phải có
+                  trong `discoveredResultIds`, không thì `400 validation_failed`. Mục không trùng DOI xử lý như bình thường.
+                  Bỏ trống: mục trùng DOI không tạo reference (`importState.status = duplicate`). Thêm 04/12/2026 (PO chốt
+                  PC-07 C1).
                 items: { $ref: ../components/schemas/common.yaml#/Id }
     responses:
       '202': { $ref: ../components/responses.yaml#/WorkflowAccepted }
@@ -276,7 +298,16 @@
       hoặc nhiều DOI (`dois`, tối đa 50), nội dung BibTeX (`bibtex`) hoặc RIS (`ris`); mỗi mục thành công ở `items`, mỗi mục
       lỗi ở `errors` (`input` nêu mục). `422` chỉ khi gửi một `doi` không phân giải được (giữ như trước). Thêm `dois`, `ris`
       27/11/2026 (chốt theo đề xuất, PO ủy quyền 26/11/2026; PID-00098 mục 5).
-    x-requirements: [LIB-IMPORT-002, LIB-METADATA-001, INT-SCHOLAR-006]
+
+      Trùng DOI (PO chốt 04/12/2026, PC-07 C1, DEC-66; LIB-IMPORT-002 “xử lý như LIB-IMPORT-001-AC03”,
+      LIB-IMPORT-002-AC02): mục có DOI trùng reference có sẵn theo cùng quy tắc như `importDiscoveredResults` (Trusted
+      Reference; reference chưa Trusted tạm xử lý như vậy, Assumption chờ PO) không tạo reference mới, nằm ở `duplicates`
+      kèm đề xuất gộp (dùng reference `duplicateOfReferenceId`); lệnh vẫn trả `201`. Researcher chọn “Tạo reference riêng”
+      khi metadata nguồn sai: gửi lại riêng mục đó (DOI, hoặc `duplicates[].entry` của BibTeX, RIS) với
+      `createSeparate = true`; reference mới ở Pending Approval mang `duplicateWarnings` (`matchedOn = doi`) và được duyệt
+      riêng (LIB-APPROVAL-001). PDF (`importReferenceFromPdf`) chưa có cách báo mục trùng và tạo riêng, chờ PO.
+    x-requirements: [LIB-IMPORT-002, LIB-IMPORT-001, LIB-METADATA-001, INT-SCHOLAR-006]
+    x-decisions: [DEC-66]
     x-priority: P0
     parameters:
       - $ref: ../components/parameters.yaml#/IdempotencyKey
@@ -288,7 +319,9 @@
           schema: { $ref: ../components/schemas/library.yaml#/ReferenceManualCreate }
     responses:
       '201':
-        description: Reference đã tạo (một hoặc nhiều với nhiều DOI, BibTeX hay RIS nhiều mục).
+        description: |
+          Reference đã tạo (một hoặc nhiều với nhiều DOI, BibTeX hay RIS nhiều mục); mục trùng DOI ở `duplicates`, mục lỗi ở
+          `errors`.
         content:
           application/json:
             schema:
@@ -310,6 +343,27 @@
                             description: |
                               Mục lỗi: DOI, citation key của entry BibTeX hoặc thẻ `ID` của bản ghi RIS (khi có), không thì
                               số thứ tự của mục tính từ 1. Thêm 27/11/2026 (PID-00098 mục 5).
+                duplicates:
+                  type: array
+                  description: |
+                    Mục trùng DOI với reference có sẵn trong tài khoản, không tạo reference (PC-07 C1, DEC-66). Không có mục nào khi
+                    request có `createSeparate = true`. Thêm 04/12/2026 (PO chốt PC-07 C1).
+                  items:
+                    type: object
+                    required: [input, duplicateOfReferenceId, duplicateOfReferenceStatus]
+                    properties:
+                      input:
+                        type: string
+                        description: Mục trùng, cùng cách ghi với `errors[].input`.
+                      entry:
+                        type: string
+                        description: |
+                          Nguyên văn entry BibTeX hoặc bản ghi RIS của mục (chỉ khi nhập `bibtex`, `ris`), để giao diện gửi
+                          lại riêng mục này với `createSeparate = true` mà không tự phân tích nội dung.
+                      duplicateOfReferenceId:
+                        $ref: ../components/schemas/common.yaml#/Id
+                        description: Reference có sẵn cùng DOI; đề xuất gộp là dùng reference này.
+                      duplicateOfReferenceStatus: { $ref: ../components/schemas/library.yaml#/ReferenceApprovalStatus }
       '400': { $ref: ../components/responses.yaml#/BadRequest }
       '422': { $ref: ../components/responses.yaml#/UnprocessableEntity }
 

@@ -101,7 +101,10 @@ DiscoverySource:
         trả theo hợp đồng của đội, Researcher không nhập SerpApi API key (DISC-SCHOLAR-003; PC-05 GS-A6). `limit` là cấu
         hình hệ thống, Researcher không đặt (Assumption của DISC-SCHOLAR-003). Hết hạn mức tháng thì lần chạy không gọi
         Google Scholar và xử lý như hết hạn mức của lần chạy (`Workflow.scholarSearch.limitReached.reason =
-        monthly_limit`). Thêm 27/11/2026 (chốt theo đề xuất, PO ủy quyền 26/11/2026; PID-00098 mục 1).
+        monthly_limit`). Thêm 27/11/2026 (chốt theo đề xuất, PO ủy quyền 26/11/2026; PID-00098 mục 1). library đếm `used`
+        theo tài khoản, cùng đơn vị lượt với hạn mức của lần chạy (PO chốt 04/12/2026, PC-07 E1). `limit` mặc định 250 lượt
+        mỗi tháng mỗi tài khoản cho dev và staging, đổi bằng cấu hình không sửa mã; số cho production chốt khi chọn gói
+        SerpApi (PO chốt 04/12/2026, PC-07 B5).
       required: [limit, used]
       properties:
         limit: { type: integer, minimum: 0 }
@@ -234,9 +237,12 @@ DiscoveredResult:
             đang xử lý, đã tạo reference, trùng lặp, lỗi kèm lý do). Không có khi kết quả chưa được gửi nhập. `queued`: lô
             đã nhận, chưa xử lý mục này; `processing`: Reference Processing Agent đang xử lý; `created`: đã tạo reference
             Pending Approval (`importedReferenceId`, `status = Imported`), kể cả reference tạo ra có `duplicateWarnings`;
-            `duplicate`: trùng reference có sẵn (`duplicateOfReferenceId`) và không tạo reference mới (mô tả
-            `importDiscoveredResults`); `failed`: lỗi, lý do ở `error`. Gửi lại mục `failed` trong lô mới ghi đè trạng thái
-            này. Trạng thái này không quyết định cách xử lý trùng DOI (PRD 10 LIB-METADATA-001 và 18.5 còn chờ PO). Thêm 27/11/2026 (chốt theo đề xuất, PO ủy quyền 26/11/2026; PID-00098 mục 4).
+            `duplicate`: trùng DOI với reference có sẵn (`duplicateOfReferenceId`), không tạo reference mới, kèm đề xuất gộp
+            (mô tả `importDiscoveredResults`); `failed`: lỗi, lý do ở `error`. Gửi lại mục `failed` trong lô mới ghi đè trạng
+            thái này; gửi lại mục `duplicate` trong `createSeparateIds` của lô mới (“Tạo reference riêng”) cho `created`.
+            Thêm 27/11/2026 (chốt theo đề xuất, PO ủy quyền 26/11/2026; PID-00098 mục 4). Cách xử lý trùng DOI theo PO chốt
+            04/12/2026 (PC-07 C1, DEC-66; PRD 10 LIB-IMPORT-001-AC03 và PRD 18.5 nay khớp nhau): không tự tạo reference mới,
+            mục ở `duplicate` kèm đề xuất gộp; Researcher vẫn chọn được “Tạo reference riêng” khi metadata nguồn sai.
           required: [workflowId, status]
           properties:
             workflowId:
@@ -296,7 +302,14 @@ Reference:
         duplicateWarnings:
           type: array
           readOnly: true
-          description: DOI/metadata trùng trong tài khoản — cảnh báo và đề xuất gộp, không chặn cứng (18.5).
+          description: |
+            Cảnh báo trùng kèm đề xuất gộp trên reference đã tạo; DOI không phải ràng buộc duy nhất (PRD 18.5). Lúc nhập,
+            mục trùng DOI không tự tạo reference mới mà ở trạng thái trùng lặp kèm đề xuất gộp (PO chốt 04/12/2026, PC-07 C1,
+            DEC-66; LIB-IMPORT-001-AC03, PRD 18.5). Vì vậy `matchedOn = doi` có ở reference Researcher chọn “Tạo reference
+            riêng” khi metadata nguồn sai (`createSeparateIds` của `importDiscoveredResults`, `createSeparate` của
+            `createReferenceManually`) — reference đó ở Pending Approval và được duyệt riêng, không đi chung lô
+            (LIB-APPROVAL-001) — hoặc ở reference trùng DOI sau khi sửa metadata. `title_author_year`: nghi trùng,
+            Researcher gộp hoặc giữ riêng (LIB-METADATA-001).
           items:
             type: object
             properties:
@@ -323,7 +336,17 @@ ReferenceManualCreate:
     Nhập thủ công DOI, BibTeX hoặc RIS (LIB-IMPORT-002, INT-SCHOLAR-006). Reference tạo ra ở Pending Approval. PDF dùng
     `/references/pdf-imports`. Mỗi DOI, entry BibTeX hoặc bản ghi RIS là một mục; tối đa 50 mục mỗi lệnh như lô nhập
     (LIB-IMPORT-002 “giới hạn 50 mục mỗi lô”), hơn 50 mục trả `400 validation_failed` và không tạo reference nào. Thêm `dois`, `ris` 27/11/2026 (chốt theo đề xuất, PO ủy quyền 26/11/2026;
-    PID-00098 mục 5); `doi`, `bibtex` giữ nguyên.
+    PID-00098 mục 5); `doi`, `bibtex` giữ nguyên. `createSeparate` đi kèm mọi cách nhập (04/12/2026, PC-07 C1, DEC-66).
+  type: object
+  properties:
+    createSeparate:
+      type: boolean
+      default: false
+      description: |
+        “Tạo reference riêng” (PO chốt 04/12/2026, PC-07 C1, DEC-66): `true` thì mục trùng DOI với reference có sẵn vẫn được tạo
+        thành Reference Pending Approval mới, mang `duplicateWarnings` (`matchedOn = doi`), dùng khi metadata nguồn sai.
+        `false` (mặc định): mục trùng DOI không tạo reference, nằm ở `duplicates` của phản hồi (LIB-IMPORT-001-AC03).
+        Giao diện gửi `true` chỉ kèm mục Researcher đã chọn tạo riêng.
   oneOf:
     - type: object
       title: Theo DOI

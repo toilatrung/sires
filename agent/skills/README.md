@@ -24,7 +24,7 @@ Skill chia theo vai trò. Đường dẫn trong lệnh tính từ gốc repo. Th
 PO   scaffold-docs (PRD, nguồn) → đăng ký task (taskboard) → spec-docs (specs/index.html) → spec-clarify (làm rõ, chia slice, đặt Sẵn sàng)
 QC   spec-analyze · spec-checklist (trước khi giao Dev, nếu cần)
 Dev  spec-execution PID-NNNNN (làm, Self-QC gồm tự chạy spec-converge — DEC-58), mở PR, sang ticket tiếp theo
-PO   contract-updating (khi Dev báo thiếu hợp đồng; Dev pull main rồi làm tiếp)
+PO   contract-updating (khi Dev báo thiếu hợp đồng; Dev pull develop rồi làm tiếp)
 PO   review PR, spec-converge PID-NNNNN (QC độc lập) → Dev làm “Lần N” hoặc PO merge, nghiệm thu
 ```
 

@@ -53,6 +53,7 @@
 </tbody></table></div>
 <h3 id="s-2-3">2.3. Hợp đồng và dữ liệu</h3>
 <p>Làm rõ 27/11/2026 (H5, H20): 23 operation khai mock ở khu vực này (thêm <code>withdrawPlanVersion</code>, <code>recheckTaskReadiness</code>, <code>dequeueTask</code>, <code>cancelTask</code>; không dùng <code>listPlanVersions</code> ở lượt này — bộ chọn đọc <code>getPlan.versions</code>); 8 operation dùng mock của khu vực khác khi chạy dev, override cục bộ trong test.</p>
+<p>Làm rõ lại 04/12/2026 (H21–H23, PC-07 F4, F5, F6, PO chốt): danh sách operation không đổi. <code>uploadFile</code> không gọi ở lượt này, <code>submitManualWork</code> không gửi <code>fileUploadId</code> (H22); lượt sau làm rõ lại để thêm. <code>listPlanVersions</code>, <code>createPlanVersionDraft</code>, <code>discardPlanVersionDraft</code> thuộc PID mới của trình soạn Draft (dự kiến PID-00162, H21). <code>activateTask</code> cho Task manual Ready làm ở S08 khi có biến thể thiết kế (H23).</p>
 <h4>Operation gọi (dùng mock tới khi hội tụ)</h4><div class="table-wrap"><table><thead><tr><th scope="col">Method</th><th scope="col">Path</th><th scope="col">operationId</th><th scope="col">File</th><th scope="col">Tóm tắt</th><th scope="col">Mock</th></tr></thead><tbody>
 <tr><td><code>GET</code></td><td><code>/projects/{projectId}/plan</code></td><td><code>getPlan</code></td><td><code>docs/api-design/paths/09-research-plan-and-task-management.yaml</code></td><td>Research Plan, baseline và danh sách version</td><td>Khu vực này</td></tr>
 <tr><td><code>POST</code></td><td><code>/projects/{projectId}/plan/proposals</code></td><td><code>requestPlanProposal</code></td><td><code>docs/api-design/paths/09-research-plan-and-task-management.yaml</code></td><td>Yêu cầu Orchestrator lập Plan đề xuất (WF-01)</td><td>Khu vực này</td></tr>
@@ -130,7 +131,7 @@ pnpm --filter @sires/web dev</pre>
 <tr><td>Task manual</td><td>Không có nút giao cho agent</td></tr>
 <tr><td>Plan Version đã Approved</td><td>Chỉ đọc</td></tr>
 </tbody></table></div>
-<p>Làm rõ 27/11/2026: edge case đầy đủ (EC01–EC40) ở <a href="scope.html#edge-case">scope.html</a>; quy tắc đã chốt H1–H20 ở <a href="../index.html#s-5">trang ticket mục 5</a>.</p>
+<p>Làm rõ 27/11/2026 và 04/12/2026: edge case đầy đủ (EC01–EC40) ở <a href="scope.html#edge-case">scope.html</a>; quy tắc đã chốt H1–H23 ở <a href="../index.html#s-5">trang ticket mục 5</a>.</p>
 
 <h2 id="s-5">5. Các bước thực hiện</h2>
 <ol>
@@ -160,7 +161,7 @@ node scripts/docs/add-license.mjs --check</pre>
 <h2 id="s-7">7. Giới hạn và điểm dừng</h2>
 <ul><li><strong>Không được sửa:</strong> thư mục ngoài luồng <code>web/planning</code>; <code>docs/</code>; file sinh tự động (<code>libs/ts/contracts/src/generated/</code>, <code>docs/ui-design/pages/</code>, <code>docs/api-design/dist/</code>); migration đã có.</li>
 <li><strong>Dừng và hỏi khi:</strong> hợp đồng hay DDL thiếu điều cần dùng; gặp hành vi spec không nói tới; cần sửa luồng khác (đề xuất PID riêng, quy tắc 1.4).</li>
-<li><strong>Câu hỏi đề xuất (chưa cấp mã):</strong> Không có. Làm rõ 27/11/2026 chốt H1–H20 theo đề xuất (PO ủy quyền 26/11/2026); mục sửa nguồn và phiếu còn mở ở <a href="../index.html#s-5">trang ticket mục 5</a>.</li></ul>
+<li><strong>Câu hỏi đề xuất (chưa cấp mã):</strong> Không có. Làm rõ 27/11/2026 chốt H1–H20 theo đề xuất (PO ủy quyền 26/11/2026); làm rõ lại 04/12/2026 chốt H21–H23 (PC-07 F4, F5, F6, PO chốt); S08 dừng tới khi có biến thể màn Ready; mục sửa nguồn ở <a href="../index.html#s-5">trang ticket mục 5</a>.</li></ul>
 <nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← Ticket PID-00082</a><a href="../../../index.html#pids">Danh sách PID</a></nav>
 </main>
 <footer>SIRes · Spec kỹ thuật PID-00082 · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>

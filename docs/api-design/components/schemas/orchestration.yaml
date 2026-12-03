@@ -105,7 +105,11 @@ Workflow:
             DISC-SCHOLAR-003, DISC-SCHOLAR-004; PC-05 GS-A1, GS-A2, GS-A5). `limit` là hạn mức hiệu lực ghi khi bắt đầu
             (`googleScholar` của request hoặc `Preferences.googleScholarDiscovery`; `0` khi không dùng Google Scholar);
             `used` là số lượt đã dùng, một lượt là một trang kết quả SerpApi. Lượt chưa dùng không chuyển sang lần chạy
-            khác. Thêm 27/11/2026 (chốt theo đề xuất, PO ủy quyền 26/11/2026; PID-00098 mục 1).
+            khác. Thêm 27/11/2026 (chốt theo đề xuất, PO ủy quyền 26/11/2026; PID-00098 mục 1). Nguồn số liệu (PO chốt
+            04/12/2026, PC-07 E1): orchestration giữ `limit`, `used` và gửi phần còn lại kèm lệnh tìm nội bộ tới library;
+            library gọi SerpApi, đếm lượt (cả hạn mức tháng của tài khoản) và trả số lượt đã dùng; orchestration cộng vào
+            `used` và ghi `limitReached` khi nhận kết quả Agent Run (`internal/library.yaml` `searchSourcesTool`,
+            `internal/schemas.yaml` `ScholarSearchReport`).
           required: [limit, used]
           properties:
             limit: { type: integer, minimum: 0, maximum: 20 }
@@ -507,9 +511,28 @@ AuditEvent:
     fromState: { type: string }
     toState: { type: string }
     apr: { $ref: common.yaml#/AprCode }
+    category:
+      allOf:
+        - $ref: '#/AuditEventCategory'
+      description: |
+        Nhóm “Loại sự kiện” của sự kiện. audit gán theo `action` bằng bảng action → category do PO duyệt; service nguồn
+        không gửi trường này trong `audit.recorded`, có gửi thì audit bỏ qua. DDL tham chiếu `audit_event` không có cột
+        nhóm (DEC-57), nên audit tính theo bảng hiện hành khi trả và khi lọc; sửa bảng áp dụng cho cả Audit Event cũ.
+        `action` chưa có trong bảng thì không có `category` và sự kiện chỉ hiện khi không lọc theo `category`. Không nằm
+        trong `required` vì schema này cũng là payload `audit.recorded` của mọi service phát và bảng chưa phủ mọi
+        `action`. Thêm 04/12/2026 (PO chốt PC-07 F3, phương án A; PID-00059 I2).
     summary: { type: string }
     correlationId: { type: string }
     at: { $ref: common.yaml#/Timestamp }
+
+AuditEventCategory:
+  type: string
+  description: |
+    Nhóm của Audit Event cho bộ lọc “Loại sự kiện” ở Activity and History (CTX-AUDIT-001 “lọc theo actor, loại, Task,
+    thời gian”): `approval` Phê duyệt, `change` Thay đổi, `decision` Quyết định, `agent_event` Sự kiện agent. Mỗi `action`
+    thuộc đúng một nhóm theo bảng action → category do PO duyệt; audit giữ bảng và gán nhóm (`AuditEvent.category`).
+    Thêm 04/12/2026 (PO chốt PC-07 F3, phương án A; PID-00059 I2).
+  enum: [approval, change, decision, agent_event]
 
 Event:
   type: object
@@ -696,7 +719,8 @@ UsageTotal:
     ước tính: `inputTokens`, `outputTokens`, `calls` = tổng các giá trị khác `null`; `cost` = tổng `usage.extra.cost` do
     provider trả về, `null` khi không Agent Run nào có. `agentRunCount`, `noDataAgentRunCount`, `costAgentRunCount`
     cho phép đối chiếu với danh sách Agent Run (`GET /workflows/{workflowId}/agent-runs?deliberationId=`). Các trường
-    đếm là Assumption của biên soạn (PRD 18.1 ghi `usageTotal {inputTokens, outputTokens, cost}`).
+    đếm là Assumption của biên soạn (PRD 18.1 ghi `usageTotal {inputTokens, outputTokens, cost}`). Cùng quy tắc cộng cho
+    usage tổng hợp của tài khoản (`UsageSummary`, `getUsageSummary`; NFR-USAGE-002), thêm 04/12/2026 (PC-07 F2).
   required: [inputTokens, outputTokens, calls, agentRunCount, noDataAgentRunCount]
   properties:
     inputTokens: { type: integer, minimum: 0 }
@@ -711,6 +735,59 @@ UsageTotal:
     agentRunCount: { type: integer, minimum: 0, description: Số Agent Run được cộng. }
     noDataAgentRunCount: { type: integer, minimum: 0, description: Số Agent Run có `usage.noData = true`. }
     costAgentRunCount: { type: integer, minimum: 0, description: Số Agent Run có `usage.extra.cost`. }
+
+UsageGroupBy:
+  type: string
+  description: |
+    Chiều nhóm của `getUsageSummary` theo NFR-USAGE-002 (“theo project, Task, agent, Provider Connection và khoảng thời
+    gian”): `project`, `task`, `agent`, `providerConnection`. Khoảng thời gian là bộ lọc `from`, `to`, không phải chiều
+    nhóm. Thêm 04/12/2026 (PO chốt PC-07 F2, phương án A; PID-00059 I1).
+  enum: [project, task, agent, providerConnection]
+
+UsageSummary:
+  type: object
+  readOnly: true
+  description: |
+    Usage tổng hợp của tài khoản trong phạm vi lọc của `getUsageSummary` (NFR-USAGE-002). orchestration cộng từ
+    `AgentRun.usage` theo quy tắc của `UsageTotal`: không ước tính, không dùng bảng giá (chi phí ước tính chỉ tính khi
+    hiển thị và gắn nhãn “ước tính”, NFR-USAGE-003). Có `groupBy` thì mỗi Agent Run trong phạm vi thuộc đúng một nhóm,
+    nên cộng `usage` của các nhóm bằng `total` (sai lệch 0, NFR-USAGE-002-AC01). Thêm 04/12/2026 (PO chốt PC-07 F2,
+    phương án A; PID-00059 I1).
+  required: [total]
+  properties:
+    groupBy:
+      allOf:
+        - $ref: '#/UsageGroupBy'
+      description: Chiều nhóm của request; không có khi request không gửi `groupBy`.
+    total: { $ref: '#/UsageTotal' }
+    groups:
+      type: array
+      description: |
+        Chỉ có khi request có `groupBy`. Chỉ nhóm có ít nhất một Agent Run; không phân trang (số nhóm giới hạn bởi số
+        project, Task, agent, Provider Connection của tài khoản).
+      items: { $ref: '#/UsageGroup' }
+
+UsageGroup:
+  type: object
+  readOnly: true
+  description: |
+    Một nhóm của `UsageSummary.groups`; chỉ có trường khóa của chiều nhóm: `projectId` (`project`; `null` gom Agent Run
+    không thuộc project, ví dụ của Global AI Assistant), `taskId` (`task`; `null` gom Agent Run không gắn Task), `agent`
+    (`agent`; Analysis Agent gộp hai instance A, B — usage theo instance trong phiên thảo luận ở `usageByParticipant`,
+    NFR-USAGE-005), `providerConnectionId` kèm `provider` (`providerConnection`; cả kết nối đã xóa). Thêm 04/12/2026
+    (PC-07 F2).
+  required: [usage]
+  properties:
+    projectId:
+      type: [string, 'null']
+      format: uuid
+    taskId:
+      type: [string, 'null']
+      format: uuid
+    agent: { $ref: common.yaml#/AgentName }
+    providerConnectionId: { $ref: common.yaml#/Id }
+    provider: { $ref: common.yaml#/ProviderName }
+    usage: { $ref: '#/UsageTotal' }
 
 Deliberation:
   allOf:

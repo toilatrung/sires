@@ -3,11 +3,24 @@
 %% SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
 %% FIG-002 — Entity relationships (section 5.10, appendix D)
 %% 01/11/2026: Deliberation, Deliberation Entry, Context Snapshot (DEC-47, 5.5, 18.1); Agent Model Assignment and Agent Run carry instance (DEC-50)
+%% 04/12/2026 (PC-07 G2): Scholar Profile, Scholar Publication, Publication Plan Item of the Google Scholar connector and publication plan (5.10, 5.11, 18.1; PC-05 GS-B1-GS-B6); Discovered Result source (DEC-60, PC-05 GS-A7)
 erDiagram
   ACCOUNT ||--o{ RESEARCH_PROJECT : owns
   ACCOUNT ||--o{ REFERENCE : "Trusted Library"
   ACCOUNT ||--o{ DISCOVERED_RESULT : discovers
+  DISCOVERED_RESULT {
+    string source "openalex or google_scholar"
+  }
   ACCOUNT ||--o{ PROVIDER_CONNECTION : configures
+  ACCOUNT ||--o| SCHOLAR_PROFILE : "links (profile URL)"
+  SCHOLAR_PROFILE ||--o{ SCHOLAR_PUBLICATION : "aggregates (read-only, replaced on sync)"
+  ACCOUNT ||--o{ PUBLICATION_PLAN_ITEM : "publication plan"
+  PUBLICATION_PLAN_ITEM {
+    string status "PublicationPlanStatus"
+  }
+  PUBLICATION_PLAN_ITEM }o--o| RESEARCH_PROJECT : "optional link"
+  PUBLICATION_PLAN_ITEM }o--o| MANUSCRIPT : "optional link"
+  PUBLICATION_PLAN_ITEM }o--o| SCHOLAR_PUBLICATION : "published suggestion"
   PROVIDER_CONNECTION ||--o{ AGENT_MODEL_ASSIGNMENT : "used by"
   AGENT_MODEL_ASSIGNMENT {
     string agent

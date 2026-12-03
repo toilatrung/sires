@@ -205,6 +205,16 @@ AgentRunWorkOrder:
     debugMode: { type: boolean, description: Chế độ debug của tài khoản tại thời điểm bắt đầu (CTX-REGISTRY-002). }
     responseLanguage: { $ref: ../components/schemas/common.yaml#/Language }
     stream: { type: boolean, description: true với lượt chat của Orchestrator (NFR-PERF-005). }
+    scholarLimit:
+      type: integer
+      minimum: 0
+      maximum: 20
+      description: |
+        Chỉ với Agent Run của Discovery Agent trong workflow `discovery` (kể cả tìm theo tác giả): số lượt Google Scholar
+        còn được dùng của lần chạy, bằng `Workflow.scholarSearch.limit − Workflow.scholarSearch.used` lúc orchestration trả
+        work order. Không có nghĩa là `0`. agent-core gửi giá trị này, trừ dần theo `scholarUsed` của từng lần gọi, ở
+        `scholarLimit` của mỗi lần gọi `searchSourcesTool` trong Agent Run (DISC-SCHOLAR-003). Thêm 04/12/2026 (PO chốt
+        PC-07 E1).
 
 AgentRunControl:
   type: object
@@ -288,6 +298,38 @@ AgentRunResult:
     debugTranscriptRef:
       type: string
       description: Khóa object storage của toàn văn (mã hóa) khi debugMode = true.
+    scholarSearch: { $ref: '#/ScholarSearchReport' }
+
+ScholarLimitReached:
+  type: object
+  description: |
+    Lần gọi Google Scholar dừng vì hết hạn mức khi còn phần chưa tìm; cùng nghĩa `Workflow.scholarSearch.limitReached`
+    (thiếu `at`, orchestration điền lúc ghi). `run_limit`: hết hạn mức của lần chạy; `monthly_limit`: hết hạn mức tháng
+    của tài khoản (`DiscoverySource.monthlyQuota`). Thêm 04/12/2026 (PO chốt PC-07 E1).
+  required: [reason, pending]
+  properties:
+    reason:
+      type: string
+      enum: [run_limit, monthly_limit]
+    pending:
+      type: array
+      description: Truy vấn, hoặc tài liệu (DOI hay tiêu đề), chưa tìm trên Google Scholar.
+      items: { type: string }
+
+ScholarSearchReport:
+  type: object
+  description: |
+    Google Scholar của một Agent Run, agent-core gửi trong `AgentRunResult` hoặc `AgentRunFailure` khi Agent Run đã gọi
+    `searchSourcesTool` với `scholarLimit` > 0. `used` là tổng `scholarUsed` của các lần gọi (lượt đã dùng vẫn tính khi
+    Agent Run lỗi); `limitReached` có khi ít nhất một lần gọi trả `limitReached`: `reason` của lần gần nhất, `pending` gộp
+    các lần. orchestration cộng `used` vào `Workflow.scholarSearch.used`, ghi `limitReached` (kèm `at`) vào
+    `Workflow.scholarSearch.limitReached` và mục Agent Activity của Agent Run; Agent Run sau của cùng workflow nhận
+    `AgentRunWorkOrder.scholarLimit` đã trừ (PC-05 GS-A5: workflow không chuyển Waiting for User hay Failed vì hết hạn
+    mức). Thêm 04/12/2026 (PO chốt PC-07 E1).
+  required: [used]
+  properties:
+    used: { type: integer, minimum: 0 }
+    limitReached: { $ref: '#/ScholarLimitReached' }
 
 ContextManifest:
   type: object
@@ -325,6 +367,7 @@ AgentRunFailure:
     attempts: { type: integer }
     usage: { $ref: '#/AgentRunUsage' }
     contextManifest: { $ref: '#/ContextManifest' }
+    scholarSearch: { $ref: '#/ScholarSearchReport' }
 
 # ---------- Ghi đầu ra từ orchestration vào service sở hữu ----------
 
@@ -353,7 +396,8 @@ WriteAck:
           index: { type: integer }
           code:
             type: string
-            examples: [draft_reference, change_reason_required, entry_immutable, synthesis_incomplete, schema_invalid]
+            examples: [draft_reference, change_reason_required, entry_immutable, synthesis_incomplete, schema_invalid,
+              duplicate_doi]
           message: { type: string }
 
 # ---------- Bí mật provider ----------

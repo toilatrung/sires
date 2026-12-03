@@ -155,12 +155,12 @@ pnpm nx run-many -t build typecheck lint test
 pnpm --filter @sires/web dev
 ```
 
-Mỗi pull request chỉ chạm một luồng (một service hoặc một khu vực dùng chung); quy tắc ở [docs/tickets mục 1](docs/tickets/sections/01-tracks-and-boundaries.html#s-1-4). Kiểm tra trước khi mở PR: `git diff --name-only origin/main...HEAD | node scripts/development/check-tracks.mjs --stdin`.
+Mỗi pull request chỉ chạm một luồng (một service hoặc một khu vực dùng chung); quy tắc ở [docs/tickets mục 1](docs/tickets/sections/01-tracks-and-boundaries.html#s-1-4). Kiểm tra trước khi mở PR: `git diff --name-only origin/develop...HEAD | node scripts/development/check-tracks.mjs --stdin`.
 
 ## Đóng góp
 
 - `docs/` chỉ được ghi khi PO yêu cầu hoặc duyệt. Quy tắc R-01–R-07 ở [docs/README.md](docs/README.md).
-- Mỗi việc làm trên nhánh riêng và vào `main` qua pull request tới khi PO xác nhận cổng ra PH-01 đạt; từ đó, khi bắt đầu logic nghiệp vụ (PH-02 trở đi), mọi pull request, kể cả tài liệu, vào `develop` (nhánh chứa code chạy staging, thành nhánh mặc định), `main` chỉ nhận `develop` khi phát hành (DEC-59, sửa mốc của OQ-111). Ngoại lệ (DEC-63): trước mốc, pull request mã của ticket PH-02 trở đi vào `develop` sau QC độc lập; ticket PH-01 và pull request tài liệu vẫn vào `main`. Thay đổi `docs/` cần PO review (CODEOWNERS); commit phải có chữ ký, check CI `tracks`, `build` phải đạt (ruleset `protect-main-develop`).
+- Mỗi việc làm trên nhánh riêng tạo từ `develop` mới nhất và vào `develop` qua pull request, kể cả tài liệu: PO xác nhận cổng ra PH-01 đạt ngày 04/12/2026, mốc của DEC-59 đã tới (PC-07 A1, A3). `develop` chứa code chạy staging (sẽ thành nhánh mặc định), `main` chỉ nhận `develop` khi phát hành. Thay đổi `docs/` cần PO review (CODEOWNERS); commit phải có chữ ký, check CI `tracks`, `build` phải đạt (ruleset `protect-main-develop`).
 - Coding agent đọc [AGENT.md](AGENT.md) trước khi làm việc.
 - File mới phải có ghi chú giấy phép:
 
