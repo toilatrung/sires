@@ -234,7 +234,7 @@ Quyết định PO (trả lời ba câu hỏi của phiên PO, 22/11/2026):
 
 - **Người chạy:** QC độc lập do PO `toilatrung` giao, không mang kết luận của Dev.
 - **Mã nguồn:** PR #91, nhánh `infra/pid-00009-t5-cache-main`, đầu nhánh `548e5e241844c352176d952641a160f6e6ce28b1`, worktree tách riêng, detached. Mã đổi so với `main`: `nx.json` (G18 ở `targetDefaults`, G19 ở `namedInputs.default`) và `.github/workflows/ci.yml:392` (số giây của job skipped); còn lại là `agent/execution/PID-00009/`. Lúc ghi, `origin/main` `414545f` đi trước nhánh 4 commit (#102, #97, #98, #99); `git merge-tree` sạch, `main` không đổi `nx.json`, `ci.yml`.
-- **Căn cứ quyết định:** PC-04 A12, phương án (b) (có ở `docs/overview/phieu-chot-ph01.html` trên `main` từ #102); EC15/S11 (G16) “Còn mở — chờ PO” và G7 không chặn (`report.md` mục 6, YC Lần 10).
+- **Căn cứ quyết định:** PC-04 A12, phương án (b) (có ở `docs/tickets/sign-offs/PC-04-ph01-completion.html` trên `main` từ #102); EC15/S11 (G16) “Còn mở — chờ PO” và G7 không chặn (`report.md` mục 6, YC Lần 10).
 - Không sửa mã, `docs/` hay lời khai của Dev; không chạy lại workflow, không comment PR. Các file thử (schema trong `docs/api-design/internal/library.yaml`, `pyproject.toml` gốc, `nx.json` của `main`) chỉ đổi trong worktree QC và đã hoàn lại; `git status` sạch.
 
 ### Lệnh đã chạy
