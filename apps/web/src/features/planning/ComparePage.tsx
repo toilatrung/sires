@@ -347,7 +347,8 @@ function ApprovalBar({ projectId, version, from, changes, onChanged }: { project
             t('approve.approveFailed'),
             () =>
               idempotency.run(`approvePlanVersion:${version.id}`, (key) =>
-                api.post('/projects/{projectId}/plan/versions/{planVersionId}/approve', { path, idempotencyKey: key, body: { versionNumber: version.versionNumber } }),
+                // If-Match of the version the Researcher saw: required for a Draft (quick approval), ignored for Proposed (PC-08, PID-00049 H3).
+                api.post('/projects/{projectId}/plan/versions/{planVersionId}/approve', { path, idempotencyKey: key, ifMatch: `"${version.rowVersion}"`, body: { versionNumber: version.versionNumber } }),
               ),
             // Approved: back to the Plan, which opens on the new baseline.
             () => navigate(`/projects/${encodeURIComponent(projectId)}/plan`),

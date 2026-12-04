@@ -76,7 +76,11 @@ const version = (n: number, projectId: string, plan: number, versionNumber: numb
 const ragContent = {
   goals: ['Đánh giá mức độ RAG giảm trích dẫn sai trong tổng quan tài liệu y sinh.', 'Đề xuất quy trình kiểm chứng trích dẫn cho NCS.'],
   methods: ['Tổng quan hệ thống theo PRISMA 2020', 'Phân tích định lượng tỉ lệ trích dẫn sai'],
-  deliverables: ['Chương 2 luận án', 'Bảng so sánh phương pháp', 'Sơ đồ quy trình nghiên cứu'],
+  deliverables: [
+    { id: id('deliverable', 1), text: 'Chương 2 luận án', producedByTaskIds: [id('task', 4)] },
+    { id: id('deliverable', 2), text: 'Bảng so sánh phương pháp', producedByTaskIds: [id('task', 3)] },
+    { id: id('deliverable', 3), text: 'Sơ đồ quy trình nghiên cứu', producedByTaskIds: [id('task', 4)] },
+  ],
   risks: ['Thiếu nghiên cứu tiếng Việt', 'Số liệu không đồng nhất giữa các nghiên cứu'],
   phases: ragPhases,
 };
@@ -89,7 +93,10 @@ const planVersions: Schemas['PlanVersion'][] = [
   version(11, projects.learning, 2, 1, 'Approved', 24 * 6, {
     goals: ['Compare how blended-learning studies measure learning outcomes.'],
     methods: ['Meta-analysis of effect sizes'],
-    deliverables: ['Related-work section', 'Effect-size table'],
+    deliverables: [
+      { id: id('deliverable', 11), text: 'Related-work section' },
+      { id: id('deliverable', 12), text: 'Effect-size table' },
+    ],
     phases: [phase(11, 1, 'Literature review', 'Collect and screen studies.'), phase(12, 2, 'Writing', 'Draft the related-work section.')],
     tasks: learningTasks,
   }, 'Initial plan proposed by the Orchestrator.'),

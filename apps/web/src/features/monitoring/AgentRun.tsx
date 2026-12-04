@@ -34,6 +34,7 @@ export function workflowUsage(runs: AgentRun[]): UsageTotal {
   const currencies = new Set<string>();
   for (const run of runs) {
     const u = run.usage;
+    if (!u) continue; // no usage yet (Pending, Running, Cancelled before any call)
     calls += u.calls;
     if (u.inputTokens !== null) input = (input ?? 0) + u.inputTokens;
     if (u.outputTokens !== null) output = (output ?? 0) + u.outputTokens;
@@ -142,7 +143,8 @@ function RunDetail({
   const pending = <span className="sires-mon__muted">{t('agentRun.running')}</span>;
   const manifest = run.contextManifest as { entities?: AgentRun['outputRefs']; truncated?: { layer?: string; reason?: string }[] } | undefined;
   const output = Object.entries(run.structuredOutput ?? {});
-  const extra = run.usage.extra as { cost?: number; currency?: string } | undefined;
+  const usage = run.usage;
+  const extra = usage?.extra as { cost?: number; currency?: string } | undefined;
   const num = (value: number | null) => (value === null ? '—' : formatNumber(value));
 
   return (
@@ -232,11 +234,13 @@ function RunDetail({
         </dd>
         <dt>{t('agentRun.usage')}</dt>
         <dd data-testid="run-usage">
-          {run.usage.noData ? (
+          {!usage ? (
+            t('usage.notYet')
+          ) : usage.noData ? (
             t('usage.noData')
           ) : (
             <>
-              {t('usage.run', { input: num(run.usage.inputTokens), output: num(run.usage.outputTokens), calls: formatNumber(run.usage.calls) })}
+              {t('usage.run', { input: num(usage.inputTokens), output: num(usage.outputTokens), calls: formatNumber(usage.calls) })}
               {typeof extra?.cost === 'number' && <> · {t('usage.costEstimate', { cost: formatNumber(extra.cost, { maximumFractionDigits: 4 }), currency: extra.currency ?? '' })}</>}
             </>
           )}
