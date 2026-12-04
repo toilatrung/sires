@@ -1,6 +1,6 @@
 # PID-00033 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #47 merge vào main 21/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00033](../../../docs/tickets/issues/PID-00033/index.html) · **Luồng:** `eval` · **Giai đoạn:** PH-01
 - **Nhánh:** `eval/dataset-csv-format` (đã commit) · **PR:** [#47](https://github.com/toilatrung/sires/pull/47)
@@ -138,6 +138,12 @@ Kiểm sau merge (chi tiết ở `self-qc.md` Lần 4):
 - Merge #46 rồi review, merge #47 (cần quyền bypass của PO).
 - Xác nhận nghĩa của “ra đúng tên cột” ở H3.
 - Thử một file bằng Excel khi nghiệm thu (G6).
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#47](https://github.com/toilatrung/sires/pull/47) (21/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

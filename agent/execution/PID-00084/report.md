@@ -1,6 +1,6 @@
 # PID-00084 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #146 merge vào develop 27/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00084](../../../docs/tickets/issues/PID-00084/index.html) · **Luồng:** `web/project` · **Giai đoạn:** PH-02 (Xây với mock)
 - **Nhánh:** `web/project-pid-00084` (tạo từ `origin/preview/ui-ph02` `3c05b2d`, đã có #120, #138, #131; đã commit có chữ ký và push) · **PR:** [toilatrung/sires#146](https://github.com/toilatrung/sires/pull/146) vào `develop`
@@ -102,6 +102,12 @@ Việc của PR merge sau (PID-00058, G5): thêm dòng gắn ở trên; ghép fi
 - Sửa EC03 “tên kết nối thay bằng provider và model của bên đó” thành “model của bên đó”, vì participant không có provider (G9).
 
 Kết quả: 22 file, 166 test đạt; card 17 test; typecheck, lint, check-ui đạt (self-qc.md Lần 2). Trạng thái giữ “Xong — chờ QC”.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `develop`: [#146](https://github.com/toilatrung/sires/pull/146) (27/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

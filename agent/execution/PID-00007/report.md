@@ -1,6 +1,6 @@
 # PID-00007 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #33 merge vào main 18/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00007](../../../docs/tickets/issues/PID-00007/index.html) · **Luồng:** `contracts` · **Giai đoạn:** PH-01
 - **Nhánh:** `contracts/asyncapi-python-generation` (mã sửa QC: `9bca2ff`, ký SSH) · **PR:** [#33](https://github.com/toilatrung/sires/pull/33)
@@ -62,6 +62,12 @@ Không có.
 - Kiểm thật: gateway build và contracts typecheck đạt khi uv hoàn toàn không có trên PATH, tắt Nx cache; Docker build nguyên image Node của gateway trên checkout sạch đạt. Generate tổng đạt (hai target); affected lint/typecheck/test/build đạt trên 15 project và 2 target phụ thuộc trong WSL; 3/3 test generator đạt.
 - G3/LOW: README ghi giới hạn chỉ pin generator, dependency bắc cầu chưa khóa, máy mới cần PyPI; PO quyết việc khóa toolchain. G4/LOW: đề xuất PID-00010 sinh Python trước khi đóng gói image. G5/LOW: đề xuất PID-00048/PID-00070 kiểm strict mypy với import client thật khi bắt đầu dùng. Không tự sửa infra hay cấu hình service khác.
 - Kết quả chi tiết và tự đối chiếu DEC-58 ở self-qc.md Lần 3. Đã giữ nguyên qc-report.md; đẩy cùng PR #33 để CI và PO kiểm lại.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#33](https://github.com/toilatrung/sires/pull/33) (18/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

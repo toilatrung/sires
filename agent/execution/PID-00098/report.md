@@ -1,6 +1,6 @@
 # PID-00098 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #144 merge vào develop 27/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00098](../../../docs/tickets/issues/PID-00098/index.html) · **Luồng:** `web/library` · **Giai đoạn:** PH-02 (Xây với mock, D-UI)
 - **Nhánh:** `web/library-pid-00098` (tạo từ `preview/ui-ph02` a9bcc0e, xếp chồng trên #120, #138, #131) · **PR:** [#144](https://github.com/toilatrung/sires/pull/144) vào `develop`
@@ -127,6 +127,12 @@ Theo H31 (PR #156) và PID-00114 H12, `listProjectReferences` và `removeReferen
 - Màn của library không gọi hai operation này; trên `dev:mock`, mock của research trả lời chúng.
 
 Kiểm trên cây gộp `origin/preview/ui-ph02` với nhánh này: xem self-qc.md Lần 4.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `develop`: [#144](https://github.com/toilatrung/sires/pull/144) (27/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

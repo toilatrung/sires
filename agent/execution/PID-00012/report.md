@@ -1,6 +1,6 @@
 # PID-00012 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #138 merge vào main 27/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00012](../../../docs/tickets/issues/PID-00012/index.html) · **Luồng:** `web/shell` · **Giai đoạn:** PH-01
 - **Nhánh:** `web/shell-pid-00012` (tạo từ `origin/main` `c9e745b`; mã ở `8922479`, `49d3220` và commit sửa theo tự đối chiếu; đã commit có chữ ký và push) · **PR:** [toilatrung/sires#138](https://github.com/toilatrung/sires/pull/138) vào `main`
@@ -147,6 +147,12 @@ Phiên điều phối chốt theo QC chéo #144 (G1 HIGH, PID-00098 sửa shell 
 | L5-3 | Như trên: `topbar.spec` “nếu cần” | Không cần: test của shell dùng `renderShellFrame` (Lần 3), `/discover` luôn là `Placeholder` | `topbar.spec.tsx` đạt |
 
 Kết quả: 17 file, 123 test đạt; typecheck, lint đạt (self-qc.md Lần 5). Trạng thái giữ “Xong — chờ QC”.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#138](https://github.com/toilatrung/sires/pull/138) (27/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

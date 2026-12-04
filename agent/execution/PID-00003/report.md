@@ -1,6 +1,6 @@
 # PID-00003 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #34, #86, #87, #106 merge vào main 18/11–25/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00003](../../../docs/tickets/issues/PID-00003/index.html) · **Luồng:** `platform` · **Giai đoạn:** PH-01
 - **Nhánh:** `platform/ts-service-auth` (đã commit, đã push) · **PR:** [#34](https://github.com/toilatrung/sires/pull/34) · đã merge; sửa sau rà 24/11: [#86](https://github.com/toilatrung/sires/pull/86), [#87](https://github.com/toilatrung/sires/pull/87)
@@ -70,6 +70,12 @@ Sửa theo [qc-report.md](qc-report.md) Lần 1 và quyết định của PO (co
 | G6 (LOW) | Giữ luật `act.agentRunId = agentRunId` | Không đổi | — |
 
 Kiểm: `nx affected` 19 project đạt; service-auth 26/26; tắt từng sửa đổi (G1, G2, G3 ×2, G4, G5) đều có test lỗi. Chi tiết ở self-qc.md Lần 2. Đề xuất 1 ở mục 6 đã được PO chốt (G6). Phần Python (lệch đồng hồ 30 s, biến `SERVICE_AUTH_*`) PO giao PID-00005, không thuộc PR này.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#34](https://github.com/toilatrung/sires/pull/34) (18/11/2026), [#86](https://github.com/toilatrung/sires/pull/86) (24/11/2026), [#87](https://github.com/toilatrung/sires/pull/87) (25/11/2026), [#106](https://github.com/toilatrung/sires/pull/106) (25/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

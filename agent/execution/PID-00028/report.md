@@ -1,6 +1,6 @@
 # PID-00028 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #54, #61 merge vào main 21/11–22/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00028](../../../docs/tickets/issues/PID-00028/index.html) · **Luồng:** `knowledge` · **Giai đoạn:** PH-01
 - **Nhánh:** `knowledge/spk-05-pdf-extraction` (đã commit, đã push) · **PR:** [#54](https://github.com/toilatrung/sires/pull/54)
@@ -239,6 +239,12 @@ Mọi yêu cầu ngoài hồ sơ ghi ở đây **trước khi làm**. Trong ph�
   - `spk05/derived.csv` — 42 mẫu dẫn xuất và trạng thái mong đợi.
   - `spk05/fetch-log.json`, `spk05/ec03-fetch-log.json` — nhật ký tải bộ mẫu và lần kiểm tay EC03.
   - `spk05/build-check.txt` — chứng minh YC2: wheel, `uv sync --no-dev`, image dựng bằng Dockerfile chung.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#54](https://github.com/toilatrung/sires/pull/54) (21/11/2026), [#61](https://github.com/toilatrung/sires/pull/61) (22/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

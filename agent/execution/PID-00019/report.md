@@ -1,6 +1,6 @@
 # PID-00019 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC (Lần 4, 25/11/2026: gộp main tới #100, migration dòng chuyển trạng thái sinh lại thành 0002; 25 test đạt, 0 todo; QC độc lập Lần 3 đạt, H10 đã chốt)
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #50, #90 merge vào main 21/11–25/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00019](../../../docs/tickets/issues/PID-00019/index.html) · **Luồng:** `orchestration` · **Giai đoạn:** PH-01
 - **Nhánh:** `orchestration/state-transition-rows` (Lần 3, cắt từ `main` `1947571`) · **PR:** [#90](https://github.com/toilatrung/sires/pull/90) (vào `main`, chưa merge); Lần 1–2: `orchestration/migration-skeleton`, PR [#50](https://github.com/toilatrung/sires/pull/50) (đã merge 21/11/2026)
@@ -213,6 +213,12 @@ Mọi slice Xong, như Lần 3. Đổi ở Lần 4:
 
 1. PO review PR #90 (đã cập nhật với `main` `a3482a1`), QC độc lập xác nhận phần đánh số lại nếu cần, merge.
 2. Trước PH-07: DBQ-01 trên PostgreSQL managed (EC08).
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#50](https://github.com/toilatrung/sires/pull/50) (21/11/2026), [#90](https://github.com/toilatrung/sires/pull/90) (25/11/2026).
+- Trạng thái trước: `Xong — chờ QC (Lần 4, 25/11/2026: gộp main tới #100, migration dòng chuyển trạng thái sinh lại thành 0002; 25 test đạt, 0 todo; QC độc lập Lần 3 đạt, H10 đã chốt)`.
 
 ---
 

@@ -1,6 +1,6 @@
 # PID-00023 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #71, #88 merge vào main 22/11–24/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00023](../../../docs/tickets/issues/PID-00023/index.html) · **Luồng:** `planning` · **Giai đoạn:** PH-01
 - **Nhánh:** `planning/pid-00023-migration-state-machine` (đã commit, đã push) · **PR:** [#71](https://github.com/toilatrung/sires/pull/71) · đã merge; sửa sau rà 24/11: [#88](https://github.com/toilatrung/sires/pull/88)
@@ -53,6 +53,12 @@ Không có.
 - **Còn mở:** không có.
 - **Bước tiếp theo:** Dev mở PR khi được yêu cầu; PO review, QC độc lập `spec-converge-skill PID-00023`. PID chờ PID này: PID-00049, PID-00074, PID-00075.
 - **Tài liệu đi kèm:** không có.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#71](https://github.com/toilatrung/sires/pull/71) (22/11/2026), [#88](https://github.com/toilatrung/sires/pull/88) (24/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

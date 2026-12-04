@@ -1,6 +1,6 @@
 # PID-00031 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #39 merge vào main 21/11/2026; PO xác nhận 05/12/2026)
 
 **Kết quả mới nhất:** xem Lần 6 ở cuối file: đo cold start container và pod gVisor/runc (phiên PO giao, không phải Dev); PO chốt G3 = `memory_limit`. Các lần trước được giữ để truy vết.
 
@@ -159,6 +159,12 @@ ticket đều có giấy phép. Các kiểm riêng sandbox-runner đã đạt.
   - `evidence/vietnamese-checks.json`: số trang, kiểm tiếng Việt và cảnh báo font/package.
   - `evidence/sandbox-runner-checks.txt`: log Nx lint/typecheck/test/build riêng service.
   - `evidence/spike-checks.txt`: log 8 unit test của harness.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#39](https://github.com/toilatrung/sires/pull/39) (21/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

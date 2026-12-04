@@ -1,6 +1,6 @@
 # PID-00059 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #155 merge vào develop 27/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00059](../../../docs/tickets/issues/PID-00059/index.html) · **Luồng:** `web/monitoring` · **Giai đoạn:** PH-02 (Xây với mock, D-UI)
 - **Nhánh:** `web/monitoring-pid-00059` (tạo từ `preview/ui-ph02` 1df54a9; xếp chồng trên #138, #131, #148 qua `preview/ui-ph02`; đã merge `web/monitoring-pid-00083` 5c1a766) · **PR:** #155 vào `develop`
@@ -52,6 +52,12 @@ Lần chạy sau cập nhật trạng thái ở trên và thêm mục `Lần N �
 - **Còn mở:** I1 (usage tổng hợp theo project, Task, agent, kết nối, thời gian), I2 (lọc “Thay đổi”, “Quyết định” ở History) chờ PO.
 - **Bước tiếp theo:** QC độc lập chạy `spec-converge-skill PID-00059`; merge sau #138, #131, #148.
 - **Tài liệu đi kèm:** không có.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `develop`: [#155](https://github.com/toilatrung/sires/pull/155) (27/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

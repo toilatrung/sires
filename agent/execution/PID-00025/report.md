@@ -1,6 +1,6 @@
 # PID-00025 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #38 merge vào main 27/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00025](../../../docs/tickets/issues/PID-00025/index.html) · **Luồng:** `library` · **Giai đoạn:** PH-01
 - **Nhánh:** `library/pid-00025-sources-parsers` (Lần 7 chưa commit; đã gộp `origin/main` ở `657a363`) · **PR:** [#38](https://github.com/toilatrung/sires/pull/38) — mở, không còn nháp; CI xanh ở đầu nhánh đã push `84e1032`; chưa có QC độc lập
@@ -669,6 +669,12 @@ tài liệu SerpApi làm fixture vì không có test hay AC nào cần.
 
 Kết quả lệnh ghi ở [self-qc.md](self-qc.md) Lần 7. Không còn điều chặn; trạng thái
 `Xong — chờ QC`.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#38](https://github.com/toilatrung/sires/pull/38) (27/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 <!-- SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 -->
 SIRes — Copyright © 2026 The eTroy development team · eTroy One platform. Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited. See [LICENSES.md](../../../LICENSES.md).

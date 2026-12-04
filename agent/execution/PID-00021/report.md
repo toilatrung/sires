@@ -1,6 +1,6 @@
 # PID-00021 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC (Lần 3, 27/11/2026): chạy qua proxy theo D-KEY (PC-05 S-K1, S-K2, S-DK). OpenAI đạt, đo qua proxy; Claude, Gemini không đo được qua proxy, kết luận chuyển sang ô Hội tụ của PID-00070; G5, G6, G8 đã sửa
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #55, #139 merge vào main 21/11–27/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00021](../../../docs/tickets/issues/PID-00021/index.html) · **Luồng:** `agent-core` · **Giai đoạn:** PH-01
 - **Nhánh:** `agent-core/spk-01-providers` (đã commit, đã merge `origin/main` tại `1fe6d66`) · **PR:** [#55](https://github.com/toilatrung/sires/pull/55) → `main` (Lần 1, 2)
@@ -378,6 +378,12 @@ Chưa cộng: 12 lời gọi phép thử của `base_url.py compare` với OpenA
 - AC: AC01, AC02 đạt cho OpenAI qua proxy, Claude và Gemini không đo được qua proxy (theo S-DK); AC03 đạt phần proxy (bỏ phần endpoint chính thức theo S-DK); AC04, AC05 đạt.
 - S-DK: điều kiện 1–5 đạt; điều kiện 6 (QC độc lập Lần 3, PO nghiệm thu) và 7 (PO ghi kiến trúc 12.2, 8.2–8.4, PRD 20.2, PRD 8.6) là việc của PO.
 - EC04: `scan_secrets.py` quét 70 file (`agent/execution/PID-00021/`, mã spike, `scripts/development/`, `AGENT.md`) với key và host cổng: 0 chỗ khớp.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#55](https://github.com/toilatrung/sires/pull/55) (21/11/2026), [#139](https://github.com/toilatrung/sires/pull/139) (27/11/2026).
+- Trạng thái trước: `Xong — chờ QC (Lần 3, 27/11/2026): chạy qua proxy theo D-KEY (PC-05 S-K1, S-K2, S-DK). OpenAI đạt, đo qua proxy; Claude, Gemini không đo được qua proxy, kết luận chuyển sang ô Hội tụ của PID-00070; G5, G6, G8 đã sửa`.
 
 ---
 

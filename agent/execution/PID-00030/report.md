@@ -1,6 +1,6 @@
 # PID-00030 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC (Lần 2)
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #97 merge vào main 25/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00030](../../../docs/tickets/issues/PID-00030/index.html) · **Luồng:** `manuscript` · **Giai đoạn:** PH-01
 - **Nhánh:** `manuscript/pid-00030-migration` (đã commit, có chữ ký) · **PR:** [#97](https://github.com/toilatrung/sires/pull/97) vào `main`
@@ -73,6 +73,12 @@ Sửa theo `qc-report.md` Lần 1 (QC độc lập: có thể nghiệm thu, 0 CR
 Kết quả: `pnpm nx run-many -t lint typecheck test build -p @sires/manuscript --skip-nx-cache` đạt; 3 file, 23/23 test (22 cũ + ca UTF-8). Lần chạy đầu sau khi gộp lỗi `EPERM` lúc `contracts:generate` đổi tên `libs/ts/contracts/src/generated`, do Nx daemon của worktree giữ handle trên Windows; dừng daemon (`pnpm nx daemon --stop`) rồi chạy lại thì đạt. Không phải lỗi của mã.
 
 DBQ-11 ở database 13.3: phiên điều phối ghi ở PR docs riêng, PR này không làm.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#97](https://github.com/toilatrung/sires/pull/97) (25/11/2026).
+- Trạng thái trước: `Xong — chờ QC (Lần 2)`.
 
 ---
 

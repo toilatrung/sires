@@ -1,6 +1,6 @@
 # PID-00017 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #72, #89 merge vào main 22/11–24/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00017](../../../docs/tickets/issues/PID-00017/index.html) · **Luồng:** `workspace` · **Giai đoạn:** PH-01
 - **Nhánh:** `workspace/pid-00017-migration-skeleton` (đã commit, đã push) · **PR:** [#72](https://github.com/toilatrung/sires/pull/72) · đã merge; sửa sau rà 24/11: [#89](https://github.com/toilatrung/sires/pull/89)
@@ -52,6 +52,12 @@ Không có.
 - **Còn mở:** không có.
 - **Bước tiếp theo:** Dev mở PR khi được yêu cầu; PO review, QC độc lập `spec-converge-skill PID-00017`. PID chờ PID này: PID-00044.
 - **Tài liệu đi kèm:** không có.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#72](https://github.com/toilatrung/sires/pull/72) (22/11/2026), [#89](https://github.com/toilatrung/sires/pull/89) (24/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

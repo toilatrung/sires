@@ -1,6 +1,6 @@
 # PID-00005 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #21 merge vào main 17/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00005](../../../docs/tickets/issues/PID-00005/index.html) · **Luồng:** `platform` · **Giai đoạn:** PH-01
 - **Nhánh:** `platform/py-sires-common` (đã commit) · **PR:** [#21](https://github.com/toilatrung/sires/pull/21)
@@ -126,6 +126,12 @@ Trạng thái giữ **Xong — chờ QC**. Lý do chạy lại: QC độc lập 
 | G3 — nhánh `nack` chưa có test qua RabbitMQ | Test mới `test_messaging.py › test_consumer_nack_over_rabbitmq`: handler lỗi → `nack(requeue=True)`, lần giao lại xử lý đúng một lần; vỏ sai → `nack(requeue=False)`, vào dead-letter exchange, handler không chạy | RabbitMQ 4 thật qua Testcontainers |
 
 Không đổi mã nguồn ngoài chú thích; không đổi AC. Các vấn đề QC đề nghị PO sửa ở nguồn (lệnh kiểm trong spec, điểm che log chưa chốt, việc còn thiếu so với bản TS, routing key, PID-00057, công cụ repo) không thuộc Dev, giữ nguyên ở `qc-report.md` mục 6.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#21](https://github.com/toilatrung/sires/pull/21) (17/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

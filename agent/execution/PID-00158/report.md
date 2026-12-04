@@ -1,6 +1,6 @@
 # PID-00158 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #52, #86 merge vào main 21/11–24/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00158](../../../docs/tickets/issues/PID-00158/index.html) · **Luồng:** `platform` · **Giai đoạn:** PH-01
 - **Nhánh:** `platform/state-machine-helper` (tạo từ `origin/main` `5587a86`; mã ở `aab47f9`, gộp `main` `1fe6d66` ở `06aa890`; đã commit có chữ ký và push) · **PR:** [toilatrung/sires#52](https://github.com/toilatrung/sires/pull/52) vào `main`, đã merge (`c640182`); sửa sau rà 24/11: [#86](https://github.com/toilatrung/sires/pull/86)
@@ -59,6 +59,12 @@ Mọi yêu cầu ngoài hồ sơ ghi ở đây **trước khi làm**. Trong ph�
 - **Còn mở:** không có.
 - **Bước tiếp theo:** PO review PR #52, QC độc lập `spec-converge-skill PID-00158` (ghi `qc-report.md`), merge. 8 PID migration (PID-00016, PID-00017, PID-00019, PID-00023, PID-00024, PID-00026, PID-00029, PID-00030) dùng helper theo README.
 - **Tài liệu đi kèm:** không có (bộ mẫu dùng chung nằm trong mã: `libs/ts/platform/src/state-machine/testdata/`).
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#52](https://github.com/toilatrung/sires/pull/52) (21/11/2026), [#86](https://github.com/toilatrung/sires/pull/86) (24/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 
