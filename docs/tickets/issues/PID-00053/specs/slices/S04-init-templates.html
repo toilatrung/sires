@@ -1,0 +1,61 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S04 của ticket PID-00053.">
+<title>S04 — Khởi tạo Default, Blank và đọc Manuscript | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00053</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00053</p><h1>S04 — Khởi tạo Default, Blank và đọc Manuscript</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Mục tiêu</th><td>Researcher khởi tạo bản thảo Default hoặc Blank (revision 1, <code>source = init</code>) và đọc Manuscript kèm <code>ETag</code></td></tr>
+<tr><th scope="row">AC</th><td>PID-00053-AC01, MS-INIT-001-AC01 (phần thuộc luồng), MS-INIT-001-AC02, MS-INIT-001-AC03, MS-TEMPLATE-001-AC01 (phần thuộc luồng)</td></tr>
+<tr><th scope="row">Output spec</th><td>O1 (phần <code>initManuscript</code>, <code>getManuscript</code>), O2, O7</td></tr>
+<tr><th scope="row">Bước spec</th><td>B4</td></tr>
+<tr><th scope="row">Edge case</th><td>EC01, EC02, EC03, EC04, EC14, EC31 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01, S02, S03; <a href="../../../PID-00003/index.html">PID-00003</a> (xác thực), <a href="../../../PID-00007/index.html">PID-00007</a> (type sinh) — đã merge</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Nội dung mẫu là chuỗi trong mã TypeScript — <code>apps/manuscript/src/revisions/templates.ts</code> (tạo mới); <strong>không</strong> để file <code>.tex</code>, <code>.bib</code> trong repo vì <code>scripts/docs/add-license.mjs</code> chèn header giấy phép vào các đuôi đó và header sẽ lọt vào bản thảo của người dùng. Default (H4, H5; MS-TEMPLATE-001; mẫu gói theo fixture SPK-06 <code>apps/sandbox-runner/spikes/spk-06/fixtures/default/</code>, đã build thành công):
+<ul><li><code>main.tex</code>: <code>\documentclass[11pt]{article}</code>, <code>\usepackage[utf8]{inputenc}</code>, <code>\usepackage[T1]{fontenc}</code>, <code>\usepackage{lmodern,amsmath,amssymb,graphicx,natbib,hyperref}</code>, tiêu đề, tác giả, abstract để trống hoặc giữ chỗ bằng tiếng Anh, <code>\input</code> năm file section theo thứ tự introduction, related-work, method, results, conclusion, <code>\bibliographystyle{plainnat}</code>, <code>\bibliography{bibliography/references}</code>. Không thêm gói khác, không cần shell-escape.</li>
+<li><code>sections/introduction.tex</code>, <code>related-work.tex</code>, <code>method.tex</code>, <code>results.tex</code>, <code>conclusion.tex</code>: một <code>\section{…}</code> và một chú thích hướng dẫn ngắn bằng tiếng Anh; không có trích dẫn giả.</li>
+<li><code>bibliography/references.bib</code>: chỉ chú thích đầu file nói System sinh file này từ Bibliography, “do not edit by hand”; không có mục nào.</li>
+<li><code>figures/.gitkeep</code>: rỗng, fileType <code>other</code> (H5).</li></ul>
+Blank: chỉ <code>main.tex</code> rỗng (0 byte) (MS-INIT-001-AC02). Câu chữ cụ thể Dev viết, ghi <code>implement.md</code>.</li>
+<li><code>initManuscript</code> (<code>POST /projects/{projectId}/manuscript</code>) trong <code>apps/manuscript/src/revisions/</code> (có sẵn, <code>revisions.module.ts</code> rỗng): xác thực theo PID-00003 (actor Researcher, <code>accountId</code> từ token); kiểm thân bằng type sinh từ hợp đồng; <code>Idempotency-Key</code> qua <code>runIdempotent</code> hoặc <code>IdempotencyInterceptor</code> của <code>@sires/platform</code> (EC02); <code>compiler</code> vắng → <code>pdflatex</code>; <code>compiler = lualatex</code> → <code>400 validation_failed</code> trường <code>compiler</code> (H7).</li>
+<li>Ghi blob các file mẫu (S03), rồi một giao dịch <code>withAccountTransaction</code> vai trò <code>_app</code>: đọc <code>replica.project_state</code> — không có dòng hoặc đã xóa mềm → <code>404 not_found</code> (H8, EC04), Archived → <code>409 project_archived</code> (EC03); đã có Manuscript → <code>409 action_not_allowed_in_state</code> (H11, EC01; vi phạm <code>manuscript_project_uq</code> do tranh chấp cũng trả mã này); chèn <code>manuscript</code> (<code>init_mode</code>, <code>main_file = main.tex</code>, <code>compiler</code>; khóa ngoại <code>current_revision_id</code> hoãn), revision 1 (<code>source = init</code>, không có cha, <code>changes</code> là một <code>add</code> mỗi file kèm <code>afterHash</code>, <code>tree</code> đủ đường dẫn, <code>created_by</code> Researcher), các dòng <code>manuscript_file</code> (<code>file_type</code> theo đuôi file — designs/notes).</li>
+<li>Cùng giao dịch: <code>emitAudit</code> (producer <code>manuscript</code>, actor Researcher, đối tượng Manuscript; <code>action</code> theo mẫu <code>&lt;objectType&gt;.&lt;động từ&gt;</code>, tên Dev đặt, ghi <code>implement.md</code>; category theo OQ-124, không chặn) và <code>writeEvent</code> <code>manuscript.object_status_changed</code> cho revision 1: <code>objectType = revision</code>, <code>objectId</code> = id revision, <code>toState = Created</code>, không có <code>fromState</code> (H12).</li>
+<li>Phản hồi <code>201</code> <code>Manuscript</code> (<code>currentRevisionId</code>, <code>currentRevisionNumber = 1</code>, <code>bibliographyTool</code> từ cột <code>bibliography_tool</code>, <code>bibliography_style</code>; <code>latestBuild</code> vắng tới PID-00108).</li>
+<li><code>getManuscript</code> (<code>GET</code> cùng đường dẫn): <code>200</code> kèm <code>ETag</code> = <code>rowVersion</code> theo dạng của <code>components/parameters.yaml#/IfMatch</code>; chưa có Manuscript → <code>404 not_found</code>; đọc được khi project Archived.</li>
+<li>Test <code>apps/manuscript/src/revisions/revisions.spec.ts</code>, <code>apps/manuscript/src/revisions/templates.spec.ts</code> (tạo mới) với PostgreSQL, MinIO của <code>@sires/testing</code>, token gateway giả theo PID-00003 (<code>issueServiceToken</code> với khóa sinh trong test).</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/manuscript:test</code> → đạt (cần Docker)</li>
+<li><code>pnpm nx run @sires/manuscript:typecheck</code>, <code>pnpm nx run @sires/manuscript:lint</code> → đạt</li>
+<li>Test: <code>revisions.spec.ts › AC01 Default tạo cấu trúc mẫu</code> (PID-00053-AC01, MS-INIT-001-AC01), <code>› MS-INIT-001-AC02 Blank chỉ có main.tex rỗng</code> (EC14), <code>› khởi tạo lần hai bị từ chối</code> (MS-INIT-001-AC03, EC01), <code>› idempotency khởi tạo và commit</code> (EC02, phần khởi tạo), <code>› project lưu trữ chặn ghi</code> (EC03), <code>› project chưa có bản sao hoặc đã xóa</code> (EC04), <code>› outbox cùng giao dịch</code> (EC31)</li>
+<li>Test: <code>templates.spec.ts › nội dung Default</code> (MS-TEMPLATE-001-AC01, phần thuộc luồng)</li>
+<li><code>node scripts/development/check-tracks.mjs --base origin/develop</code> → chỉ luồng <code>manuscript</code></li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Default tạo đúng 8 file và revision 1 <code>init</code> của Researcher; Blank chỉ <code>main.tex</code> rỗng; khởi tạo lần hai, project Archived, project chưa đồng bộ đều bị từ chối đúng mã mà không ghi gì; mỗi lần khởi tạo có đúng một Audit Event và một sự kiện revision trong outbox; <code>getManuscript</code> trả <code>ETag</code>.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00053</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00053 · Slice S04 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

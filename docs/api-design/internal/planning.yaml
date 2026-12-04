@@ -90,8 +90,14 @@ paths:
       operationId: createPlanVersionFromAgent
       summary: Ghi Plan Version Draft do Orchestrator đề xuất
       description: |
-        Kiểm tra cấu trúc 18.5 (DAG không chu trình, mọi Task có acceptance criteria, label hợp lệ). Đã có Draft/Proposed
-        mở → `409` (chỉ một bản mở, 5.2). Không bao giờ tạo bản Approved — phê duyệt là APR-01 của Researcher.
+        Ghi Draft với nội dung Plan do Orchestrator lập (`PlanContent`), `changeSummary`, `basedOnVersionId` (bỏ trống
+        khi chưa có baseline) và `contextVersionId` (Research Context mà Plan dựa vào). Nhãn thảo luận (Deliberation
+        Record hoặc “không qua thảo luận”) nằm trong `meta.provenance.deliberation` và được lưu vào `provenance` của Plan
+        Version (ORCH-PLAN-001, ORCH-DELIB-001). Khi lưu chỉ kiểm trường bắt buộc và định dạng (thiếu → 400, như
+        `updatePlanVersionDraft`); chu trình dependency, deliverable không có Task tạo ra, milestone không gắn Phase hay
+        Task không chặn khi lưu mà chặn lúc Researcher trình duyệt (`submitPlanVersion`, 18.5) — Draft của agent có chu
+        trình vẫn được lưu (PC-08, PID-00049 H2, H6, 05/12/2026). Đã có Draft/Proposed mở → `409 open_plan_version_exists`
+        (chỉ một bản mở, 5.2). Không bao giờ tạo bản Approved — phê duyệt là APR-01 của Researcher.
       x-callers: [orchestration]
       x-requirements: [PLAN-GENERATE-001, DATA-VALID-001, DATA-PROV-001]
       parameters:
@@ -106,7 +112,22 @@ paths:
               required: [meta, planVersion]
               properties:
                 meta: { $ref: schemas.yaml#/AgentWriteMeta }
-                planVersion: { $ref: ../components/schemas/plan.yaml#/PlanVersionCreate }
+                planVersion:
+                  description: |
+                    Nội dung Plan Version Draft do Orchestrator đề xuất (PC-08, PID-00049 mục Phải sửa ở nguồn 2; trước
+                    05/12/2026 là `PlanVersionCreate`, không mang nội dung).
+                  allOf:
+                    - $ref: ../components/schemas/plan.yaml#/PlanContent
+                    - type: object
+                      required: [contextVersionId]
+                      properties:
+                        changeSummary: { type: string }
+                        basedOnVersionId:
+                          $ref: ../components/schemas/common.yaml#/Id
+                          description: Version mà đề xuất sửa từ đó; bỏ trống khi lập Plan đầu tiên (chưa có baseline).
+                        contextVersionId:
+                          $ref: ../components/schemas/common.yaml#/Id
+                          description: Research Context Version mà Orchestrator dùng để lập Plan (PLAN-GENERATE-001).
       responses:
         '201':
           description: Đã tạo Draft.

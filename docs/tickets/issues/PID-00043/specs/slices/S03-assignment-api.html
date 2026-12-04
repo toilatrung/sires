@@ -1,0 +1,61 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S03 của ticket PID-00043.">
+<title>S03 — API gán, bỏ gán, danh sách gán model | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00043</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00043</p><h1>S03 — API gán, bỏ gán, danh sách gán model</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây. Slice này chưa kiểm năng lực (S04): sau S03, PUT nhận mọi model thuộc <code>availableModels</code> của kết nối Valid; DELETE chưa có 409.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PID-00043-AC02 (qua API), AGENT-PROVIDER-003-AC01 (phần dữ liệu gán theo agent)</td></tr>
+<tr><th scope="row">Output spec</th><td>O1 (ba operation gán), O6</td></tr>
+<tr><th scope="row">Bước spec</th><td>B2, B3, B5</td></tr>
+<tr><th scope="row">Edge case</th><td>EC04, EC07, EC08, EC09, EC10, EC12, EC16, EC17, EC18, EC19, EC20, EC21 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01, S02. EC09, EC10, EC16 làm theo H7, H8, H10 (phiếu <a href="../../others/issues.html#i1">I1</a>, <a href="../../others/issues.html#i2">I2</a>, <a href="../../others/issues.html#i4">I4</a> chốt theo đề xuất theo ủy quyền của PO, PC-08)</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Gắn vào <code>apps/identity/src/app.module.ts</code> (có sẵn): <code>DatabaseModule</code> (S01), <code>ServiceAuthModule.fromEnv('identity')</code> (<code>SERVICE_AUTH_PRIVATE_KEY</code>, <code>SERVICE_AUTH_PUBLIC_KEYS</code>, hoặc <code>SERVICE_AUTH_DEV_SEED</code> khi chạy cục bộ), module Agent Models.</li>
+<li>Controller theo <code>docs/api-design/paths/08-ai-assistant-and-multi-agent-orchestration.yaml</code> — file: <code>apps/identity/src/agent-models/</code> (tạo mới):
+<ul><li><code>GET /agent-model-assignments</code> (<code>listAgentModelAssignments</code>) sau <code>ServiceAuthGuard</code>;</li>
+<li><code>PUT /agent-model-assignments/{agent}</code> (<code>setAgentModelAssignment</code>) và <code>DELETE /agent-model-assignments/{agent}</code> (<code>clearAgentModelAssignment</code>) đánh dấu <code>@ApprovalEndpoint()</code> (<code>x-apr</code> APR-09: chỉ nhận token <code>act=researcher</code> do gateway ký, sai thì <code>401 invalid_service_token</code> — PID-00003 H1, H2, H4);</li>
+<li><code>accountId</code> và actor lấy từ token nội bộ, không lấy từ body hay query;</li>
+<li>Kiểm đầu vào bằng Zod qua <code>ZodProblemValidationPipe</code>: <code>agent</code> thuộc <code>AgentName</code> hoặc <code>default</code>, <code>instance</code> thuộc A, B, body <code>{providerConnectionId (uuid), model (chuỗi)}</code> không có trường lạ → sai thì <code>400 validation_failed</code> (EC08). Không đòi <code>Idempotency-Key</code>, <code>If-Match</code> (hợp đồng không khai; <code>X-CSRF-Token</code> do gateway kiểm).</li></ul></li>
+<li>Quy tắc <code>instance</code> (H1): <code>agent = analysis</code> thiếu <code>instance</code> → <code>422 instance_required</code>; agent khác hoặc <code>default</code> có <code>instance</code> → <code>422 instance_not_allowed</code>; áp cho cả PUT và DELETE (EC07). Dòng <code>analysis</code> A và B độc lập.</li>
+<li>PUT: đọc kết nối theo <code>providerConnectionId</code> trong giao dịch của tài khoản; không thấy (không tồn tại hoặc thuộc tài khoản khác, RLS ẩn) → <code>400 validation_failed</code> ở trường <code>providerConnectionId</code> (H7, EC09); <code>test_status</code> khác <code>Valid</code> → <code>422 model_not_available</code> (H8, EC10); <code>model</code> không có trong <code>available_models</code> → <code>422 model_not_available</code> (H3, EC04); hợp lệ → ghi đè theo S01, phát Audit Event, trả 200 <code>AgentModelAssignment</code> (<code>effective</code> theo bước 6; <code>capabilityWarnings</code> rỗng tới khi có S04; không có <code>sameModelWarning</code>).</li>
+<li>DELETE: có dòng gán riêng → xóa, phát Audit Event, 204; chưa có dòng → 204, không ghi Audit Event (H10, EC16). Điều kiện 409 làm ở S04.</li>
+<li>List (H5): chỉ trả dòng đã lưu của tài khoản, <code>items: []</code> khi chưa có gì (EC17); dòng gán riêng <code>effective = true</code>; dòng <code>default</code> <code>effective = true</code> khi còn ít nhất một agent trong registry (tính A, B của <code>analysis</code> riêng) chưa có gán riêng, ngược lại <code>false</code> (EC18) — cần registry của S02. Không thêm dòng cho agent thừa kế.</li>
+<li>Kết nối đổi trạng thái hay <code>available_models</code> đổi sau khi gán: không làm gì với dòng gán (EC12, INT-PROVIDER-004).</li>
+<li>Ánh xạ dòng database sang <code>AgentModelAssignment</code> (<code>EntityMeta</code>: <code>id</code>, <code>accountId</code>, <code>createdAt</code>, <code>createdBy</code>, <code>updatedAt</code>, <code>updatedBy</code>, <code>rowVersion</code>) theo type <code>PublicApi</code> của <code>@sires/contracts</code>.</li>
+<li>Test API qua HTTP (Nest testing module, token nội bộ ký bằng khóa test của <code>@sires/platform</code>) — file: <code>apps/identity/src/agent-models/agent-models.spec.ts</code>.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/identity:test</code> → đạt (cần Docker)</li>
+<li><code>pnpm nx run @sires/identity:typecheck</code>, <code>pnpm nx run @sires/identity:lint</code> → đạt</li>
+<li>Test: <code>apps/identity/src/agent-models/agent-models.spec.ts › AC02 gán lần hai cập nhật</code> (PID-00043-AC02 qua API), <code>› AC01 PRD ghi đè một agent</code> (AGENT-PROVIDER-003-AC01)</li>
+<li>Test: <code>› model ngoài danh sách</code> (EC04), <code>› instance theo agent</code> (EC07), <code>› đầu vào sai</code> (EC08), <code>› kết nối không thuộc tài khoản</code> (EC09), <code>› kết nối không Valid</code> (EC10), <code>› gán giữ nguyên khi kết nối đổi</code> (EC12), <code>› bỏ gán khi chưa gán</code> (EC16), <code>› tài khoản mới</code> (EC17), <code>› effective của default</code> (EC18), <code>› cách ly tài khoản</code> (EC19), <code>› chỉ Researcher qua gateway</code> (EC20), <code>› Audit Event cùng giao dịch</code> (EC21)</li>
+<li>Phản hồi của từng test khớp schema trong hợp đồng (kiểm bằng type <code>PublicApi</code> và so mã lỗi với <code>ErrorCode</code>)</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Ba operation trả đúng mã và thân phản hồi theo hợp đồng cho mọi edge case của slice; PUT, DELETE chỉ nhận token Researcher qua gateway; list chỉ có dòng đã lưu với <code>effective</code> đúng H5; mỗi lệnh ghi thành công có một Audit Event APR-09.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00043</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00043 · Slice S03 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

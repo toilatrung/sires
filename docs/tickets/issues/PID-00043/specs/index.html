@@ -19,7 +19,7 @@
 <header class="site-header"><a class="brand" href="../../../../tickets/index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00043</span></header>
 <main id="main-content">
 <p class="eyebrow">Spec kỹ thuật · PID-00043</p><h1>PID-00043 — Agent Models: gán model cho từng agent</h1>
-<p class="meta">Trạng thái biên soạn: Chờ duyệt · Xác nhận: Đề xuất — chờ PO duyệt · Ticket: <a href="../index.html">PID-00043</a> · Luồng: <code>identity</code> · Giai đoạn: PH-02 · Soạn 05/11/2026 · Dev thực thi theo spec-execution-skill</p>
+<p class="meta">Trạng thái biên soạn: Chờ duyệt · Xác nhận: Đề xuất — chờ PO duyệt · Ticket: <a href="../index.html">PID-00043</a> · Luồng: <code>identity</code> · Giai đoạn: PH-02 · Soạn 05/11/2026 · Sửa khi làm rõ 04/12/2026 (H1–H11, <a href="../index.html#s-5">mục 5 trang ticket</a>) và theo PC-08 05/12/2026 (H12–H14) · Dev thực thi theo spec-execution-skill</p>
 <details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#s-1">1. Phạm vi và căn cứ</a></li>
 <li><a href="#s-2">2. Input</a></li>
 <li><a href="#s-3">3. Output</a></li>
@@ -30,12 +30,12 @@
 
 <h2 id="s-1">1. Phạm vi và căn cứ</h2>
 <div class="table-wrap"><table><tbody>
-<tr><th scope="row">Mục đích</th><td>Màn Settings Agent Models cần API ngay ở lát 1. Phần instance A, B của Analysis Agent làm ở PH-04 (<a href="../../PID-00085/index.html">PID-00085</a>).</td></tr>
+<tr><th scope="row">Mục đích</th><td>Màn Settings › Agent Models cần API ngay ở lát 1. Lưu và kiểm gán model, kể cả theo instance A, B của Analysis Agent, làm ở đây theo hợp đồng (H1); cấu hình hiệu lực cho readiness và cảnh báo cùng model của hai instance làm ở PH-04 (<a href="../../PID-00085/index.html">PID-00085</a>).</td></tr>
 <tr><th scope="row">Luồng, giai đoạn</th><td><code>identity</code> · PH-02</td></tr>
 <tr><th scope="row">Ô trên FIG-301</th><td>Hội tụ trên staging · Settings</td></tr>
-<tr><th scope="row">AC phủ trong spec</th><td>PID-00043-AC01, PID-00043-AC02</td></tr>
-<tr><th scope="row">Căn cứ</th><td>Kế hoạch triển khai</td></tr>
-<tr><th scope="row">Không làm ở spec này</th><td><code>getAgentSetup</code>, instance A/B, <code>sameModelWarning</code> (<a href="../../PID-00085/index.html">PID-00085</a>)</td></tr>
+<tr><th scope="row">AC phủ trong spec</th><td>PID-00043-AC01, PID-00043-AC02; AGENT-PROVIDER-003-AC01 (phần dữ liệu), AC02, AC04; INT-PROVIDER-002-AC01 (theo OQ-034) — <a href="acceptance.html">acceptance.html</a></td></tr>
+<tr><th scope="row">Căn cứ</th><td><a href="../../../../overview/sections/08-ai-assistant-and-multi-agent-orchestration.html#agent-provider-003">AGENT-PROVIDER-003</a>, <a href="../../../../overview/sections/20-assumptions-constraints-and-open-questions.html#oq-034">OQ-034</a>, <a href="../../../../overview/sections/20-assumptions-constraints-and-open-questions.html#dec-47">DEC-47</a>, <a href="../../../../overview/sections/20-assumptions-constraints-and-open-questions.html#dec-50">DEC-50</a>, APR-09 (<a href="../../../../overview/sections/03-user-roles-and-permissions.html#s-3-3">PRD 3.3</a>), <a href="../../../../architecture/sections/08-model-gateway-and-integrations.html#s-8-3">kiến trúc 8.3</a>; kế hoạch triển khai</td></tr>
+<tr><th scope="row">Không làm ở spec này</th><td><code>getAgentSetup</code>, <code>sameModelWarning</code> (<a href="../../PID-00085/index.html">PID-00085</a>); model nhập tay (PID sau, H3); Provider Connection (<a href="../../PID-00042/index.html">PID-00042</a>); deploy staging (H6) — đủ ở <a href="scope.html#ngoai-pham-vi">scope.html</a></td></tr>
 </tbody></table></div>
 
 <h2 id="s-2">2. Input</h2>
@@ -43,87 +43,128 @@
 <ul><li><a href="../../../../tickets/sections/03-track-plans.html#s-3-4">Kế hoạch luồng identity</a></li>
 <li><a href="../../../../tickets/sections/02-phases-and-gates.html#ph-02">Giai đoạn PH-02, cổng ra</a></li>
 <li><a href="../../../../tickets/sections/01-tracks-and-boundaries.html#rule-1-4-1">Quy tắc ranh giới 1.4</a></li>
-<li>Requirement: <a href="../../../../overview/sections/17-integrations-and-external-dependencies.html#req-int-provider-002">INT-PROVIDER-002</a>, <a href="../../../../overview/sections/08-ai-assistant-and-multi-agent-orchestration.html#agent-registry-001">AGENT-REGISTRY-001</a>, <a href="../../../../overview/sections/08-ai-assistant-and-multi-agent-orchestration.html#agent-scope-001">AGENT-SCOPE-001</a>, <a href="../../../../overview/sections/08-ai-assistant-and-multi-agent-orchestration.html#agent-analysis-001">AGENT-ANALYSIS-001</a>, <a href="../../../../overview/sections/08-ai-assistant-and-multi-agent-orchestration.html#agent-provider-003">AGENT-PROVIDER-003</a>, <a href="../../../../overview/sections/15-ui-ux-requirements.html#req-ux-settings-003">UX-SETTINGS-003</a>, <a href="../../../../overview/sections/08-ai-assistant-and-multi-agent-orchestration.html#orch-delib-005">ORCH-DELIB-005</a></li></ul>
+<li>Requirement: <a href="../../../../overview/sections/08-ai-assistant-and-multi-agent-orchestration.html#agent-provider-003">AGENT-PROVIDER-003</a>, <a href="../../../../overview/sections/08-ai-assistant-and-multi-agent-orchestration.html#agent-provider-002">AGENT-PROVIDER-002</a>, <a href="../../../../overview/sections/17-integrations-and-external-dependencies.html#req-int-provider-002">INT-PROVIDER-002</a>, <a href="../../../../overview/sections/17-integrations-and-external-dependencies.html#req-int-provider-004">INT-PROVIDER-004</a>, <a href="../../../../overview/sections/08-ai-assistant-and-multi-agent-orchestration.html#agent-registry-001">AGENT-REGISTRY-001</a>; liên quan nhưng không có AC thuộc luồng này (N7): <a href="../../../../overview/sections/08-ai-assistant-and-multi-agent-orchestration.html#agent-scope-001">AGENT-SCOPE-001</a>, <a href="../../../../overview/sections/08-ai-assistant-and-multi-agent-orchestration.html#agent-analysis-001">AGENT-ANALYSIS-001</a>, <a href="../../../../overview/sections/15-ui-ux-requirements.html#req-ux-settings-003">UX-SETTINGS-003</a>, <a href="../../../../overview/sections/08-ai-assistant-and-multi-agent-orchestration.html#orch-delib-005">ORCH-DELIB-005</a></li>
+<li>Database: <a href="../../../../database/sections/04-identity-gateway-workspace.html#s-4-1">database 4.1 (identity)</a>; DDL <code>docs/database/ddl/identity.sql</code></li>
+<li>Làm rõ: <a href="../index.html#phien-1">H1–H6</a>, <a href="../index.html#uy-quyen">H7–H11</a> (<a href="../others/issues.html">phiếu I1–I5</a> chốt theo đề xuất), <a href="../index.html#pc-08">H12–H14</a> (PO chốt ở <a href="../../../sign-offs/PC-08-sprint-01-clarify.html">PC-08</a>),<a href="brief.html">brief.html</a>, <a href="scope.html">scope.html</a>, <a href="../designs/notes.html">ghi chú thiết kế</a></li></ul>
 <h3 id="s-2-2">2.2. Mã nguồn</h3>
 <div class="table-wrap"><table><thead><tr><th scope="col">Đường dẫn</th><th scope="col">Đọc để</th></tr></thead><tbody>
-<tr><td><code>apps/identity/README.md</code></td><td>Phạm vi sở hữu, cổng, hợp đồng</td></tr>
+<tr><td><code>apps/identity/README.md</code></td><td>Phạm vi sở hữu, cổng, biến môi trường, cách migrate</td></tr>
 <tr><td><code>apps/identity/src/app.module.ts</code></td><td>Nơi gắn module mới</td></tr>
+<tr><td><code>apps/identity/src/db/schema.ts</code></td><td>Schema Drizzle (đang rỗng, PID-00016 H6)</td></tr>
+<tr><td><code>apps/identity/src/db/database.testkit.ts</code></td><td><code>startIdentityPostgres</code>, vai trò <code>sires_identity_*</code> cho test</td></tr>
+<tr><td><code>apps/identity/tsconfig.json</code>, <code>apps/identity/tsconfig.build.json</code></td><td><code>rootDir: src</code>; build ra <code>dist/main.js</code>, <code>dist/migrate.js</code></td></tr>
+<tr><td><code>apps/planning/src/db/database.module.ts</code></td><td>Mẫu kết nối database lúc chạy (chỉ đọc)</td></tr>
 <tr><td><code>libs/ts/platform/src/index.ts</code></td><td>API thư viện nền</td></tr>
+<tr><td><code>libs/ts/platform/src/audit/audit.ts</code></td><td><code>emitAudit</code>, <code>AuditInput</code></td></tr>
+<tr><td><code>libs/ts/platform/src/service-auth/</code></td><td><code>ServiceAuthModule.fromEnv</code>, <code>ServiceAuthGuard</code>, <code>ApprovalEndpoint</code>, <code>ServiceTokenClient</code>, khóa test</td></tr>
+<tr><td><code>libs/ts/platform/src/tenancy/</code></td><td><code>withAccountTransaction</code></td></tr>
+<tr><td><code>libs/ts/platform/src/errors/catalog.ts</code></td><td>Ánh xạ <code>ErrorCode</code> → HTTP (chỉ đọc; mã mới thuộc luồng platform)</td></tr>
+<tr><td><code>libs/ts/testing/src/containers/postgres.ts</code></td><td><code>startPostgres</code></td></tr>
+<tr><td><code>libs/ts/contracts/README.md</code></td><td>Type <code>PublicApi</code>, <code>AgentCoreInternal</code> sinh từ hợp đồng</td></tr>
+<tr><td><code>apps/web/src/features/settings/Agents.tsx</code></td><td>Cách màn dùng danh sách gán (chỉ đọc, H5)</td></tr>
 </tbody></table></div>
 <h3 id="s-2-3">2.3. Hợp đồng và dữ liệu</h3>
 <h4>Operation hiện thực</h4><div class="table-wrap"><table><thead><tr><th scope="col">Method</th><th scope="col">Path</th><th scope="col">operationId</th><th scope="col">File</th><th scope="col">Tóm tắt</th></tr></thead><tbody>
-<tr><td><code>GET</code></td><td><code>/agents</code></td><td><code>listAgents</code></td><td><code>docs/api-design/paths/08-ai-assistant-and-multi-agent-orchestration.yaml</code></td><td>Agent registry (Orchestrator + 8 Specialist Agent)</td></tr>
-<tr><td><code>GET</code></td><td><code>/agent-model-assignments</code></td><td><code>listAgentModelAssignments</code></td><td><code>docs/api-design/paths/08-ai-assistant-and-multi-agent-orchestration.yaml</code></td><td>Cấu hình model của từng agent</td></tr>
-<tr><td><code>PUT</code></td><td><code>/agent-model-assignments/{agent}</code></td><td><code>setAgentModelAssignment</code></td><td><code>docs/api-design/paths/08-ai-assistant-and-multi-agent-orchestration.yaml</code></td><td>Gán Provider Connection và model cho một agent hoặc một instance Analysis Agent (APR-09)</td></tr>
-<tr><td><code>DELETE</code></td><td><code>/agent-model-assignments/{agent}</code></td><td><code>clearAgentModelAssignment</code></td><td><code>docs/api-design/paths/08-ai-assistant-and-multi-agent-orchestration.yaml</code></td><td>Bỏ gán riêng — agent dùng lại cấu hình default (APR-09)</td></tr>
+<tr><td><code>GET</code></td><td><code>/agents</code></td><td><code>listAgents</code></td><td><code>docs/api-design/paths/08-ai-assistant-and-multi-agent-orchestration.yaml</code></td><td>Agent registry (Orchestrator + 8 Specialist Agent); P1</td></tr>
+<tr><td><code>GET</code></td><td><code>/agent-model-assignments</code></td><td><code>listAgentModelAssignments</code></td><td><code>docs/api-design/paths/08-ai-assistant-and-multi-agent-orchestration.yaml</code></td><td>Cấu hình model đã lưu (H5)</td></tr>
+<tr><td><code>PUT</code></td><td><code>/agent-model-assignments/{agent}</code></td><td><code>setAgentModelAssignment</code></td><td><code>docs/api-design/paths/08-ai-assistant-and-multi-agent-orchestration.yaml</code></td><td>Gán Provider Connection và model cho một agent hoặc một instance Analysis Agent; query <code>instance</code>; body <code>{providerConnectionId, model}</code>; 200, 400, 422; <code>x-apr</code> APR-09</td></tr>
+<tr><td><code>DELETE</code></td><td><code>/agent-model-assignments/{agent}</code></td><td><code>clearAgentModelAssignment</code></td><td><code>docs/api-design/paths/08-ai-assistant-and-multi-agent-orchestration.yaml</code></td><td>Bỏ gán riêng — agent dùng lại cấu hình <code>default</code>; query <code>instance</code>; 204, 409; <code>x-apr</code> APR-09</td></tr>
 </tbody></table></div>
+<p>Header: <code>X-CSRF-Token</code> do gateway kiểm (<a href="../../PID-00039/index.html">PID-00039</a>); hợp đồng không khai <code>Idempotency-Key</code>, <code>If-Match</code> cho bốn operation. PR áp dụng PC-08 (05/12/2026) thêm vào hợp đồng mã <code>422 model_capability_missing</code>, lý do và mã <code>409 action_not_allowed_in_state</code> của DELETE (Phải sửa ở nguồn mục 1, 2 trên <a href="../index.html#sua-o-nguon">trang ticket</a>).</p>
 <h4>Operation gọi (dùng stub tới khi hội tụ)</h4><div class="table-wrap"><table><thead><tr><th scope="col">Method</th><th scope="col">Path</th><th scope="col">operationId</th><th scope="col">File</th><th scope="col">Tóm tắt</th></tr></thead><tbody>
-<tr><td><code>GET</code></td><td><code>/internal/agents</code></td><td><code>listAgentDefinitions</code></td><td><code>docs/api-design/internal/agent-core.yaml</code></td><td>Agent registry kèm phiên bản, phạm vi đọc/ghi và capability bắt buộc</td></tr>
+<tr><td><code>GET</code></td><td><code>/internal/agents</code></td><td><code>listAgentDefinitions</code></td><td><code>docs/api-design/internal/agent-core.yaml</code></td><td>Agent registry kèm phiên bản, phạm vi đọc/ghi, <code>requiredCapabilities</code>, <code>recommendedCapabilities</code>; <code>x-callers</code> có <code>identity</code></td></tr>
+</tbody></table></div>
+<h4>Sự kiện phát</h4><div class="table-wrap"><table><thead><tr><th scope="col">Sự kiện</th><th scope="col">Khi nào</th><th scope="col">Cách phát</th></tr></thead><tbody>
+<tr><td><code>audit.recorded</code></td><td>Mỗi PUT, DELETE thành công (APR-09)</td><td><code>emitAudit</code> ghi outbox trong cùng giao dịch (PID-00002)</td></tr>
+</tbody></table></div>
+<h4>Bảng</h4><div class="table-wrap"><table><thead><tr><th scope="col">Bảng</th><th scope="col">Dùng</th></tr></thead><tbody>
+<tr><td><code>app.agent_model_assignment</code></td><td>Đọc, ghi; khóa <code>agent_model_assignment_uq</code> (<code>UNIQUE NULLS NOT DISTINCT (account_id, agent, instance)</code>); CHECK <code>(agent = 'analysis') = (instance IS NOT NULL)</code>; FK ghép tới <code>app.provider_connection</code> không có <code>ON DELETE</code></td></tr>
+<tr><td><code>app.provider_connection</code></td><td>Chỉ đọc <code>test_status</code>, <code>available_models</code> (<code>[{id, capabilities[]}]</code>)</td></tr>
+<tr><td><code>app.outbox</code></td><td>Ghi qua <code>emitAudit</code></td></tr>
 </tbody></table></div>
 <h3 id="s-2-4">2.4. Điều kiện tiên quyết</h3>
 <div class="table-wrap"><table><thead><tr><th scope="col">Điều kiện</th><th scope="col">Hiện trạng</th><th scope="col">Chặn?</th></tr></thead><tbody>
-<tr><td><a href="../../PID-00002/index.html">PID-00002</a> Thư viện nền TS: outbox + relay, inbox, idempotency, audit-emit</td><td>Chưa làm</td><td>Có</td></tr>
-<tr><td><a href="../../PID-00003/index.html">PID-00003</a> Thư viện nền TS: service-auth guard và token nội bộ</td><td>Chưa làm</td><td>Có</td></tr>
-<tr><td><a href="../../PID-00004/index.html">PID-00004</a> Thư viện test: Testcontainers, FakeOidcProvider, fake broker, FakeSourceAdapter, LocalKms</td><td>Chưa làm</td><td>Có</td></tr>
-<tr><td><a href="../../PID-00007/index.html">PID-00007</a> Sinh type TS từ AsyncAPI và client Python từ hợp đồng</td><td>Chưa làm</td><td>Có</td></tr>
-<tr><td><a href="../../PID-00016/index.html">PID-00016</a> Identity: migration, KMS cục bộ, envelope encryption</td><td>Chưa làm</td><td>Có</td></tr>
+<tr><td><a href="../../PID-00002/index.html">PID-00002</a> Thư viện nền TS: outbox + relay, inbox, idempotency, audit-emit</td><td>Đã merge vào <code>develop</code> (cổng PH-01 đạt 04/12/2026)</td><td>Không</td></tr>
+<tr><td><a href="../../PID-00003/index.html">PID-00003</a> Thư viện nền TS: service-auth guard và token nội bộ</td><td>Đã merge vào <code>develop</code></td><td>Không</td></tr>
+<tr><td><a href="../../PID-00004/index.html">PID-00004</a> Thư viện test: Testcontainers, FakeOidcProvider, fake broker, FakeSourceAdapter, LocalKms</td><td>Đã merge vào <code>develop</code></td><td>Không</td></tr>
+<tr><td><a href="../../PID-00007/index.html">PID-00007</a> Sinh type TS từ AsyncAPI và client Python từ hợp đồng</td><td>Đã merge vào <code>develop</code></td><td>Không</td></tr>
+<tr><td><a href="../../PID-00016/index.html">PID-00016</a> Identity: migration, KMS cục bộ, envelope encryption</td><td>Đã merge vào <code>develop</code>; bảng đã có, không cần migration mới</td><td>Không</td></tr>
 <tr><td>Hợp đồng của <code>agent-core</code></td><td>Có sẵn trong <code>docs/api-design/internal/</code></td><td>Không; dùng stub</td></tr>
+<tr><td><a href="../../PID-00042/index.html">PID-00042</a> Provider Connection</td><td>Chưa cần: test tự seed <code>app.provider_connection</code> (H3)</td><td>Không</td></tr>
+<tr><td>Mã 422 thiếu năng lực, mã và mô tả 409 trong hợp đồng; mã mới trong <code>catalog.ts</code></td><td>Có sau PR áp dụng PC-08 (Phải sửa ở nguồn mục 1–3)</td><td>Có — S04, hết chặn khi PR áp dụng PC-08 merge (05/12/2026)</td></tr>
 </tbody></table></div>
 <h3 id="s-2-5">2.5. Môi trường và lệnh</h3>
 <pre>pnpm install
 pnpm local:up
+pnpm --filter @sires/identity build
 pnpm --filter @sires/identity dev</pre>
+<p>Test cần Docker (Testcontainers). Chạy service cần <code>IDENTITY_LOCAL_KEK</code>, <code>IDENTITY_LOCAL_KEK_ID</code> (README, PID-00016) và biến mới của PID này: <code>DATABASE_APP_URL</code>; <code>SERVICE_AUTH_PRIVATE_KEY</code>, <code>SERVICE_AUTH_PUBLIC_KEYS</code> hoặc <code>SERVICE_AUTH_DEV_SEED</code> khi chạy cục bộ; biến URL agent-core (tên Dev đặt, mặc định theo <code>servers</code> của hợp đồng).</p>
 
 <h2 id="s-3">3. Output</h2>
 <div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Loại</th><th scope="col">Đường dẫn</th><th scope="col">Mô tả</th><th scope="col">Kiểm bằng</th></tr></thead><tbody>
-<tr><td id="o1">O1</td><td>Module</td><td><code>apps/identity/src/agent-models/</code> (tạo mới)</td><td>Hiện thực 4 operation theo hợp đồng</td><td>Test ở dòng dưới</td></tr>
+<tr><td id="o1">O1</td><td>Module</td><td><code>apps/identity/src/agent-models/</code> (tạo mới)</td><td>Hiện thực 4 operation theo hợp đồng, client agent-core, quy tắc năng lực</td><td>Test ở O3</td></tr>
 <tr><td id="o2">O2</td><td>Stub</td><td><code>apps/identity/test/stubs/</code> (tạo mới)</td><td>Stub phía gọi cho agent-core, theo type sinh từ hợp đồng</td><td>Test tích hợp dùng stub</td></tr>
-<tr><td id="o3">O3</td><td>Test</td><td><code>apps/identity/src/agent-models/agent-models.spec.ts</code> (tạo mới)</td><td>Test theo Tiêu chí nghiệm thu</td><td>Lệnh ở mục 6</td></tr>
-<tr><td id="o4">O4</td><td>Triển khai</td><td><code>apps/identity/deploy/values.yaml</code> (có sẵn)</td><td>Giá trị deploy staging của luồng</td><td><code>helm template</code>, smoke trên staging</td></tr>
+<tr><td id="o3">O3</td><td>Test</td><td><code>apps/identity/src/agent-models/agent-models.spec.ts</code> (tạo mới)</td><td>Test theo Tiêu chí nghiệm thu và edge case</td><td>Lệnh ở mục 6</td></tr>
+<tr><td id="o4">O4</td><td>Triển khai</td><td><code>apps/identity/deploy/values.yaml</code> (có sẵn)</td><td>Chỉ sửa khi cần cấu hình mới (env, secret ref) — H6</td><td><code>helm template</code>; smoke cục bộ (deploy staging khi PO mở lại staging)</td></tr>
+<tr><td id="o5">O5</td><td>Schema</td><td><code>apps/identity/src/db/schema.ts</code> (có sẵn)</td><td>Bảng Drizzle <code>agent_model_assignment</code>, <code>provider_connection</code> theo DDL</td><td>Typecheck, test S01</td></tr>
+<tr><td id="o6">O6</td><td>Gắn module</td><td><code>apps/identity/src/app.module.ts</code> (có sẵn)</td><td>Gắn module Agent Models, <code>ServiceAuthModule</code>, kết nối database</td><td>Test S03; <code>/health</code></td></tr>
+<tr><td id="o7">O7</td><td>Cấu hình</td><td><code>apps/identity/tsconfig.json</code>, <code>apps/identity/tsconfig.build.json</code> (có sẵn)</td><td>Typecheck, test nhận <code>test/</code>; build vẫn ra <code>dist/main.js</code>, <code>dist/migrate.js</code></td><td><code>pnpm nx run @sires/identity:build</code></td></tr>
+<tr><td id="o8">O8</td><td>Tài liệu</td><td><code>apps/identity/README.md</code> (có sẵn)</td><td>Mục Agent Models, biến môi trường mới</td><td>Đọc lại</td></tr>
+<tr><td id="o9">O9</td><td>Kết nối database</td><td><code>apps/identity/src/db/database.module.ts</code> (tạo mới)</td><td>Drizzle database vai trò <code>sires_identity_app</code> từ <code>DATABASE_APP_URL</code></td><td>Test S01; thiếu biến thì không khởi động</td></tr>
 </tbody></table></div>
 
 <h2 id="s-4">4. Thiết kế kỹ thuật</h2>
 <h3 id="s-4-1">4.1. Dữ liệu</h3>
-<p>Không có bảng mới.</p>
+<p>Không có bảng mới, không có migration mới: dùng ba bảng ở mục 2.3 (đã có trong <code>apps/identity/migrations/0000_init.sql</code>). Ghi đè theo <code>agent_model_assignment_uq</code> (PID-00043-AC02); dòng <code>analysis</code> A, B lưu riêng (H1); mọi truy vấn trong <code>withAccountTransaction</code> vai trò <code>_app</code>.</p>
 <h3 id="s-4-2">4.2. API</h3>
-<p>Hiện thực đúng 4 operation ở mục 2.3. Lỗi theo <code>components/responses.yaml</code>; lệnh ghi có <code>Idempotency-Key</code>; cập nhật dùng <code>If-Match</code>.</p>
+<p>Hiện thực đúng 4 operation ở mục 2.3. Lỗi theo <code>components/responses.yaml</code>: <code>400 validation_failed</code>; <code>401 invalid_service_token</code>; <code>422 model_not_available</code>, <code>instance_required</code>, <code>instance_not_allowed</code>, <code>model_capability_missing</code> (H2); <code>409 action_not_allowed_in_state</code> của DELETE (H4). PUT, DELETE là <code>ApprovalEndpoint</code> (chỉ token <code>act=researcher</code> do gateway ký). Không có <code>Idempotency-Key</code>, <code>If-Match</code> (hợp đồng không khai).</p>
 <h3 id="s-4-3">4.3. Sự kiện</h3>
-<p>Không có sự kiện.</p>
+<p>Phát <code>audit.recorded</code> qua outbox cho mỗi PUT, DELETE thành công (<code>apr = APR-09</code>). Không tiêu thụ sự kiện. Không phát sự kiện đổi gán model: planning tính readiness RC-08 mỗi lần kiểm readiness qua <code>getAgentSetup</code> (H14, N10).</p>
 <h3 id="s-4-4">4.4. Quy tắc và trạng thái</h3>
-<ul><li>Danh sách agent từ <code>listAgentDefinitions</code></li>
-<li>Gán, bỏ gán model; thừa kế <code>default</code></li></ul>
+<ul><li>Danh sách agent từ <code>listAgentDefinitions</code>; năng lực agent cần là <code>requiredCapabilities</code>, <code>recommendedCapabilities</code> của registry.</li>
+<li>Năng lực của model chỉ từ <code>availableModels</code> của kết nối; model không có → <code>422 model_not_available</code>; chưa xác định năng lực coi là thiếu (H3).</li>
+<li>Thiếu năng lực bắt buộc → <code>422 model_capability_missing</code>, <code>detail</code> nêu năng lực (H2); thiếu khuyến nghị → <code>capabilityWarnings</code> (AGENT-PROVIDER-003-AC04).</li>
+<li><code>instance</code>: bắt buộc với <code>analysis</code>, cấm với agent khác và <code>default</code> (H1).</li>
+<li><code>default</code> kiểm theo các agent đang thừa kế; DELETE gán riêng 409 khi cấu hình hiệu lực sẽ thiếu năng lực bắt buộc hoặc không có <code>default</code>; DELETE <code>default</code> luôn 409 (H4).</li>
+<li>List chỉ dòng đã lưu, <code>effective</code> theo H5.</li>
+<li>Không có máy trạng thái; dòng gán không đổi khi kết nối đổi trạng thái (INT-PROVIDER-004).</li></ul>
 <h3 id="s-4-5">4.5. Giao diện</h3>
-<p>Không có giao diện.</p>
+<p>Không có giao diện (web <a href="../../PID-00036/index.html">PID-00036</a>).</p>
 <h3 id="s-4-6">4.6. Agent và model</h3>
-<p>Không gọi model trực tiếp.</p>
+<p>Không gọi model trực tiếp, không qua Model Gateway. Chỉ đọc registry của agent-core để kiểm năng lực.</p>
 <h3 id="s-4-7">4.7. Lỗi và trường hợp biên</h3>
 <div class="table-wrap"><table><thead><tr><th scope="col">Trường hợp</th><th scope="col">Xử lý</th></tr></thead><tbody>
-<tr><td>Connection bị xóa khi đang được gán</td><td>Gán hiển thị không hợp lệ, không tự đổi model</td></tr>
+<tr><td>Xóa Provider Connection đang được gán</td><td>Không xảy ra qua API (<code>409 connection_in_use</code> trừ khi có <code>replacementConnectionId</code>, PID-00042); FK chặn ở database (EC11)</td></tr>
+<tr><td>Kết nối chuyển Untested, Invalid hoặc danh sách model đổi</td><td>Gán giữ nguyên, không tự đổi model (EC12)</td></tr>
+<tr><td>agent-core lỗi</td><td>Không lưu, <code>500 internal_error</code> (H9, EC22)</td></tr>
+<tr><td>Còn lại</td><td>EC01–EC25 ở <a href="scope.html#edge-case">scope.html</a></td></tr>
 </tbody></table></div>
 
 <h2 id="s-5">5. Các bước thực hiện</h2>
 <ol>
-<li id="b1"><strong>B1</strong> Danh sách agent từ <code>listAgentDefinitions</code> — Kết quả: Quy tắc miền có test đơn vị — Kiểm tra: pnpm nx run @sires/identity:test</li>
-<li id="b2"><strong>B2</strong> Gán, bỏ gán model; thừa kế <code>default</code> — Kết quả: Quy tắc miền có test đơn vị — Kiểm tra: pnpm nx run @sires/identity:test</li>
-<li id="b3"><strong>B3</strong> Controller và service theo hợp đồng cho 4 operation ở mục 4.2 — Kết quả: Khớp OpenAPI — Kiểm tra: Contract test</li>
-<li id="b4"><strong>B4</strong> Gọi luồng khác bằng client sinh từ hợp đồng; stub nằm trong thư mục test của luồng này — Kết quả: Không import mã service khác — Kiểm tra: Lint <code>@nx/enforce-module-boundaries</code></li>
-<li id="b5"><strong>B5</strong> Test tích hợp với Testcontainers — Kết quả: Tiêu chí nghiệm thu đạt — Kiểm tra: pnpm nx run @sires/identity:test</li>
+<li id="b1"><strong>B1</strong> Danh sách agent từ <code>listAgentDefinitions</code>: client, stub, <code>GET /agents</code> — Kết quả: registry qua stub, lỗi theo H9 — Kiểm tra: <code>pnpm nx run @sires/identity:test</code> (S02)</li>
+<li id="b2"><strong>B2</strong> Gán, bỏ gán model; thừa kế <code>default</code>; quy tắc năng lực (H1–H5) — Kết quả: quy tắc có test — Kiểm tra: <code>pnpm nx run @sires/identity:test</code> (S01, S03, S04)</li>
+<li id="b3"><strong>B3</strong> Controller và service theo hợp đồng cho 4 operation ở mục 4.2 — Kết quả: khớp OpenAPI — Kiểm tra: test API so mã và thân phản hồi với type <code>PublicApi</code> (S03)</li>
+<li id="b4"><strong>B4</strong> Gọi luồng khác bằng client và type sinh từ hợp đồng; stub nằm trong thư mục test của luồng này — Kết quả: không import mã service khác — Kiểm tra: lint <code>@nx/enforce-module-boundaries</code> (S02)</li>
+<li id="b5"><strong>B5</strong> Test tích hợp với Testcontainers — Kết quả: Tiêu chí nghiệm thu đạt — Kiểm tra: <code>pnpm nx run @sires/identity:test</code> (S01–S05)</li>
 </ol>
 
 <h2 id="s-6">6. Kiểm tra hoàn thành</h2>
 <pre>pnpm nx run @sires/identity:test
 pnpm nx affected -t lint typecheck test build
-node scripts/development/check-tracks.mjs
-node scripts/docs/add-license.mjs --check</pre>
+node scripts/development/check-tracks.mjs --base origin/develop
+node scripts/docs/add-license.mjs --check
+helm template infra/helm/sires-service -f apps/identity/deploy/values.yaml</pre>
 <div class="table-wrap"><table><thead><tr><th scope="col">AC</th><th scope="col">Test</th><th scope="col">Kết quả mong đợi</th></tr></thead><tbody>
-<tr><td>PID-00043-AC01</td><td><code>apps/identity/src/agent-models/agent-models.spec.ts</code></td><td>Given model thiếu capability agent cần, When gán, Then bị từ chối kèm lý do.</td></tr>
-<tr><td>PID-00043-AC02</td><td><code>apps/identity/src/agent-models/agent-models.spec.ts</code></td><td>Given ràng buộc duy nhất (accountId, agent, instance), When gán lần hai, Then cập nhật, không tạo dòng mới.</td></tr>
+<tr><td>PID-00043-AC01</td><td><code>apps/identity/src/agent-models/agent-models.spec.ts › AC01 thiếu năng lực bắt buộc bị chặn</code></td><td>Given model thiếu năng lực bắt buộc của agent, When gán, Then <code>422 model_capability_missing</code>, <code>detail</code> nêu năng lực thiếu, không ghi dòng.</td></tr>
+<tr><td>PID-00043-AC02</td><td><code>apps/identity/src/agent-models/agent-models.spec.ts › AC02 gán lần hai cập nhật</code></td><td>Given ràng buộc duy nhất (accountId, agent, instance), When gán lần hai, Then cập nhật, không tạo dòng mới.</td></tr>
+<tr><td>AC requirement</td><td><a href="acceptance.html">acceptance.html</a></td><td>AGENT-PROVIDER-003-AC01 (phần dữ liệu), AC02, AC04; INT-PROVIDER-002-AC01</td></tr>
 </tbody></table></div>
 
 <h2 id="s-7">7. Giới hạn và điểm dừng</h2>
-<ul><li><strong>Không được sửa:</strong> thư mục ngoài luồng <code>identity</code>; <code>docs/</code>; file sinh tự động (<code>libs/ts/contracts/src/generated/</code>, <code>docs/ui-design/pages/</code>, <code>docs/api-design/dist/</code>); migration đã có.</li>
-<li><strong>Dừng và hỏi khi:</strong> hợp đồng hay DDL thiếu điều cần dùng; gặp hành vi spec không nói tới; cần sửa luồng khác (đề xuất PID riêng, quy tắc 1.4).</li>
-<li><strong>Câu hỏi đề xuất (chưa cấp mã):</strong> Không có.</li></ul>
+<ul><li><strong>Không được sửa:</strong> thư mục ngoài luồng <code>identity</code>; <code>docs/</code>; file sinh tự động (<code>libs/ts/contracts/src/generated/</code>, <code>docs/ui-design/pages/</code>, <code>docs/api-design/dist/</code>); migration đã có; <code>libs/ts/platform/</code>; chart chung <code>infra/helm/sires-service/</code>.</li>
+<li><strong>Dừng và hỏi khi:</strong> hợp đồng hay DDL thiếu điều cần dùng (mã lỗi của S04 chưa có thì S04 dừng, ghi “Bị chặn”); gặp hành vi spec và mục Làm rõ không nói tới; cần sửa luồng khác (đề xuất PID riêng, quy tắc 1.4).</li>
+<li><strong>Câu hỏi đã cấp mã (PC-08, 05/12/2026):</strong> <a href="../../../../overview/sections/20-assumptions-constraints-and-open-questions.html#oq-136">OQ-136</a> cho model nhập tay (N3, còn mở); <a href="../../../../overview/sections/20-assumptions-constraints-and-open-questions.html#oq-130">OQ-130</a> RC-08 khi đổi gán model, PO đã chốt, đã đóng (H14, N10: không có sự kiện đổi gán model) — H13; nguồn sửa theo Phải sửa ở nguồn mục 5, 10 của trang ticket; không có việc cho Dev.</li></ul>
 <nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← Ticket PID-00043</a><a href="../../../index.html#pids">Danh sách PID</a></nav>
 </main>
 <footer>SIRes · Spec kỹ thuật PID-00043 · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>

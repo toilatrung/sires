@@ -1,0 +1,55 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S01 của ticket PID-00051.">
+<title>S01 — Cổng kiểm PDF và phụ thuộc chạy | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00051</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00051</p><h1>S01 — Cổng kiểm PDF và phụ thuộc chạy</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PID-00051-AC01; INT-DOC-001-AC01, INT-DOC-002-AC01, EVID-INDEX-001-AC04 (phần thuộc PID, <a href="../acceptance.html">acceptance.html</a>)</td></tr>
+<tr><th scope="row">Output spec</th><td>O1 (phần cổng kiểm), O3, O5, O6, O7</td></tr>
+<tr><th scope="row">Bước spec</th><td>B1, B2; B6 (phần <code>test_skeleton.py</code>)</td></tr>
+<tr><th scope="row">Edge case</th><td>EC01–EC09, EC22 (phần cổng) (từ <a href="../scope.html#edge-case"><code>specs/scope.html</code></a>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>— (PID-00005, PID-00007, PID-00026, PID-00028 đã merge, có trên <code>develop</code>)</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Chuyển <code>pypdfium2==5.15.0</code> từ nhóm <code>dev</code> sang <code>[project].dependencies</code> trong <code>apps/knowledge/pyproject.toml</code> (có sẵn), giữ đúng phiên bản SPK-05 đã đo; pdfplumber, numpy ở lại nhóm <code>dev</code> cho spike (H3). Sửa chú thích của nhóm <code>dev</code> cho đúng. Sinh lại <code>uv.lock</code> (có sẵn) bằng <code>uv lock</code>.</li>
+<li>Tạo <code>apps/knowledge/tests/pdfgen.py</code> (tạo mới) bằng cách chép <code>apps/knowledge/spikes/spk_05/pdfgen.py</code> (không import từ <code>spikes/</code>; chỉ thư viện chuẩn) — H5. Dùng cho S01: trang văn bản một cột, trang ảnh quét, ảnh quét có dải chữ tải về, ảnh quét có lớp OCR ẩn (chữ vô hình), PDF có mật khẩu, PDF 500 và 501 trang, PDF 0 trang, file hỏng (cắt cụt, rác sau <code>%PDF-</code>, HTML, rỗng, không có <code>%PDF-</code> trong 1 KiB đầu), file 52.428.800 và 52.428.801 byte. PDF sinh vào <code>tmp_path</code> của pytest, không commit.</li>
+<li>Viết cổng kiểm trong <code>apps/knowledge/src/knowledge/extraction/</code> (có sẵn khung; tên module con do Dev chọn) theo spec mục 4.4 và kiến trúc 7.1 bước 2, đúng thứ tự: <code>%PDF-</code> trong 1 KiB đầu → kích thước đọc từ hệ tệp ≤ 52.428.800 byte (chưa mở PDF) → mở bằng PDFium (lỗi định dạng, mật khẩu → <code>corrupt</code>) → số trang 1–500 (chưa nạp trang) → đếm ký tự hợp lệ từng trang (định nghĩa ở <a href="../brief.html#quy-tac">brief.html</a>), đạt khi ≥ 80 % số trang có ≥ 200 ký tự. Mã chép từ <code>spikes/spk_05/text_layer.py</code> rồi sửa, không import <code>spikes/</code>.</li>
+<li>Chạy cổng trong tiến trình con có timeout (mẫu <code>check_pdf_isolated</code> của SPK-05); hết giờ hoặc tiến trình chết → <code>corrupt</code>. Giá trị timeout Dev chọn, ghi <code>implement.md</code> và README (S05).</li>
+<li>Kết quả cổng: đạt kèm số trang, số trang đạt và văn bản trang thô của pypdfium2 (để S04 dùng lại, không đọc PDF hai lần); hoặc mã <code>no_text_layer</code>, <code>too_large</code>, <code>too_many_pages</code>, <code>corrupt</code> kèm số liệu (kích thước và giới hạn; số trang và giới hạn; số trang đạt trên tổng số trang). Hình dạng kết quả theo <a href="../../designs/notes.html#du-lieu">designs/notes.html</a>; tên kiểu do Dev chọn.</li>
+<li>Tạo <code>apps/knowledge/tests/test_extraction.py</code> (tạo mới) với các test ở mục Kiểm; <code>test_error_codes_in_contract_enum</code> đọc enum <code>errorCode</code> của <code>reference.indexing_status_changed</code> trong <code>docs/api-design/events/asyncapi.yaml</code> bằng pyyaml (như <code>tests/migration_support.py</code> đọc DDL; H8), kiểm mọi mã cổng trả về thuộc enum.</li>
+<li>Sửa <code>apps/knowledge/tests/test_skeleton.py</code> (có sẵn): <code>SUB_MODULES</code> chỉ còn <code>embedding</code>, <code>retrieval</code>; chú thích “the pipeline is PID-00051, PID-00077, PID-00093” sửa cho đúng.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>uv lock --check</code> → đạt; <code>uv sync --no-dev --package sires-knowledge</code> trong container có <code>pypdfium2</code> mà không có <code>pdfplumber</code></li>
+<li><code>pnpm nx run knowledge:test</code>, <code>pnpm nx run knowledge:lint</code>, <code>pnpm nx run knowledge:typecheck</code> → đạt, chạy trên Linux (container <code>ghcr.io/astral-sh/uv</code>, WSL2 hoặc CI; Windows bị Smart App Control chặn <code>pdfium.dll</code>)</li>
+<li>Test: <code>test_extraction.py › test_scan_without_text_layer_is_rejected</code> (PID-00051-AC01, INT-DOC-002-AC01, EVID-INDEX-001-AC04; EC01), <code>› test_text_layer_rule_boundaries</code> (PID-00051-AC01; EC02, EC09), <code>› test_ocr_scan_is_accepted</code> (EC03), <code>› test_size_limit</code> (INT-DOC-001-AC01, EVID-INDEX-001-AC04; EC04), <code>› test_page_limit</code> (EC05), <code>› test_corrupt</code> (EC06, EC07), <code>› test_gate_never_hangs</code> (EC08), <code>› test_unmapped_characters_kept</code> (EC22, phần đếm ký tự hợp lệ), <code>› test_error_codes_in_contract_enum</code> (INT-DOC-002-AC01)</li>
+<li><code>test_skeleton.py › test_sub_modules_have_scope_only</code> → đạt với <code>embedding</code>, <code>retrieval</code></li>
+<li><code>node scripts/development/check-tracks.mjs --base origin/develop</code> → luồng <code>knowledge</code>; cảnh báo luồng <code>repo</code> vì <code>uv.lock</code> đổi thì ghi <code>report.md</code> (quy tắc 1.4.7)</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Image knowledge có pypdfium2 (<code>uv sync --no-dev</code>), cổng kiểm trả đúng mã và số liệu cho mọi PDF sinh trong test ở mục Làm bước 2, không treo và không làm chết tiến trình gọi, mọi mã thuộc enum <code>errorCode</code> của hợp đồng, và <code>test_skeleton.py</code> chỉ còn kiểm <code>embedding</code>, <code>retrieval</code>.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00051</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00051 · Slice S01 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

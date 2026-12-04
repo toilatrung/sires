@@ -1,0 +1,69 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S01 của ticket PID-00045.">
+<title>S01 — Nhận audit.recorded, lưu chỉ ghi thêm | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00045</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00045</p><h1>S01 — Nhận <code>audit.recorded</code>, lưu chỉ ghi thêm</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây. Audit nhận Audit Event mà service nguồn đã ghi trong giao dịch của nó (ADR-23) và lưu đúng một dòng mỗi <code>id</code>; không có migration mới (bảng <code>app.audit_event</code>, <code>app.inbox</code> đã có trong <code>apps/audit/migrations/0000_init.sql</code>, PID-00018), trừ hai cột <code>provider</code>, <code>model</code> ở bước 7 khi H9 áp dụng.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PID-00045-AC01; CTX-AUDIT-001-AC03 (phần nhận: bỏ trường lạ, không log payload)</td></tr>
+<tr><th scope="row">Output spec</th><td>O2, O3, O5, O6, O7 (phần consumer), O9 (khi cần), O10 (khi H9 áp dụng)</td></tr>
+<tr><th scope="row">Bước spec</th><td>B1, B2</td></tr>
+<tr><th scope="row">Edge case</th><td>EC01–EC12 (từ <code>specs/scope.html</code>); EC03 phần sắp xếp kiểm ở S02</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>— (PID-00002, PID-00018 đã merge vào <code>develop</code>)</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Schema Drizzle của <code>app.audit_event</code> khớp <code>docs/database/ddl/audit.sql</code> (cột, kiểu, <code>actor_type</code> là cột sinh nên chỉ đọc) — file: <code>apps/audit/src/db/schema.ts</code> (tạo mới). Không sinh migration: bảng đã có (PID-00018 H1).</li>
+<li>Cấu hình nhắn tin: URL AMQP từ <code>RABBITMQ_URL</code> (đã có trong <code>infra/local/.env.example</code>), <code>queueArguments</code> từ cấu hình service (cục bộ để trống; trên cụm do <a href="../../../PID-00057/index.html">PID-00057</a> đặt); kiểm khi khởi động, thiếu URL thì báo lỗi rõ tên biến — file: <code>apps/audit/src/config/messaging.ts</code> (tạo mới). Tên biến mới (nếu có) ghi README ở S04.</li>
+<li>Handler <code>audit.recorded</code> (<code>routingKeys: ['audit.recorded']</code>, giao diện <code>EventHandler</code> của <code>libs/ts/platform/src/inbox/consumer.ts</code>) — file: trong <code>apps/audit/src/events/</code> (tạo mới; tên file Dev chọn, ghi <code>implement.md</code>):
+<ul><li>Kiểm <code>event.data</code> bằng schema zod theo <code>AuditEvent</code>, actor dùng <code>actorRefSchema</code> của platform (<code>libs/ts/platform/src/outbox/envelope.ts</code>); trường ngoài <code>AuditEvent</code> và <code>category</code> bị bỏ (EC07).</li>
+<li>Kiểm <code>data.id</code> = <code>event.id</code>, <code>data.accountId</code> = <code>event.accountId</code>, <code>data.projectId</code> = <code>event.projectId</code>; sai thì ném lỗi để rollback, log chỉ <code>message_id</code> và lý do, không log payload (EC04, EC06, EC09).</li>
+<li>Cắt <code>summary</code> còn 2.000 ký tự theo code point, khớp CHECK độ dài của DDL (H4, EC08).</li>
+<li>Ghi bằng giao dịch <code>_system</code> mà <code>EventConsumer</code> đưa vào: <code>INSERT … ON CONFLICT (id) DO NOTHING</code>, <code>source_service</code> = <code>event.producer</code>; không có câu lệnh UPDATE, DELETE (EC01, EC02).</li></ul></li>
+<li>Module <code>events</code> tạo <code>EventConsumer</code> với <code>service: 'audit'</code> (queue <code>audit.events</code>), <code>db</code> = <code>AuditDatabase.system</code>, chỉ một handler; <code>start()</code> khi ứng dụng khởi động mà không chờ broker, <code>stop()</code> khi tắt (EC11, EC12) — file: <code>apps/audit/src/events/events.module.ts</code> (tạo mới), <code>apps/audit/src/app.module.ts</code> (sửa).</li>
+<li>Test nhận sự kiện với Testcontainers PostgreSQL và RabbitMQ (<code>@sires/testing</code>): đăng <code>audit.recorded</code> lên <code>sires.events</code> rồi đọc bảng; test EC04 tự khai queue có DLX và <code>x-delivery-limit</code> rồi đọc queue dead-letter — file: <code>apps/audit/src/events/events.spec.ts</code> (tạo mới).</li>
+<li>Thêm phụ thuộc vào <code>apps/audit/package.json</code> chỉ khi service dùng trực tiếp gói đã có trong pnpm catalog (O9).</li>
+<li>Chỉ khi, trước lúc làm slice này, hợp đồng <code>AuditEvent</code> trên <code>develop</code> đã có <code>provider</code>, <code>model</code> và Tech lead đã trả lời <a href="../../../../../database/sections/13-decisions-risks-and-open-issues.html#dbq-21">DBQ-21</a> (H9, H11): migration mới thêm hai cột tùy chọn vào <code>app.audit_event</code> đúng câu trả lời DBQ, sửa DDL tham chiếu và dòng <code>audit_event</code> ở database 9.1 cùng PR; schema Drizzle (bước 1) có hai cột; handler lưu hai trường khi sự kiện có — file: <code>apps/audit/migrations/0001_*.sql</code> (tạo mới), <code>apps/audit/migrations/meta/_journal.json</code>, <code>apps/audit/src/db/migration.spec.ts</code> (sửa số migration), <code>docs/database/ddl/audit.sql</code>, <code>docs/database/sections/09-audit-and-platform.html</code> (O10). Chưa có thì bỏ bước này: <code>provider</code>, <code>model</code> là trường ngoài <code>AuditEvent</code> (EC07), không tự thêm cột (N5).</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/audit:test</code> → đạt</li>
+<li>Test: <code>apps/audit/src/events/events.spec.ts › nhận › trùng id chỉ một dòng</code> (PID-00045-AC01, EC01)</li>
+<li>Test: <code>apps/audit/src/events/events.spec.ts › nhận › cùng id nội dung khác giữ bản đầu</code> (EC02)</li>
+<li>Test: <code>apps/audit/src/events/events.spec.ts › nhận › lệch thứ tự</code> (EC03)</li>
+<li>Test: <code>apps/audit/src/events/events.spec.ts › nhận › thiếu actor vào dead-letter</code> (EC04)</li>
+<li>Test: <code>apps/audit/src/events/events.spec.ts › nhận › vỏ sai không lưu</code> (EC05)</li>
+<li>Test: <code>apps/audit/src/events/events.spec.ts › nhận › dữ liệu không khớp vỏ</code> (EC06)</li>
+<li>Test: <code>apps/audit/src/events/events.spec.ts › nhận › bỏ category và trường lạ của nguồn</code> (EC07, CTX-AUDIT-001-AC03)</li>
+<li>Test: <code>apps/audit/src/events/events.spec.ts › nhận › summary dài bị cắt</code> (EC08)</li>
+<li>Test: <code>apps/audit/src/events/events.spec.ts › nhận › không log payload</code> (EC09, CTX-AUDIT-001-AC03)</li>
+<li>Test: <code>apps/audit/src/events/events.spec.ts › nhận › lỗi một lần rồi giao lại</code> (EC10)</li>
+<li>Test: <code>apps/audit/src/events/events.spec.ts › nhận › khởi động khi chưa có broker</code> (EC11)</li>
+<li>Test: <code>apps/audit/src/events/events.spec.ts › nhận › không nhận account.created</code> (EC12, H1)</li>
+<li><code>apps/audit/src/app.module.spec.ts</code> và <code>apps/audit/src/db/ddl-behaviour.spec.ts</code> (có sẵn) vẫn đạt</li>
+<li>Khi làm bước 7: <code>apps/audit/src/db/migration.spec.ts</code> (schema khớp DDL tham chiếu, chạy lần hai không đổi) đạt</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Mỗi <code>audit.recorded</code> hợp lệ cho đúng một dòng <code>app.audit_event</code> dù giao bao nhiêu lần; sự kiện sai luật hay không khớp vỏ không được lưu và vào dead-letter; <code>summary</code> dài được cắt, không mất sự kiện; queue <code>audit.events</code> chỉ bind <code>audit.recorded</code>; service khởi động được khi broker chưa sẵn sàng.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00045</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00045 · Slice S01 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

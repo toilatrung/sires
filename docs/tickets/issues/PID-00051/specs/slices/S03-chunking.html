@@ -1,0 +1,51 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S03 của ticket PID-00051.">
+<title>S03 — Chunking theo trang, vị trí, chunk_key | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00051</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00051</p><h1>S03 — Chunking theo trang, vị trí, <code>chunk_key</code></h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PID-00051-AC02 (trên văn bản trang và khối đoạn dựng tay); EVID-INDEX-001-AC01 (phần chunk)</td></tr>
+<tr><th scope="row">Output spec</th><td>O2, O4</td></tr>
+<tr><th scope="row">Bước spec</th><td>B5</td></tr>
+<tr><th scope="row">Edge case</th><td>EC09 (phần chunk), EC17–EC21 (từ <a href="../scope.html#edge-case"><code>specs/scope.html</code></a>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S02</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Viết chunking trong <code>apps/knowledge/src/knowledge/chunking/</code> (có sẵn khung): đầu vào là <code>sourceDocumentId</code> (UUID) và các trang của tài liệu (văn bản trang, khối đoạn đã gán vùng — S02); đầu ra là danh sách chunk trong bộ nhớ, không ghi database (H1). Hình dạng theo <a href="../../designs/notes.html#du-lieu">designs/notes.html</a>; tên kiểu do Dev chọn.</li>
+<li>Quy tắc (kiến trúc 7.2, H4): gom khối đoạn liên tiếp cùng trang, cùng vùng tới khoảng 500–800 token, không cắt giữa khối đoạn; chunk sau chồng lấn một khối đoạn (khối đoạn cuối của chunk trước) khi cùng trang và cùng vùng; khối đoạn dài hơn 800 token cắt theo câu, mỗi phần là một chunk, không chồng lấn giữa các phần; chunk không bao giờ vượt trang hay trộn hai vùng; trang không có khối đoạn không sinh chunk. Hai chunk của một tài liệu không bao giờ bắt đầu ở cùng vị trí (ràng buộc duy nhất của <code>chunk_key</code> trong DDL) — chỉ chồng lấn khi chunk trước có từ hai khối đoạn trở lên (H7).</li>
+<li>Vị trí của chunk: <code>page</code>; <code>paragraph</code> = thứ tự trong trang của khối đoạn đầu tiên; <code>char_start</code> = vị trí đầu của khối đoạn đầu (hay của câu đầu khi cắt câu); <code>char_end</code> = vị trí cuối của khối đoạn (hay câu) cuối; văn bản chunk = văn bản trang <code>[char_start, char_end)</code>. Thêm <code>region</code>, <code>token_count</code>.</li>
+<li><code>chunk_key = sha256(sourceDocumentId | page | paragraph | char_start)</code> theo cách tuần tự hóa của H6 (designs/notes.html), 32 byte. Tất định: cùng đầu vào cho cùng danh sách chunk.</li>
+<li>Cách đếm token (và cắt câu) do Dev chọn, ghi <code>implement.md</code> và README (S05); chỉ dùng gói đã có trong <code>uv.lock</code>, cần gói mới thì dừng hỏi PO (spec mục 7).</li>
+<li>Tạo <code>apps/knowledge/tests/test_chunking.py</code> (tạo mới) với test trên văn bản trang và khối đoạn dựng tay (không cần PDF): nhiều trang, khối đoạn ngắn và dài, đoạn vắt trang, chuyển vùng <code>body</code> sang <code>references</code> trong cùng trang, trang trống.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run knowledge:test</code>, <code>pnpm nx run knowledge:lint</code>, <code>pnpm nx run knowledge:typecheck</code> → đạt (chạy trên Linux như S01)</li>
+<li>Test: <code>test_chunking.py › test_chunk_text_matches_page_slice</code> (PID-00051-AC02), <code>› test_chunk_key</code> (EVID-INDEX-001-AC01), <code>› test_no_empty_chunks</code> (EC09), <code>› test_chunks_never_span_pages</code> (EC17), <code>› test_long_paragraph_split_by_sentence</code> (EC18), <code>› test_overlap_within_page</code> (EC19), <code>› test_chunk_has_single_region</code> (EC20), <code>› test_deterministic</code> (EC21)</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Với mọi đầu vào dựng tay trong test: mọi chunk có văn bản bằng đúng đoạn <code>[char_start, char_end)</code> của văn bản một trang, một vùng, <code>chunk_key</code> 32 byte không trùng trong tài liệu, không chunk rỗng, và chạy hai lần cho kết quả giống hệt.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00051</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00051 · Slice S03 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

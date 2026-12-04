@@ -151,9 +151,9 @@ describe('Agent Run: chi tiết (S04)', () => {
     serve(wf, runs);
     await renderMonitoring(`/projects/${P}/activity/workflows/${wf.id}`);
     const line = await screen.findByTestId('workflow-usage');
-    const input = runs.reduce((s, r) => s + (r.usage.inputTokens ?? 0), 0);
-    const output = runs.reduce((s, r) => s + (r.usage.outputTokens ?? 0), 0);
-    const calls = runs.reduce((s, r) => s + r.usage.calls, 0);
+    const input = runs.reduce((s, r) => s + (r.usage?.inputTokens ?? 0), 0);
+    const output = runs.reduce((s, r) => s + (r.usage?.outputTokens ?? 0), 0);
+    const calls = runs.reduce((s, r) => s + (r.usage?.calls ?? 0), 0);
     // Exact sums of the 10 runs, the discarded one included (difference 0).
     expect(textOf(line)).toBe(`Usage của workflow (10 Agent Run): ${vn(input)} token in · ${vn(output)} token out · ${vn(calls)} lời gọi`);
   });

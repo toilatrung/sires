@@ -28,8 +28,10 @@ tags:
     description: Artifact, claim, evidence cho lắp ráp context (lớp 4, 5) và readiness.
   - name: Diagram tools
     description: Kiểm tra và render Mermaid qua sandbox (INT-DIAGRAM).
+  - name: Uploads
+    description: File Researcher tải lên qua `uploadFile`, đọc cho service khác chép nội dung (PC-08, 05/12/2026).
   - name: KPI and search
-    description: Số liệu KPI-01 cho audit và tìm kiếm artifact/claim.
+    description: Số liệu KPI-01 cho audit và tìm kiếm artifact theo tiêu đề.
 
 paths:
   /internal/projects/{projectId}/evidence:
@@ -40,7 +42,8 @@ paths:
       description: |
         Với mỗi mục, research gọi knowledge `verifyQuotes` để xác nhận `quote` có thật trong chunk và lấy vị trí từ chunk,
         không dùng vị trí do model viết (architecture 7.5). Reference phải Trusted và đang được chọn cho project.
-        Mục không đạt nằm trong `rejected` của WriteAck, không làm hỏng cả lô.
+        Mục không đạt nằm trong `rejected` của WriteAck, không làm hỏng cả lô. Cùng `Idempotency-Key` gửi lại với thân khác
+        trả `422 idempotency_key_reused` (DATA-IDEMP-001; khai 05/12/2026, PC-08, PID-00052 Phải sửa ở nguồn mục 5).
       x-callers: [orchestration]
       x-requirements: [EVID-RETRIEVAL-001, DATA-PROV-001]
       x-kpis: [KPI-01]
@@ -79,6 +82,7 @@ paths:
         '401': { $ref: responses.yaml#/InvalidServiceToken }
         '403': { $ref: responses.yaml#/CallerNotAllowed }
         '404': { $ref: responses.yaml#/NotFound }
+        '422': { $ref: responses.yaml#/UnprocessableEntity }
 
   /internal/projects/{projectId}/claims:
     post:
@@ -300,6 +304,59 @@ paths:
         '401': { $ref: responses.yaml#/InvalidServiceToken }
         '403': { $ref: responses.yaml#/CallerNotAllowed }
 
+  /internal/file-uploads/{fileUploadId}:
+    get:
+      tags: [Uploads]
+      operationId: getFileUploadInternal
+      summary: Đọc metadata và URL tải ngắn hạn của một file tải lên (`uploadFile`)
+      description: |
+        Service khác lấy nội dung của `fileUploadId` do Researcher tải lên qua `uploadFile` (paths/14) để chép vào nơi lưu
+        của mình: manuscript khi commit file bản thảo hoặc tạo revision `manual_submission` (MS-EDITOR-001, DEC-68), planning
+        khi nộp kết quả Task Manual (TASK-CHECKLIST-001). research trả `contentHash`, `sizeBytes`, `mediaType` và một
+        presigned URL GET ngắn hạn tới object storage; bên gọi tải nội dung qua URL, kiểm lại `contentHash` rồi chép vào
+        blob của mình, không giữ URL. File thuộc tài khoản khác với `accountId` của token, không tồn tại hoặc đã bị dọn
+        (quá thời hạn giữ file chưa tham chiếu) trả 404, không phân biệt. Gọi operation này không đánh dấu file là đã
+        tham chiếu; bên gọi tự ghi tham chiếu của mình.
+        Thêm 05/12/2026 (PC-08, 05/12/2026; PID-00053 H3). Chỗ lưu metadata upload trong DDL research chờ DBQ-19 (database
+        13.3; Tech lead trả lời, DDL và migration trong PR của PID luồng research); bên gọi dùng stub tới khi luồng research
+        hiện thực.
+      x-callers: [manuscript, planning]
+      x-requirements: [DATA-STORE-001, MS-EDITOR-001, TASK-CHECKLIST-001]
+      parameters:
+        - name: fileUploadId
+          in: path
+          required: true
+          schema: { $ref: ../components/schemas/common.yaml#/Id }
+      responses:
+        '200':
+          description: Metadata và URL tải.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [fileUploadId, contentHash, sizeBytes, mediaType, downloadUrl, downloadUrlExpiresAt]
+                properties:
+                  fileUploadId: { $ref: ../components/schemas/common.yaml#/Id }
+                  contentHash:
+                    type: string
+                    description: Băm nội dung, cùng giá trị `uploadFile` trả (DATA-STORE-001).
+                  sizeBytes: { type: integer, minimum: 0 }
+                  mediaType:
+                    type: string
+                    description: Media type ghi lúc tải lên; `application/octet-stream` khi không xác định.
+                  projectId:
+                    type: [string, 'null']
+                    format: uuid
+                    description: Project gửi kèm lúc tải lên; `null` khi không gửi.
+                  downloadUrl:
+                    type: string
+                    format: uri
+                    description: Presigned URL GET tới object storage, chỉ dùng một lần trong hạn; không ghi log, không lưu.
+                  downloadUrlExpiresAt: { $ref: ../components/schemas/common.yaml#/Timestamp }
+        '401': { $ref: responses.yaml#/InvalidServiceToken }
+        '403': { $ref: responses.yaml#/CallerNotAllowed }
+        '404': { $ref: responses.yaml#/NotFound }
+
   /internal/diagrams/validate:
     post:
       tags: [Diagram tools]
@@ -375,7 +432,10 @@ paths:
     get:
       tags: [KPI and search]
       operationId: searchResearch
-      summary: Tìm artifact và claim theo tiêu đề/nội dung ngắn
+      summary: Tìm artifact theo tiêu đề
+      description: |
+        Chỉ tìm tiêu đề artifact (`search_tsv` có sẵn của bảng artifact), không tìm claim hay nội dung, khớp WS-SEARCH-001;
+        bỏ project đã xóa mềm. Sửa 05/12/2026 (PC-08, 05/12/2026; PID-00052 H4).
       x-callers: [gateway]
       x-requirements: [WS-SEARCH-001]
       parameters:
@@ -391,6 +451,7 @@ paths:
           content:
             application/json:
               schema: { $ref: schemas.yaml#/SearchHits }
+        '400': { $ref: responses.yaml#/BadRequest }
         '401': { $ref: responses.yaml#/InvalidServiceToken }
         '403': { $ref: responses.yaml#/CallerNotAllowed }
 

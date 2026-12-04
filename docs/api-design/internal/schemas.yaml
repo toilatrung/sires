@@ -64,7 +64,10 @@ ServiceTokenClaims:
           items: { type: string, examples: [evidence, "artifact:Accepted", research_context] }
         taskIds:
           type: array
-          description: Task được phép đọc Context Item phạm vi task (Task hiện hành và Task phụ thuộc trực tiếp).
+          description: |
+            Task được phép đọc Context Item phạm vi task. Hiện chỉ có Task của workflow: chưa có API đọc phụ thuộc giữa Task,
+            nên Task phụ thuộc trực tiếp chờ [OQ-137](../../overview/sections/20-assumptions-constraints-and-open-questions.html#oq-137)
+            (PC-08, 05/12/2026).
           items: { $ref: ../components/schemas/common.yaml#/Id }
 
 # ---------- Lắp ráp context (CTX-ASSEMBLY-001) ----------
@@ -226,7 +229,8 @@ AgentRunControl:
       type: string
       description: |
         Token Agent Run mới (cùng claims với `AgentRunWorkOrder.serviceToken`, hạn mới ≤ 5 phút); agent-core dùng thay token
-        cũ cho các lời gọi sau. orchestration trả ở mọi heartbeat thành công (PO 11/11/2026).
+        cũ cho các lời gọi sau. orchestration trả ở mọi heartbeat thành công (PO 11/11/2026), trừ khi `cancelRequested = true`
+        (run bị hủy cùng workflow; PC-08 mục 00047.I1, 05/12/2026).
 
 AgentRunUsage:
   description: |

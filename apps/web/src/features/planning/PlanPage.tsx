@@ -56,30 +56,26 @@ export function PlanPage() {
 }
 
 /**
- * No Plan yet (EC01): ask the Orchestrator for a proposal, or go to Project AI Chat. Once asked, the 202's Workflow is a
- * long operation (design.md §2.4.1): who works, the elapsed time, its workflow, and that the page can be left; the Plan
- * replaces it when plan_version.status_changed arrives.
+ * No Plan yet (EC01): ask the Orchestrator for a proposal, or go to Project AI Chat. Once asked, the request is a long
+ * operation (design.md §2.4.1): who works, the elapsed time, where its workflow shows up, and that the page can be left;
+ * the Plan replaces it when plan_version.status_changed arrives. The 202 carries only `requestId`: orchestration creates
+ * the plan_proposal Workflow afterwards, so the link goes to the project's Activity list (PC-08, PID-00049 H4).
  */
 function NoPlan({ projectId, onRequested }: { projectId: string; onRequested: () => void }) {
   const { t } = useTranslation('planning');
   const api = useApi();
   const { idempotency } = useShell();
   const archived = useArchived(projectId);
-  const [state, setState] = useState<{ busy?: boolean; sent?: boolean; sentAt?: string; workflow?: Schemas['Workflow']; error?: ApiError }>({});
+  const [state, setState] = useState<{ busy?: boolean; sent?: boolean; sentAt?: string; error?: ApiError }>({});
   if (state.sent) {
-    const workflow = state.workflow;
     return (
       <div className="planning-page">
         <h1 className="planning-title">{t('plan.title')}</h1>
-        <LongOperation title={t('plan.proposing')} actor="Orchestrator" startedAt={workflow?.startedAt ?? workflow?.createdAt ?? state.sentAt ?? new Date().toISOString()} />
+        <LongOperation title={t('plan.proposing')} actor="Orchestrator" startedAt={state.sentAt ?? new Date().toISOString()} />
         <p className="planning-note">
           {t('plan.requested')}
-          {workflow?.id && (
-            <>
-              {' '}
-              <Link to={`/projects/${encodeURIComponent(projectId)}/activity/workflows/${encodeURIComponent(workflow.id)}`}>{t('plan.viewWorkflow')}</Link>
-            </>
-          )}
+          {' '}
+          <Link to={`/projects/${encodeURIComponent(projectId)}/activity`}>{t('plan.viewWorkflow')}</Link>
         </p>
       </div>
     );
@@ -101,10 +97,10 @@ function NoPlan({ projectId, onRequested }: { projectId: string; onRequested: ()
                 setState({ busy: true });
                 try {
                   const sentAt = new Date().toISOString();
-                  const { data } = await idempotency.run(`requestPlanProposal:${projectId}`, (key) =>
+                  await idempotency.run(`requestPlanProposal:${projectId}`, (key) =>
                     api.post('/projects/{projectId}/plan/proposals', { path: { projectId }, idempotencyKey: key, body: {} }),
                   );
-                  setState({ sent: true, sentAt, workflow: (data as Schemas['Workflow'] | undefined) ?? undefined });
+                  setState({ sent: true, sentAt });
                   onRequested();
                 } catch (err) {
                   setState({ error: isApiError(err) ? err : new ApiError('network') });
@@ -406,7 +402,7 @@ function PlanContent({ version }: { version: PlanVersion }) {
             <h3 className="planning-block__title">{t(`content.${key}`)}</h3>
             <ul className="planning-list">
               {(version[key] ?? []).map((item, i) => (
-                <li key={i}>{item}</li>
+                <li key={i}>{typeof item === 'string' ? item : item.text}</li>
               ))}
             </ul>
           </section>

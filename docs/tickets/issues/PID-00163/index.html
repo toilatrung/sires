@@ -1,0 +1,98 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Ticket PID-00163: Contracts: hàm đổi vị trí code point dùng chung cho TypeScript.">
+<title>PID-00163 — Contracts: hàm đổi vị trí code point dùng chung cho TypeScript | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../tickets/index.html"><img src="../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00163</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00163</p><h1>PID-00163 — Contracts: hàm đổi vị trí code point dùng chung cho TypeScript</h1>
+<p class="meta">Xác nhận: Đề xuất — chờ PO duyệt · Cấp mã 05/12/2026 theo phiếu chốt <a href="../../sign-offs/PC-08-sprint-01-clarify.html">PC-08</a> mục 00052.C1 (PO chốt 05/12/2026) · Làm rõ theo spec-clarify-skill · Dev thực thi theo spec-execution-skill</p>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#files">Tài liệu trong hồ sơ</a></li>
+<li><a href="#s-1">1. Ticket</a></li>
+<li><a href="#s-2">2. Tiêu chí nghiệm thu</a></li>
+<li><a href="#s-3">3. Phụ thuộc</a></li>
+<li><a href="#s-4">4. Cổng sẵn sàng</a></li>
+<li><a href="#s-5">5. Làm rõ</a></li>
+<li><a href="#s-6">6. Slice</a></li>
+<li><a href="#s-7">7. Điểm dừng</a></li>
+<li><a href="#s-8">8. Kiểm tra hoàn thành</a></li></ul></details>
+
+<p>Trang vào của ticket. Trạng thái thực hiện và kết quả nằm ở <code>agent/execution/PID-00163/report.md</code>, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Luồng</th><td>contracts</td></tr>
+<tr><th scope="row">Giai đoạn</th><td>PH-02</td></tr>
+<tr><th scope="row">Ô trên FIG-301</th><td>Duy trì, hỗ trợ: hàm đổi vị trí code point dùng chung (PC-07 C7)</td></tr>
+<tr><th scope="row">Đợt song song</th><td>Đ2</td></tr>
+<tr><th scope="row">Phụ thuộc PID</th><td><a href="../PID-00007/index.html">PID-00007</a></td></tr>
+<tr><th scope="row">Căn cứ</th><td>Phiếu chốt <a href="../../sign-offs/PC-08-sprint-01-clarify.html">PC-08</a> mục 00052.C1 (phiếu <a href="../PID-00052/others/issues.html#i6">I6</a> của PID-00052, H11); <a href="../../sign-offs/PC-07-consolidated.html">PC-07</a> C7 (<code>charStart</code>, <code>charEnd</code> đếm theo Unicode code point; TypeScript đổi qua hàm dùng chung trong <code>libs/ts/contracts</code>); quy tắc 1.4 (<a href="../../sections/01-tracks-and-boundaries.html">tickets mục 1</a>)</td></tr>
+<tr><th scope="row">Làm rõ</th><td>Chưa làm rõ</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Chưa sẵn sàng — chờ PO làm rõ bằng spec-clarify-skill và duyệt</td></tr>
+</tbody></table></div>
+
+<h2 id="files">Tài liệu trong hồ sơ</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">Thư mục</th><th scope="col">Tài liệu</th><th scope="col">Nội dung</th></tr></thead><tbody>
+<tr><td>—</td><td>index.html</td><td>Trang này (đề xuất)</td></tr>
+</tbody></table></div>
+<p>Khi PO chạy spec-clarify-skill, hồ sơ có thêm <code>specs/</code> (spec 7 mục, brief, scope, acceptance, slices).</p>
+
+<h2 id="s-1">1. Ticket</h2>
+<ul><li><strong>Mục đích:</strong> Vị trí <code>charStart</code>, <code>charEnd</code> trong văn bản chunk, Evidence, kết quả <code>verifyQuotes</code> đếm theo Unicode code point (PC-07 C7). Chuỗi JavaScript đếm theo đơn vị UTF-16, nên cắt thẳng sẽ lệch khi văn bản có ký tự ngoài BMP. PID này thêm một hàm dùng chung cho mọi luồng TypeScript, để không luồng nào tự viết cách đổi riêng.</li>
+<li><strong>Gồm:</strong> hàm trong <code>libs/ts/contracts</code> (ngoài thư mục sinh tự động): đổi vị trí code point ↔ chỉ số UTF-16; cắt chuỗi theo vị trí code point; xuất qua <code>@sires/contracts</code>; test gồm ký tự ngoài BMP (emoji, chữ Hán mở rộng), vị trí ở biên, vị trí vượt độ dài, chuỗi rỗng.</li>
+<li><strong>Không gồm:</strong> đổi đơn vị trong hợp đồng hay DDL (đã chốt ở PC-07 C7); hàm phía Python (chuỗi Python đã đếm theo code point); dùng hàm trong service (PID-00052, PID-00078 làm).</li></ul>
+<h3 id="dau-vao">Đầu vào</h3>
+<ul><li><strong>PID phải xong trước:</strong> <a href="../PID-00007/index.html">PID-00007</a> (package <code>@sires/contracts</code>).</li></ul>
+<h3 id="dau-ra">Đầu ra</h3>
+<ul><li>Module: <code>libs/ts/contracts/src/</code> — file hàm và export ở <code>index.ts</code> (tên file, tên hàm chốt khi làm rõ)</li>
+<li>Test: test đơn vị của hàm trong <code>libs/ts/contracts</code></li></ul>
+
+<h2 id="s-2">2. Tiêu chí nghiệm thu</h2>
+<ul><li><strong>PID-00163-AC01</strong> Given văn bản có ký tự ngoài BMP đứng trước đoạn cần cắt, When cắt theo <code>charStart</code>, <code>charEnd</code> đếm theo code point, Then đoạn trả về đúng đoạn nguyên văn, không lệch và không tách đôi cặp surrogate.</li>
+<li><strong>PID-00163-AC02</strong> Given một vị trí code point hợp lệ, When đổi sang chỉ số UTF-16 rồi đổi ngược, Then được lại đúng vị trí ban đầu; vị trí âm hoặc vượt độ dài văn bản bị từ chối theo cách chốt khi làm rõ.</li>
+<li>AC requirement liên quan, phần thuộc luồng này: dùng ở <a href="../PID-00052/index.html">PID-00052</a> S07, S08 (EVID-RETRIEVAL-001-AC02, DATA-PROV-001-AC01, EVID-INSPECTOR-001-AC01) và <a href="../PID-00078/index.html">PID-00078</a>.</li></ul>
+
+<h2 id="s-3">3. Phụ thuộc</h2>
+<ul><li>PID phải xong trước: <a href="../PID-00007/index.html">PID-00007</a>.</li>
+<li>OQ, AQ, DBQ đang chặn: không có.</li>
+<li>PID chờ PID này: <a href="../PID-00052/index.html">PID-00052</a> (S07, S08 chờ PID này merge — H11), <a href="../PID-00078/index.html">PID-00078</a>.</li></ul>
+
+<h2 id="s-4">4. Cổng sẵn sàng</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">Căn cứ</th><th scope="col">Spec</th><th scope="col">Phụ thuộc</th><th scope="col">Câu hỏi</th><th scope="col">Môi trường</th></tr></thead><tbody>
+<tr><td>Có: PC-08 mục 00052.C1 (PO chốt 05/12/2026)</td><td>Chưa có</td><td>Đạt: PID-00007 đã merge</td><td>Tên file, tên hàm, cách báo vị trí không hợp lệ — hỏi khi làm rõ</td><td>Chưa kiểm</td></tr>
+</tbody></table></div>
+
+<h2 id="s-5">5. Làm rõ</h2>
+<p>Chưa làm rõ. PO chạy <code>spec-clarify-skill PID-00163</code> trước khi giao Dev; nên làm sớm vì S07, S08 của PID-00052 (sprint 1 PH-02) chờ PID này merge.</p>
+<h3 id="sua-o-nguon">Phải sửa ở nguồn</h3>
+<ul><li>Không có.</li></ul>
+<h3 id="con-mo">Còn mở</h3>
+<ul><li>Tên file, tên hàm; vị trí không hợp lệ thì ném lỗi hay kẹp vào biên — hỏi khi làm rõ.</li></ul>
+
+<h2 id="s-6">6. Slice</h2>
+<p>Chưa chia.</p>
+
+<h2 id="s-7">7. Điểm dừng</h2>
+<ul><li>Không được sửa: thư mục ngoài luồng <code>contracts</code>; <code>docs/</code>; file sinh tự động (<code>libs/ts/contracts/src/generated/</code>).</li>
+<li>Gặp điều spec không nói tới mà đổi hành vi → dừng, ghi trong <code>report.md</code>; PO chạy lại spec-clarify-skill.</li>
+<li>Cần sửa luồng khác → dừng, đề xuất PID cho luồng đó (quy tắc 1.4).</li></ul>
+
+<h2 id="s-8">8. Kiểm tra hoàn thành</h2>
+<ul><li>Lệnh: <code>pnpm nx run @sires/contracts:test</code>; <code>pnpm nx run @sires/contracts:typecheck</code>; <code>pnpm nx affected -t lint typecheck test build</code>; <code>node scripts/development/check-tracks.mjs --base origin/develop</code>; <code>node scripts/docs/add-license.mjs --check</code>.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← Danh sách ticket</a><a href="../../index.html#pids">Danh sách PID</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00163 · © 2026 eTroy · <a href="../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

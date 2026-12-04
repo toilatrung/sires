@@ -29,8 +29,14 @@
     operationId: requestPlanProposal
     summary: Yêu cầu Orchestrator lập Plan đề xuất (WF-01)
     description: |
-      Khởi tạo workflow `plan_proposal`. Kết quả là Plan Version Draft do Orchestrator tạo; Researcher xem, sửa,
-      trình duyệt. Bị chặn nếu đã có Draft/Proposed đang mở (`409 open_plan_version_exists`).
+      planning nhận yêu cầu và phát `plan.generation_requested` (`requestId`, `mode`) trong cùng giao dịch, trả 202 với
+      `requestId`; không tạo Workflow và không chờ orchestration. orchestration dùng `requestId` làm
+      `Workflow.idempotencyKey` của workflow `plan_proposal`; web theo dõi qua sự kiện `workflow.created` hoặc
+      `listWorkflows`. Gửi lại cùng `Idempotency-Key` trả cùng `requestId`, không phát lần hai (DATA-IDEMP-001-AC01).
+      planning không kiểm thông tin thiết yếu của Research Context: Orchestrator kiểm trong workflow (6.2, kiến trúc
+      F-05). Kết quả là Plan Version Draft do Orchestrator tạo; Researcher xem, sửa, trình duyệt. Bị chặn nếu đã có
+      Draft/Proposed đang mở (`409 open_plan_version_exists`) hoặc project Archived (`409 project_archived`); project
+      xóa mềm hoặc chưa có Research Plan trả 404. Sửa theo PC-08 (PID-00049 H4, 05/12/2026).
     x-requirements: [ORCH-PLAN-001, PLAN-GENERATE-001, DATA-IDEMP-001]
     x-priority: P0
     parameters:
@@ -49,9 +55,25 @@
                 $ref: ../components/schemas/common.yaml#/Id
                 description: Đề xuất sửa từ version này (mặc định baseline).
     responses:
-      '202': { $ref: ../components/responses.yaml#/WorkflowAccepted }
+      '202':
+        description: |
+          Đã nhận yêu cầu; workflow `plan_proposal` do orchestration tạo sau khi nhận `plan.generation_requested`
+          (PC-08, PID-00049 H4).
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [requestId]
+              properties:
+                requestId:
+                  $ref: ../components/schemas/common.yaml#/Id
+                  description: |
+                    Định danh yêu cầu, cũng là `requestId` của `plan.generation_requested` và `idempotencyKey` của
+                    Workflow `plan_proposal` do orchestration tạo.
       '400': { $ref: ../components/responses.yaml#/BadRequest }
+      '404': { $ref: ../components/responses.yaml#/NotFound }
       '409': { $ref: ../components/responses.yaml#/Conflict }
+      '422': { $ref: ../components/responses.yaml#/UnprocessableEntity }
 
 /projects/{projectId}/plan/versions:
   parameters:
@@ -168,8 +190,12 @@
     summary: Trình duyệt (Draft → Proposed)
     description: |
       Kiểm tra cấu trúc (18.5): dependency không chu trình, mỗi Task có objective, ≥ 1 đầu ra bắt buộc, ≥ 1 acceptance
-      criterion, execution label hợp lệ. Lỗi trả `422 dependency_cycle` nêu các Task liên quan (DATA-VALID-001-AC01).
-      Tạo pending action `plan_approval`.
+      criterion, execution label hợp lệ; mỗi deliverable có ít nhất một Task tạo ra (`producedByTaskIds`), mỗi milestone
+      gắn với một Phase hoặc Task. Chu trình trả `422 dependency_cycle` nêu chuỗi Task (DATA-VALID-001-AC01); Draft có
+      chu trình vẫn lưu được, chỉ bị chặn ở đây (PC-08, PID-00049 H2). Deliverable không có Task tạo ra, milestone không
+      gắn Phase hoặc Task trả `400 validation_failed` nêu phần tử lỗi (PC-08, PID-00049 H6).
+      Pending action `plan_approval` không do planning tạo: workspace tạo từ `plan_version.status_changed` (Proposed),
+      kể cả cặp sự kiện Draft → Proposed → Approved của duyệt nhanh ở `approvePlanVersion` (PID-00064; PC-08, 05/12/2026).
     x-requirements: [PLAN-APPROVAL-001, TASK-DEPENDENCY-001, DATA-VALID-001]
     x-priority: P0
     parameters:
@@ -194,14 +220,33 @@
     operationId: approvePlanVersion
     summary: Duyệt Plan Version thành baseline (APR-01)
     description: |
-      Proposed → Approved; baseline cũ → Superseded trong cùng giao dịch (DATA-STATE-001-AC02). System tính readiness
-      cho Task (T-01/T-02) và áp dụng ảnh hưởng (PLAN-IMPACT-001). Thay đổi minor được duyệt nhanh một thao tác (OQ-026).
+      Proposed → Approved; baseline cũ → Superseded trong cùng giao dịch (DATA-STATE-001-AC02). Trong giao dịch duyệt,
+      planning đổi định nghĩa hiện hành của Task theo baseline mới, áp T-18 cho Task bị loại không có workflow hoạt động
+      (Task có workflow hoạt động giữ trạng thái), phát `task.status_changed` và ghi Audit Event. Tính readiness cho Task
+      của baseline mới (T-01/T-02) và phân tích ảnh hưởng (PLAN-IMPACT-001, IMP-01/IMP-02) làm sau khi duyệt, nghe
+      `plan_version.status_changed` (PID-00075, PID-00091), không nằm trong thao tác này.
+
+      Duyệt nhanh thay đổi nhỏ (OQ-026): nhận cả version Draft có `changeClass = minor` — trong một giao dịch kiểm cấu
+      trúc (18.5), Draft → Proposed → Approved, hai Audit Event, hai `plan_version.status_changed`. Draft có thay đổi lớn
+      (`material`) trả `409 action_not_allowed_in_state`, `detail` nói phải trình duyệt; Draft giữ nguyên. Với Draft,
+      `If-Match` bắt buộc (thiếu → `428 precondition_required`, lệch → `412 precondition_failed`, không đổi gì); với
+      Proposed không cần. `versionNumber` khác version của `planVersionId` → `400 validation_failed`, không đổi gì.
+      Sửa theo PC-08 (PID-00049 H1, H3, H9–H11, 05/12/2026).
     x-requirements: [PLAN-APPROVAL-001, PLAN-IMPACT-001, CTX-CONSISTENCY-003]
     x-apr: APR-01
     x-priority: P0
     parameters:
       - $ref: ../components/parameters.yaml#/IdempotencyKey
       - $ref: ../components/parameters.yaml#/CsrfToken
+      - name: If-Match
+        in: header
+        required: false
+        description: |
+          Giá trị `ETag` (= rowVersion) của Draft Researcher đã xem. Bắt buộc khi version là Draft (duyệt nhanh): thiếu →
+          `428`, lệch → `412` (DATA-CONC-001; PC-08, PID-00049 H9). Không cần khi version là Proposed (bất biến).
+        schema:
+          type: string
+          examples: ['"7"']
     requestBody:
       content:
         application/json:
@@ -220,6 +265,9 @@
             schema: { $ref: ../components/schemas/plan.yaml#/PlanVersion }
       '400': { $ref: ../components/responses.yaml#/BadRequest }
       '409': { $ref: ../components/responses.yaml#/Conflict }
+      '412': { $ref: ../components/responses.yaml#/PreconditionFailed }
+      '422': { $ref: ../components/responses.yaml#/UnprocessableEntity }
+      '428': { $ref: ../components/responses.yaml#/PreconditionRequired }
 
 /projects/{projectId}/plan/versions/{planVersionId}/reject:
   parameters:
@@ -484,8 +532,12 @@
     tags: [Tasks]
     operationId: submitManualWork
     summary: Gửi kết quả Task Manual editor requirement (In Progress → In Review)
-    description: Tạo Artifact Version `manual_submission` ở Draft; cần đủ đầu ra bắt buộc (T-11).
-    x-requirements: [TASK-LABEL-001, TASK-CHECKLIST-001, DATA-IDEMP-001]
+    description: |
+      Tạo Artifact Version `manual_submission` ở Draft; cần đủ đầu ra bắt buộc (T-11). Đầu ra có `manuscriptPath` thì
+      trước T-11 planning gọi `createRevisionFromManualSubmission` của manuscript để tạo một Manuscript Revision
+      `manual_submission` cho mọi file bản thảo của lần nộp (DEC-68). Xung đột file trả `409 base_revision_mismatch`,
+      project chưa khởi tạo Manuscript trả `409 action_not_allowed_in_state`; khi đó không ghi gì và Task giữ In Progress.
+    x-requirements: [TASK-LABEL-001, TASK-CHECKLIST-001, DATA-IDEMP-001, MS-REVISION-001]
     x-transition: [T-11]
     x-priority: P0
     parameters:

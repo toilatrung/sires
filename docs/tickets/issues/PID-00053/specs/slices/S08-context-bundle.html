@@ -1,0 +1,54 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S08 của ticket PID-00053.">
+<title>S08 — Context bundle bản thảo cho agent-core | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00053</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00053</p><h1>S08 — Context bundle bản thảo cho agent-core</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Mục tiêu</th><td>Context Assembler (agent-core) đọc bản thảo ở revision hiện hành, có tham chiếu phiên bản, và danh sách citation key hợp lệ; chỉ đọc</td></tr>
+<tr><th scope="row">AC</th><td>MS-AIWRITE-001-AC01 (phần thuộc luồng), CTX-ASSEMBLY-001-AC01 (phần thuộc luồng)</td></tr>
+<tr><th scope="row">Output spec</th><td>O1 (phần <code>getManuscriptContextBundle</code>), O2</td></tr>
+<tr><th scope="row">Bước spec</th><td>B8</td></tr>
+<tr><th scope="row">Edge case</th><td>EC21, EC22, EC23 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S06. agent-core gọi thật ở <a href="../../../PID-00072/index.html">PID-00072</a>; test dùng token service giả của agent-core</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li><code>getManuscriptContextBundle</code> (<code>POST /internal/projects/{projectId}/manuscript/context-bundle</code>) trong <code>apps/manuscript/src/revisions/</code> (tên file Dev chọn, ví dụ <code>context-bundle.controller.ts</code>): <code>ServiceAuthGuard</code> và <code>InternalCallers</code> chỉ <code>agent-core</code> của <code>@sires/platform</code>; token sai → <code>401 invalid_service_token</code>, service khác → <code>403 caller_not_allowed</code> (EC22). Đọc bằng vai trò <code>_app</code> với <code>accountId</code> của token (RLS).</li>
+<li>Revision hiện hành của Manuscript của project; chưa có Manuscript → <code>404 not_found</code>. <code>fileTree</code> = đường dẫn Active ở revision đó (trả mọi lần). <code>paths</code> rỗng → <code>bundle.entries</code> có một mục cho <code>mainFile</code>; có <code>paths</code> → một mục mỗi đường dẫn có ở revision; đường dẫn thoát workspace → <code>400 validation_failed</code>; đường dẫn không có → không có mục (EC21; cách ghi ở designs/notes).</li>
+<li>Mỗi mục: <code>ref</code> = <code>{type: manuscript_file, id: &lt;fileId&gt;, version: &lt;revisionNumber&gt;}</code>, <code>layer = 4</code>, <code>title</code> = đường dẫn, <code>content</code> = <code>{path, contentHash, text}</code> với file văn bản; file hình chỉ có <code>path</code>, <code>contentHash</code>, <code>sizeBytes</code> (designs/notes). Phản hồi có <code>revisionId</code> (CTX-ASSEMBLY-001-AC01).</li>
+<li><code>citationKeys</code>: <code>bibtex_key</code>, <code>reference_id</code> của <code>app.bibliography_entry</code> thuộc Manuscript mà <code>replica.reference_state.approval_status = Trusted</code>; trước PID-00095 bảng rỗng nên danh sách rỗng (EC23).</li>
+<li>Operation không ghi gì: không revision, không Audit Event (MS-AIWRITE-001-AC01).</li>
+<li>Test <code>apps/manuscript/src/revisions/context-bundle.spec.ts</code> (tạo mới): token ký bằng khóa sinh trong test (<code>generateServiceKeys</code>, <code>issueServiceToken</code>).</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/manuscript:test</code> → đạt (cần Docker)</li>
+<li><code>pnpm nx run @sires/manuscript:typecheck</code>, <code>pnpm nx run @sires/manuscript:lint</code> → đạt</li>
+<li>Test: <code>context-bundle.spec.ts › CTX-ASSEMBLY-001-AC01 tham chiếu có phiên bản</code> (EC23), <code>› bundle không đổi bản thảo</code> (MS-AIWRITE-001-AC01), <code>› paths rỗng và đường dẫn sai</code> (EC21), <code>› caller không được phép</code> (EC22), <code>› chỉ key Trusted</code> (EC23: seed <code>bibliography_entry</code>, <code>replica.reference_state</code> bằng vai trò <code>_system</code>)</li>
+<li><code>node scripts/development/check-tracks.mjs --base origin/develop</code> → chỉ luồng <code>manuscript</code></li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>agent-core nhận đúng nội dung file ở revision hiện hành kèm <code>revisionId</code> và <code>ref</code> có phiên bản; caller khác bị từ chối; không dữ liệu nào của project khác; gọi bundle không làm đổi bản thảo.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00053</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00053 · Slice S08 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

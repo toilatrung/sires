@@ -1,0 +1,75 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Tóm tắt nghiệp vụ đã làm rõ của ticket PID-00049.">
+<title>PID-00049 — Tóm tắt nghiệp vụ | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00049</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00049</p><h1>PID-00049 — Tóm tắt nghiệp vụ (đã làm rõ)</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam-gi">Làm gì</a></li>
+<li><a href="#quy-tac">Quy tắc</a></li>
+<li><a href="#input-da-kiem">Input đã kiểm</a></li>
+<li><a href="#output-phai-tao">Output phải tạo</a></li>
+<li><a href="#thuat-ngu">Thuật ngữ</a></li></ul></details>
+
+<p>Bản tóm tắt theo spec-read-skill (<code>references/brief-template.md</code>), <strong>đã gộp câu trả lời ở mục Làm rõ</strong> của <a href="../index.html#s-5">trang ticket</a> (H1–H5, phiên 04/12/2026; H6–H11 chốt theo đề xuất theo ủy quyền của PO, PC-08, chờ PO xem lại). Mỗi dòng dẫn nguồn: mã, đường dẫn#anchor, hoặc <code>H&lt;n&gt;</code>.</p>
+<h2 id="lam-gi">Làm gì</h2>
+<p>Service <code>planning</code> giữ Research Plan của mỗi project và các Plan Version của nó. Researcher tạo và sửa bản nháp (Draft), trình duyệt, duyệt thành baseline (APR-01), từ chối, rút lại để sửa, hủy nháp và so sánh hai version; Orchestrator chỉ đề xuất Draft qua API nội bộ và đọc baseline. Khi một version được duyệt, Task trong version đó nhận định nghĩa mới, Task bị loại khỏi baseline được hủy nếu không có workflow đang chạy, và mọi chuyển trạng thái có Audit Event và sự kiện qua outbox. Xây với stub <code>workspace</code>; hội tụ với <code>orchestration</code> ở PH-04 (<a href="../../PID-00091/index.html">PID-00091</a>).</p>
+<h2 id="quy-tac">Quy tắc</h2>
+<ul><li>Mỗi project một Research Plan (UQ <code>research_plan.project_id</code>); planning tạo nó khi nhận <code>project.lifecycle_changed</code> với <code>change = created</code> — database 5.1, PC-06 D3 (consumer thuộc PID này).</li>
+<li>Tối đa một version mở (Draft hoặc Proposed) mỗi Plan và đúng một Approved; vi phạm trả <code>409 open_plan_version_exists</code> — PRD 18.2, database 5.2.</li>
+<li>Trạng thái và chuyển trạng thái Plan Version: (mới) → Draft; Draft → Proposed (kiểm cấu trúc 18.5 đạt); Proposed → Approved (APR-01, baseline cũ → Superseded cùng giao dịch, bản cũ đổi trước); Proposed → Rejected (lý do bắt buộc); rút lại = Proposed → Rejected <code>withdrawn</code> + Draft mới sao chép nội dung, cùng giao dịch (bản cũ đổi trước); hủy nháp = xóa mềm — PRD 18.2, database 5.2. Khai báo 4 cặp có sẵn ở <code>apps/planning/src/task-state/plan-version.machine.ts</code> (PID-00023 H4), không khai báo lại.</li>
+<li>Duyệt nhanh: Draft chỉ có thay đổi nhỏ được duyệt bằng một lệnh <code>approvePlanVersion</code>; trong một giao dịch kiểm cấu trúc, Draft → Proposed → Approved (hai cặp có sẵn), hai Audit Event, hai sự kiện; Draft có thay đổi lớn trả <code>409 action_not_allowed_in_state</code> (H10); duyệt nhanh bắt buộc <code>If-Match</code> khớp ETag của Draft (thiếu 428, lệch 412 — H9); <code>versionNumber</code> trong body khác version → <code>400 validation_failed</code>, vắng thì không kiểm (H11); không đổi DDL — H3, PLAN-APPROVAL-001 AC05, AC06.</li>
+<li>Thay đổi lớn theo MC-01–MC-08; MC-01 tính cả khi <code>contextVersionId</code> khác baseline (có thể đánh dấu thừa, hướng an toàn) — <a href="../../../../overview/sections/09-research-plan-and-task-management.html#s-9-11-material">PRD 9.11</a>, H5. Đổi thứ tự Task trong một Phase là thay đổi nhỏ — <a href="../../../../overview/sections/20-assumptions-constraints-and-open-questions.html#asm-20">ASM-20</a>.</li>
+<li>Kiểm cấu trúc: trường bắt buộc của Task (objective, ≥ 1 đầu ra, ≥ 1 acceptance criterion, label hợp lệ, Phase thuộc version, <code>dependsOn</code> trong cùng version) trả 400 khi lưu; chu trình được lưu, bị chặn khi trình duyệt (hoặc duyệt nhanh) bằng <code>422 dependency_cycle</code> nêu chuỗi Task; Draft do agent có chu trình vẫn được lưu — H2. Deliverable, milestone là đối tượng có liên kết, assumptions là id ContextItem: liên kết trỏ phần tử không có → 400 khi lưu; deliverable không có Task tạo ra, milestone không gắn Phase hoặc Task → 400 khi trình duyệt (H6, chờ sửa hợp đồng <code>PlanContent</code>) — <a href="../../../../overview/sections/18-data-and-state-specifications.html#s-18-5">PRD 18.5</a>.</li>
+<li>Task trong Draft: thêm Task vào Draft tạo Task trạng thái Draft (khóa <code>T-NNN</code>); Task mới mang <code>taskId</code> là khóa tạm do client sinh (không thuộc Plan hoặc của Task đã T-17), server cấp id thật và ánh xạ <code>dependsOn</code>, <code>phaseId</code> trong cùng body; thiếu <code>taskId</code> → 400 (H8); bỏ Task chưa từng thuộc baseline khỏi Draft, hủy nháp hoặc từ chối version chứa nó → T-17 (đặt <code>deleted_at</code>, guard <code>checkDiscardDraftTask</code>) — H1, PRD 9.8.</li>
+<li>Khi duyệt: chuyển <code>current_definition_id</code> của Task trong version mới; Task bị loại không có workflow hoạt động → T-18 (Cancelled), kể cả Task còn Draft (cặp Draft → Cancelled thêm theo H7, actor System, migration mới); Task có workflow hoạt động giữ trạng thái, cờ “không còn trong baseline” suy từ dữ liệu; phát <code>task.status_changed</code> và ghi Audit Event cho mỗi chuyển Task — H1. T-01/T-02 sau duyệt thuộc <a href="../../PID-00075/index.html">PID-00075</a>, IMP-01/IMP-02 thuộc <a href="../../PID-00091/index.html">PID-00091</a> (H1).</li>
+<li>Chỉ Researcher duyệt và từ chối: endpoint <code>x-apr</code> gắn <code>@ApprovalEndpoint</code>; token actor agent bị guard trả <code>401 invalid_service_token</code> trước controller — APR-01, CTX-CONSISTENCY-003, PID-00003. Chỉ ghi <code>decision</code> approved hoặc rejected (DEC-67: Plan không có sửa-rồi-duyệt).</li>
+<li>Version khác Draft bất biến: sửa trả <code>409 action_not_allowed_in_state</code> (DATA-STATE-002-AC01, trigger <code>plan_version_frozen</code>); sửa Draft cần <code>If-Match</code> (412 khi lệch, 428 khi thiếu; DATA-CONC-001).</li>
+<li>Draft của Researcher lấy Research Context hiện hành qua <code>getProjectContextBundle</code> (stub tới khi hội tụ) để đặt <code>contextVersionId</code> — H5.</li>
+<li><code>requestPlanProposal</code> trả 202 với <code>requestId</code>, phát <code>plan.generation_requested</code>; orchestration dùng <code>requestId</code> làm <code>Workflow.idempotencyKey</code>; planning không kiểm thông tin thiết yếu — H4 (chờ sửa hợp đồng).</li>
+<li>Lệnh ghi có <code>Idempotency-Key</code>: gửi lại cùng khóa trả kết quả đầu, khác body trả <code>422 idempotency_key_reused</code> — DATA-IDEMP-001.</li>
+<li>Trạng thái, Audit Event và sự kiện ghi trong cùng giao dịch; lỗi giữa chừng thì không còn gì — DATA-PERSIST-001.</li>
+<li>Project không Active: ghi bị chặn (<code>409 project_archived</code>; trigger <code>tg_project_writable</code> là lớp thứ hai); project xóa mềm trả 404 — database 5, <code>replica.project_state</code>.</li>
+<li>Bất biến: agent đề xuất, System kiểm soát, Researcher quyết định; bảo toàn provenance (Plan Version do agent tạo phải có provenance, CHECK <code>plan_version_agent_provenance_ck</code>); cách ly theo tài khoản và project (RLS).</li></ul>
+<h2 id="input-da-kiem">Input đã kiểm</h2>
+<ul><li><code>docs/api-design/paths/09-research-plan-and-task-management.yaml</code> — có 12 operation công khai; mô tả <code>requestPlanProposal</code> (202) và <code>approvePlanVersion</code> lệch H4, H3; <code>approvePlanVersion</code> chưa có <code>If-Match</code> (H9); <code>PlanContent</code> để deliverables, milestones, assumptions là chuỗi (H6); mô tả <code>TaskDefinition.taskId</code> chưa nói khóa tạm (H8) → Phải sửa ở nguồn.</li>
+<li><code>docs/api-design/internal/planning.yaml</code> — có <code>getPlanBaselineInternal</code>; <code>createPlanVersionFromAgent</code> thiếu nội dung Plan trong body → Phải sửa ở nguồn.</li>
+<li><code>docs/api-design/internal/workspace.yaml#getProjectContextBundle</code> — có (stub).</li>
+<li><code>docs/api-design/events/asyncapi.yaml</code> — có <code>plan.generation_requested</code>, <code>plan_version.status_changed</code>, <code>task.status_changed</code> (planning phát), <code>project.lifecycle_changed</code> (planning nghe).</li>
+<li><code>docs/database/ddl/planning.sql</code> — có đủ bảng; migration đã có trong <code>apps/planning/migrations/</code> (PID-00023), không đổi bảng; thêm một migration cho dòng <code>app.state_transition</code> của cặp Draft → Cancelled (H7).</li>
+<li><code>apps/planning/src/task-state/</code> — có khai báo <code>task</code>, <code>plan_version</code>, guard T-17, T-18 (PID-00023); thêm cặp Draft → Cancelled T-18 (H7).</li>
+<li><code>libs/ts/platform</code> — có outbox, inbox, <code>applyReplica</code>, idempotency, <code>emitAudit</code>, <code>ServiceAuthGuard</code> (PID-00002, PID-00003, đã merge vào <code>develop</code>).</li>
+<li>Thiết kế <code>docs/ui-design/pages/Plan--view-draft.html</code>, <code>PlanCompare.html</code> — tham khảo cho dữ liệu trả về; giao diện thuộc <a href="../../PID-00082/index.html">PID-00082</a>.</li></ul>
+<h2 id="output-phai-tao">Output phải tạo</h2>
+<ul><li>O1 Module <code>apps/planning/src/plans/</code> (tạo mới): 14 operation → S03, S04, S05, S06, S07.</li>
+<li>O2 Stub <code>apps/planning/test/stubs/</code> (tạo mới): workspace <code>getProjectContextBundle</code> → S03.</li>
+<li>O3 Sự kiện phát qua outbox: <code>plan.generation_requested</code>, <code>plan_version.status_changed</code>, <code>task.status_changed</code> → S04, S06.</li>
+<li>O4 Test trong <code>apps/planning/src/plans/</code> (tạo mới) → S01–S08.</li>
+<li>O5 Consumer <code>project.lifecycle_changed</code> (tạo mới) → S01.</li>
+<li>O6 Tài liệu <code>apps/planning/README.md</code> (có sẵn) → S01, S08.</li></ul>
+<h2 id="thuat-ngu">Thuật ngữ</h2>
+<ul><li><code>ResearchPlan</code> = Research Plan; <code>PlanVersion</code> = Plan Version; baseline = Plan Version Approved hiện hành (<code>research_plan.baseline_version_id</code>).</li>
+<li>version mở = Draft hoặc Proposed (<code>ResearchPlan.openVersionId</code>).</li>
+<li><code>TaskDefinition</code> = định nghĩa Task theo Plan Version (bất biến khi version không còn Draft); <code>stable_key</code> = mã Task <code>T-NNN</code> hiển thị.</li>
+<li><code>changeClass</code> material/minor = thay đổi lớn (MC-01–MC-08)/thay đổi nhỏ (9.11); duyệt nhanh = duyệt minor một thao tác.</li>
+<li>rút lại = withdraw (<code>rejection_reason = 'withdrawn'</code>); hủy nháp = discard (xóa mềm).</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00049</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00049 · Tóm tắt nghiệp vụ · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

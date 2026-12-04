@@ -67,7 +67,8 @@ MethodNotAllowed:
 Conflict:
   description: |
     Xung đột trạng thái. `code` một trong: `invalid_transition` (DATA-STATE-001), `action_not_allowed_in_state`
-    (DATA-STATE-002), `project_archived`, `active_workflow_exists` (DATA-IDEMP-002), `readiness_failed`,
+    (DATA-STATE-002; cũng trả khi `clearAgentModelAssignment` làm cấu hình model hiệu lực không hợp lệ — PC-08,
+    05/12/2026), `project_archived`, `active_workflow_exists` (DATA-IDEMP-002), `readiness_failed`,
     `open_plan_version_exists`, `base_revision_mismatch`, `citation_check_failed`, `connection_in_use`,
     `duplicate_name`, `restore_window_expired`.
   content:
@@ -127,8 +128,10 @@ UnsupportedMediaType:
 UnprocessableEntity:
   description: |
     Yêu cầu đúng cú pháp nhưng vi phạm quy tắc nghiệp vụ, ví dụ `idempotency_key_reused`, `dependency_cycle`,
-    `reference_not_trusted`, `pdf_without_text_layer`, `model_not_available`, `instance_required` (gán model cho
-    `analysis` thiếu `instance`), `instance_not_allowed` (gửi `instance` cho agent khác).
+    `reference_not_trusted`, `pdf_without_text_layer`, `model_not_available`, `model_capability_missing` (model thiếu
+    năng lực bắt buộc của agent, hoặc của một agent đang thừa kế khi gán `default`; `detail` nêu agent và năng lực —
+    AGENT-PROVIDER-003, OQ-034; PC-08, 05/12/2026), `instance_required` (gán model cho `analysis` thiếu `instance`),
+    `instance_not_allowed` (gửi `instance` cho agent khác).
     Mã của Deliberation Board (DEC-47), chủ yếu trả trong `WriteAck.rejected` của API nội bộ: `draft_reference` (đầu ra
     chính thức tham chiếu entry draft — CTX-BOARD-003), `change_reason_required` (đổi lập trường không nêu lý do —
     ORCH-DELIB-003), `entry_immutable` (sửa entry đã ghi — CTX-BOARD-001), `synthesis_incomplete` (bản tổng hợp thiếu

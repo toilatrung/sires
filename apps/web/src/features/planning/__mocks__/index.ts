@@ -49,9 +49,9 @@ export default defineMocks({
       return store.planningState().planExists ? { status: 200, body: store.planOf() } : notFound('Research Plan');
     },
     requestPlanProposal: ({ params }) => {
-      if (!store.isRag(params.projectId)) return { status: 202, body: store.proposalWorkflow(params.projectId) };
+      if (!store.isRag(params.projectId)) return { status: 202, body: store.proposalRequest() };
       return store.requestProposal()
-        ? { status: 202, body: store.proposalWorkflow(params.projectId) }
+        ? { status: 202, body: store.proposalRequest() }
         : { status: 409, body: store.problem(409, 'open_plan_version_exists', 'Đã có Plan Version đang mở.') };
     },
     getPlanVersion: ({ params, fixtures }) => {

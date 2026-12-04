@@ -203,7 +203,7 @@
 <li><strong>AGENT-SCOPE-001-AC03</strong> Given bất kỳ agent nào, When nó yêu cầu đọc Provider Connection, Then yêu cầu bị từ chối.</li>
 </ul></td></tr>
 <tr><th scope="row">Dependencies</th><td>3.3–3.5, AGENT-REGISTRY-001</td></tr>
-<tr><th scope="row">Open Questions</th><td>—</td></tr>
+<tr><th scope="row">Open Questions</th><td><a href="20-assumptions-constraints-and-open-questions.html#oq-137">OQ-137</a> (mở 05/12/2026, <a href="../../tickets/sign-offs/PC-08-sprint-01-clarify.html">PC-08</a>: Agent Run có đọc Task mà Task của workflow phụ thuộc không)</td></tr>
 </tbody></table></div>
 
 <h2 id="s-8-3">8.3. Agent-to-Agent Handoffs</h2>
@@ -340,7 +340,7 @@
 <li>Tạm dừng: Workflow <code>Running</code> → <code>Paused</code> sau khi Agent Run đang chạy kết thúc hoặc bị hủy; Researcher cũng tạm dừng được workflow đang <code>Waiting for User</code>: Workflow → <code>Paused</code> (DEC-53); tiếp tục: <code>Running</code> từ checkpoint.</li>
 <li>Hủy: Workflow → <code>Cancelled</code>; Agent Run đang chạy → <code>Cancelled</code>; kết quả đến muộn bị bỏ (5.4); Task trở về <code>Ready</code> hoặc <code>Blocked</code> theo readiness.</li>
 </ol></td></tr>
-<tr><th scope="row">Alternative / Error Flows</th><td>Chạy lại có kiểm soát sau <code>Failed</code>: Researcher chọn chạy lại toàn bộ hoặc từ bước lỗi; đi qua WF-02.</td></tr>
+<tr><th scope="row">Alternative / Error Flows</th><td>Chạy lại có kiểm soát sau <code>Failed</code>: Researcher chọn chạy lại toàn bộ hoặc từ bước lỗi; đi qua WF-02. Agent chưa sẵn sàng lúc giao bước (chưa gán model, kết nối không <code>Valid</code>, key đã xóa, thiếu năng lực bắt buộc): không tạo Agent Run; bước và workflow <code>Failed</code> với mã <code>agent_not_ready</code>, thông báo dẫn tới Settings › Agent Models như <code>auth_failed</code> (<a href="20-assumptions-constraints-and-open-questions.html#oq-132">OQ-132</a>, <a href="../../tickets/sign-offs/PC-08-sprint-01-clarify.html">PC-08</a> mục 00047.C1, 05/12/2026).</td></tr>
 <tr><th scope="row">Business Rules</th><td>Không tự thử lại lỗi cố định. Không tự thử lại sau khi Researcher đã tạm dừng hoặc hủy.</td></tr>
 <tr><th scope="row">Data &amp; State Changes</th><td>Agent Run, Workflow Step, Workflow, Task; Notification; Audit Event.</td></tr>
 <tr><th scope="row">Acceptance Criteria</th><td><ul>
@@ -350,7 +350,7 @@
 <li><strong>ORCH-FAILURE-001-AC04</strong> Given workflow <code>Paused</code>, When Researcher tiếp tục, Then workflow chạy từ checkpoint gần nhất, không lặp lại bước đã <code>Succeeded</code>.</li>
 </ul></td></tr>
 <tr><th scope="row">Dependencies</th><td>5.4, AGENT-PROVIDER-001, WF-06, 14.6</td></tr>
-<tr><th scope="row">Open Questions</th><td>OQ-017 (đã giải quyết)</td></tr>
+<tr><th scope="row">Open Questions</th><td>OQ-017 (đã giải quyết); <a href="20-assumptions-constraints-and-open-questions.html#oq-132">OQ-132</a> (đã giải quyết 05/12/2026)</td></tr>
 </tbody></table></div>
 
 <h2 id="s-8-6">8.6. Provider-Agnostic Model Interface</h2>
@@ -412,7 +412,7 @@
 <li><strong>AGENT-PROVIDER-002-AC06</strong> Given kết nối provider <code>openai</code> với base URL trỏ tới gateway tương thích API OpenAI và key hợp lệ, When kiểm tra, Then kết nối <code>Valid</code> và Agent Run qua kết nối này ghi provider <code>openai</code>.</li>
 </ul></td></tr>
 <tr><th scope="row">Dependencies</th><td>SCOPE-13, 4.1 Settings, 16.1, 17.1</td></tr>
-<tr><th scope="row">Open Questions</th><td>OQ-014 (đã đóng 31/10/2026, PC-01)</td></tr>
+<tr><th scope="row">Open Questions</th><td>OQ-014 (đã đóng 31/10/2026, PC-01); <a href="20-assumptions-constraints-and-open-questions.html#oq-136">OQ-136</a> (mở 05/12/2026, <a href="../../tickets/sign-offs/PC-08-sprint-01-clarify.html">PC-08</a>: kiểm và thêm model nhập tay ngoài <code>availableModels</code>)</td></tr>
 </tbody></table></div>
 
 <h3 id="agent-provider-003">AGENT-PROVIDER-003 — Gán model cho agent và kiểm tra năng lực</h3>

@@ -485,8 +485,11 @@ components:
     accountCreated:
       name: account.created
       title: Tài khoản SIRes được tạo lần đầu từ eTroy OIDC
+      description: |
+        Audit không nghe sự kiện này (bỏ khỏi `x-consumers` theo PC-08, 05/12/2026; PID-00045 H1): Audit Event của việc tạo
+        tài khoản do identity ghi qua `audit.recorded`.
       x-producer: identity
-      x-consumers: [audit]
+      x-consumers: []
       x-requirements: [INT-OIDC-002]
       traits: [{ $ref: '#/components/messageTraits/envelopeHeaders' }]
       payload:
@@ -837,7 +840,12 @@ components:
       description: |
         Routing key con `workflow.status_changed.<toState>` (chữ thường, gạch dưới) để consumer chỉ bind trạng thái cần.
         planning: Running lần đầu → Task In Progress (T-06); Succeeded → In Review; Failed → Failed.
-        workspace: Interrupted → Pending Action Recovery decision (WF-06).
+        workspace: Interrupted → Pending Action Recovery decision (WF-06); mọi trạng thái → cập nhật bản sao trạng thái
+        workflow để kiểm “còn Workflow hoạt động” khi lưu trữ, xóa project (PID-00044 H1; bảng chờ DBQ-17).
+        Envelope luôn có `projectId` (bắt buộc với sự kiện này, PC-08, 05/12/2026; PID-00044 H14); consumer vẫn bỏ qua và
+        log sự kiện thiếu `projectId` (EC24).
+        `data.lastError.code` theo `WorkflowErrorCode` (components/schemas/orchestration.yaml), gồm `agent_not_ready` khi
+        agent chưa sẵn sàng lúc giao bước (OQ-132).
       x-producer: orchestration
       x-consumers: [planning, workspace, gateway]
       x-requirements: [CTX-RECOVERY-001, ORCH-FAILURE-001, TASK-STATE-001]
@@ -846,6 +854,7 @@ components:
         allOf:
           - $ref: '#/components/schemas/Envelope'
           - type: object
+            required: [projectId]
             properties:
               type: { const: workflow.status_changed }
               data:
@@ -859,7 +868,7 @@ components:
                       lastError:
                         type: object
                         properties:
-                          code: { type: string }
+                          code: { type: string, description: 'Mã theo `WorkflowErrorCode`, gồm `agent_not_ready` (OQ-132).' }
                           message: { type: string }
     agentRunStatusChanged:
       name: agent_run.status_changed
@@ -1270,7 +1279,11 @@ components:
     researchObjectStatusChanged:
       name: research.object_status_changed
       title: Evidence, Claim, Artifact Version đổi trạng thái (Accepted, Rejected, Stale, needs review)
-      description: Routing key con `research.object_status_changed.<objectType>`.
+      description: |
+        Routing key con theo quy tắc chung: `research.object_status_changed.<toState>` (thư viện nền
+        `eventRoutingKey`, PID-00008); consumer lọc loại đối tượng theo `data.objectType` (PC-08, 05/12/2026 — trước đây ghi
+        `.<objectType>`, lệch quy tắc). Claim chuyển needs review: `fromState = toState =` `approvalStatus` hiện tại,
+        `needsReview = true` (PID-00052). Phần Artifact Version do PID-00106 phát.
       x-producer: research
       x-consumers: [planning, gateway, orchestration]
       x-requirements: [CLAIM-SUPPORT-001, SYN-HUMAN-REVIEW-001, LIB-LIFECYCLE-001]
@@ -1293,7 +1306,11 @@ components:
     manuscriptObjectStatusChanged:
       name: manuscript.object_status_changed
       title: Change Proposal, Build, Revision đổi trạng thái
-      description: Routing key con `manuscript.object_status_changed.<objectType>`.
+      description: |
+        Routing key con theo quy tắc chung: `manuscript.object_status_changed.<toState>` (thư viện nền `eventRoutingKey`,
+        PID-00008, OQ-103); consumer lọc theo `data.objectType`: `change_proposal`, `build`, `revision` (PC-08, 05/12/2026 —
+        trước đây ghi `.<objectType>`, lệch quy tắc). Revision mới: `objectType = revision`, `toState = Created`, không có
+        `fromState` (PID-00053 H12).
       x-producer: manuscript
       x-consumers: [workspace, gateway]
       x-requirements: [MS-DIFF-001, MS-BUILD-001]
@@ -1314,7 +1331,9 @@ components:
         Không bao giờ chứa API key, nội dung tài liệu, toàn văn prompt (NFR-OBS-002).
         Envelope: `aggregate` là chính Audit Event (`type = audit_event`, `id` = id Audit Event = `id` của sự kiện,
         `version = 1`), kể cả Audit Event của truy cập bị từ chối; audit nhận idempotent theo `id`, không so phiên bản.
-        Service nguồn không gửi `data.category`: audit gán nhóm theo `action` (`AuditEvent.category`, PC-07 F3, 04/12/2026).
+        Service nguồn không gửi `data.category`: audit gán nhóm lúc đọc theo `apr` rồi `action` (`AuditEvent.category`,
+        PC-07 F3; bảng OQ-124 PO duyệt 05/12/2026). Audit Event do agent tạo mang `data.provider`, `data.model` (OQ-131,
+        PC-08 05/12/2026; cột DDL chờ DBQ-21).
       x-producer: "* (mọi service có entity)"
       x-consumers: [audit]
       x-requirements: [CTX-AUDIT-001, NFR-DUR-001, NFR-RET-008]

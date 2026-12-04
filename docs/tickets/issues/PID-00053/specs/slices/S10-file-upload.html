@@ -1,0 +1,51 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S10 của ticket PID-00053.">
+<title>S10 — Nội dung từ fileUploadId qua research (stub) | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00053</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00053</p><h1>S10 — Nội dung từ fileUploadId qua research (stub)</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Mục tiêu</th><td>Thay đổi file dùng <code>fileUploadId</code> (hình tải lên khi sửa, file nộp kèm Task Manual) lấy nội dung từ upload của research và chép vào blob của manuscript (H3)</td></tr>
+<tr><th scope="row">AC</th><td>Không có AC riêng; mở rộng PID-00053-AC03 và commit của S05 sang nguồn <code>fileUploadId</code></td></tr>
+<tr><th scope="row">Output spec</th><td>O1 (client research, stub), O2</td></tr>
+<tr><th scope="row">Bước spec</th><td>B10</td></tr>
+<tr><th scope="row">Edge case</th><td>EC28, EC30 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S05, S09; <strong>còn chặn bởi DBQ-19</strong> (Phải sửa ở nguồn mục 1): operation nội bộ <code>getFileUploadInternal</code> của research có trong <code>docs/api-design/internal/research.yaml</code> khi PR áp dụng PC-08 merge (05/12/2026); chỗ lưu upload trong <code>research.sql</code> chờ Tech lead trả lời <a href="../../../../../database/sections/13-decisions-risks-and-open-issues.html#dbq-19">DBQ-19</a>. Phía research thật ở <a href="../../../PID-00106/index.html">PID-00106</a>; hội tụ PH-06</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Khi hợp đồng có operation nội bộ của research (<code>getFileUploadInternal</code>, <code>GET /internal/file-uploads/{fileUploadId}</code>, <code>x-callers</code> gồm <code>manuscript</code>; trả <code>contentHash</code>, <code>sizeBytes</code>, <code>mediaType</code>, presigned URL ngắn hạn — H3): client gọi bằng <code>ServiceTokenClient</code> của <code>@sires/platform</code> theo type sinh từ hợp đồng, trong <code>apps/manuscript/src/revisions/</code> (tạo mới); stub phía gọi theo hợp đồng cho test (tạo mới, chỗ đặt theo mẫu stub của PID khác cùng sprint, ghi <code>implement.md</code>). Tên operation, trường, mã lỗi dùng đúng hợp đồng đã sửa; không tự đặt.</li>
+<li>Commit (S05) và nộp Task Manual (S09): với <code>fileUploadId</code>, gọi research lấy thông tin; <code>sizeBytes</code> vượt giới hạn → <code>413 payload_too_large</code> (EC28); tải nội dung qua presigned URL, tính SHA-256 và so <code>contentHash</code>, ghi blob (S03) rồi mới vào giao dịch. Upload không có hoặc thuộc tài khoản khác → <code>400 validation_failed</code> trường <code>fileUploadId</code>; research lỗi hoặc hết giờ → <code>503 service_unavailable</code>; không ghi gì (EC30).</li>
+<li>Bỏ nhánh tạm “<code>fileUploadId</code> → <code>400</code>” của S05, S09; sửa README.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/manuscript:test</code> → đạt (cần Docker)</li>
+<li><code>pnpm nx run @sires/manuscript:typecheck</code>, <code>pnpm nx run @sires/manuscript:lint</code> → đạt</li>
+<li>Test: <code>apps/manuscript/src/revisions/file-upload.spec.ts › hình tải lên vào revision</code>, <code>› upload không dùng được</code> (EC30), <code>› upload quá cỡ</code> (EC28), <code>› hash không khớp bị từ chối</code></li>
+<li><code>node scripts/development/check-tracks.mjs --base origin/develop</code> → chỉ luồng <code>manuscript</code></li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Commit và nộp Task Manual nhận <code>fileUploadId</code>: nội dung nằm trong blob của manuscript với đúng hash; mọi lỗi của upload hay research không tạo revision.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00053</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00053 · Slice S10 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

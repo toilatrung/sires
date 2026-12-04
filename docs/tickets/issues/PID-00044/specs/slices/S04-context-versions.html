@@ -1,0 +1,51 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S04 của ticket PID-00044: Research Context có phiên bản.">
+<title>S04 — Research Context có phiên bản | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00044</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00044</p><h1>S04 — Research Context có phiên bản</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây. Slice này hiện thực <code>listContextVersions</code>, <code>getContextVersion</code>, <code>createContextVersion</code>. Cập nhật Research Context qua prompt đề xuất của Orchestrator (PROJ-CONTEXT-002) không làm ở đây (H5, N4).</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PROJ-CONTEXT-001-AC01, PID-00044-AC01 (phần Research Context)</td></tr>
+<tr><th scope="row">Output spec</th><td>O1, O2, O3</td></tr>
+<tr><th scope="row">Bước spec</th><td>B4</td></tr>
+<tr><th scope="row">Edge case</th><td>EC02, EC04, EC07, EC11, EC12, EC16, EC17, EC20, EC21 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01, S02</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li><code>listContextVersions</code> (mới nhất trước), <code>getContextVersion</code> (404 khi version không thuộc project trong đường dẫn) trong <code>apps/workspace/src/projects/</code>; project không có, khác tài khoản hay đã xóa mềm → 404 (EC04, EC12); project Archived vẫn đọc được.</li>
+<li><code>createContextVersion</code> chỉ nhận token Researcher do gateway ký; token <code>agent</code> hay <code>system</code> → 403 <code>caller_not_allowed</code> (EC11, H5). <code>sourceMessageId</code> để trống (H5). <code>Idempotency-Key</code> bắt buộc (EC07). Project Archived → 409 <code>project_archived</code> (EC02). <code>researchQuestion</code> trống → 400 <code>validation_failed</code>.</li>
+<li><code>basedOnVersionId</code> có mặt mà khác version hiện hành → theo H10: 409 <code>base_revision_mismatch</code>, không tạo version (EC20).</li>
+<li>Một giao dịch: khóa dòng project để tuần tự hóa hai lệnh đồng thời; chèn version mới (số = lớn nhất + 1, <code>confirmed_by</code> = actor Researcher); trỏ <code>current_context_version_id</code> của project tới version mới, tăng <code>row_version</code> của project; <code>writeEvent</code> <code>research_context.versioned</code> với <code>contextVersionId</code>, <code>versionNumber</code>, <code>changedFields</code> (aggregate <code>research_context_version</code>, version 1 vì bản ghi bất biến); <code>emitAudit</code> (EC16, EC17, EC20).</li>
+<li>Cập nhật <code>last_activity_at</code> theo H8 (EC21). Test trong <code>apps/workspace/src/projects/projects.spec.ts</code>.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/workspace:test</code> → đạt</li>
+<li>Test: <code>apps/workspace/src/projects/projects.spec.ts › Research Context v2 sang v3</code> (PROJ-CONTEXT-001-AC01), <code>› Research Context của project Archived</code> (PID-00044-AC01, EC02), <code>› token agent tạo Research Context</code> (EC11), <code>› basedOnVersionId lệch</code> (EC20), <code>› hai lệnh tạo đồng thời</code> (EC20), <code>› Idempotency-Key lặp</code> (EC07)</li>
+<li><code>pnpm nx run @sires/workspace:typecheck</code>, <code>pnpm nx run @sires/workspace:lint</code> → đạt</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Version cũ không đổi sau khi tạo version mới; project trỏ version mới; mỗi version mới có đúng một <code>research_context.versioned</code> với <code>changedFields</code> đúng; hai lệnh đồng thời không tạo trùng số version.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00044</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00044 · Slice S04 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>
