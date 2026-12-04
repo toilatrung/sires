@@ -1,0 +1,50 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Điều thiết kế đã chốt khi làm rõ ticket PID-00044.">
+<title>PID-00044 — Ghi chú thiết kế | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00044</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00044</p><h1>PID-00044 — Ghi chú thiết kế</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#du-lieu">Dữ liệu</a></li>
+<li><a href="#api-va-su-kien">API và sự kiện</a></li>
+<li><a href="#giao-dien">Giao diện</a></li>
+<li><a href="#agent-va-model">Agent và model</a></li></ul></details>
+
+<p>Chỉ ghi điều spec mục 4 chưa nói và đã chốt khi làm rõ (<code>H&lt;n&gt;</code>). Mục không có gì thì ghi “Không có”. Quyết định kỹ thuật mới cần ADR → ghi “Phải sửa ở nguồn” trên trang ticket. Chi tiết hiện thực Dev tự quyết ghi ở <code>implement.md</code>, không ghi ở đây.</p>
+<h2 id="du-lieu">Dữ liệu</h2>
+<ul><li>Bản sao trạng thái workflow (H1): workspace giữ một bảng chỉ đọc dựng từ <code>workflow.status_changed</code>, thông tin tối thiểu là id workflow, tài khoản, project, trạng thái, version nguồn. Tên bảng, cột, RLS và quyền do DDL quyết định sau DBQ; S07 chờ DDL, không tự đặt.</li>
+<li>Tạo project (H3): <code>research_project</code>, <code>research_context_version</code> v1 và <code>conversation</code> <code>scope = project</code> chèn trong một giao dịch; khóa ngoại <code>current_context_version_id</code> của DDL là <code>DEFERRABLE INITIALLY DEFERRED</code> nên thứ tự chèn trong giao dịch không gây lỗi.</li>
+<li>“Chờ purge” (H4): không có cột trạng thái; project đã xóa mềm mà thời điểm hiện tại ≥ <code>purge_after</code> là chờ purge. Thời điểm hiện tại lấy từ nguồn thời gian tiêm được của service và truyền vào cả lệnh ghi lẫn truy vấn (<code>listProjects?status=deleted</code>, <code>restoreProject</code>), không dùng <code>now()</code> của database, để đồng hồ giả trong test áp đồng nhất.</li>
+<li><code>summary</code> của project (H2): <code>openPendingActions</code> đếm <code>pending_action</code> Open của project (0 tới khi PID-00064 tạo dòng); <code>activeWorkflows</code> đếm trong bản sao (S07); <code>taskCounts</code>, <code>hasApprovedPlan</code> không trả cho tới khi DDL có bảng chiếu.</li>
+<li>Research Context tạo bởi PID này luôn có <code>confirmed_by</code> = Researcher và <code>source_message_id</code> trống (H5).</li></ul>
+<h2 id="api-va-su-kien">API và sự kiện</h2>
+<ul><li><code>searchWorkspace</code> chỉ trả <code>objectType</code> <code>project</code> (H7); tóm tắt “project và tin nhắn” của hợp đồng sẽ được sửa.</li>
+<li><code>createContextVersion</code> chỉ nhận token Researcher do gateway ký (H5); đường prompt đề xuất của Orchestrator (PROJ-CONTEXT-002) làm ở PID sau.</li>
+<li>Hook nội bộ khi vòng đời project đổi (H3): một điểm gọi trong cùng giao dịch với lệnh lưu trữ, mở lại, xóa, khôi phục, nhận project và giá trị <code>change</code>; PID-00064 gắn việc hết hạn Pending Action vào đây, không cần nghe lại sự kiện của chính workspace.</li>
+<li>Consumer <code>workflow.status_changed</code> của S07 là consumer duy nhất của workspace cho sự kiện này; PID-00064 (Interrupted → Pending Action Recovery decision) dùng chung, không mở queue thứ hai.</li>
+<li>Entry lớp 6 của context bundle: Research Context hiện hành (<code>ref.type</code> <code>research_context_version</code>, <code>version</code> = <code>versionNumber</code>) và tóm tắt project (<code>version</code> = <code>rowVersion</code>); giá trị <code>ref.type</code> cho tóm tắt project Dev chọn theo quy ước <code>TypedRef</code> và ghi ở <code>implement.md</code>.</li>
+<li>Năm điểm <code>lastActivityAt</code>, sự kiện cho v1, <code>basedOnVersionId</code> lệch, danh bạ khác tài khoản, <code>missingEssentials</code> đã chốt theo đề xuất theo ủy quyền của PO thành H8–H12 (phiếu I1–I5 ở <a href="../others/issues.html">others/issues.html</a>, PC-08).</li></ul>
+<h2 id="giao-dien">Giao diện</h2>
+<ul><li>Không có. Luồng <code>workspace</code> không có màn hình; giao diện Research Projects, Overview, Project AI Chat thuộc web.</li></ul>
+<h2 id="agent-va-model">Agent và model</h2>
+<ul><li>Không có. Workspace không gọi model; context bundle chỉ cung cấp dữ liệu lớp 6 cho Context Assembler.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00044</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00044 · Ghi chú thiết kế · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

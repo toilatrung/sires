@@ -1,0 +1,50 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S05 của ticket PID-00045.">
+<title>S05 — Điền bảng action → category | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00045</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00045</p><h1>S05 — Điền bảng action → category</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây. <strong>Chặn bởi <a href="../../../../../overview/sections/20-assumptions-constraints-and-open-questions.html#oq-124">OQ-124</a></strong> (mở 04/12/2026): PO chưa duyệt bảng action → category. Bảng nháp ở OQ-124 chưa phải câu trả lời; Dev không chép bảng nháp vào mã. Khi OQ-124 có câu trả lời, PO ghi vào mục 5 trang ticket rồi slice này mới làm.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>Không có AC riêng; bảng do PO duyệt ở OQ-124 (hợp đồng <code>AuditEventCategory</code>: mỗi <code>action</code> thuộc đúng một nhóm)</td></tr>
+<tr><th scope="row">Output spec</th><td>O1 (bảng action → category), O3</td></tr>
+<tr><th scope="row">Bước spec</th><td>B6</td></tr>
+<tr><th scope="row">Edge case</th><td>EC25 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S03; chặn bởi OQ-124</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Điền bảng thật của S03 đúng câu trả lời OQ-124 (mỗi <code>action</code> một nhóm; <code>action</code> không có trong câu trả lời thì không thêm) — file: bảng action → category tạo ở S03 trong <code>apps/audit/src/events/</code>.</li>
+<li>Nếu câu trả lời OQ-124 chọn lưu nhóm lúc ghi (không phải gán lúc đọc): dừng, báo PO — cần DBQ, sửa DDL và hợp đồng ở nguồn trước (mục “Phải sửa ở nguồn” của trang ticket); không tự thêm cột hay migration.</li>
+<li>Nếu câu trả lời có nhóm mặc định cho <code>action</code> chưa có trong bảng: làm theo câu trả lời và sửa EC23 theo đó (PO ghi ở mục 5).</li>
+<li>Test bảng thật: mỗi <code>action</code> thuộc đúng một nhóm trong <code>approval</code>, <code>change</code>, <code>decision</code>, <code>agent_event</code>; vài <code>action</code> mẫu trong câu trả lời ra đúng nhóm — file: <code>apps/audit/src/events/events.spec.ts</code>.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/audit:test</code> → đạt</li>
+<li>Test: <code>apps/audit/src/events/events.spec.ts › category › đổi bảng áp cho sự kiện cũ</code> (EC25) vẫn đạt</li>
+<li>Test: <code>apps/audit/src/events/events.spec.ts › category › bảng thật khớp OQ-124</code> (tạo khi làm slice)</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Bảng thật đúng câu trả lời OQ-124 đã ghi ở trang ticket, mỗi <code>action</code> một nhóm; Audit Event cũ có <code>category</code> theo bảng mới mà không cần migration dữ liệu.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00045</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00045 · Slice S05 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

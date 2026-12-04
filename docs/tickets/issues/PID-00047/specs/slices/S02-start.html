@@ -1,0 +1,54 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S02 của ticket PID-00047.">
+<title>S02 — Bắt tay startAgentRun, work order, token Agent Run | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00047</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00047</p><h1>S02 — Bắt tay startAgentRun, work order, token Agent Run</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây. Test dùng dòng <code>app.agent_run</code> seed (giá trị test), nên không chờ I6. Slice này tạo hàm phát <code>agent_run.status_changed</code> dùng chung cho S03–S06.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>NFR-REC-002-AC01 (phần bắt tay)</td></tr>
+<tr><th scope="row">Output spec</th><td>O1, O2 (sự kiện), O3</td></tr>
+<tr><th scope="row">Bước spec</th><td>B3</td></tr>
+<tr><th scope="row">Edge case</th><td>EC08, EC09, EC10, EC11, EC12, EC13 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01 (schema, client); <a href="../../../PID-00046/index.html">PID-00046</a> merge vào <code>develop</code> (<code>WorkflowEngine</code>, cổng giao việc, schema <code>workflow</code>, <code>workflow_step</code>)</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Controller nội bộ <code>POST /internal/agent-runs/{agentRunId}/start</code> theo <code>docs/api-design/internal/orchestration.yaml</code>, guard service-auth của PID-00003 chỉ nhận <code>agent-core</code> — file trong <code>apps/orchestration/src/engine/agent-run/</code> (tạo mới).</li>
+<li>Một giao dịch: khóa hàng workflow qua engine; chỉ nhận run Pending là run hiện hành, workflow Running hoặc Created với run đầu tiên; run → Running, <code>started_at</code>; workflow Created → Running và Step Pending → Running qua engine; lưu <code>consumerId</code> vào <code>workflow.lease_owner</code> (designs/notes); phát <code>agent_run.status_changed</code> Pending → Running bằng hàm phát chung (tạo mới, ghi qua outbox trong cùng giao dịch) (EC08).</li>
+<li>Gọi lại cùng <code>consumerId</code> cho run đã Running → <code>200</code>, cùng nội dung work order (EC09); <code>consumerId</code> khác, run không phải hiện hành, run đã kết thúc, workflow không chạy → <code>409 stale_agent_run</code> (EC10); run không có hoặc của tài khoản khác → <code>404</code> (EC11).</li>
+<li>Dựng <code>AgentRunWorkOrder</code> theo <a href="../../designs/notes.html#api-va-su-kien">designs/notes</a>: <code>debugMode</code>, <code>responseLanguage</code> từ identity <code>getAgentPreferences</code> (client và stub tạo mới); không có <code>scholarLimit</code> (EC12, H2).</li>
+<li>Token Agent Run bằng <code>issueAgentRunToken</code> (<code>libs/ts/platform/src/service-auth/token.ts</code>): <code>agentScope.read</code> = <code>contextScope</code> của agent (<code>listAgentDefinitions</code>), <code>aud</code> mảng, <code>taskIds</code> = Task của workflow, hạn ≤ 5 phút; không lưu, không log token (EC13).</li>
+<li>Test <code>apps/orchestration/src/engine/agent-run/start.spec.ts</code> (tạo mới).</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/orchestration:test</code> → đạt (cần Docker cho Testcontainers)</li>
+<li>Test: <code>start.spec.ts › message giao lại nhận 409</code> (NFR-REC-002-AC01, EC10)</li>
+<li>Test: <code>start.spec.ts › run đầu tiên khi workflow Created</code> (EC08), <code>› start lại cùng consumerId</code> (EC09), <code>› run không có</code> (EC11), <code>› không gửi scholarLimit</code> (EC12), <code>› token Agent Run</code> (EC13 — kiểm claims bằng <code>verifyServiceToken</code>)</li>
+<li><code>pnpm nx run @sires/orchestration:typecheck</code>, <code>:lint</code> → đạt</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>agent-core giả gọi <code>start</code> cho run Pending hiện hành nhận work order đúng schema hợp đồng kèm token kiểm được; mọi trường hợp khác nhận <code>409</code> hoặc <code>404</code> và không đổi dữ liệu.</li>
+<li>Outbox có sự kiện Pending → Running trong cùng giao dịch với chuyển trạng thái.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00047</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00047 · Slice S02 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Điều thiết kế đã chốt khi làm rõ ticket PID-00049.">
+<title>PID-00049 — Ghi chú thiết kế | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00049</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00049</p><h1>PID-00049 — Ghi chú thiết kế</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#du-lieu">Dữ liệu</a></li>
+<li><a href="#api-va-su-kien">API và sự kiện</a></li>
+<li><a href="#giao-dien">Giao diện</a></li>
+<li><a href="#agent-va-model">Agent và model</a></li></ul></details>
+
+<p>Chỉ ghi điều spec mục 4 chưa nói và đã chốt khi làm rõ (<code>H&lt;n&gt;</code>: H1–H5 phiên 04/12/2026; H6–H11 chốt theo đề xuất theo ủy quyền của PO, PC-08, chờ PO xem lại). Mục không có gì thì ghi “Không có”. Quyết định kỹ thuật mới cần ADR → ghi “Phải sửa ở nguồn” trên trang ticket. Chi tiết hiện thực Dev tự quyết ghi ở <code>implement.md</code>, không ghi ở đây.</p>
+<h2 id="du-lieu">Dữ liệu</h2>
+<ul><li>Không đổi bảng (H3, H6). Một migration mới chỉ thêm dòng <code>app.state_transition</code> cho cặp Task Draft → Cancelled (T-18, actor System), sinh bằng CLI từ <code>task.machine.ts</code> (H7). Thứ tự Task giữ bằng thứ tự chèn TaskDefinition (UUIDv7 đơn điệu của <code>@sires/platform</code>), đọc lại theo thứ tự đó (ASM-20).</li>
+<li>Research Plan tạo khi nhận <code>project.lifecycle_changed</code> <code>created</code> (PC-06 D3); chưa có thì API trả 404.</li>
+<li>Task Draft: thêm vào Draft tạo hàng <code>task</code> trạng thái Draft, <code>current_definition_id</code> trỏ định nghĩa trong Draft; Task của baseline giữ <code>current_definition_id</code> cũ tới khi duyệt (H1). T-17 = đặt <code>task.deleted_at</code>.</li>
+<li><code>change_class</code> đặt khi Draft → Proposed (cả trong duyệt nhanh), so với baseline hiện hành; trigger <code>plan_version_frozen</code> cho phép vì hàng còn Draft lúc cập nhật.</li>
+<li><code>contextVersionId</code> của Draft do Researcher tạo = Research Context hiện hành lúc tạo (H5); bản rút lại sao chép giữ nguyên <code>contextVersionId</code> của bản cũ.</li>
+<li>Phase có id lạ trong body sửa Draft là Phase mới: server cấp id, ánh xạ <code>phaseId</code> của Task trong cùng body (hợp đồng bắt buộc <code>Phase.id</code>). Task cũng vậy (H8): <code>taskId</code> không thuộc Plan hoặc của Task đã T-17 là khóa tạm, server cấp id thật, ánh xạ <code>dependsOn</code>; response trả id thật.</li>
+<li>Deliverables, milestones lưu trong cột jsonb hiện có dưới dạng đối tượng có liên kết (Task tạo ra; Phase hoặc Task gắn với); <code>assumptions</code> là id ContextItem trong cột <code>uuid[]</code> (H6, sau khi sửa hợp đồng <code>PlanContent</code>).</li></ul>
+<h2 id="api-va-su-kien">API và sự kiện</h2>
+<ul><li>Lưu Draft: lỗi trường bắt buộc → <code>400 validation_failed</code>; chu trình chỉ chặn ở trình duyệt hoặc duyệt nhanh → <code>422 dependency_cycle</code> (H2).</li>
+<li>Duyệt nhanh: <code>approvePlanVersion</code> nhận Draft minor; Draft material → <code>409 action_not_allowed_in_state</code> (H3, H10; mã chọn trong danh mục đóng ErrorCode); bắt buộc <code>If-Match</code> khớp ETag của Draft, thiếu 428, lệch 412 (H9, chờ sửa hợp đồng). Duyệt version Proposed không cần <code>If-Match</code>.</li>
+<li><code>versionNumber</code> lệch trong body duyệt → <code>400 validation_failed</code>, vắng thì không kiểm (H11); version không còn Proposed → <code>409 invalid_transition</code> kèm <code>currentState</code>, có Audit Event của lần từ chối (CTX-CONSISTENCY-003).</li>
+<li><code>requestPlanProposal</code>: 202 <code>{requestId}</code>; <code>plan.generation_requested.requestId</code> là <code>Workflow.idempotencyKey</code> ở orchestration (H4, chờ sửa hợp đồng).</li>
+<li>Liên kết deliverable, milestone trỏ phần tử không có → 400 khi lưu; deliverable không có Task tạo ra, milestone không gắn → 400 khi trình duyệt (H6).</li>
+<li>Phát thêm <code>task.status_changed</code> (T-18 khi duyệt, gồm Task còn Draft — H7) và nghe <code>project.lifecycle_changed</code> (H1, PC-06 D3).</li></ul>
+<h2 id="giao-dien">Giao diện</h2>
+<ul><li>Không có giao diện trong PID này. Màn tham chiếu cho dữ liệu trả về: <code>docs/ui-design/pages/Plan--view-draft.html</code>, <code>PlanCompare.html</code>, <code>Plan--view-graph-cycle.html</code> (giao diện chặn chu trình ngay khi thêm — H2); dựng ở <a href="../../PID-00082/index.html">PID-00082</a>.</li></ul>
+<h2 id="agent-va-model">Agent và model</h2>
+<ul><li>Không gọi model. Draft do Orchestrator đề xuất đi qua <code>createPlanVersionFromAgent</code> (actor agent, provenance bắt buộc, chu trình vẫn lưu — H2); agent không duyệt được (APR-01).</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00049</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00049 · Ghi chú thiết kế · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

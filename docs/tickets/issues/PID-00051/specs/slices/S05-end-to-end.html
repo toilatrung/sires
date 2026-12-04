@@ -1,0 +1,53 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S05 của ticket PID-00051.">
+<title>S05 — Đầu–cuối trên PDF sinh, bộ mẫu SPK-05, README | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00051</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00051</p><h1>S05 — Đầu–cuối trên PDF sinh, bộ mẫu SPK-05, README</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PID-00051-AC01, PID-00051-AC02 (đầu–cuối); EVID-INDEX-001-AC01 (phần chunk, đầu–cuối)</td></tr>
+<tr><th scope="row">Output spec</th><td>O3, O4, O5, O8; docstring của O1, O2</td></tr>
+<tr><th scope="row">Bước spec</th><td>B6</td></tr>
+<tr><th scope="row">Edge case</th><td>EC14, EC21 (đầu–cuối) (từ <a href="../scope.html#edge-case"><code>specs/scope.html</code></a>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S03, S04 (chờ S04, đang chặn bởi Phải sửa ở nguồn mục 2 — <a href="../../index.html#sua-o-nguon">trang ticket</a>)</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Một hàm công khai của thư viện cho PID-00105 gọi: đường dẫn PDF trên hệ tệp và <code>sourceDocumentId</code> → kết quả từ chối của cổng (mã và số liệu), hoặc kết quả đạt gồm số trang, <code>extractor_version</code>, văn bản trang đã làm sạch theo trang và danh sách chunk. Không ghi database, object storage, không phát sự kiện (H1). Tên và vị trí do Dev chọn, ghi <code>implement.md</code> và README.</li>
+<li>Viết <code>apps/knowledge/tests/test_chunking.py › test_end_to_end_layouts</code>: PDF sinh bằng <code>tests/pdfgen.py</code> với các bố cục một cột, hai cột, header/footer lặp, gạch nối, References, phụ lục (H5), qua hàm ở bước 1, kiểm đủ điều kiện của PID-00051-AC02 ở <a href="../acceptance.html">acceptance.html</a>; chạy hai lần so <code>chunk_key</code> (EC21). Thêm một ca PDF ảnh quét qua hàm ở bước 1 trả <code>no_text_layer</code> (PID-00051-AC01 đầu–cuối).</li>
+<li>Viết <code>apps/knowledge/tests/test_extraction.py › test_spk05_samples</code> (tùy chọn): đọc bộ mẫu SPK-05 trong thư mục <code>$SPK05_DATA</code> (cùng biến của spike), tự bỏ qua khi không có file; với mỗi mẫu, kết quả cổng khớp kết quả SPK-05 đã ghi (PID-00028 report 3.7, chép danh sách mong đợi vào test, không import <code>spikes/</code>), và với mẫu qua cổng, mọi chunk có văn bản bằng đúng đoạn của văn bản trang. Không tải file trong CI, không commit PDF (H5, N7).</li>
+<li>Chạy tay test ở bước 3 trên Linux, ghi kết quả vào <code>self-qc.md</code>; kiểm tay hai bài tiếng Việt của bộ mẫu: chữ và dấu đúng, không dính từ (EC14).</li>
+<li>Sửa docstring của <code>apps/knowledge/src/knowledge/extraction/__init__.py</code> và <code>apps/knowledge/src/knowledge/chunking/__init__.py</code> (có sẵn): bỏ “bước 5”, “metadata so với Reference”, “Ghi <code>app.source_document</code>”, “Ghi <code>app.chunk</code> và <code>app.chunk_text</code>” — thư viện trả kết quả, PID-00105 ghi (H1); bỏ pdfplumber — chỉ pypdfium2 (H3); nhận diện vùng chuyển sang docstring của <code>extraction</code> (S02).</li>
+<li>Sửa <code>apps/knowledge/README.md</code> (có sẵn): bảng module con (<code>extraction</code>, <code>chunking</code> đã có mã), mục Kiểm thử: PDF sinh trong test, test tùy chọn bộ mẫu SPK-05 và biến <code>$SPK05_DATA</code>, chạy trên Linux (Smart App Control chặn <code>pdfium.dll</code> trên Windows), giá trị timeout của cổng, cách đếm token.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run knowledge:test</code>, <code>pnpm nx run knowledge:lint</code>, <code>pnpm nx run knowledge:typecheck</code>, <code>pnpm nx affected -t lint typecheck test build</code> → đạt (chạy trên Linux)</li>
+<li>Test: <code>test_chunking.py › test_end_to_end_layouts</code> (PID-00051-AC01, PID-00051-AC02, EVID-INDEX-001-AC01; EC21)</li>
+<li>Thao tác tay: <code>test_extraction.py › test_spk05_samples</code> với <code>$SPK05_DATA</code> có bộ mẫu → đạt, kết quả và kiểm tay tiếng Việt (EC14) ghi <code>self-qc.md</code></li>
+<li><code>node scripts/development/check-tracks.mjs --base origin/develop</code>; <code>node scripts/docs/add-license.mjs --check</code> → file mới có giấy phép</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Hàm công khai trả đúng kết quả cho PDF sinh nhiều bố cục và PDF ảnh quét, mọi điều kiện của PID-00051-AC02 đạt đầu–cuối, test bộ mẫu SPK-05 đạt khi chạy tay (ghi <code>self-qc.md</code>), docstring và README không còn nói thư viện ghi database.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00051</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00051 · Slice S05 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

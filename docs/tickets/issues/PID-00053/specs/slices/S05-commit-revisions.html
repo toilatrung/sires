@@ -1,0 +1,56 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S05 của ticket PID-00053.">
+<title>S05 — Commit, khôi phục, lịch sử revision | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00053</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00053</p><h1>S05 — Commit, khôi phục, lịch sử revision</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Mục tiêu</th><td>Mỗi lần Researcher lưu (thêm, sửa, xóa mềm, đổi tên, khôi phục) tạo đúng một revision trên revision hiện hành; lịch sử đọc được</td></tr>
+<tr><th scope="row">AC</th><td>PID-00053-AC02, MS-EDITOR-001-AC02, MS-EDITOR-001-AC03, MS-REVISION-001-AC01</td></tr>
+<tr><th scope="row">Output spec</th><td>O1 (phần <code>commitManuscriptChanges</code>, <code>listManuscriptRevisions</code>, <code>getManuscriptRevision</code>), O2</td></tr>
+<tr><th scope="row">Bước spec</th><td>B5</td></tr>
+<tr><th scope="row">Edge case</th><td>EC02, EC03, EC05–EC13, EC14, EC17, EC28, EC29, EC31 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S04. Thay đổi dùng <code>fileUploadId</code> làm ở S10 (chặn). Lưu <code>message</code> chặn bởi Phải sửa ở nguồn mục 2 (cần DBQ) — không chặn phần còn lại của slice</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li><code>commitManuscriptChanges</code> (<code>POST /projects/{projectId}/manuscript/revisions</code>) trong <code>apps/manuscript/src/revisions/</code>: xác thực, kiểm thân theo <code>RevisionCreate</code>, <code>Idempotency-Key</code> (EC02). Kiểm từng <code>FileChange</code> trước khi ghi: đường dẫn (EC05), nguồn nội dung (EC10), <code>bibliography/references.bib</code> (EC07), trùng đường dẫn trong một lần (EC06) → <code>400 validation_failed</code> nêu chỉ số thay đổi và trường. Chưa có S10 thì thay đổi có <code>fileUploadId</code> trả <code>400 validation_failed</code> trường <code>fileUploadId</code> và ghi “Bị chặn” phần đó trong <code>report.md</code>.</li>
+<li>Ghi blob cho <code>content</code> mới (S03; quá giới hạn → <code>413</code>, EC28). Rồi một giao dịch vai trò <code>_app</code>: kiểm <code>replica.project_state</code> như S04 (EC03); khóa dòng <code>manuscript</code> (<code>SELECT … FOR UPDATE</code>, database 8.5); <code>baseRevisionId</code> ≠ <code>current_revision_id</code> → <code>409 base_revision_mismatch</code> (PID-00053-AC02, EC08, EC09); kiểm thay đổi với file Active hiện hành (EC06); <code>restoreFromRevisionId</code>: revision cùng Manuscript và có <code>path</code> trong <code>tree</code>, lấy hash từ <code>tree</code> đó (EC11).</li>
+<li>Áp thay đổi: <code>add</code> → dòng <code>manuscript_file</code> mới Active (kể cả khi đường dẫn có dòng Deleted cũ, EC12); <code>modify</code> → cập nhật <code>content_ref</code>, <code>content_hash</code>, <code>size_bytes</code> của dòng Active; <code>delete</code> → Active → Deleted, <code>deleted_at</code> (bảng chuyển trạng thái <code>manuscript_file</code>; EC13); <code>rename</code> → dòng cũ Deleted, dòng mới Active ở <code>newPath</code> cùng nội dung (designs/notes). Chèn revision n+1: <code>parent_revision_id</code> = revision hiện hành, <code>source = direct_edit</code> (khôi phục cũng là <code>direct_edit</code>), <code>changes</code> có <code>beforeHash</code>, <code>afterHash</code>, <code>tree</code> mới, <code>created_by</code> Researcher; đổi <code>current_revision_id</code>. Không đổi <code>main_file</code> khi file chính bị xóa hay đổi tên (H10).</li>
+<li>Cùng giao dịch: <code>emitAudit</code> (APR-08 khi có <code>delete</code>) và <code>writeEvent</code> <code>manuscript.object_status_changed</code> (<code>objectType = revision</code>, <code>toState = Created</code>; H12). Không đánh dấu Change Proposal Outdated (N1, PID-00079 thêm vào đường này).</li>
+<li><code>message</code>: DDL chưa có cột (H6) — nhận, không lưu, không trả tới khi có cột; phần lưu chặn bởi Phải sửa ở nguồn mục 2 (cần DBQ). Ghi điều này vào README.</li>
+<li>Phản hồi <code>201</code> <code>ManuscriptRevision</code> (<code>revisionNumber</code>, <code>parentRevisionId</code>, <code>changes</code>, <code>source</code>, <code>createdBy</code>, <code>createdAt</code>).</li>
+<li><code>listManuscriptRevisions</code>: trang mới nhất trước, <code>Limit</code>, <code>Cursor</code> theo <code>components/parameters.yaml</code>; <code>getManuscriptRevision</code>: một revision kèm <code>changes</code> so với cha; revision không thuộc Manuscript của project → <code>404 not_found</code> (EC17). Project chưa có Manuscript → <code>404 not_found</code> (hợp đồng chưa khai, Phải sửa ở nguồn mục 4).</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/manuscript:test</code> → đạt (cần Docker)</li>
+<li><code>pnpm nx run @sires/manuscript:typecheck</code>, <code>pnpm nx run @sires/manuscript:lint</code> → đạt</li>
+<li>Test: <code>revisions.spec.ts › AC02 commit trên revision cũ bị từ chối</code> (PID-00053-AC02, EC08), <code>› MS-EDITOR-001-AC02 lưu tạo revision của Researcher</code>, <code>› đường dẫn thoát workspace bị từ chối</code> (MS-EDITOR-001-AC03, EC05), <code>› MS-REVISION-001-AC01 khôi phục là revision mới</code> (EC12)</li>
+<li>Test: <code>› hai commit đồng thời</code> (EC09), <code>› thao tác sai với file</code> (EC06), <code>› references.bib chỉ System sửa</code> (EC07), <code>› nguồn nội dung không hợp lệ</code> (EC10), <code>› khôi phục sai revision</code> (EC11), <code>› xóa mềm giữ lịch sử</code> (EC13), <code>› commit quá cỡ</code> (EC28), <code>› idempotency khởi tạo và commit</code> (EC02), <code>› cách ly tài khoản và project</code> (EC17, phần revision), <code>› outbox cùng giao dịch</code> (EC31)</li>
+<li><code>node scripts/development/check-tracks.mjs --base origin/develop</code> → chỉ luồng <code>manuscript</code></li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Mỗi commit hợp lệ tạo đúng một revision có cha là revision hiện hành và <code>tree</code> đúng; commit trên base cũ, commit đồng thời thua, thay đổi sai đều không ghi gì; khôi phục giữ mọi revision cũ; xóa là xóa mềm; mỗi commit có một Audit Event và một sự kiện revision trong outbox.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00053</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00053 · Slice S05 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

@@ -4,7 +4,18 @@
 Trạng thái: **Assumption — bản đề xuất của biên soạn**, chưa phải quyết định kiến trúc; technology stack chưa chọn (DEC-27, OQ-091).
 Kế hoạch triển khai lập riêng, ngoài PRD (DEC-49); spec không gắn milestone.
 
-### Thay đổi gần nhất — trùng DOI, hạn mức Google Scholar, usage tổng hợp, nhóm Audit Event, PC-07 (04/12/2026)
+### Thay đổi gần nhất — nguồn revision `manual_submission`, PC-07 C3 (DEC-68), làm rõ PID-00053 (04/12/2026)
+
+PO chốt ở [phiếu chốt PC-07](../tickets/sign-offs/PC-07-consolidated.html) mục C3 (DEC-68); chi tiết luồng PO trả lời trong phiên làm rõ PID-00053 ngày 04/12/2026 (REST nội bộ; `beforeHash` từng file, một revision cho một lần nộp). Tương thích ngược: thêm giá trị enum ở phản hồi, một operation nội bộ, trường tùy chọn và mô tả; không có `default:`.
+
+- `components/schemas/manuscript.yaml#/ManuscriptRevision`: `source` thêm `manual_submission` (khớp PRD 18.1); `taskId` mô tả luôn có khi `source = manual_submission`.
+- `internal/manuscript.yaml`: operation mới `createRevisionFromManualSubmission` (`POST /internal/projects/{projectId}/manuscript/manual-submission-revisions`, tag mới `Manual submissions`, `x-callers: [planning]`, `Idempotency-Key`): mọi file của một lần nộp vào một revision `manual_submission`, cha là revision hiện hành; `add` hoặc `modify` theo đường dẫn; `beforeHash` lệch (hoặc thiếu khi file đã có) trả `409 base_revision_mismatch`, project chưa khởi tạo Manuscript trả `409 action_not_allowed_in_state`, không ghi gì; `references.bib` trả `400`; file vượt giới hạn dung lượng cấu hình trả `413 payload_too_large` (con số chờ PO, PC-08). Thân: `taskId`, `submittedBy` (ActorRef Researcher, vì planning ký token của mình), `artifactVersionIds`, `files[]` (`path`, `content` hoặc `fileUploadId`, `beforeHash`).
+- `components/schemas/plan.yaml#/ManualSubmission`: `outputs[]` thêm `manuscriptPath`, `beforeHash` (tùy chọn); mô tả một revision cho mọi file bản thảo của lần nộp.
+- `paths/09-…` (`submitManualWork`): mô tả gọi manuscript trước T-11 và hai lỗi `409`; `x-requirements` thêm MS-REVISION-001.
+- Chưa sửa: DDL `manuscript.sql` (CHECK `source`, ràng buộc `taskId` khi `manual_submission`) và database 8.4 sửa cùng migration ở PID-00053 S01 (PO chọn trong phiên, để test migration của manuscript không lệch DDL); cách manuscript lấy nội dung `fileUploadId` từ research (hợp đồng nội bộ của research, cần DBQ) và cột `message` của revision chờ PO ở [PC-08](../tickets/sign-offs/PC-08-sprint-01-clarify.html). Phía gọi: PID-00074 (planning); phía nhận: PID-00053.
+- Lint `openapi.yaml`, `internal/manuscript.yaml`; `dist/openapi.bundled.yaml` dựng lại.
+
+### Thay đổi trước — trùng DOI, hạn mức Google Scholar, usage tổng hợp, nhóm Audit Event, PC-07 (04/12/2026)
 
 PO chốt ở [phiếu chốt PC-07](../tickets/sign-offs/PC-07-consolidated.html) mục C1 (DEC-66), E1, F2, F3 (cùng B5 cho con số hạn mức tháng). Tương thích ngược: chỉ thêm operation, trường và tham số tùy chọn, giá trị ví dụ và mô tả; không đổi DDL.
 

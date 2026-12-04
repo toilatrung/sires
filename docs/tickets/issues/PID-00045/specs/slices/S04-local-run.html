@@ -1,0 +1,51 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S04 của ticket PID-00045.">
+<title>S04 — README, cấu hình triển khai, chạy cục bộ | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00045</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00045</p><h1>S04 — README, cấu hình triển khai, chạy cục bộ</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây. Theo H5 (câu chung sprint 1): staging hoãn (DEC-70) nên vẫn sửa <code>values.yaml</code> khi tính năng cần cấu hình mới, kiểm bằng <code>helm template</code>; smoke chạy trên môi trường cục bộ thay staging; deploy staging làm khi PO mở lại staging, không chặn Sẵn sàng.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>Không có AC riêng; tài liệu và cấu hình cho O1, O2 (spec O4, O7, O8)</td></tr>
+<tr><th scope="row">Output spec</th><td>O4, O7 (kiểm lại), O8, O9 (khi cần)</td></tr>
+<tr><th scope="row">Bước spec</th><td>B5</td></tr>
+<tr><th scope="row">Edge case</th><td>EC22 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01, S02, S03; môi trường cục bộ <a href="../../../PID-00159/index.html">PID-00159</a>, <a href="../../../PID-00160/index.html">PID-00160</a> — chưa có thì smoke bằng <code>pnpm local:up</code> và <code>pnpm local:services</code> hiện có, ghi <code>report.md</code>, không chặn</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>README: consumer <code>audit.recorded</code> (queue <code>audit.events</code>, dead-letter theo cấu hình queue), hai operation, biến môi trường mới của S01 (nếu có), cách chạy và smoke cục bộ, ranh giới (không nghe <code>account.created</code>, không export, không retention) — file: <code>apps/audit/README.md</code> (có sẵn, sửa).</li>
+<li><code>values.yaml</code>: chỉ thêm khi service cần cấu hình mới trên cụm, theo dạng giá trị chart chung <code>infra/helm/sires-service</code> đang đọc (env của service lấy từ secret qua <code>secretName</code>); không đặt tên secret hay giá trị khi nguồn chưa có, khi đó ghi <code>implement.md</code> và báo PO — file: <code>apps/audit/deploy/values.yaml</code> (có sẵn).</li>
+<li>Chạy cục bộ: <code>pnpm local:up</code>, <code>pnpm local:migrate</code>, <code>pnpm local:services audit</code>; đăng một <code>audit.recorded</code> thử lên exchange <code>sires.events</code> (giao diện quản trị RabbitMQ hoặc script tạm không commit), rồi gọi <code>GET /me/audit-events</code> với token gateway thử; ghi kết quả vào <code>report.md</code> (EC22: sự kiện có thể hiện trễ vài giây).</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>helm template infra/helm/sires-service -f apps/audit/deploy/values.yaml</code> → render được, không lỗi</li>
+<li><code>pnpm nx affected -t lint typecheck test build</code> → đạt</li>
+<li><code>node scripts/development/check-tracks.mjs --base origin/develop</code> → chỉ file của luồng <code>audit</code></li>
+<li>Thao tác tay: smoke cục bộ ở bước 3 — service lên, <code>/health</code> trả bình thường, sự kiện đăng thử hiện ở <code>GET /me/audit-events</code> (EC22)</li>
+<li>Đọc lại <code>apps/audit/README.md</code>: có consumer, API, biến môi trường, cách chạy</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>README mô tả đúng consumer, API và cách chạy; <code>helm template</code> đạt; smoke cục bộ thấy sự kiện đăng thử qua API; kết quả ghi <code>report.md</code>.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00045</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00045 · Slice S04 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

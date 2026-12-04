@@ -484,8 +484,12 @@
     tags: [Tasks]
     operationId: submitManualWork
     summary: Gửi kết quả Task Manual editor requirement (In Progress → In Review)
-    description: Tạo Artifact Version `manual_submission` ở Draft; cần đủ đầu ra bắt buộc (T-11).
-    x-requirements: [TASK-LABEL-001, TASK-CHECKLIST-001, DATA-IDEMP-001]
+    description: |
+      Tạo Artifact Version `manual_submission` ở Draft; cần đủ đầu ra bắt buộc (T-11). Đầu ra có `manuscriptPath` thì
+      trước T-11 planning gọi `createRevisionFromManualSubmission` của manuscript để tạo một Manuscript Revision
+      `manual_submission` cho mọi file bản thảo của lần nộp (DEC-68). Xung đột file trả `409 base_revision_mismatch`,
+      project chưa khởi tạo Manuscript trả `409 action_not_allowed_in_state`; khi đó không ghi gì và Task giữ In Progress.
+    x-requirements: [TASK-LABEL-001, TASK-CHECKLIST-001, DATA-IDEMP-001, MS-REVISION-001]
     x-transition: [T-11]
     x-priority: P0
     parameters:

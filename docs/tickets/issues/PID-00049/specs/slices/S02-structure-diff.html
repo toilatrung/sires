@@ -1,0 +1,54 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S02 của ticket PID-00049.">
+<title>S02 — Kiểm cấu trúc, phân loại thay đổi lớn và diff (hàm thuần) | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00049</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00049</p><h1>S02 — Kiểm cấu trúc, phân loại thay đổi lớn và diff (hàm thuần)</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PID-00049-AC01 (phần miền), TASK-DEFINE-001-AC02, TASK-DEPENDENCY-001-AC01, DATA-VALID-001-AC01, PLAN-REVIEW-001-AC01, PLAN-APPROVAL-001-AC06 (phân loại)</td></tr>
+<tr><th scope="row">Output spec</th><td>O1 (hàm miền trong <code>apps/planning/src/plans/</code>), O4</td></tr>
+<tr><th scope="row">Bước spec</th><td>B2</td></tr>
+<tr><th scope="row">Edge case</th><td>EC04, EC05, EC06, EC07, EC08, EC19, EC20, EC22, EC28</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>Không chặn. Chỉ dùng type sinh từ hợp đồng (<a href="../../../PID-00007/index.html">PID-00007</a>, đã merge). Phần kiểm deliverables, milestones, assumptions (H6) chặn bởi Phải sửa ở nguồn: hợp đồng <code>PlanContent</code> (mục 11 <a href="../../index.html#sua-o-nguon">trên trang ticket</a>); phần còn lại không chặn.</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Hàm thuần (không đọc database, không I/O) trong <code>apps/planning/src/plans/</code> (tạo mới), nhận nội dung Plan theo <code>PlanContent</code> cùng <code>contextVersionId</code>.</li>
+<li><strong>Kiểm khi lưu</strong> (H2): trường bắt buộc theo hợp đồng <code>TaskDefinition</code> và DDL (<code>title</code> 1–300 ký tự, <code>objective</code>, <code>executionLabel</code> hợp lệ, <code>expectedOutputs</code> ≥ 1, <code>acceptanceCriteria</code> ≥ 1); <code>phaseId</code> thuộc Phase của nội dung; <code>order</code> của Phase không trùng; <code>dependsOn</code> chỉ trỏ Task có trong nội dung và không tự trỏ; Task <code>Manual editor requirement</code> không có <code>proposedAgent</code>; sau khi sửa hợp đồng <code>PlanContent</code> (H6): liên kết của deliverable (Task tạo ra) và milestone (Phase hoặc Task gắn với) trỏ phần tử có trong nội dung, mỗi phần tử <code>assumptions</code> là id ContextItem (UUID, cột <code>uuid[]</code>) — sai → lỗi nêu mục (EC28). Lỗi trả danh sách lỗi theo Task (để API trả <code>400 validation_failed</code> với <code>errors[]</code>). Không kiểm chu trình ở đây.</li>
+<li><strong>Kiểm khi trình duyệt</strong> (PRD 18.5): mọi điều ở bước 2, thêm ít nhất một đầu ra <code>required = true</code> mỗi Task, mỗi deliverable có Task tạo ra và mỗi milestone gắn Phase hoặc Task (H6, EC28; làm sau khi sửa hợp đồng <code>PlanContent</code>), và đồ thị dependency không có chu trình. Chu trình trả chuỗi Task theo thứ tự đi (ví dụ A → B → C → A) để API trả <code>422 dependency_cycle</code> nêu đủ Task (EC04).</li>
+<li><strong>Phân loại thay đổi</strong> so với baseline (hoặc rỗng khi chưa có): MC-01 goals khác hoặc <code>contextVersionId</code> khác (H5, EC20); MC-02 methods; MC-03 thêm Task; MC-04 bỏ Task; MC-05 dependency; MC-06 label; MC-07 objective, đầu ra, đầu vào, criteria; MC-08 Phase thêm, xóa, Task đổi Phase. Không thuộc danh sách (tiêu đề, mô tả, checklist, thứ tự trong Phase, deliverables, milestones, risks, assumptions) là thay đổi nhỏ. Kết quả <code>changeClass</code> = <code>material</code> khi có ít nhất một mã MC.</li>
+<li><strong>Diff</strong> theo <code>PlanDiff</code>: Task ghép theo <code>taskId</code>, Phase ghép theo <code>order</code>; mỗi Task thêm hoặc bỏ là một thay đổi; mỗi trường đổi của một Task là một thay đổi <code>modified</code> (<code>dependsOn</code> là một trường); <code>path</code> theo mẫu của hợp đồng (<code>tasks/T-012/executionLabel</code>); <code>materialChangeCode</code> khi thuộc MC (EC19).</li>
+<li>Thứ tự Task là thứ tự mảng; đổi thứ tự trong một Phase không sinh mã MC (ASM-20, EC22).</li>
+<li>Test đơn vị <code>apps/planning/src/plans/structure.spec.ts</code>, <code>apps/planning/src/plans/diff.spec.ts</code> (tạo mới).</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/planning:test</code> → đạt</li>
+<li><code>pnpm nx run @sires/planning:typecheck</code>, <code>pnpm nx run @sires/planning:lint</code> → đạt</li>
+<li>Test: <code>structure.spec.ts › tìm chu trình</code>, <code>› chuỗi chu trình theo thứ tự</code> (PID-00049-AC01, TASK-DEPENDENCY-001-AC01, DATA-VALID-001-AC01), <code>› dependsOn ngoài version</code> (EC05), <code>› Task manual có agent</code> (TASK-DEFINE-001-AC02), <code>› Phase không thuộc version</code> (EC07), <code>› trường bắt buộc</code>, <code>› đầu ra required</code> (EC08); sau khi gỡ chặn: <code>› deliverable không có Task tạo ra</code>, <code>› milestone không gắn</code> (EC28)</li>
+<li>Test: <code>diff.spec.ts › thêm Task và đổi dependency</code> (PLAN-REVIEW-001-AC01), <code>› phân loại material</code> (PLAN-APPROVAL-001-AC06), <code>› context đổi là MC-01</code> (EC20), <code>› đổi thứ tự là thay đổi nhỏ</code> (EC22), <code>› chưa có baseline</code></li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Ba hàm (kiểm khi lưu, kiểm khi trình duyệt, phân loại và diff) có test cho mọi mã MC-01–MC-08 và mọi EC ở dòng trên, không đọc database.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00049</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00049 · Slice S02 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

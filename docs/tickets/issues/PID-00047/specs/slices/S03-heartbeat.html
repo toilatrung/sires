@@ -1,0 +1,53 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S03 của ticket PID-00047.">
+<title>S03 — Heartbeat: heartbeat_at, token mới, cancelRequested, phase | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00047</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00047</p><h1>S03 — Heartbeat: heartbeat_at, token mới, cancelRequested, phase</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây. Nhánh run bị hủy theo H6, sự kiện <code>phase</code> theo H7.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>NFR-REC-001-AC01 (phần heartbeat), UX-MONITOR-001-AC01 (phần sự kiện)</td></tr>
+<tr><th scope="row">Output spec</th><td>O1, O2, O3</td></tr>
+<tr><th scope="row">Bước spec</th><td>B4</td></tr>
+<tr><th scope="row">Edge case</th><td>EC14, EC15, EC16, EC17, EC18 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S02; <a href="../../../PID-00046/index.html">PID-00046</a> merge vào <code>develop</code> (<code>WorkflowEngine</code>, cổng giao việc, schema <code>workflow</code>, <code>workflow_step</code>, cập nhật <code>heartbeat_at</code>, sweeper)</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Controller nội bộ <code>POST /internal/agent-runs/{agentRunId}/heartbeat</code>, thân tùy chọn <code>phase</code>, <code>toolName</code> — file trong <code>apps/orchestration/src/engine/agent-run/</code> (tạo mới).</li>
+<li>Một giao dịch: khóa hàng workflow; run Running hiện hành và workflow Running → engine cập nhật <code>heartbeat_at</code>; trả <code>cancelRequested = false</code> và <code>serviceToken</code> mới (claims như S02). <code>pause_requested = true</code> vẫn trả như vậy (EC16).</li>
+<li>Run Cancelled cùng workflow Cancelled → <code>200</code>, <code>cancelRequested = true</code>, không kèm token (EC15, H6).</li>
+<li>Run Pending, run Failed <code>interrupted</code>, run không còn hiện hành → <code>409 stale_agent_run</code>, không cập nhật gì (EC14).</li>
+<li>Thân có <code>phase</code> → phát <code>agent_run.status_changed</code> kèm <code>phase</code> (không đổi trạng thái, không lưu); không có thân → không phát (EC17, H7).</li>
+<li>Test <code>apps/orchestration/src/engine/agent-run/heartbeat.spec.ts</code> (tạo mới), gồm đua với sweeper của PID-00046 (EC18).</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/orchestration:test</code> → đạt (cần Docker cho Testcontainers)</li>
+<li>Test: <code>heartbeat.spec.ts › run không chạy nhận 409</code> (NFR-REC-001-AC01, EC14), <code>› phase phát sự kiện</code> (UX-MONITOR-001-AC01, EC17)</li>
+<li>Test: <code>heartbeat.spec.ts › workflow đã hủy</code> (EC15), <code>› đang chờ tạm dừng</code> (EC16), <code>› đua với sweeper</code> (EC18)</li>
+<li><code>pnpm nx run @sires/orchestration:typecheck</code>, <code>:lint</code> → đạt</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Heartbeat hợp lệ đẩy <code>heartbeat_at</code> và trả token mới; run đã hủy nhận <code>cancelRequested = true</code>; run không chạy nhận <code>409</code>; sweeper và heartbeat không cùng thắng.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00047</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00047 · Slice S03 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

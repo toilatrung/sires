@@ -1,0 +1,64 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S02 của ticket PID-00045.">
+<title>S02 — API đọc Audit Event | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00045</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00045</p><h1>S02 — API đọc Audit Event</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây. Slice này hiện thực <code>listProjectAuditEvents</code> và <code>listAccountAuditEvents</code> (<code>docs/api-design/paths/14-shared-context-and-orchestration-architecture.yaml</code>) với mọi tham số trừ <code>category</code> (S03). Dữ liệu test đi qua consumer của S01 hoặc ghi thẳng bằng vai trò <code>_system</code> khi cần <code>at</code> cũ.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PID-00045-AC02; CTX-AUDIT-001-AC01; CTX-AUDIT-001-AC02 (phần actor agent, <code>agentRunId</code>); CTX-AUDIT-001-AC03 (phần trả về); CTX-AUDIT-001-AC04; CTX-AUDIT-001-AC05; DATA-AUDIT-001-AC01</td></tr>
+<tr><th scope="row">Output spec</th><td>O1 (hai operation), O3, O7 (phần service auth)</td></tr>
+<tr><th scope="row">Bước spec</th><td>B3</td></tr>
+<tr><th scope="row">Edge case</th><td>EC03 (sắp xếp), EC13–EC21 (từ <code>specs/scope.html</code>); EC16 phần <code>category</code> ở S03</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Gắn service auth: <code>ServiceAuthModule.fromEnv</code> trong module gốc, <code>ServiceAuthGuard</code> và <code>InternalCallers('gateway')</code> trên controller; tài khoản lấy từ token nội bộ — file: <code>apps/audit/src/app.module.ts</code> (sửa), controller trong <code>apps/audit/src/events/</code> (tạo mới) (EC19).</li>
+<li>Kiểm tham số theo hợp đồng bằng <code>ZodProblemValidationPipe</code> của platform: <code>projectId</code>, <code>objectId</code> uuid; <code>actorType</code> trong <code>researcher</code>, <code>agent</code>, <code>system</code>; <code>from</code>, <code>to</code> date-time; <code>limit</code> 1–200, mặc định 50; <code>cursor</code> giải được — sai thì 400 <code>validation_failed</code> (EC16).</li>
+<li>Service truy vấn trong <code>AuditDatabase.forAccount</code> (vai trò <code>_app</code>, RLS theo tài khoản): <code>listProjectAuditEvents</code> lọc <code>project_id</code> = <code>projectId</code>, project lạ cho trang rỗng, không ẩn project xóa mềm (H3, EC13); <code>listAccountAuditEvents</code> lọc <code>project_id IS NULL</code> (H2, EC14); lọc <code>objectType</code>, <code>objectId</code>, <code>actorType</code> (cột <code>actor_type</code>), <code>from</code> tính cả mốc, <code>to</code> không tính mốc, <code>from</code> ≥ <code>to</code> trả 400 <code>validation_failed</code> (H8, phiếu <a href="../../others/issues.html#i2">I2</a>; EC18) — file: trong <code>apps/audit/src/events/</code> (tạo mới).</li>
+<li>Sắp xếp <code>at</code> giảm dần rồi <code>id</code> giảm dần; <code>cursor</code> mờ mã hóa <code>(at, id)</code> của mục cuối trang, lấy <code>limit + 1</code> dòng để biết trang sau; trang cuối <code>nextCursor</code> null (EC03, EC17, EC21).</li>
+<li>Ánh xạ dòng sang <code>AuditEvent</code>: chỉ trường của hợp đồng, bỏ trường rỗng tùy chọn, không trả <code>source_service</code>; chưa có <code>category</code> (S03) (CTX-AUDIT-001-AC03).</li>
+<li>Method khác <code>GET</code> trên <code>/projects/{projectId}/audit-events</code> và <code>/me/audit-events</code>: route bắt <code>PUT</code>, <code>PATCH</code>, <code>POST</code>, <code>DELETE</code> ném lỗi 405 <code>method_not_allowed</code> theo catalog của platform (<code>libs/ts/platform/src/errors/catalog.ts</code>); không có route nào sửa hay xóa (EC20).</li>
+<li>Test API với token gateway ký bằng khóa thử (<code>SERVICE_AUTH_DEV_SEED</code>) — file: <code>apps/audit/src/events/events.spec.ts</code>.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/audit:test</code> → đạt</li>
+<li>Test: <code>apps/audit/src/events/events.spec.ts › api › không sửa xóa qua API</code> (PID-00045-AC02, CTX-AUDIT-001-AC04, EC20)</li>
+<li>Test: <code>apps/audit/src/events/events.spec.ts › api › /me trả sự kiện duyệt reference</code> (CTX-AUDIT-001-AC01)</li>
+<li>Test: <code>apps/audit/src/events/events.spec.ts › api › actor agent kèm agentRunId</code> (CTX-AUDIT-001-AC02 phần thuộc luồng)</li>
+<li>Test: <code>apps/audit/src/events/events.spec.ts › api › sự kiện Provider Connection không chứa key</code> (CTX-AUDIT-001-AC03)</li>
+<li>Test: <code>apps/audit/src/events/events.spec.ts › api › sự kiện 2 năm vẫn còn</code> (CTX-AUDIT-001-AC05, EC21)</li>
+<li>Test: <code>apps/audit/src/events/events.spec.ts › api › thu hồi Reference có Trusted → Revoked và lý do</code> (DATA-AUDIT-001-AC01)</li>
+<li>Test: <code>apps/audit/src/events/events.spec.ts › api › project khác tài khoản trả rỗng</code> (EC13)</li>
+<li>Test: <code>apps/audit/src/events/events.spec.ts › api › /me chỉ cấp tài khoản</code> (EC14)</li>
+<li>Test: <code>apps/audit/src/events/events.spec.ts › api › cách ly tài khoản</code> (EC15)</li>
+<li>Test: <code>apps/audit/src/events/events.spec.ts › api › tham số sai trả 400</code> (EC16)</li>
+<li>Test: <code>apps/audit/src/events/events.spec.ts › api › phân trang ổn định</code> (EC03, EC17)</li>
+<li>Test: <code>apps/audit/src/events/events.spec.ts › api › lọc thời gian</code> (EC18)</li>
+<li>Test: <code>apps/audit/src/events/events.spec.ts › api › token không phải gateway bị từ chối</code> (EC19)</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Hai operation trả đúng <code>Page</code> của <code>AuditEvent</code> theo hợp đồng, mới nhất trước, lọc và phân trang đúng; mỗi tài khoản chỉ thấy Audit Event của mình; <code>/me/audit-events</code> chỉ trả Audit Event không có <code>projectId</code>; mọi method khác <code>GET</code> trả 405 và không dòng nào đổi.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00045</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00045 · Slice S02 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S05 của ticket PID-00049.">
+<title>S05 — API so sánh hai Plan Version | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00049</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00049</p><h1>S05 — API so sánh hai Plan Version</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PLAN-REVIEW-001-AC01</td></tr>
+<tr><th scope="row">Output spec</th><td>O1 (<code>diffPlanVersion</code>), O4</td></tr>
+<tr><th scope="row">Bước spec</th><td>B5</td></tr>
+<tr><th scope="row">Edge case</th><td>EC19, EC23</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S02 (hàm diff), S03 (đọc version). Không chặn.</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li><code>diffPlanVersion</code> theo hợp đồng: <code>planVersionId</code> là bản đích (<code>toVersionId</code>); <code>against</code> là bản gốc (<code>fromVersionId</code>), mặc định baseline hiện hành; chưa có baseline và không có <code>against</code> → so với nội dung rỗng.</li>
+<li>Đọc hai version (kể cả Rejected, Superseded; không đọc Draft đã hủy) bằng truy vấn của S03 rồi gọi hàm diff của S02; trả <code>PlanDiff</code> với <code>materialChangeCode</code> cho thay đổi thuộc MC-01–MC-08.</li>
+<li>Version hoặc <code>against</code> không có, thuộc project khác hay tài khoản khác → <code>404 not_found</code> (EC19, EC23).</li>
+<li>Test tích hợp trong <code>apps/planning/src/plans/plans.spec.ts</code>.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/planning:test</code> → đạt (cần Docker)</li>
+<li><code>pnpm nx run @sires/planning:typecheck</code>, <code>pnpm nx run @sires/planning:lint</code> → đạt</li>
+<li>Test: <code>plans.spec.ts › so sánh với baseline</code> (PLAN-REVIEW-001-AC01: đúng hai thay đổi MC-03, MC-05), <code>› so sánh với version chỉ định</code>, <code>› so sánh khi chưa có baseline</code>, <code>› against thuộc project khác</code> (EC19), <code>› tài khoản khác</code> (EC23)</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li><code>diffPlanVersion</code> trả đúng danh sách thay đổi và mã MC cho các ví dụ ở dòng trên, khớp hợp đồng <code>PlanDiff</code>.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00049</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00049 · Slice S05 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

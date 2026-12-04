@@ -1,0 +1,278 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Phiếu vấn đề chưa chốt của ticket PID-00052.">
+<title>PID-00052 — Vấn đề chưa chốt | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+<style>
+  .issue { border: 1px solid var(--line); padding: 4px 16px 16px; margin: 16px 0; }
+  .issue h2 { margin-top: 12px; }
+  .answer { background: var(--wash); padding: 12px; margin-top: 12px; }
+  .answer fieldset { border: 0; margin: 0; padding: 0; }
+  .answer legend { font-weight: 600; margin-bottom: 4px; }
+  .answer label { display: block; margin: 4px 0; }
+  .answer textarea, .answer input[type="text"] { width: 100%; max-width: 100%; font: inherit; padding: 6px; box-sizing: border-box; }
+  .answer .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin-top: 8px; }
+  #out { width: 100%; min-height: 8em; font: 13px/1.4 ui-monospace, monospace; box-sizing: border-box; }
+  @media print { .no-print { display: none; } }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00052</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00052</p><h1>PID-00052 — Vấn đề chưa chốt · Phiếu trả lời</h1>
+
+<p>spec-clarify-skill lập trang này khi còn vấn đề <strong>chưa chốt</strong>: PO chưa trả lời ngay trong phiên, cần hỏi thêm người khác (Tech lead với AQ, DBQ), đã hết 5 lượt hỏi, hay cổng sẵn sàng chưa đạt. Hồ sơ vẫn được lập đủ; mỗi vấn đề là một phiếu <code>I&lt;n&gt;</code> (nhãn cục bộ của hồ sơ).</p>
+<ol><li>PO mở trang bằng trình duyệt, đánh dấu phương án, ghi điều kiện, người trả lời, ngày.</li>
+<li>Bấm <em>Sao chép câu trả lời</em> rồi dán vào phiên agent kèm lệnh <code>spec-clarify-skill PID-00052</code> (hoặc sửa thẳng dòng “Câu trả lời đã ghi” trong file).</li>
+<li>Agent chuyển mỗi câu trả lời thành <code>H&lt;n&gt;</code> ở mục 5 của trang ticket, cập nhật hồ sơ, đổi trạng thái phiếu thành “Đã chuyển vào hồ sơ (H<i>n</i>)”.</li></ol>
+<p>Câu hỏi nghiệp vụ chỉ PO trả lời; phiếu chưa phải câu trả lời khi “Câu trả lời đã ghi” còn trống. I1–I5 đã chốt theo đề xuất theo ủy quyền của PO (04/12/2026, PC-08), chờ PO xem lại; I6 chờ PO chốt.</p>
+
+<div class="table-wrap"><table><thead><tr><th scope="col">Phiếu</th><th scope="col">Vấn đề</th><th scope="col">Chặn</th><th scope="col">Trạng thái</th></tr></thead><tbody>
+<tr><td><a href="#i1">I1</a></td><td>Nhận <code>reference.deleted</code> khi research còn evidence của reference</td><td>không</td><td>Đã chuyển vào hồ sơ (H6)</td></tr>
+<tr><td><a href="#i2">I2</a></td><td>knowledge lỗi khi <code>retrieveEvidence</code>, <code>createEvidenceBatch</code> gọi</td><td>không</td><td>Đã chuyển vào hồ sơ (H7)</td></tr>
+<tr><td><a href="#i3">I3</a></td><td>Ứng viên thuộc reference mà bản sao research thấy không còn hợp lệ</td><td>không</td><td>Đã chuyển vào hồ sơ (H8)</td></tr>
+<tr><td><a href="#i4">I4</a></td><td><code>createEvidenceBatch</code> khi project Archived, xóa mềm hoặc chưa có bản sao</td><td>không</td><td>Đã chuyển vào hồ sơ (H9)</td></tr>
+<tr><td><a href="#i5">I5</a></td><td>Khử trùng mục trong lô ghi của agent</td><td>không</td><td>Đã chuyển vào hồ sơ (H10)</td></tr>
+<tr><td><a href="#i6">I6</a></td><td>Hàm đổi vị trí code point dùng chung (PC-07 C7) chưa có chủ</td><td>có — S07, S08</td><td>Mở · Chờ PO chốt · PC-08 mục 00052.C1</td></tr>
+</tbody></table></div>
+
+<article class="issue" id="i1" data-issue="I1">
+<h2>I1 — Khi nhận <code>reference.deleted</code> mà research còn evidence của reference đó, research làm gì với bản sao và với evidence?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Dữ liệu · API và sự kiện</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Database 7.2 ghi library kiểm research trước khi xóa reference, nhưng hợp đồng nội bộ của research không có API cho việc kiểm đó; AsyncAPI chỉ ghi <code>reference.deleted</code> phát khi không project nào dùng. Nếu sự kiện vẫn tới khi còn evidence, xóa dòng bản sao làm mất <code>source_version</code> (sự kiện cũ tới sau tạo lại dòng, DBQ-04) và evidence Active trỏ tới reference không còn.</td></tr>
+<tr><th scope="row">Nguồn</th><td><code>docs/api-design/events/asyncapi.yaml</code> (<code>referenceDeleted</code>, x-consumers có research); database <a href="../../../../database/sections/07-library-and-knowledge.html#s-7-2">7.2</a>, <a href="../../../../database/sections/08-research-and-manuscript.html#s-8-3">8.3</a>; <code>docs/database/ddl/research.sql</code> (<code>app.evidence</code> không có FK sang bản sao; <code>replica.reference_state.approval_status</code> không có CHECK); <code>apps/research/README.md</code> (bảng bản sao)</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>EC10; S04</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H6)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Giữ dòng <code>replica.reference_state</code>, đặt <code>approval_status = Deleted</code> và <code>source_version</code> của sự kiện; mọi dòng <code>replica.project_reference_scope</code> của reference → Removed; evidence Active → Stale (<code>status_reason = reference_deleted</code>); claim liên kết → needs review (<code>evidence_stale</code>); phát <code>research.object_status_changed</code></td><td>Sự kiện cũ tới sau bị bỏ; trigger <code>tg_evidence_scope</code> từ chối evidence mới cho reference; giữ lịch sử evidence cho claim</td></tr>
+<tr><td>B</td><td>Xóa các dòng bản sao của reference; không đổi evidence</td><td>Mất <code>source_version</code>; evidence Active trỏ tới reference không còn và vẫn liên kết được</td></tr>
+<tr><td>C</td><td>Xóa bản sao và xóa evidence của reference</td><td>Mất dữ liệu claim dựa vào; FK <code>claim_evidence_link</code> chặn; trái PRD 18.2 (evidence chỉ chuyển Stale)</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — cùng cách xử lý Revoked (PRD 18.2 Active → Stale), giữ thứ tự sự kiện theo DBQ-04, không mất dữ liệu. Hồ sơ lập theo phương án A (EC10, S04).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I1" value="A"> A — Giữ bản sao với approval_status Deleted, scope Removed, evidence Active → Stale, claim needs review, phát sự kiện</label>
+<label><input type="radio" name="I1" value="B"> B — Xóa dòng bản sao, không đổi evidence</label>
+<label><input type="radio" name="I1" value="C"> C — Xóa bản sao và xóa evidence</label>
+<label><input type="radio" name="I1" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="ngày/tháng/năm"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — giữ dòng bản sao với <code>approval_status = Deleted</code> và <code>source_version</code> của sự kiện, scope → Removed, evidence Active → Stale (<code>reference_deleted</code>), claim liên kết needs review, phát <code>research.object_status_changed</code> — chốt theo đề xuất theo ủy quyền của PO (PC-08 mục 00052.I1) — PO Trịnh Quang Trung, 04/12/2026 → H6</p>
+</article>
+
+<article class="issue" id="i2" data-issue="I2">
+<h2>I2 — Khi knowledge lỗi (5xx, hết giờ, mất kết nối, hay 4xx bất ngờ) lúc <code>retrieveEvidence</code> hoặc <code>createEvidenceBatch</code> gọi, research trả gì?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>API và sự kiện · Lỗi</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td><code>retrieveEvidence</code> công khai chỉ khai 200, 400, 409; <code>createEvidenceBatch</code> khai 201, 400, 401, 403, 404; không operation nào khai 503. README hợp đồng: lỗi không khai báo trả <code>500 internal_error</code>; <code>ServiceUnavailable</code> (503) mô tả dịch vụ ngoài (eTroy OIDC, Scholar, provider). Cách trả quyết định orchestration có thử lại cùng idempotency key được không.</td></tr>
+<tr><th scope="row">Nguồn</th><td><code>docs/api-design/paths/11-evidence-rag-and-research-synthesis.yaml</code> (<code>retrieveEvidence</code>); <code>docs/api-design/internal/research.yaml</code> (<code>createEvidenceBatch</code>); <code>docs/api-design/internal/knowledge.yaml</code> (<code>/internal/retrievals</code> 401, 403, 422); <code>docs/api-design/README.md</code> mục Lỗi; <code>docs/api-design/components/responses.yaml</code> (<code>ServiceUnavailable</code>)</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>EC25; S06, S07</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H7)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Trả <code>500 internal_error</code> cho cả request, không ghi gì, không lưu idempotency key; log operation và mã lỗi của knowledge (không log nội dung quote)</td><td>Khớp hợp đồng hiện hành, không sửa nguồn; orchestration gọi lại cùng key được; Researcher thấy lỗi chung</td></tr>
+<tr><td>B</td><td>5xx, hết giờ → <code>503 service_unavailable</code>; knowledge 422 → <code>400 validation_failed</code></td><td>Phải khai 503 ở hai operation trước (sửa nguồn); S06, S07 chờ</td></tr>
+<tr><td>C</td><td><code>createEvidenceBatch</code> đưa mọi mục vào <code>rejected</code> và trả 201</td><td>Saga coi là đã ghi; idempotency lưu xác nhận hỏng, gọi lại cùng key không ghi được</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — đúng quy tắc lỗi không khai báo của README, không ghi một phần, gọi lại an toàn. Muốn mã 503 thì PO sửa hợp đồng sau, mã chỉ đổi ánh xạ. Hồ sơ lập theo phương án A (EC25, S06, S07).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I2" value="A"> A — 500 internal_error, không ghi gì, không lưu idempotency key</label>
+<label><input type="radio" name="I2" value="B"> B — 503 service_unavailable (khai thêm ở hợp đồng), 422 → 400</label>
+<label><input type="radio" name="I2" value="C"> C — Lô ghi: mọi mục vào rejected, trả 201</label>
+<label><input type="radio" name="I2" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="ngày/tháng/năm"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — knowledge lỗi thì trả <code>500 internal_error</code> cho cả request, không ghi gì, không lưu idempotency key — chốt theo đề xuất theo ủy quyền của PO (PC-08 mục 00052.I2) — PO Trịnh Quang Trung, 04/12/2026 → H7</p>
+</article>
+
+<article class="issue" id="i3" data-issue="I3">
+<h2>I3 — Khi knowledge trả ứng viên thuộc reference mà bản sao của research thấy không còn Trusted hoặc không còn được chọn Active cho project, research làm gì (cả khi <code>persist = true</code>)?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Dữ liệu · Cách ly ngữ cảnh</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>knowledge và research cập nhật bản sao độc lập từ cùng sự kiện nên có khoảng lệch. Ghi evidence cho ứng viên đó bị <code>tg_evidence_scope</code> từ chối và làm hỏng cả giao dịch <code>persist</code>; trả ứng viên đó thì trái EVID-RETRIEVAL-001-AC01, INT-VECTOR-002-AC01.</td></tr>
+<tr><th scope="row">Nguồn</th><td><code>docs/api-design/internal/knowledge.yaml</code> (phạm vi truy xuất do knowledge tự lọc); <code>docs/database/ddl/research.sql</code> (<code>app.tg_evidence_scope</code>); <a href="../../../../overview/sections/11-evidence-rag-and-research-synthesis.html#req-evid-retrieval-001">EVID-RETRIEVAL-001</a>; <a href="../../../../overview/sections/17-integrations-and-external-dependencies.html#req-int-vector-002">INT-VECTOR-002</a></td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>EC22; S06</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H8)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Research lọc lại mọi ứng viên theo bản sao của mình (cả khi <code>persist = false</code>): ứng viên không đạt bị bỏ khỏi kết quả và không ghi</td><td>Kết quả luôn khớp phạm vi research thấy; có thể ít hơn <code>topK</code>; giao dịch <code>persist</code> không hỏng</td></tr>
+<tr><td>B</td><td>Trả ứng viên nhưng không có <code>evidenceId</code></td><td>Giao diện hiện ứng viên của reference đã thu hồi hoặc bỏ chọn</td></tr>
+<tr><td>C</td><td>Trả 409 cho cả request</td><td>Researcher phải thử lại; không mã lỗi nào mô tả đúng tình huống</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — hai lớp lọc theo cùng quy tắc của trigger, không lộ ứng viên ngoài phạm vi. Hồ sơ lập theo phương án A (EC22, S06).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I3" value="A"> A — Lọc lại theo bản sao của research, bỏ ứng viên không đạt, không ghi</label>
+<label><input type="radio" name="I3" value="B"> B — Trả ứng viên không có evidenceId</label>
+<label><input type="radio" name="I3" value="C"> C — 409 cho cả request</label>
+<label><input type="radio" name="I3" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="ngày/tháng/năm"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — research lọc lại mọi ứng viên theo bản sao của mình, bỏ ứng viên không đạt khỏi kết quả và không ghi — chốt theo đề xuất theo ủy quyền của PO (PC-08 mục 00052.I3) — PO Trịnh Quang Trung, 04/12/2026 → H8</p>
+</article>
+
+<article class="issue" id="i4" data-issue="I4">
+<h2>I4 — <code>createEvidenceBatch</code> trả gì khi project Archived, đã xóa mềm, hoặc research chưa có bản sao project?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>API và sự kiện · Trạng thái</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>PRD 18.2: project Archived chỉ đọc. <code>app.evidence</code> không gắn <code>tg_project_writable</code> nên mã phải tự kiểm. Hợp đồng <code>createEvidenceBatch</code> khai 404 nhưng không khai 409.</td></tr>
+<tr><th scope="row">Nguồn</th><td><a href="../../../../overview/sections/18-data-and-state-specifications.html#s-18-2">PRD 18.2</a>; <code>docs/database/ddl/00-common.sql</code> (<code>app.tg_project_writable</code>, <code>replica.project_state</code>); <code>docs/database/ddl/research.sql</code>; <code>docs/api-design/internal/research.yaml</code>; <code>docs/api-design/internal/schemas.yaml#/WriteAck</code> (<code>rejected.code</code> là chuỗi); PC-06 D3</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>EC34; S07</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H9)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Archived: 201, mọi mục vào <code>rejected</code> với <code>code = project_archived</code>, không ghi; xóa mềm hoặc chưa có bản sao project: <code>404 not_found</code> (đã khai)</td><td>Khớp hợp đồng hiện hành, không sửa nguồn; agent đọc được lý do từng mục</td></tr>
+<tr><td>B</td><td>Archived: <code>409 project_archived</code> cho cả request</td><td>Phải khai 409 ở hợp đồng trước; S07 chờ</td></tr>
+<tr><td>C</td><td>Cho ghi (coi như thao tác hệ thống)</td><td>Trái PRD 18.2</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — giữ quy tắc chỉ đọc mà không cần sửa hợp đồng. Hồ sơ lập theo phương án A (EC34, S07).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I4" value="A"> A — Archived: mọi mục rejected project_archived (201); xóa mềm hoặc chưa có bản sao: 404</label>
+<label><input type="radio" name="I4" value="B"> B — Archived: 409 project_archived (khai thêm ở hợp đồng)</label>
+<label><input type="radio" name="I4" value="C"> C — Cho ghi</label>
+<label><input type="radio" name="I4" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="ngày/tháng/năm"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — project Archived: 201, mọi mục vào <code>rejected</code> với <code>project_archived</code>, không ghi; xóa mềm hoặc chưa có bản sao: <code>404 not_found</code> — chốt theo đề xuất theo ủy quyền của PO (PC-08 mục 00052.I4) — PO Trịnh Quang Trung, 04/12/2026 → H9</p>
+</article>
+
+<article class="issue" id="i5" data-issue="I5">
+<h2>I5 — <code>createEvidenceBatch</code> có khử trùng các mục giống nhau (cùng <code>referenceId</code>, <code>chunkId</code>, <code>quote</code>) trong lô hoặc với evidence đã có không?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Dữ liệu · Idempotency</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>DDL không có ràng buộc duy nhất trên evidence; <code>WriteAck.refs</code> trả theo mục được ghi, khử trùng làm mờ ánh xạ mục → ref; idempotency key (<code>agentRunId:outputIndex</code>) đã chặn gửi lại cả lô.</td></tr>
+<tr><th scope="row">Nguồn</th><td><code>docs/database/ddl/research.sql</code> (<code>app.evidence</code>); <code>docs/api-design/internal/schemas.yaml#/WriteAck</code>; kiến trúc <a href="../../../../architecture/sections/05-workflow-engine-and-orchestration.html#s-5-8">5.8</a></td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>EC35; S07</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H10)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Không khử trùng: mỗi mục đạt thành một Evidence</td><td>Có thể có evidence trùng nội dung; mỗi mục một ref; đơn giản, đúng provenance từng run</td></tr>
+<tr><td>B</td><td>Khử trùng trong lô; mục lặp trỏ về cùng evidence</td><td><code>refs</code> ít hơn số mục đạt; cần quy ước ánh xạ không có trong hợp đồng</td></tr>
+<tr><td>C</td><td>Khử trùng cả với evidence Active đã có của project</td><td>Một evidence dùng cho nhiều Agent Run; provenance chỉ giữ run đầu</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — khớp DDL và <code>WriteAck</code>, mỗi evidence có provenance của đúng run tạo nó. Hồ sơ lập theo phương án A (EC35, S07).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I5" value="A"> A — Không khử trùng, mỗi mục đạt thành một Evidence</label>
+<label><input type="radio" name="I5" value="B"> B — Khử trùng trong lô</label>
+<label><input type="radio" name="I5" value="C"> C — Khử trùng cả với evidence đã có</label>
+<label><input type="radio" name="I5" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="ngày/tháng/năm"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — không khử trùng, mỗi mục đạt thành một Evidence — chốt theo đề xuất theo ủy quyền của PO (PC-08 mục 00052.I5) — PO Trịnh Quang Trung, 04/12/2026 → H10</p>
+</article>
+
+<article class="issue" id="i6" data-issue="I6">
+<h2>I6 — Hàm TypeScript đổi vị trí code point (PC-07 C7) dùng chung trong <code>libs/ts/contracts</code> chưa có và chưa thuộc PID nào, mà S07, S08 cần; PO chọn cách nào?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Ranh giới luồng · Dữ liệu</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>PC-07 C7 chốt <code>charStart</code>, <code>charEnd</code> đếm theo Unicode code point, TypeScript đổi qua hàm dùng chung trong <code>libs/ts/contracts</code>. PID-00052 thuộc luồng research, không sửa <code>libs/ts/contracts</code> (quy tắc 1.4; <code>check-tracks.mjs</code> xếp thư mục đó vào luồng contracts). S07 cắt đoạn nguyên văn từ văn bản chunk theo vị trí của <code>verifyQuotes</code>; S08 cắt <code>before</code>, <code>after</code> theo code point (H5). Chuỗi JavaScript đếm UTF-16 nên cắt thẳng sẽ lệch khi có ký tự ngoài BMP.</td></tr>
+<tr><th scope="row">Nguồn</th><td><a href="../../../sign-offs/PC-07-consolidated.html">PC-07</a> mục C7; <code>scripts/development/check-tracks.mjs</code>; <code>libs/ts/contracts/src/</code> (chỉ có <code>index.ts</code>, <code>messages.check.ts</code>); <a href="../../PID-00078/index.html">PID-00078</a> (cùng cần hàm này)</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>EC32, EC40; S07, S08 (AC01, EVID-RETRIEVAL-001-AC02, CTX-ISOLATION-001-AC01, DATA-PROV-001-AC01, EVID-INSPECTOR-001-AC01, UX-EVID-001-AC01)</td></tr>
+<tr><th scope="row">Chặn</th><td>có — S07, S08</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Mở · Chờ PO chốt</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>PO cấp PID mới luồng contracts: hàm đổi code point ↔ chỉ số UTF-16 và cắt chuỗi theo code point trong <code>libs/ts/contracts</code>, có test ký tự ngoài BMP; S07, S08 chờ PID đó merge</td><td>Đúng C7 và quy tắc 1.4; PID-00078 và luồng web dùng lại; cần mã PID mới, S07, S08 chờ</td></tr>
+<tr><td>B</td><td>PO cho PID-00052 thêm hàm vào <code>libs/ts/contracts</code> trong một PR riêng trước S07 (ngoại lệ một lần của quy tắc 1.4.1)</td><td>Không cần PID mới, không chờ lâu; PR chạm luồng contracts cần chủ luồng duyệt</td></tr>
+<tr><td>C</td><td>Hàm cục bộ trong <code>apps/research</code>, thay bằng hàm chung khi có</td><td>Lệch C7 (hàm dùng chung); hai cách đổi có thể lệch nhau</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — một hàm cho mọi luồng TypeScript, đúng ranh giới; nếu PO muốn S07, S08 không phải chờ thì B. Không chốt theo ủy quyền vì cả A và B cần PO (mã PID mới hoặc ngoại lệ quy tắc 1.4). Hồ sơ hiện lập theo phương án A: S07, S08 chặn; S01–S06, S09 làm được.</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I6" value="A"> A — Cấp PID mới luồng contracts cho hàm dùng chung; S07, S08 chờ</label>
+<label><input type="radio" name="I6" value="B"> B — Cho PID-00052 thêm hàm vào libs/ts/contracts trong PR riêng (ngoại lệ 1.4.1)</label>
+<label><input type="radio" name="I6" value="C"> C — Hàm cục bộ trong apps/research</label>
+<label><input type="radio" name="I6" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="ngày/tháng/năm"></label></div>
+</form>
+<p>Đưa vào PC-08 Phần I, mục 00052.C1 — chờ PO chốt (cần mã PID mới hoặc ngoại lệ quy tắc 1.4: không chốt theo ủy quyền).</p>
+<p><strong>Câu trả lời đã ghi:</strong> —</p>
+</article>
+
+<section class="no-print">
+<h2 id="xuat">Sao chép câu trả lời</h2>
+<p><button type="button" id="copy">Sao chép câu trả lời</button> <button type="button" id="clear">Xoá phiếu đã điền</button></p>
+<textarea id="out" readonly aria-label="Câu trả lời để dán vào phiên agent"></textarea>
+</section>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00052</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00052 · Vấn đề chưa chốt · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+<script>
+// Gom phiếu đã điền thành văn bản để dán vào phiên agent. Lưu tạm trong trình duyệt của người điền.
+(function () {
+  var pkg = document.title.split(' ')[0];
+  var key = 'sires-issues-' + location.pathname;
+  var forms = Array.prototype.slice.call(document.querySelectorAll('article.issue form.answer'));
+  function state() {
+    return forms.map(function (f) {
+      var id = f.closest('article').getAttribute('data-issue');
+      var r = f.querySelector('input[type=radio]:checked');
+      return { id: id, choice: r ? r.value : '', label: r ? r.parentNode.textContent.trim() : '',
+        note: f.note.value.trim(), who: f.who.value.trim(), date: f.date.value.trim() };
+    });
+  }
+  function render() {
+    var lines = [pkg + ' — câu trả lời phiếu vấn đề'];
+    state().forEach(function (s) {
+      if (!s.choice && !s.note) return;
+      lines.push(s.id + ': ' + (s.label || 'Khác') + (s.note ? ' — ' + s.note : '') + ' — ' + (s.who || '(chưa ghi người trả lời)') + (s.date ? ', ' + s.date : ''));
+    });
+    document.getElementById('out').value = lines.length > 1 ? lines.join('\n') : '';
+  }
+  function save() { try { localStorage.setItem(key, JSON.stringify(state())); } catch (e) {} }
+  function load() {
+    var saved; try { saved = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { saved = []; }
+    (saved || []).forEach(function (s) {
+      var f = forms.filter(function (x) { return x.closest('article').getAttribute('data-issue') === s.id; })[0];
+      if (!f) return;
+      var r = f.querySelector('input[type=radio][value="' + s.choice + '"]'); if (r) r.checked = true;
+      f.note.value = s.note || ''; f.who.value = s.who || ''; f.date.value = s.date || '';
+    });
+  }
+  forms.forEach(function (f) { f.addEventListener('input', function () { save(); render(); }); f.addEventListener('change', function () { save(); render(); }); });
+  document.getElementById('copy').addEventListener('click', function () {
+    render(); var o = document.getElementById('out'); o.select();
+    try { navigator.clipboard.writeText(o.value); } catch (e) { document.execCommand('copy'); }
+  });
+  document.getElementById('clear').addEventListener('click', function () {
+    forms.forEach(function (f) { f.reset(); }); try { localStorage.removeItem(key); } catch (e) {} render();
+  });
+  load(); render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Phiếu vấn đề chưa chốt của ticket PID-00045.">
+<title>PID-00045 — Vấn đề chưa chốt | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+<style>
+  .issue { border: 1px solid var(--line); padding: 4px 16px 16px; margin: 16px 0; }
+  .issue h2 { margin-top: 12px; }
+  .answer { background: var(--wash); padding: 12px; margin-top: 12px; }
+  .answer fieldset { border: 0; margin: 0; padding: 0; }
+  .answer legend { font-weight: 600; margin-bottom: 4px; }
+  .answer label { display: block; margin: 4px 0; }
+  .answer textarea, .answer input[type="text"] { width: 100%; max-width: 100%; font: inherit; padding: 6px; box-sizing: border-box; }
+  .answer .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin-top: 8px; }
+  #out { width: 100%; min-height: 8em; font: 13px/1.4 ui-monospace, monospace; box-sizing: border-box; }
+  @media print { .no-print { display: none; } }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00045</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00045</p><h1>PID-00045 — Vấn đề chưa chốt · Phiếu trả lời</h1>
+
+<p>spec-clarify-skill lập trang này khi còn vấn đề <strong>chưa chốt</strong>: PO chưa trả lời ngay trong phiên, cần hỏi thêm người khác (Tech lead với AQ, DBQ; đội eTroy OIDC với ETR), đã hết 5 lượt hỏi, hay cổng sẵn sàng chưa đạt. Hồ sơ vẫn được lập đủ; mỗi vấn đề là một phiếu <code>I&lt;n&gt;</code> (nhãn cục bộ của hồ sơ).</p>
+<ol><li>PO mở trang bằng trình duyệt, đánh dấu phương án, ghi điều kiện, người trả lời, ngày.</li>
+<li>Bấm <em>Sao chép câu trả lời</em> rồi dán vào phiên agent kèm lệnh <code>spec-clarify-skill PID-00045</code> (hoặc sửa thẳng dòng “Câu trả lời đã ghi” trong file).</li>
+<li>Agent chuyển mỗi câu trả lời thành <code>H&lt;n&gt;</code> ở mục 5 của trang ticket, cập nhật hồ sơ, đổi trạng thái phiếu thành “Đã chuyển vào hồ sơ (H<i>n</i>)”.</li></ol>
+<p>Câu hỏi nghiệp vụ chỉ PO trả lời; phiếu chưa phải câu trả lời khi “Câu trả lời đã ghi” còn trống.</p>
+
+<div class="table-wrap"><table><thead><tr><th scope="col">Phiếu</th><th scope="col">Vấn đề</th><th scope="col">Chặn</th><th scope="col">Trạng thái</th></tr></thead><tbody>
+<tr><td><a href="#i1">I1</a></td><td><code>provider</code>, <code>model</code> của Agent Run trong Audit Event (CTX-AUDIT-001-AC02, CTX-AUDIT-002)</td><td>không</td><td>Mở · Cần OQ · PC-08 mục 00045.C1</td></tr>
+<tr><td><a href="#i2">I2</a></td><td>Biên lọc <code>from</code>, <code>to</code> của hai operation đọc Audit Event</td><td>không</td><td>Đã chuyển vào hồ sơ (H8)</td></tr>
+</tbody></table></div>
+
+<article class="issue" id="i1" data-issue="I1">
+<h2>I1 — Audit Event do agent tạo có phải mang <code>provider</code> và <code>model</code> của Agent Run không, và audit lấy hai giá trị đó từ đâu?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Dữ liệu · Provenance · API và sự kiện</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>PRD đòi Audit Event của agent có <code>provider</code>, <code>model</code> và file export có hai trường này, nhưng hợp đồng, DDL và thư viện phát Audit Event của platform đều không có; thêm thì phải sửa hợp đồng, DDL, migration của audit và mọi service phát.</td></tr>
+<tr><th scope="row">Nguồn</th><td><a href="../../../../overview/sections/14-shared-context-and-orchestration-architecture.html#req-ctx-audit-001">CTX-AUDIT-001</a>-AC02 (“event ghi actor Synthesis Agent kèm agentRunId, provider và model”); CTX-AUDIT-002 Main Flow (mỗi event gồm “agentRunId, provider, model”); <code>docs/api-design/components/schemas/orchestration.yaml#/AuditEvent</code> và <code>common.yaml#/ActorRef</code> (không có <code>provider</code>, <code>model</code>); <code>docs/database/ddl/audit.sql</code> (<code>app.audit_event</code> không có cột); <code>libs/ts/platform/src/audit/audit.ts</code> (<code>AuditInput</code> không có trường)</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>CTX-AUDIT-001-AC02 (phần <code>provider</code>, <code>model</code>); N5; S01, S02 nếu chọn A; export ở <a href="../../PID-00117/index.html">PID-00117</a></td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Mở · Cần OQ</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Thêm <code>provider</code>, <code>model</code> tùy chọn vào <code>AuditEvent</code>, <code>app.audit_event</code> và <code>AuditInput</code>; service phát điền khi actor là agent</td><td>Cần OQ và DBQ; sửa hợp đồng, DDL, platform ở nguồn; audit thêm migration, consumer lưu, API trả hai trường (PID hoặc slice sau); test AC02 đủ</td></tr>
+<tr><td>B</td><td>Service phát ghi <code>provider</code>, <code>model</code> vào <code>summary</code></td><td>Không đổi schema; không lọc hay xuất thành cột riêng được; export CSV phải tách chuỗi</td></tr>
+<tr><td>C</td><td>Audit không lưu; giao diện và export tra Agent Run (orchestration) theo <code>agentRunId</code></td><td>Không đổi audit; PID-00117 và màn History gọi thêm orchestration; Agent Run phải còn khi tra</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — giữ Audit Event tự đủ cho export và lưu trữ lâu (NFR-RET-008), không phụ thuộc Agent Run còn hay đã bị purge. Hồ sơ hiện lập theo phương án an toàn: PID này không thêm trường; CTX-AUDIT-001-AC02 chỉ kiểm phần actor agent và <code>agentRunId</code>; <code>provider</code>, <code>model</code> ở Ngoài phạm vi (N5) và mục “Phải sửa ở nguồn” của trang ticket.</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I1" value="A"> A — Thêm provider, model tùy chọn vào AuditEvent, app.audit_event và AuditInput; service phát điền khi actor là agent</label>
+<label><input type="radio" name="I1" value="B"> B — Service phát ghi provider, model vào summary</label>
+<label><input type="radio" name="I1" value="C"> C — Audit không lưu; giao diện và export tra Agent Run theo agentRunId</label>
+<label><input type="radio" name="I1" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p>Đưa vào PC-08 Phần I, mục 00045.C1 — chờ PO chốt (cần OQ, có thể cần DBQ: không chốt theo ủy quyền).</p>
+<p><strong>Câu trả lời đã ghi:</strong> —</p>
+</article>
+
+<article class="issue" id="i2" data-issue="I2">
+<h2>I2 — Khi đọc Audit Event (<code>listProjectAuditEvents</code>, <code>listAccountAuditEvents</code>), <code>from</code> và <code>to</code> có tính cả mốc không, và <code>from</code> lớn hơn hoặc bằng <code>to</code> thì trả gì?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>API và sự kiện</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Hợp đồng chỉ khai <code>from</code>, <code>to</code> dạng date-time cho hai operation này; cách tính mốc đổi kết quả lọc của Activity and History, và trả 400 thì hợp đồng phải khai thêm.</td></tr>
+<tr><th scope="row">Nguồn</th><td><code>docs/api-design/paths/14-shared-context-and-orchestration-architecture.yaml</code>: hai operation chỉ có <code>{ name: from, … format: date-time }</code>; cùng file, <code>getUsageSummary</code> (PC-07 F2) ghi “<code>from</code> tính cả mốc, <code>to</code> không tính mốc … <code>from</code> ≥ <code>to</code> trả <code>400 validation_failed</code>”</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>EC18; S02</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H8)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Như <code>getUsageSummary</code>: <code>from</code> tính cả mốc, <code>to</code> không tính mốc; <code>from</code> ≥ <code>to</code> trả 400 <code>validation_failed</code>; bỏ trống là không giới hạn phía đó</td><td>Một quy ước trong cả hợp đồng; ghi mô tả và khai 400 ở nguồn; web gửi <code>to</code> là đầu ngày sau ngày cuối đã chọn</td></tr>
+<tr><td>B</td><td>Tính cả hai mốc; <code>from</code> &gt; <code>to</code> trả 200 trang rỗng</td><td>Không cần khai 400; khác quy ước của <code>getUsageSummary</code></td></tr>
+<tr><td>C</td><td>Tính cả hai mốc; <code>from</code> &gt; <code>to</code> trả 400 <code>validation_failed</code></td><td>Khai 400 ở nguồn; khác quy ước của <code>getUsageSummary</code></td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — cùng quy ước PO đã chốt ở PC-07 F2 trong cùng file hợp đồng, web dùng một cách chọn khoảng thời gian cho cả hai màn. Hồ sơ hiện lập theo phương án A (EC18, S02).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I2" value="A"> A — Như getUsageSummary: from tính cả mốc, to không tính mốc; from ≥ to trả 400 validation_failed</label>
+<label><input type="radio" name="I2" value="B"> B — Tính cả hai mốc; from &gt; to trả 200 trang rỗng</label>
+<label><input type="radio" name="I2" value="C"> C — Tính cả hai mốc; from &gt; to trả 400 validation_failed</label>
+<label><input type="radio" name="I2" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — như <code>getUsageSummary</code>: <code>from</code> tính cả mốc, <code>to</code> không tính mốc, <code>from</code> ≥ <code>to</code> trả 400 <code>validation_failed</code> — chốt theo đề xuất theo ủy quyền của PO (PC-08 mục 00045.I2) — PO Trịnh Quang Trung, 04/12/2026 → H8</p>
+</article>
+
+<section class="no-print">
+<h2 id="xuat">Sao chép câu trả lời</h2>
+<p><button type="button" id="copy">Sao chép câu trả lời</button> <button type="button" id="clear">Xoá phiếu đã điền</button></p>
+<textarea id="out" readonly aria-label="Câu trả lời để dán vào phiên agent"></textarea>
+</section>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00045</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00045 · Vấn đề chưa chốt · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+<script>
+// Gom phiếu đã điền thành văn bản để dán vào phiên agent. Lưu tạm trong trình duyệt của người điền.
+(function () {
+  var pkg = document.title.split(' ')[0];
+  var key = 'sires-issues-' + location.pathname;
+  var forms = Array.prototype.slice.call(document.querySelectorAll('article.issue form.answer'));
+  function state() {
+    return forms.map(function (f) {
+      var id = f.closest('article').getAttribute('data-issue');
+      var r = f.querySelector('input[type=radio]:checked');
+      return { id: id, choice: r ? r.value : '', label: r ? r.parentNode.textContent.trim() : '',
+        note: f.note.value.trim(), who: f.who.value.trim(), date: f.date.value.trim() };
+    });
+  }
+  function render() {
+    var lines = [pkg + ' — câu trả lời phiếu vấn đề'];
+    state().forEach(function (s) {
+      if (!s.choice && !s.note) return;
+      lines.push(s.id + ': ' + (s.label || 'Khác') + (s.note ? ' — ' + s.note : '') + ' — ' + (s.who || '(chưa ghi người trả lời)') + (s.date ? ', ' + s.date : ''));
+    });
+    document.getElementById('out').value = lines.length > 1 ? lines.join('\n') : '';
+  }
+  function save() { try { localStorage.setItem(key, JSON.stringify(state())); } catch (e) {} }
+  function load() {
+    var saved; try { saved = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { saved = []; }
+    (saved || []).forEach(function (s) {
+      var f = forms.filter(function (x) { return x.closest('article').getAttribute('data-issue') === s.id; })[0];
+      if (!f) return;
+      var r = f.querySelector('input[type=radio][value="' + s.choice + '"]'); if (r) r.checked = true;
+      f.note.value = s.note || ''; f.who.value = s.who || ''; f.date.value = s.date || '';
+    });
+  }
+  forms.forEach(function (f) { f.addEventListener('input', function () { save(); render(); }); f.addEventListener('change', function () { save(); render(); }); });
+  document.getElementById('copy').addEventListener('click', function () {
+    render(); var o = document.getElementById('out'); o.select();
+    try { navigator.clipboard.writeText(o.value); } catch (e) { document.execCommand('copy'); }
+  });
+  document.getElementById('clear').addEventListener('click', function () {
+    forms.forEach(function (f) { f.reset(); }); try { localStorage.removeItem(key); } catch (e) {} render();
+  });
+  load(); render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S01 của ticket PID-00044: quy tắc miền và schema Drizzle.">
+<title>S01 — Quy tắc miền và schema Drizzle | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00044</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00044</p><h1>S01 — Quy tắc miền và schema Drizzle</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây. Slice này viết phần không cần HTTP mà S02–S07 dùng lại: quy tắc vòng đời project, quy tắc Research Context, khai báo bảng Drizzle và cổng kiểm Workflow hoạt động (bản hiện thực thật ở S07).</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>— (nền cho S02–S07; test đơn vị cho EC03, EC05, EC06, EC20)</td></tr>
+<tr><th scope="row">Output spec</th><td>O1 (phần quy tắc), O4, O6</td></tr>
+<tr><th scope="row">Bước spec</th><td>B1</td></tr>
+<tr><th scope="row">Edge case</th><td>EC02 (quy tắc), EC03, EC05, EC06, EC20 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>— (PID-00017, PID-00158 đã merge vào <code>develop</code>)</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Khai báo Drizzle cho <code>app.research_project</code>, <code>app.research_context_version</code>, <code>app.conversation</code> và các cột cần để đếm của <code>app.pending_action</code> (<code>account_id</code>, <code>project_id</code>, <code>status</code>) — file <code>apps/workspace/src/db/schema.ts</code> (có sẵn, hiện rỗng). Tên cột, kiểu, ràng buộc đúng <code>docs/database/ddl/workspace.sql</code>; không sinh migration từ schema này (migration đã có, <a href="../../../../../architecture/sections/06-data-architecture.html#s-6-10">kiến trúc 6.10</a>).</li>
+<li>Quy tắc vòng đời trong <code>apps/workspace/src/projects/</code> (tạo mới), dùng <code>assertResearchProjectTransition</code> của <code>apps/workspace/src/domain/state-machines.ts</code> (có sẵn) cho Active ↔ Archived: lưu trữ chỉ từ Active; mở lại chỉ từ Archived; xóa mềm từ Active hoặc Archived (ghi <code>deleted_at</code> = thời điểm hiện tại, <code>purge_after</code> = <code>deleted_at</code> + 30 ngày, <code>status_before_deletion</code> = <code>status</code>; <code>status</code> giữ nguyên); khôi phục chỉ khi đã xóa và thời điểm hiện tại &lt; <code>purge_after</code>, về <code>status_before_deletion</code> và xóa ba cột (EC05, EC06). Chuyển sai → lỗi miền mà S02–S04 ánh xạ thành 409 <code>invalid_transition</code> kèm <code>currentState</code> (EC03) hoặc 409 <code>restore_window_expired</code>.</li>
+<li>Thời điểm hiện tại là tham số của quy tắc (nguồn thời gian tiêm được), để test dùng đồng hồ giả (H4); không đọc đồng hồ hệ thống bên trong quy tắc.</li>
+<li>Quy tắc ghi: mọi lệnh ghi (sửa project, Research Context mới) trên project Archived → lỗi miền ánh xạ 409 <code>project_archived</code> (EC02, dùng ở S02, S04).</li>
+<li>Quy tắc Research Context: version mới = số lớn nhất hiện có + 1; bản cũ không sửa; <code>changedFields</code> = tên trường của <code>ResearchContextInput</code> có giá trị khác bản hiện hành (mảng so theo thứ tự phần tử); <code>confirmedBy</code> là actor Researcher (H5) (EC20).</li>
+<li>Cổng kiểm Workflow hoạt động: một interface trong <code>apps/workspace/src/projects/</code> trả số Workflow của project ở Running, Waiting for User, Paused hoặc Interrupted (<a href="../../../../../overview/sections/07-workspace-and-project.html#proj-crud-003">PROJ-CRUD-003</a> Preconditions). S03 dùng bản giả trong test; S07 hiện thực bằng bản sao (H1). Không viết bản hiện thực “luôn 0” cho mã chạy thật (mục 7 trang ticket).</li>
+<li>Test đơn vị trong <code>apps/workspace/src/projects/project-rules.spec.ts</code> (tạo mới).</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/workspace:test</code> → đạt, gồm các test có sẵn trong <code>apps/workspace/src/db/</code></li>
+<li>Test: <code>apps/workspace/src/projects/project-rules.spec.ts › chuyển trạng thái hợp lệ và sai</code> (EC03), <code>› khôi phục trong và quá hạn 30 ngày</code> (EC05), <code>› xóa từ Archived rồi khôi phục về Archived</code> (EC06), <code>› version kế tiếp và changedFields</code> (EC20)</li>
+<li><code>pnpm nx run @sires/workspace:typecheck</code>, <code>pnpm nx run @sires/workspace:lint</code> → đạt</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Quy tắc chạy không cần database, thời điểm là tham số; khai báo Drizzle khớp DDL; test của EC03, EC05, EC06, EC20 đạt.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00044</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00044 · Slice S01 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

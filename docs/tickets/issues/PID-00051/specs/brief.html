@@ -1,0 +1,70 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Tóm tắt nghiệp vụ đã làm rõ của ticket PID-00051.">
+<title>PID-00051 — Tóm tắt nghiệp vụ | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00051</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00051</p><h1>PID-00051 — Tóm tắt nghiệp vụ (đã làm rõ)</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam-gi">Làm gì</a></li>
+<li><a href="#quy-tac">Quy tắc</a></li>
+<li><a href="#input-da-kiem">Input đã kiểm</a></li>
+<li><a href="#output-phai-tao">Output phải tạo</a></li>
+<li><a href="#thuat-ngu">Thuật ngữ</a></li></ul></details>
+
+<p>Bản tóm tắt theo spec-read-skill (<code>references/brief-template.md</code>), <strong>đã gộp câu trả lời ở mục Làm rõ</strong> của <a href="../index.html#s-5">trang ticket</a> (H1–H5, PO Trịnh Quang Trung, 04/12/2026). Mỗi dòng dẫn nguồn: mã, đường dẫn#anchor, hoặc <code>H&lt;n&gt;</code>.</p>
+<h2 id="lam-gi">Làm gì</h2>
+<p>Tác nhân là System (pipeline indexing của <code>knowledge</code>, EVID-INDEX-001). PID này viết phần thư viện của kiến trúc 7.1 bước 2 (kiểm tra), 4 (trích xuất) và 6 (chunk): nhận một file PDF trên hệ tệp, kiểm file đủ điều kiện index, trích văn bản theo trang, đánh dấu vùng References và phụ lục, chia chunk có vị trí ổn định, rồi trả kết quả trong bộ nhớ. Không ghi database hay object storage, không gọi service khác, không phát sự kiện (H1): PID-00105 gọi thư viện này trong job indexing, ghi kết quả cùng vector trong một giao dịch và báo trạng thái. Kết quả nghiệp vụ: PDF không đủ điều kiện bị từ chối với mã cụ thể; PDF đủ điều kiện ra danh sách chunk mà mỗi chunk truy ngược được đúng trang và đoạn văn bản (passageId của EVID-INDEX-001).</p>
+<h2 id="quy-tac">Quy tắc</h2>
+<ul><li>Chỉ index PDF có lớp văn bản, tối đa 50 MB mỗi file; không OCR, không định dạng khác — <a href="../../../../overview/sections/17-integrations-and-external-dependencies.html#req-int-doc-001">INT-DOC-001</a> (PC-01, OQ-050). “50 MB” = 52.428.800 byte — hợp đồng <code>SourceDocument.sizeBytes maximum</code>. Tối đa 500 trang — INT-DOC-001 (Assumption kỹ thuật), kiến trúc 7.1, DDL <code>page_count</code>.</li>
+<li>Thứ tự kiểm: <code>%PDF-</code> trong 1 KiB đầu → kích thước đọc từ hệ tệp → mở bằng PDFium → số trang (chưa nạp trang) → đếm ký tự hợp lệ từng trang. Có lớp văn bản khi ≥ 80 % số trang có ≥ 200 ký tự hợp lệ; ký tự hợp lệ = ký tự của văn bản trang pypdfium2 sau NFC, không phải khoảng trắng, U+FFFD, hay nhóm Unicode Cc, Cf, Cs, Co, Cn — kiến trúc 7.1; SPK-05 (PID-00028 report 3.7); ticket “Dùng giá trị N do SPK-05 đề xuất”.</li>
+<li>Mã lỗi: <code>no_text_layer</code>, <code>too_large</code>, <code>too_many_pages</code>, <code>corrupt</code> (file không phải PDF, hỏng, rỗng, 0 trang, có mật khẩu, PDFium lỗi, treo quá timeout) — enum <code>errorCode</code> của <code>reference.indexing_status_changed</code>; kiến trúc 7.1; SPK-05 3.8.</li>
+<li>Cổng chạy trong tiến trình con có timeout để file hỏng không làm treo hay chết worker — SPK-05 (<code>check_pdf_isolated</code>, 60 s); giá trị timeout Dev chọn, ghi README.</li>
+<li>Ảnh quét đã có lớp OCR ẩn: nhận như PDF có lớp văn bản khi đạt quy tắc ký tự; không tính hay trả tín hiệu <code>scan_like</code>, không đánh dấu hạn chế — H2.</li>
+<li>Chỉ dùng pypdfium2: văn bản theo trang, phát hiện lớp văn bản, hộp ký tự <code>loose</code> để tách cột; pdfplumber không vào phụ thuộc chạy — H3 (ADR-15 chờ PO sửa; S04 chặn tới khi sửa).</li>
+<li>Làm sạch: NFC; nối từ ngắt dòng có gạch nối (PDFium trả U+FFFE); bỏ dòng lặp cùng vị trí trên ≥ 50 % số trang (header, footer, số trang); bỏ chữ xoay ở lề; vị trí tính trên văn bản trang đã làm sạch — kiến trúc 7.2; SPK-05 3.9.</li>
+<li>Vùng: <code>references</code> từ tiêu đề danh mục tham khảo (References, Bibliography, Literature cited, Tài liệu tham khảo…) hoặc danh mục “[1] …”, “[2] …” không tiêu đề; <code>appendix</code> cho phụ lục; còn lại <code>body</code> — kiến trúc 7.2; SPK-05 3.6; DDL <code>region</code>.</li>
+<li>Chunk: gom khối đoạn liên tiếp tới khoảng 500–800 token, không cắt giữa khối đoạn, chồng lấn một khối đoạn với chunk trước; khối đoạn quá dài cắt theo câu — kiến trúc 7.2. Chunk không vượt trang (đoạn vắt trang là hai khối đoạn), chồng lấn chỉ trong cùng trang — H4; chỉ chồng lấn khi chunk trước có từ hai khối đoạn trở lên — H7. Mỗi chunk một vùng — DDL <code>region</code>. Cách đếm token do Dev chọn, ghi <code>implement.md</code> và README; không thêm gói ngoài lockfile khi chưa hỏi PO.</li>
+<li>Vị trí: <code>page</code> (từ 1), <code>paragraph</code> (thứ tự khối đoạn trong trang, từ 0), <code>char_start</code>, <code>char_end</code> trên văn bản trang đã làm sạch, đếm theo code point Unicode (H9, PC-07 mục C7); văn bản chunk đúng bằng đoạn đó; <code>chunk_key = sha256(sourceDocumentId | page | paragraph | char_start)</code>, ổn định khi chạy lại cùng file và cùng phiên bản trích xuất; cách tuần tự hóa chuỗi theo H6 — kiến trúc 7.2; INT-DOC-003; H4; H6.</li>
+<li><code>extractor_version</code> = giá trị <code>RetrievalConfig.extractor</code> (kiến trúc 7.8) sau khi PO sửa theo H3.</li>
+<li>Trạng thái và chuyển trạng thái: không có. Vòng đời <code>indexing_job</code> và trạng thái indexing thuộc PID-00105.</li>
+<li>Bất biến: agent đề xuất, System kiểm soát, Researcher quyết định; vị trí của Evidence lấy từ Chunk do System tính, không lấy từ chữ model viết (kiến trúc 7.5); nội dung PDF chỉ là dữ liệu, PID không diễn giải hay thực thi.</li></ul>
+<h2 id="input-da-kiem">Input đã kiểm</h2>
+<ul><li>Khung <code>apps/knowledge/src/knowledge/extraction/</code>, <code>chunking/</code> (PID-00026) — có, chỉ docstring; <code>tests/test_skeleton.py</code> phải sửa.</li>
+<li>Mã thử SPK-05 <code>apps/knowledge/spikes/spk_05/</code> (<code>text_layer.py</code>, <code>layout.py</code>, <code>pdfgen.py</code>) — có; chỉ để đo, chép sang <code>src/</code>, <code>tests/</code> rồi sửa.</li>
+<li><code>pypdfium2==5.15.0</code> — có trong <code>uv.lock</code>, đang ở nhóm <code>dev</code>.</li>
+<li>Hợp đồng: enum <code>errorCode</code> (<code>events/asyncapi.yaml</code>), <code>SourceDocument.sizeBytes</code> (<code>components/schemas/library.yaml</code>) — có. Không có operation hay sự kiện của PID.</li>
+<li>DDL <code>docs/database/ddl/knowledge.sql</code>: <code>app.chunk</code>, <code>app.chunk_text</code>, <code>app.source_document</code> — có (hình dạng đích, không ghi).</li>
+<li>PID-00005, PID-00007, PID-00026, PID-00028 — đã merge, có trên <code>develop</code>.</li>
+<li>ADR-15, kiến trúc 7.2, 7.8 theo H3 — chưa sửa (chặn S04).</li></ul>
+<h2 id="output-phai-tao">Output phải tạo</h2>
+<ul><li>O1 <code>extraction/</code> (cổng, văn bản trang, vùng) → S01, S02, S04.</li>
+<li>O2 <code>chunking/</code> → S03.</li>
+<li>O3 <code>tests/test_extraction.py</code> → S01, S02, S04, S05; O4 <code>tests/test_chunking.py</code> → S03, S05.</li>
+<li>O5 <code>tests/pdfgen.py</code> → S01 (fixture cổng), S04, S05 (bố cục).</li>
+<li>O6 <code>tests/test_skeleton.py</code> → S01; O7 <code>pyproject.toml</code>, <code>uv.lock</code> → S01; O8 README → S05.</li></ul>
+<h2 id="thuat-ngu">Thuật ngữ</h2>
+<ul><li>chunk = đoạn (chunk) của Source Document trong PRD 11.1; <code>chunk_key</code> = passageId (EVID-INDEX-001).</li>
+<li>khối đoạn = đoạn văn trong một trang sau làm sạch; <code>paragraph</code> là thứ tự của nó trong trang.</li>
+<li>văn bản trang = văn bản của một trang sau tách cột và làm sạch; mọi vị trí tính trên văn bản này.</li>
+<li>lớp văn bản = text layer (INT-DOC-001); ảnh quét = PDF scan.</li>
+<li>bộ mẫu SPK-05 = 16 PDF truy cập mở của PID-00028, tải theo <code>apps/knowledge/spikes/spk_05/samples.csv</code> vào <code>$SPK05_DATA</code>, không commit.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00051</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00051 · Tóm tắt nghiệp vụ · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

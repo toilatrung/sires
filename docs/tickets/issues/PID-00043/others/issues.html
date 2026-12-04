@@ -1,0 +1,243 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Phiếu vấn đề chưa chốt của ticket PID-00043.">
+<title>PID-00043 — Vấn đề chưa chốt | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+<style>
+  .issue { border: 1px solid var(--line); padding: 4px 16px 16px; margin: 16px 0; }
+  .issue h2 { margin-top: 12px; }
+  .answer { background: var(--wash); padding: 12px; margin-top: 12px; }
+  .answer fieldset { border: 0; margin: 0; padding: 0; }
+  .answer legend { font-weight: 600; margin-bottom: 4px; }
+  .answer label { display: block; margin: 4px 0; }
+  .answer textarea, .answer input[type="text"] { width: 100%; max-width: 100%; font: inherit; padding: 6px; box-sizing: border-box; }
+  .answer .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin-top: 8px; }
+  #out { width: 100%; min-height: 8em; font: 13px/1.4 ui-monospace, monospace; box-sizing: border-box; }
+  @media print { .no-print { display: none; } }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00043</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00043</p><h1>PID-00043 — Vấn đề chưa chốt · Phiếu trả lời</h1>
+
+<p>spec-clarify-skill lập trang này khi còn vấn đề <strong>chưa chốt</strong>: PO chưa trả lời ngay trong phiên, cần hỏi thêm người khác (Tech lead với AQ, DBQ; đội eTroy OIDC với ETR), đã hết 5 lượt hỏi, hay cổng sẵn sàng chưa đạt. Hồ sơ vẫn được lập đủ; mỗi vấn đề là một phiếu <code>I&lt;n&gt;</code> (nhãn cục bộ của hồ sơ).</p>
+<ol><li>PO mở trang bằng trình duyệt, đánh dấu phương án, ghi điều kiện, người trả lời, ngày.</li>
+<li>Bấm <em>Sao chép câu trả lời</em> rồi dán vào phiên agent kèm lệnh <code>spec-clarify-skill PID-00043</code> (hoặc sửa thẳng dòng “Câu trả lời đã ghi” trong file).</li>
+<li>Agent chuyển mỗi câu trả lời thành <code>H&lt;n&gt;</code> ở mục 5 của trang ticket, cập nhật hồ sơ, đổi trạng thái phiếu thành “Đã chuyển vào hồ sơ (H<i>n</i>)”.</li></ol>
+<p>Câu hỏi nghiệp vụ chỉ PO trả lời; phiếu chưa phải câu trả lời khi “Câu trả lời đã ghi” còn trống. Năm phiếu dưới đây là vấn đề nhỏ không hỏi trong phiên 04/12/2026; không phiếu nào chặn slice. Cả năm phiếu đã chốt theo phương án đề xuất theo ủy quyền của PO (04/12/2026, phiếu chốt PC-08), chờ PO xem lại; câu trả lời chuyển thành H7–H11 ở <a href="../index.html#uy-quyen">mục 5 trang ticket</a>.</p>
+
+<div class="table-wrap"><table><thead><tr><th scope="col">Phiếu</th><th scope="col">Vấn đề</th><th scope="col">Chặn</th><th scope="col">Trạng thái</th></tr></thead><tbody>
+<tr><td><a href="#i1">I1</a></td><td><code>providerConnectionId</code> không tồn tại hoặc thuộc tài khoản khác</td><td>không</td><td>Đã chuyển vào hồ sơ (H7)</td></tr>
+<tr><td><a href="#i2">I2</a></td><td>Gán vào kết nối chưa Valid (Untested, Invalid)</td><td>không</td><td>Đã chuyển vào hồ sơ (H8)</td></tr>
+<tr><td><a href="#i3">I3</a></td><td>agent-core lỗi khi cần registry để kiểm năng lực</td><td>không</td><td>Đã chuyển vào hồ sơ (H9)</td></tr>
+<tr><td><a href="#i4">I4</a></td><td>Bỏ gán một agent chưa có gán riêng</td><td>không</td><td>Đã chuyển vào hồ sơ (H10)</td></tr>
+<tr><td><a href="#i5">I5</a></td><td>Cảnh báo năng lực của <code>default</code> khi tập agent thừa kế đổi</td><td>không</td><td>Đã chuyển vào hồ sơ (H11)</td></tr>
+</tbody></table></div>
+
+<article class="issue" id="i1" data-issue="I1">
+<h2>I1 — Khi gán model, <code>providerConnectionId</code> không tồn tại hoặc thuộc tài khoản khác thì <code>setAgentModelAssignment</code> trả mã gì?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>API và sự kiện · Phân quyền</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Hợp đồng của PUT chỉ khai 200, 400, 422; không có 404. Chọn mã khác nhau đổi test và cách web báo lỗi; trả lời khác nhau giữa “không tồn tại” và “của tài khoản khác” sẽ lộ việc kết nối tồn tại ở tài khoản khác.</td></tr>
+<tr><th scope="row">Nguồn</th><td><code>docs/api-design/paths/08-ai-assistant-and-multi-agent-orchestration.yaml</code> <code>setAgentModelAssignment</code> (phản hồi 200, 400, 422); <code>components/schemas/common.yaml#/ErrorCode</code>, <code>#/FieldErrorCode</code>; DDL FK ghép <code>(account_id, provider_connection_id)</code> và RLS của <code>app.provider_connection</code></td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>EC09; S03</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H7)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td><code>400 validation_failed</code>, <code>errors[]</code> có <code>field = providerConnectionId</code>, <code>code = invalid_value</code>; cùng một phản hồi cho “không tồn tại” và “của tài khoản khác”</td><td>Không sửa hợp đồng; web hiện lỗi ở trường chọn kết nối</td></tr>
+<tr><td>B</td><td><code>422 model_not_available</code> (coi như model không dùng được qua kết nối này)</td><td>Không sửa hợp đồng; gộp hai lỗi khác bản chất vào một mã, web khó báo đúng</td></tr>
+<tr><td>C</td><td>Thêm <code>404 not_found</code> vào phản hồi của PUT</td><td>Sửa hợp đồng (contract-updating-skill), sinh lại type</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — giá trị tham chiếu sai là lỗi đầu vào, mã đã có trong hợp đồng, không lộ dữ liệu tài khoản khác. Hồ sơ hiện lập theo: A (EC09, S03).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I1" value="A"> A — 400 validation_failed, lỗi ở trường providerConnectionId (invalid_value), cùng phản hồi cho hai trường hợp</label>
+<label><input type="radio" name="I1" value="B"> B — 422 model_not_available</label>
+<label><input type="radio" name="I1" value="C"> C — Thêm 404 not_found vào hợp đồng của PUT</label>
+<label><input type="radio" name="I1" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — <code>400 validation_failed</code>, lỗi ở trường <code>providerConnectionId</code> (<code>invalid_value</code>), cùng phản hồi cho “không tồn tại” và “của tài khoản khác” — chốt theo đề xuất theo ủy quyền của PO (PC-08 mục 00043.I1) — PO Trịnh Quang Trung, 04/12/2026 → H7</p>
+</article>
+
+<article class="issue" id="i2" data-issue="I2">
+<h2>I2 — Researcher gán model qua một Provider Connection chưa Valid (Untested hoặc Invalid) thì hệ thống chấp nhận hay từ chối?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Agent và model · API và sự kiện</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Kết nối Untested có <code>availableModels</code> rỗng hoặc cũ (sửa key, URL đưa về Untested); Invalid không chạy được agent. Chấp nhận thì có gán không dùng được; từ chối thì Researcher phải kiểm tra kết nối trước khi gán.</td></tr>
+<tr><th scope="row">Nguồn</th><td>PRD <a href="../../../../overview/sections/08-ai-assistant-and-multi-agent-orchestration.html#agent-provider-003">AGENT-PROVIDER-003</a> (điều kiện trước: Agent Model Assignment trỏ tới Provider Connection Valid); <a href="../../../../overview/sections/08-ai-assistant-and-multi-agent-orchestration.html#agent-provider-002">AGENT-PROVIDER-002</a> (sửa key hoặc URL đưa kết nối về Untested); hợp đồng <code>setAgentModelAssignment</code> không nói trạng thái kết nối</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>EC10; S03</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H8)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Từ chối: <code>422 model_not_available</code> khi kết nối không Valid</td><td>Không sửa hợp đồng (nên ghi thêm câu mô tả); mọi gán mới đều trỏ tới kết nối Valid</td></tr>
+<tr><td>B</td><td>Chấp nhận nếu <code>model</code> có trong <code>availableModels</code> hiện có, bất kể trạng thái</td><td>Không sửa hợp đồng; có thể lưu gán trỏ tới kết nối Invalid, readiness (PID-00085) báo sau</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — khớp điều kiện trước của AGENT-PROVIDER-003 và H3 (năng lực chỉ tin từ danh sách model đã kiểm). Hồ sơ hiện lập theo: A (EC10, S03).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I2" value="A"> A — Từ chối 422 model_not_available khi kết nối không Valid</label>
+<label><input type="radio" name="I2" value="B"> B — Chấp nhận nếu model có trong availableModels hiện có</label>
+<label><input type="radio" name="I2" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — từ chối <code>422 model_not_available</code> khi kết nối không Valid — chốt theo đề xuất theo ủy quyền của PO (PC-08 mục 00043.I2) — PO Trịnh Quang Trung, 04/12/2026 → H8</p>
+</article>
+
+<article class="issue" id="i3" data-issue="I3">
+<h2>I3 — Khi agent-core lỗi hoặc không trả lời lúc identity cần registry để kiểm năng lực (PUT, DELETE, list), identity xử lý thế nào?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>API và sự kiện · Agent và model</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>H2, H4 đòi kiểm năng lực theo registry; không có registry thì không kiểm được. Hợp đồng của bốn operation không khai 503, dù <code>ErrorCode</code> có <code>service_unavailable</code>.</td></tr>
+<tr><th scope="row">Nguồn</th><td><code>components/schemas/common.yaml#/ErrorCode</code> (500 <code>internal_error</code> cho lỗi không khai báo; 503 <code>service_unavailable</code>); hợp đồng bốn operation (không có 503); H2, H4</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>EC22; S02, S04</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H9)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Không lưu, không xóa; trả <code>500 internal_error</code>, log có mã tương quan</td><td>Không sửa hợp đồng; web hiện lỗi chung, Researcher thử lại</td></tr>
+<tr><td>B</td><td>Như A nhưng trả <code>503 service_unavailable</code>; thêm 503 vào phản hồi của bốn operation</td><td>Sửa hợp đồng; web phân biệt được lỗi tạm thời</td></tr>
+<tr><td>C</td><td>Lưu mà không kiểm năng lực</td><td>Trái H2, H4: có thể lưu cấu hình thiếu năng lực bắt buộc</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A cho lượt Xây (không sửa hợp đồng, an toàn: không bao giờ lưu khi chưa kiểm); cân nhắc B khi PO sửa hợp đồng ở Phải sửa ở nguồn mục 1–2. Hồ sơ hiện lập theo: A (EC22, S02, S04).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I3" value="A"> A — Không lưu, 500 internal_error</label>
+<label><input type="radio" name="I3" value="B"> B — Không lưu, 503 service_unavailable (thêm vào hợp đồng)</label>
+<label><input type="radio" name="I3" value="C"> C — Lưu mà không kiểm năng lực</label>
+<label><input type="radio" name="I3" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — không lưu, không xóa, <code>500 internal_error</code>, log có mã tương quan — chốt theo đề xuất theo ủy quyền của PO (PC-08 mục 00043.I3) — PO Trịnh Quang Trung, 04/12/2026 → H9</p>
+</article>
+
+<article class="issue" id="i4" data-issue="I4">
+<h2>I4 — Researcher bỏ gán (<code>clearAgentModelAssignment</code>) một agent hiện chưa có gán riêng thì trả gì, có ghi Audit Event không?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>API và sự kiện · Workflow và phê duyệt</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Hợp đồng của DELETE chỉ khai 204 và 409. Trả lỗi hay 204 đổi test và cách web gọi lại; ghi Audit Event cho lệnh không đổi gì làm nhiễu nhật ký APR-09.</td></tr>
+<tr><th scope="row">Nguồn</th><td><code>docs/api-design/paths/08-ai-assistant-and-multi-agent-orchestration.yaml</code> <code>clearAgentModelAssignment</code> (204, 409); H4 (409 dành cho trường hợp làm cấu hình hiệu lực không hợp lệ)</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>EC16; S03</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H10)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>204, không đổi dữ liệu, không ghi Audit Event (kết quả cuối đã đúng: agent thừa kế <code>default</code>)</td><td>Không sửa hợp đồng; gọi lại an toàn</td></tr>
+<tr><td>B</td><td><code>404 not_found</code></td><td>Sửa hợp đồng; web phải xử lý thêm một mã</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — DELETE lặp lại an toàn, không sửa hợp đồng, nhật ký chỉ ghi thay đổi thật. Hồ sơ hiện lập theo: A (EC16, S03). Điều kiện 409 của H4 vẫn áp dụng trước: <code>agent = default</code> luôn 409.</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I4" value="A"> A — 204, không đổi dữ liệu, không ghi Audit Event</label>
+<label><input type="radio" name="I4" value="B"> B — 404 not_found (thêm vào hợp đồng)</label>
+<label><input type="radio" name="I4" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — 204, không đổi dữ liệu, không ghi Audit Event — chốt theo đề xuất theo ủy quyền của PO (PC-08 mục 00043.I4) — PO Trịnh Quang Trung, 04/12/2026 → H10</p>
+</article>
+
+<article class="issue" id="i5" data-issue="I5">
+<h2>I5 — Khi tập agent thừa kế <code>default</code> đổi (gán riêng mới hoặc bỏ gán riêng), cảnh báo năng lực khuyến nghị của dòng <code>default</code> có được tính lại không?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Dữ liệu · Agent và model</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>H4 kiểm <code>default</code> theo các agent đang thừa kế và lưu cảnh báo vào <code>capability_warnings</code> lúc ghi. Bỏ gán riêng làm thêm agent thừa kế (có thể thiếu năng lực khuyến nghị) nhưng DELETE trả 204 không có thân; không tính lại thì danh sách hiện cảnh báo cũ.</td></tr>
+<tr><th scope="row">Nguồn</th><td>H4; AGENT-PROVIDER-003-AC04; DDL cột <code>capability_warnings</code> và trigger <code>row_version</code> của <code>app.agent_model_assignment</code></td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>EC25; S04</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H11)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Tính lại <code>capability_warnings</code> của dòng <code>default</code> trong cùng giao dịch với PUT, DELETE gán riêng; không ghi Audit Event riêng cho việc này</td><td>Cảnh báo luôn đúng; <code>rowVersion</code> của dòng <code>default</code> tăng khi cảnh báo đổi</td></tr>
+<tr><td>B</td><td>Giữ cảnh báo lúc ghi <code>default</code>, không tính lại</td><td>Ít mã nhất; cảnh báo có thể cũ tới khi Researcher gán lại <code>default</code></td></tr>
+<tr><td>C</td><td>List tính cảnh báo của <code>default</code> lúc đọc (cột chỉ giữ giá trị lúc ghi)</td><td>List phải gọi registry mỗi lần; agent-core lỗi thì list lỗi (I3)</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — giữ cảnh báo đúng mà list không phụ thuộc agent-core lúc đọc; ghi trong cùng giao dịch đã khóa theo tài khoản (EC24). Hồ sơ hiện lập theo: A (EC25, S04).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I5" value="A"> A — Tính lại cảnh báo của default trong cùng giao dịch, không ghi Audit Event riêng</label>
+<label><input type="radio" name="I5" value="B"> B — Giữ cảnh báo lúc ghi default, không tính lại</label>
+<label><input type="radio" name="I5" value="C"> C — List tính cảnh báo của default lúc đọc</label>
+<label><input type="radio" name="I5" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — tính lại <code>capability_warnings</code> của dòng <code>default</code> trong cùng giao dịch với PUT, DELETE gán riêng, không ghi Audit Event riêng — chốt theo đề xuất theo ủy quyền của PO (PC-08 mục 00043.I5) — PO Trịnh Quang Trung, 04/12/2026 → H11</p>
+</article>
+
+<section class="no-print">
+<h2 id="xuat">Sao chép câu trả lời</h2>
+<p><button type="button" id="copy">Sao chép câu trả lời</button> <button type="button" id="clear">Xoá phiếu đã điền</button></p>
+<textarea id="out" readonly aria-label="Câu trả lời để dán vào phiên agent"></textarea>
+</section>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00043</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00043 · Vấn đề chưa chốt · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+<script>
+// Gom phiếu đã điền thành văn bản để dán vào phiên agent. Lưu tạm trong trình duyệt của người điền.
+(function () {
+  var pkg = document.title.split(' ')[0];
+  var key = 'sires-issues-' + location.pathname;
+  var forms = Array.prototype.slice.call(document.querySelectorAll('article.issue form.answer'));
+  function state() {
+    return forms.map(function (f) {
+      var id = f.closest('article').getAttribute('data-issue');
+      var r = f.querySelector('input[type=radio]:checked');
+      return { id: id, choice: r ? r.value : '', label: r ? r.parentNode.textContent.trim() : '',
+        note: f.note.value.trim(), who: f.who.value.trim(), date: f.date.value.trim() };
+    });
+  }
+  function render() {
+    var lines = [pkg + ' — câu trả lời phiếu vấn đề'];
+    state().forEach(function (s) {
+      if (!s.choice && !s.note) return;
+      lines.push(s.id + ': ' + (s.label || 'Khác') + (s.note ? ' — ' + s.note : '') + ' — ' + (s.who || '(chưa ghi người trả lời)') + (s.date ? ', ' + s.date : ''));
+    });
+    document.getElementById('out').value = lines.length > 1 ? lines.join('\n') : '';
+  }
+  function save() { try { localStorage.setItem(key, JSON.stringify(state())); } catch (e) {} }
+  function load() {
+    var saved; try { saved = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { saved = []; }
+    (saved || []).forEach(function (s) {
+      var f = forms.filter(function (x) { return x.closest('article').getAttribute('data-issue') === s.id; })[0];
+      if (!f) return;
+      var r = f.querySelector('input[type=radio][value="' + s.choice + '"]'); if (r) r.checked = true;
+      f.note.value = s.note || ''; f.who.value = s.who || ''; f.date.value = s.date || '';
+    });
+  }
+  forms.forEach(function (f) { f.addEventListener('input', function () { save(); render(); }); f.addEventListener('change', function () { save(); render(); }); });
+  document.getElementById('copy').addEventListener('click', function () {
+    render(); var o = document.getElementById('out'); o.select();
+    try { navigator.clipboard.writeText(o.value); } catch (e) { document.execCommand('copy'); }
+  });
+  document.getElementById('clear').addEventListener('click', function () {
+    forms.forEach(function (f) { f.reset(); }); try { localStorage.removeItem(key); } catch (e) {} render();
+  });
+  load(); render();
+})();
+</script>
+</body>
+</html>

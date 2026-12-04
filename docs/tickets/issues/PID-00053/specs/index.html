@@ -19,7 +19,7 @@
 <header class="site-header"><a class="brand" href="../../../../tickets/index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00053</span></header>
 <main id="main-content">
 <p class="eyebrow">Spec kỹ thuật · PID-00053</p><h1>PID-00053 — Manuscript, file, revision dạng cây, template Default và Blank</h1>
-<p class="meta">Trạng thái biên soạn: Chờ duyệt · Xác nhận: Đề xuất — chờ PO duyệt · Ticket: <a href="../index.html">PID-00053</a> · Luồng: <code>manuscript</code> · Giai đoạn: PH-02 · Soạn 05/11/2026 · Dev thực thi theo spec-execution-skill</p>
+<p class="meta">Trạng thái biên soạn: Chờ duyệt · Xác nhận: Đề xuất — chờ PO duyệt · Ticket: <a href="../index.html">PID-00053</a> · Luồng: <code>manuscript</code> · Giai đoạn: PH-02 · Soạn 05/11/2026 · Sửa khi làm rõ 04/12/2026 (H1–H12, <a href="../index.html#s-5">trang ticket mục 5</a>) · Dev thực thi theo spec-execution-skill</p>
 <details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#s-1">1. Phạm vi và căn cứ</a></li>
 <li><a href="#s-2">2. Input</a></li>
 <li><a href="#s-3">3. Output</a></li>
@@ -33,9 +33,9 @@
 <tr><th scope="row">Mục đích</th><td>Mọi thay đổi bản thảo đi qua revision (DEC-57). Xây với stub, hội tụ ở PH-06.</td></tr>
 <tr><th scope="row">Luồng, giai đoạn</th><td><code>manuscript</code> · PH-02</td></tr>
 <tr><th scope="row">Ô trên FIG-301</th><td>Xây với stub · Xây</td></tr>
-<tr><th scope="row">AC phủ trong spec</th><td>PID-00053-AC01, PID-00053-AC02</td></tr>
-<tr><th scope="row">Căn cứ</th><td><a href="../../../../overview/sections/20-assumptions-constraints-and-open-questions.html#dec-57">DEC-57</a></td></tr>
-<tr><th scope="row">Không làm ở spec này</th><td>Change Proposal (<a href="../../PID-00079/index.html">PID-00079</a>); Build (<a href="../../PID-00108/index.html">PID-00108</a>)</td></tr>
+<tr><th scope="row">AC phủ trong spec</th><td>PID-00053-AC01, PID-00053-AC02, PID-00053-AC03 (thêm theo DEC-68, chờ PO xác nhận); phần thuộc luồng của MS-INIT-001, MS-TEMPLATE-001, MS-EDITOR-001, MS-REVISION-001, MS-AIWRITE-001, CTX-ASSEMBLY-001 (<a href="acceptance.html">acceptance.html</a>)</td></tr>
+<tr><th scope="row">Căn cứ</th><td><a href="../../../../overview/sections/20-assumptions-constraints-and-open-questions.html#dec-57">DEC-57</a>, <a href="../../../../overview/sections/20-assumptions-constraints-and-open-questions.html#dec-68">DEC-68</a> (PC-07 C3), PC-06 D3; H1–H12</td></tr>
+<tr><th scope="row">Không làm ở spec này</th><td>Change Proposal và Outdated (<a href="../../PID-00079/index.html">PID-00079</a>); Build (<a href="../../PID-00108/index.html">PID-00108</a>); Bibliography (<a href="../../PID-00095/index.html">PID-00095</a>); phía gọi <code>createRevisionFromManualSubmission</code> (<a href="../../PID-00074/index.html">PID-00074</a>); <a href="scope.html#ngoai-pham-vi">N1–N15</a></td></tr>
 </tbody></table></div>
 
 <h2 id="s-2">2. Input</h2>
@@ -43,91 +43,131 @@
 <ul><li><a href="../../../../tickets/sections/03-track-plans.html#s-3-12">Kế hoạch luồng manuscript</a></li>
 <li><a href="../../../../tickets/sections/02-phases-and-gates.html#ph-02">Giai đoạn PH-02, cổng ra</a></li>
 <li><a href="../../../../tickets/sections/01-tracks-and-boundaries.html#rule-1-4-1">Quy tắc ranh giới 1.4</a></li>
-<li>Requirement: <a href="../../../../overview/sections/17-integrations-and-external-dependencies.html#req-int-latex-005">INT-LATEX-005</a>, <a href="../../../../overview/sections/12-latex-manuscript-workspace.html#req-ms-init-001">MS-INIT-001</a>, <a href="../../../../overview/sections/12-latex-manuscript-workspace.html#req-ms-template-001">MS-TEMPLATE-001</a>, <a href="../../../../overview/sections/12-latex-manuscript-workspace.html#req-ms-build-001">MS-BUILD-001</a>, <a href="../../../../overview/sections/12-latex-manuscript-workspace.html#req-ms-editor-001">MS-EDITOR-001</a>, <a href="../../../../overview/sections/12-latex-manuscript-workspace.html#req-ms-revision-001">MS-REVISION-001</a>, <a href="../../../../overview/sections/12-latex-manuscript-workspace.html#req-ms-aiwrite-001">MS-AIWRITE-001</a>, <a href="../../../../overview/sections/14-shared-context-and-orchestration-architecture.html#req-ctx-assembly-001">CTX-ASSEMBLY-001</a></li>
-<li>Kịch bản: <a href="../../../../overview/sections/19-acceptance-criteria-and-test-scenarios.html#ts-08-01">TS-08-01</a>, <a href="../../../../overview/sections/19-acceptance-criteria-and-test-scenarios.html#ts-08-02">TS-08-02</a></li></ul>
+<li>Requirement: <a href="../../../../overview/sections/17-integrations-and-external-dependencies.html#req-int-latex-005">INT-LATEX-005</a>, <a href="../../../../overview/sections/12-latex-manuscript-workspace.html#req-ms-init-001">MS-INIT-001</a>, <a href="../../../../overview/sections/12-latex-manuscript-workspace.html#req-ms-template-001">MS-TEMPLATE-001</a>, <a href="../../../../overview/sections/12-latex-manuscript-workspace.html#req-ms-build-001">MS-BUILD-001</a>, <a href="../../../../overview/sections/12-latex-manuscript-workspace.html#req-ms-editor-001">MS-EDITOR-001</a>, <a href="../../../../overview/sections/12-latex-manuscript-workspace.html#req-ms-revision-001">MS-REVISION-001</a>, <a href="../../../../overview/sections/12-latex-manuscript-workspace.html#req-ms-aiwrite-001">MS-AIWRITE-001</a>, <a href="../../../../overview/sections/14-shared-context-and-orchestration-architecture.html#req-ctx-assembly-001">CTX-ASSEMBLY-001</a>, <a href="../../../../overview/sections/18-data-and-state-specifications.html#req-data-conc-001">DATA-CONC-001</a>, <a href="../../../../overview/sections/18-data-and-state-specifications.html#req-data-store-001">DATA-STORE-001</a>, <a href="../../../../overview/sections/18-data-and-state-specifications.html#req-data-idemp-001">DATA-IDEMP-001</a></li>
+<li>Kịch bản: <a href="../../../../overview/sections/19-acceptance-criteria-and-test-scenarios.html#ts-08-01">TS-08-01</a>, <a href="../../../../overview/sections/19-acceptance-criteria-and-test-scenarios.html#ts-08-02">TS-08-02</a></li>
+<li>Dữ liệu: <a href="../../../../database/sections/08-research-and-manuscript.html#s-8-4">database 8.4</a>, <a href="../../../../database/sections/08-research-and-manuscript.html#s-8-5">8.5</a> (commit trong một giao dịch); <a href="../../../../architecture/sections/06-data-architecture.html#s-6-4">kiến trúc 6.4</a> (outbox), <a href="../../../../architecture/sections/06-data-architecture.html#s-6-6">6.6</a> (object storage)</li></ul>
 <h3 id="s-2-2">2.2. Mã nguồn</h3>
 <div class="table-wrap"><table><thead><tr><th scope="col">Đường dẫn</th><th scope="col">Đọc để</th></tr></thead><tbody>
-<tr><td><code>apps/manuscript/README.md</code></td><td>Phạm vi sở hữu, cổng, hợp đồng</td></tr>
-<tr><td><code>apps/manuscript/src/app.module.ts</code></td><td>Nơi gắn module mới</td></tr>
-<tr><td><code>libs/ts/platform/src/index.ts</code></td><td>API thư viện nền</td></tr>
+<tr><td><code>apps/manuscript/README.md</code></td><td>Phạm vi sở hữu, bản sao chỉ đọc, module theo PID</td></tr>
+<tr><td><code>apps/manuscript/src/app.module.ts</code>, <code>apps/manuscript/src/revisions/revisions.module.ts</code></td><td>Nơi gắn module (module rỗng có sẵn)</td></tr>
+<tr><td><code>apps/manuscript/src/db/</code> (<code>database.testkit.ts</code>, <code>migration.spec.ts</code>, <code>schema.ts</code>, <code>migrate.ts</code>), <code>apps/manuscript/migrations/</code></td><td>Testkit database (vai trò, seed project, Manuscript), so schema với DDL, <code>MIGRATION_TAGS</code></td></tr>
+<tr><td><code>apps/manuscript/src/domain/state-machines.ts</code></td><td>Khai báo state machine <code>manuscript_file</code> (PID-00030 S02)</td></tr>
+<tr><td><code>libs/ts/platform/src/index.ts</code></td><td><code>withAccountTransaction</code>, <code>emitAudit</code>, <code>writeEvent</code>, <code>OutboxRelay</code>, <code>EventConsumer</code>, <code>applyReplica</code>, <code>runIdempotent</code>, <code>ServiceAuthGuard</code>, <code>InternalCallers</code>, <code>ProblemException</code></td></tr>
+<tr><td><code>libs/ts/testing/src/containers/</code>, <code>libs/ts/testing/src/fakes/broker.fake.ts</code></td><td><code>startMinio</code>, <code>FakeBroker</code></td></tr>
+<tr><td><code>apps/planning/src/db/database.module.ts</code>, <code>apps/planning/src/config/database.config.ts</code></td><td>Mẫu kết nối database lúc chạy (<code>DATABASE_APP_URL</code>, <code>DATABASE_SYSTEM_URL</code>)</td></tr>
+<tr><td><code>apps/sandbox-runner/spikes/spk-06/fixtures/default/</code></td><td>Cấu trúc và gói của Default đã build thành công (SPK-06)</td></tr>
+<tr><td><code>infra/local/.env.example</code>, <code>infra/local/compose.yaml</code></td><td><code>S3_ENDPOINT</code>, MinIO cục bộ</td></tr>
 </tbody></table></div>
 <h3 id="s-2-3">2.3. Hợp đồng và dữ liệu</h3>
 <h4>Operation hiện thực</h4><div class="table-wrap"><table><thead><tr><th scope="col">Method</th><th scope="col">Path</th><th scope="col">operationId</th><th scope="col">File</th><th scope="col">Tóm tắt</th></tr></thead><tbody>
-<tr><td><code>GET</code></td><td><code>/projects/{projectId}/manuscript</code></td><td><code>getManuscript</code></td><td><code>docs/api-design/paths/12-latex-manuscript-workspace.yaml</code></td><td>Manuscript của project</td></tr>
-<tr><td><code>POST</code></td><td><code>/projects/{projectId}/manuscript</code></td><td><code>initManuscript</code></td><td><code>docs/api-design/paths/12-latex-manuscript-workspace.yaml</code></td><td>Khởi tạo Manuscript (Default hoặc Blank)</td></tr>
-<tr><td><code>PATCH</code></td><td><code>/projects/{projectId}/manuscript</code></td><td><code>updateManuscriptBuildConfig</code></td><td><code>docs/api-design/paths/12-latex-manuscript-workspace.yaml</code></td><td>Sửa cấu hình build (file chính, compiler)</td></tr>
-<tr><td><code>GET</code></td><td><code>/projects/{projectId}/manuscript/files</code></td><td><code>listManuscriptFiles</code></td><td><code>docs/api-design/paths/12-latex-manuscript-workspace.yaml</code></td><td>File explorer</td></tr>
-<tr><td><code>GET</code></td><td><code>/projects/{projectId}/manuscript/files/{fileId}/content</code></td><td><code>getManuscriptFileContent</code></td><td><code>docs/api-design/paths/12-latex-manuscript-workspace.yaml</code></td><td>Nội dung file</td></tr>
-<tr><td><code>GET</code></td><td><code>/projects/{projectId}/manuscript/revisions</code></td><td><code>listManuscriptRevisions</code></td><td><code>docs/api-design/paths/12-latex-manuscript-workspace.yaml</code></td><td>Lịch sử revision</td></tr>
-<tr><td><code>POST</code></td><td><code>/projects/{projectId}/manuscript/revisions</code></td><td><code>commitManuscriptChanges</code></td><td><code>docs/api-design/paths/12-latex-manuscript-workspace.yaml</code></td><td>Lưu thay đổi trực tiếp của Researcher (tạo revision)</td></tr>
-<tr><td><code>GET</code></td><td><code>/projects/{projectId}/manuscript/revisions/{revisionId}</code></td><td><code>getManuscriptRevision</code></td><td><code>docs/api-design/paths/12-latex-manuscript-workspace.yaml</code></td><td>Chi tiết revision và diff so với revision cha</td></tr>
-<tr><td><code>POST</code></td><td><code>/internal/projects/{projectId}/manuscript/context-bundle</code></td><td><code>getManuscriptContextBundle</code></td><td><code>docs/api-design/internal/manuscript.yaml</code></td><td>Nội dung file ở revision hiện hành và danh sách citation key hợp lệ</td></tr>
+<tr><td><code>GET</code></td><td><code>/projects/{projectId}/manuscript</code></td><td><code>getManuscript</code></td><td><code>docs/api-design/paths/12-latex-manuscript-workspace.yaml</code></td><td>Manuscript của project, <code>ETag</code></td></tr>
+<tr><td><code>POST</code></td><td><code>/projects/{projectId}/manuscript</code></td><td><code>initManuscript</code></td><td><code>docs/api-design/paths/12-latex-manuscript-workspace.yaml</code></td><td>Khởi tạo Default hoặc Blank, revision <code>init</code>; <code>Idempotency-Key</code></td></tr>
+<tr><td><code>PATCH</code></td><td><code>/projects/{projectId}/manuscript</code></td><td><code>updateManuscriptBuildConfig</code></td><td><code>docs/api-design/paths/12-latex-manuscript-workspace.yaml</code></td><td>Sửa <code>mainFile</code>, <code>compiler</code>; <code>If-Match</code></td></tr>
+<tr><td><code>GET</code></td><td><code>/projects/{projectId}/manuscript/files</code></td><td><code>listManuscriptFiles</code></td><td><code>docs/api-design/paths/12-latex-manuscript-workspace.yaml</code></td><td>File explorer, <code>revisionId</code> tùy chọn</td></tr>
+<tr><td><code>GET</code></td><td><code>/projects/{projectId}/manuscript/files/{fileId}/content</code></td><td><code>getManuscriptFileContent</code></td><td><code>docs/api-design/paths/12-latex-manuscript-workspace.yaml</code></td><td>Nội dung file, <code>revisionId</code> tùy chọn</td></tr>
+<tr><td><code>GET</code></td><td><code>/projects/{projectId}/manuscript/revisions</code></td><td><code>listManuscriptRevisions</code></td><td><code>docs/api-design/paths/12-latex-manuscript-workspace.yaml</code></td><td>Lịch sử, mới nhất trước</td></tr>
+<tr><td><code>POST</code></td><td><code>/projects/{projectId}/manuscript/revisions</code></td><td><code>commitManuscriptChanges</code></td><td><code>docs/api-design/paths/12-latex-manuscript-workspace.yaml</code></td><td>Lưu thay đổi của Researcher, khôi phục; <code>Idempotency-Key</code></td></tr>
+<tr><td><code>GET</code></td><td><code>/projects/{projectId}/manuscript/revisions/{revisionId}</code></td><td><code>getManuscriptRevision</code></td><td><code>docs/api-design/paths/12-latex-manuscript-workspace.yaml</code></td><td>Chi tiết revision và thay đổi so với cha</td></tr>
+<tr><td><code>POST</code></td><td><code>/internal/projects/{projectId}/manuscript/context-bundle</code></td><td><code>getManuscriptContextBundle</code></td><td><code>docs/api-design/internal/manuscript.yaml</code></td><td>Bundle cho agent-core (<code>x-callers: [agent-core]</code>)</td></tr>
+<tr><td><code>POST</code></td><td><code>/internal/projects/{projectId}/manuscript/manual-submission-revisions</code></td><td><code>createRevisionFromManualSubmission</code></td><td><code>docs/api-design/internal/manuscript.yaml</code> (thêm trong nhánh làm rõ, H6)</td><td>Revision <code>manual_submission</code> cho planning (<code>x-callers: [planning]</code>); <code>Idempotency-Key</code></td></tr>
 </tbody></table></div>
+<h4>Operation gọi</h4>
+<ul><li>Operation nội bộ của research đọc upload (H3; chưa có trong hợp đồng — Phải sửa ở nguồn mục 1, S10 chặn).</li></ul>
+<h4>Sự kiện</h4>
+<ul><li>Phát: <code>manuscript.object_status_changed</code> (revision mới: <code>objectType = revision</code>, <code>toState = Created</code>; H12), <code>audit.recorded</code> — <code>docs/api-design/events/asyncapi.yaml</code>.</li>
+<li>Nghe: <code>project.lifecycle_changed</code> → <code>replica.project_state</code> (PC-06 D3).</li></ul>
+<h4>Bảng</h4>
+<ul><li>Ghi: <code>app.manuscript</code>, <code>app.manuscript_file</code>, <code>app.manuscript_revision</code>, <code>replica.project_state</code>, <code>app.outbox</code>, bảng idempotency và inbox của <code>@sires/platform</code>. Đọc: <code>app.bibliography_entry</code>, <code>replica.reference_state</code>. DDL <code>docs/database/ddl/manuscript.sql</code>, <code>00-common.sql</code>.</li></ul>
 <h3 id="s-2-4">2.4. Điều kiện tiên quyết</h3>
 <div class="table-wrap"><table><thead><tr><th scope="col">Điều kiện</th><th scope="col">Hiện trạng</th><th scope="col">Chặn?</th></tr></thead><tbody>
-<tr><td><a href="../../PID-00002/index.html">PID-00002</a> Thư viện nền TS: outbox + relay, inbox, idempotency, audit-emit</td><td>Chưa làm</td><td>Có</td></tr>
-<tr><td><a href="../../PID-00003/index.html">PID-00003</a> Thư viện nền TS: service-auth guard và token nội bộ</td><td>Chưa làm</td><td>Có</td></tr>
-<tr><td><a href="../../PID-00004/index.html">PID-00004</a> Thư viện test: Testcontainers, FakeOidcProvider, fake broker, FakeSourceAdapter, LocalKms</td><td>Chưa làm</td><td>Có</td></tr>
-<tr><td><a href="../../PID-00007/index.html">PID-00007</a> Sinh type TS từ AsyncAPI và client Python từ hợp đồng</td><td>Chưa làm</td><td>Có</td></tr>
-<tr><td><a href="../../PID-00030/index.html">PID-00030</a> Manuscript: migration và khung module</td><td>Chưa làm</td><td>Có</td></tr>
+<tr><td><a href="../../PID-00002/index.html">PID-00002</a> Thư viện nền TS: outbox + relay, inbox, idempotency, audit-emit</td><td>Đã merge vào <code>develop</code></td><td>Không</td></tr>
+<tr><td><a href="../../PID-00003/index.html">PID-00003</a> Thư viện nền TS: service-auth guard và token nội bộ</td><td>Đã merge vào <code>develop</code></td><td>Không</td></tr>
+<tr><td><a href="../../PID-00004/index.html">PID-00004</a> Thư viện test: Testcontainers, FakeOidcProvider, fake broker, FakeSourceAdapter, LocalKms</td><td>Đã merge vào <code>develop</code></td><td>Không</td></tr>
+<tr><td><a href="../../PID-00007/index.html">PID-00007</a> Sinh type TS từ AsyncAPI và client Python từ hợp đồng</td><td>Đã merge vào <code>develop</code></td><td>Không</td></tr>
+<tr><td><a href="../../PID-00030/index.html">PID-00030</a> Manuscript: migration và khung module</td><td>Đã merge vào <code>develop</code></td><td>Không</td></tr>
+<tr><td>Hợp đồng <code>createRevisionFromManualSubmission</code>, <code>source = manual_submission</code> (H6)</td><td>Sửa trong nhánh làm rõ 04/12/2026</td><td>S09 chờ nhánh merge</td></tr>
+<tr><td>Operation nội bộ research đọc upload, chỗ lưu upload (H3)</td><td>Chưa có; cần DBQ</td><td>Có — S10</td></tr>
+<tr><td>Cột <code>message</code> của <code>manuscript_revision</code></td><td>Chưa có; cần DBQ</td><td>Có — phần lưu <code>message</code> của S05</td></tr>
 </tbody></table></div>
 <h3 id="s-2-5">2.5. Môi trường và lệnh</h3>
 <pre>pnpm install
-pnpm local:up
-pnpm --filter @sires/manuscript dev</pre>
+pnpm nx run @sires/manuscript:test     # cần Docker: PostgreSQL 16 + pgvector, MinIO của Testcontainers
+pnpm local:up                           # chạy service cục bộ: cần DATABASE_APP_URL, DATABASE_SYSTEM_URL, RABBITMQ_URL,
+pnpm --filter @sires/manuscript dev     # S3_ENDPOINT, biến bucket, khóa, giới hạn dung lượng (README; bucket cục bộ chờ luồng infra)</pre>
 
 <h2 id="s-3">3. Output</h2>
 <div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Loại</th><th scope="col">Đường dẫn</th><th scope="col">Mô tả</th><th scope="col">Kiểm bằng</th></tr></thead><tbody>
-<tr><td id="o1">O1</td><td>Module</td><td><code>apps/manuscript/src/revisions/</code> (tạo mới)</td><td>Hiện thực 9 operation theo hợp đồng</td><td>Test ở dòng dưới</td></tr>
-<tr><td id="o2">O2</td><td>Test</td><td><code>apps/manuscript/src/revisions/revisions.spec.ts</code> (tạo mới)</td><td>Test theo Tiêu chí nghiệm thu</td><td>Lệnh ở mục 6</td></tr>
+<tr><td id="o1">O1</td><td>Module</td><td><code>apps/manuscript/src/revisions/</code> (có sẵn, rỗng)</td><td>Hiện thực 10 operation ở mục 2.3; client research (S10)</td><td>Test ở O2</td></tr>
+<tr><td id="o2">O2</td><td>Test</td><td><code>apps/manuscript/src/revisions/revisions.spec.ts</code>, <code>templates.spec.ts</code>, <code>blob-store.spec.ts</code>, <code>project-lifecycle.consumer.spec.ts</code>, <code>context-bundle.spec.ts</code>, <code>manual-submission.spec.ts</code>, <code>file-upload.spec.ts</code> (tạo mới)</td><td>Test theo Tiêu chí nghiệm thu và edge case</td><td>Lệnh ở mục 6</td></tr>
+<tr><td id="o3">O3</td><td>Migration</td><td><code>apps/manuscript/migrations/0002_*.sql</code> (tạo mới), <code>meta/_journal.json</code>, <code>apps/manuscript/src/db/migration.spec.ts</code> (có sẵn); <code>docs/database/ddl/manuscript.sql</code>, <code>docs/database/sections/08-research-and-manuscript.html</code> 8.4 (có sẵn, H6)</td><td>CHECK <code>source</code> thêm <code>manual_submission</code>, <code>manuscript_revision_manual_ck</code></td><td><code>migration.spec.ts</code></td></tr>
+<tr><td id="o4">O4</td><td>Schema, kết nối</td><td><code>apps/manuscript/src/db/schema.ts</code>, <code>apps/manuscript/src/app.module.ts</code> (có sẵn); <code>apps/manuscript/src/db/database.module.ts</code>, <code>apps/manuscript/src/config/database.config.ts</code> (tạo mới)</td><td>Schema Drizzle theo DDL; hai pool <code>_app</code>, <code>_system</code></td><td>Test S01</td></tr>
+<tr><td id="o5">O5</td><td>Consumer</td><td><code>apps/manuscript/src/revisions/</code> (tạo mới trong thư mục)</td><td><code>project.lifecycle_changed</code> → <code>replica.project_state</code>; relay outbox</td><td><code>project-lifecycle.consumer.spec.ts</code></td></tr>
+<tr><td id="o6">O6</td><td>Kho blob</td><td><code>apps/manuscript/src/revisions/</code> (tạo mới trong thư mục)</td><td>Object storage theo SHA-256, giới hạn dung lượng</td><td><code>blob-store.spec.ts</code></td></tr>
+<tr><td id="o7">O7</td><td>Mẫu</td><td><code>apps/manuscript/src/revisions/templates.ts</code> (tạo mới)</td><td>Nội dung Default, Blank dạng chuỗi TypeScript</td><td><code>templates.spec.ts</code></td></tr>
+<tr><td id="o8">O8</td><td>Gói, tài liệu</td><td><code>apps/manuscript/package.json</code>, <code>apps/manuscript/README.md</code> (có sẵn)</td><td>Gói <code>minio</code> qua <code>catalog:</code>; README: consumer, biến môi trường, <code>message</code> chưa lưu</td><td>Đọc lại; <code>pnpm install</code></td></tr>
 </tbody></table></div>
 
 <h2 id="s-4">4. Thiết kế kỹ thuật</h2>
 <h3 id="s-4-1">4.1. Dữ liệu</h3>
-<p>Không có bảng mới.</p>
+<p>Không có bảng mới. Migration <code>0002</code> sửa CHECK <code>manuscript_revision.source</code> (thêm <code>manual_submission</code>) và thêm <code>manuscript_revision_manual_ck</code>; DDL tham chiếu và database 8.4 sửa cùng PR (H6). Nội dung file ở object storage theo SHA-256 (DATA-STORE-001); <code>tree</code> của mỗi revision là bản chụp <code>{path: sha256}</code>. Chi tiết ở <a href="../designs/notes.html#du-lieu">designs/notes</a>.</p>
 <h3 id="s-4-2">4.2. API</h3>
-<p>Hiện thực đúng 9 operation ở mục 2.3. Lỗi theo <code>components/responses.yaml</code>; lệnh ghi có <code>Idempotency-Key</code>; cập nhật dùng <code>If-Match</code>.</p>
+<p>Hiện thực đúng 10 operation ở mục 2.3. Lỗi theo <code>components/responses.yaml</code>. <code>initManuscript</code>, <code>commitManuscriptChanges</code>, <code>createRevisionFromManualSubmission</code> có <code>Idempotency-Key</code>; <code>updateManuscriptBuildConfig</code> dùng <code>If-Match</code> (không có <code>Idempotency-Key</code>). Mã đã chốt: khởi tạo lần hai <code>409 action_not_allowed_in_state</code> (H11); Archived <code>409 project_archived</code>, chưa có bản sao hoặc xóa mềm <code>404 not_found</code> (H8); <code>lualatex</code> <code>400</code> (H7); <code>mainFile</code> sai <code>400</code> (H10); quá cỡ <code>413</code> (H9); base cũ <code>409 base_revision_mismatch</code>. Mã hợp đồng chưa khai ghi ở Phải sửa ở nguồn mục 4 của trang ticket.</p>
 <h3 id="s-4-3">4.3. Sự kiện</h3>
-<p>Không có sự kiện.</p>
+<ul><li>Phát qua outbox trong cùng giao dịch: <code>audit.recorded</code> cho mỗi lệnh ghi thành công; <code>manuscript.object_status_changed</code> cho mỗi revision mới (<code>objectType = revision</code>, <code>toState = Created</code>, H12).</li>
+<li>Nghe <code>project.lifecycle_changed</code> ghi <code>replica.project_state</code> bằng vai trò <code>_system</code> (PC-06 D3); inbox bỏ bản trùng, <code>applyReplica</code> bỏ bản cũ.</li></ul>
 <h3 id="s-4-4">4.4. Quy tắc và trạng thái</h3>
-<ul><li>Khởi tạo Default, Blank</li>
-<li>Thao tác file; mỗi thay đổi tạo revision</li>
-<li>Cấu hình build</li>
-<li><code>getManuscriptContextBundle</code></li></ul>
+<ul><li>Khởi tạo Default (8 file, mẫu cố định, H4, H5), Blank (<code>main.tex</code> rỗng); revision 1 <code>source = init</code>, actor Researcher.</li>
+<li>Thao tác file; mỗi thay đổi tạo một revision, cha là revision hiện hành, khóa dòng Manuscript; xóa mềm; đổi tên = xóa mềm + file mới; khôi phục là revision mới <code>direct_edit</code>; <code>bibliography/references.bib</code> chỉ System sửa.</li>
+<li>Revision <code>manual_submission</code>: một revision mỗi lần nộp, <code>beforeHash</code> từng file, có <code>taskId</code> (H1, H2).</li>
+<li>Cấu hình build: <code>compiler</code> pdfLaTeX, XeLaTeX (H7); <code>mainFile</code> là file <code>.tex</code> Active (H10).</li>
+<li><code>getManuscriptContextBundle</code> chỉ đọc, revision hiện hành, <code>ref</code> có phiên bản.</li>
+<li>Trạng thái: <code>manuscript_file</code> Active → Deleted; revision bất biến.</li></ul>
 <h3 id="s-4-5">4.5. Giao diện</h3>
 <p>Không có giao diện.</p>
 <h3 id="s-4-6">4.6. Agent và model</h3>
 <p>Không gọi model trực tiếp.</p>
 <h3 id="s-4-7">4.7. Lỗi và trường hợp biên</h3>
+<p>EC01–EC31 ở <a href="scope.html#edge-case">scope.html</a>. Tóm tắt:</p>
 <div class="table-wrap"><table><thead><tr><th scope="col">Trường hợp</th><th scope="col">Xử lý</th></tr></thead><tbody>
-<tr><td>Khởi tạo lần hai</td><td>Từ chối, một Manuscript mỗi project</td></tr>
-<tr><td>Đường dẫn file ra ngoài workspace</td><td>Từ chối</td></tr>
+<tr><td>Khởi tạo lần hai</td><td><code>409 action_not_allowed_in_state</code>, một Manuscript mỗi project (EC01)</td></tr>
+<tr><td>Đường dẫn file ra ngoài workspace</td><td><code>400 validation_failed</code> (EC05)</td></tr>
+<tr><td>Commit trên revision cũ, hai commit đồng thời</td><td><code>409 base_revision_mismatch</code> (EC08, EC09)</td></tr>
+<tr><td>Nộp Task Manual có <code>beforeHash</code> lệch</td><td><code>409 base_revision_mismatch</code>, cả lần nộp không ghi (EC25)</td></tr>
+<tr><td>Project Archived / chưa đồng bộ hoặc xóa mềm</td><td><code>409 project_archived</code> / <code>404 not_found</code> (EC03, EC04)</td></tr>
 </tbody></table></div>
 
 <h2 id="s-5">5. Các bước thực hiện</h2>
 <ol>
-<li id="b1"><strong>B1</strong> Khởi tạo Default, Blank — Kết quả: Quy tắc miền có test đơn vị — Kiểm tra: pnpm nx run @sires/manuscript:test</li>
-<li id="b2"><strong>B2</strong> Thao tác file; mỗi thay đổi tạo revision — Kết quả: Quy tắc miền có test đơn vị — Kiểm tra: pnpm nx run @sires/manuscript:test</li>
-<li id="b3"><strong>B3</strong> Cấu hình build — Kết quả: Quy tắc miền có test đơn vị — Kiểm tra: pnpm nx run @sires/manuscript:test</li>
-<li id="b4"><strong>B4</strong> <code>getManuscriptContextBundle</code> — Kết quả: Quy tắc miền có test đơn vị — Kiểm tra: pnpm nx run @sires/manuscript:test</li>
-<li id="b5"><strong>B5</strong> Controller và service theo hợp đồng cho 9 operation ở mục 4.2 — Kết quả: Khớp OpenAPI — Kiểm tra: Contract test</li>
-<li id="b6"><strong>B6</strong> Test tích hợp với Testcontainers — Kết quả: Tiêu chí nghiệm thu đạt — Kiểm tra: pnpm nx run @sires/manuscript:test</li>
+<li id="b1"><strong>B1</strong> Migration <code>0002</code>, DDL tham chiếu, database 8.4, <code>MIGRATION_TAGS</code>, schema Drizzle, kết nối database — Kết quả: schema khớp DDL đã sửa — Kiểm tra: <code>pnpm nx run @sires/manuscript:test</code> (S01)</li>
+<li id="b2"><strong>B2</strong> Consumer <code>project.lifecycle_changed</code>, relay outbox — Kết quả: bản sao vòng đời đúng — Kiểm tra: <code>project-lifecycle.consumer.spec.ts</code> (S02)</li>
+<li id="b3"><strong>B3</strong> Kho blob, giới hạn dung lượng — Kết quả: ghi, đọc, khử trùng lặp — Kiểm tra: <code>blob-store.spec.ts</code> (S03)</li>
+<li id="b4"><strong>B4</strong> Khởi tạo Default, Blank; <code>getManuscript</code> — Kết quả: PID-00053-AC01, MS-INIT-001 — Kiểm tra: <code>revisions.spec.ts</code>, <code>templates.spec.ts</code> (S04)</li>
+<li id="b5"><strong>B5</strong> Commit, khôi phục, lịch sử — Kết quả: PID-00053-AC02, MS-EDITOR-001, MS-REVISION-001 — Kiểm tra: <code>revisions.spec.ts</code> (S05)</li>
+<li id="b6"><strong>B6</strong> Liệt kê file, đọc nội dung ở revision bất kỳ — Kiểm tra: <code>revisions.spec.ts</code> (S06)</li>
+<li id="b7"><strong>B7</strong> Cấu hình build với <code>If-Match</code> — Kiểm tra: <code>revisions.spec.ts</code> (S07)</li>
+<li id="b8"><strong>B8</strong> <code>getManuscriptContextBundle</code> — Kết quả: MS-AIWRITE-001-AC01, CTX-ASSEMBLY-001-AC01 — Kiểm tra: <code>context-bundle.spec.ts</code> (S08)</li>
+<li id="b9"><strong>B9</strong> <code>createRevisionFromManualSubmission</code> — Kết quả: PID-00053-AC03 — Kiểm tra: <code>manual-submission.spec.ts</code> (S09)</li>
+<li id="b10"><strong>B10</strong> Nội dung từ <code>fileUploadId</code> qua research (stub) — Kiểm tra: <code>file-upload.spec.ts</code> (S10, chặn)</li>
 </ol>
 
 <h2 id="s-6">6. Kiểm tra hoàn thành</h2>
 <pre>pnpm nx run @sires/manuscript:test
+pnpm nx run @sires/manuscript:typecheck
+pnpm nx run @sires/manuscript:lint
 pnpm nx affected -t lint typecheck test build
-node scripts/development/check-tracks.mjs
+node scripts/development/check-tracks.mjs --base origin/develop
 node scripts/docs/add-license.mjs --check</pre>
 <div class="table-wrap"><table><thead><tr><th scope="col">AC</th><th scope="col">Test</th><th scope="col">Kết quả mong đợi</th></tr></thead><tbody>
-<tr><td>PID-00053-AC01</td><td><code>apps/manuscript/src/revisions/revisions.spec.ts</code></td><td>Given khởi tạo Default, When liệt kê file, Then có <code>main.tex</code>, <code>bibliography/references.bib</code>, <code>figures/</code>, <code>sections/</code>.</td></tr>
-<tr><td>PID-00053-AC02</td><td><code>apps/manuscript/src/revisions/revisions.spec.ts</code></td><td>Given commit trên revision cũ, When gửi, Then bị từ chối theo DATA-CONC-001.</td></tr>
+<tr><td>PID-00053-AC01</td><td><code>apps/manuscript/src/revisions/revisions.spec.ts › AC01 Default tạo cấu trúc mẫu</code></td><td>Given khởi tạo Default, When liệt kê file, Then có <code>main.tex</code>, <code>bibliography/references.bib</code>, <code>figures/.gitkeep</code>, năm file <code>sections/</code>; revision 1 <code>init</code>.</td></tr>
+<tr><td>PID-00053-AC02</td><td><code>apps/manuscript/src/revisions/revisions.spec.ts › AC02 commit trên revision cũ bị từ chối</code></td><td>Given commit trên revision cũ, When gửi, Then <code>409 base_revision_mismatch</code> theo DATA-CONC-001, không tạo revision.</td></tr>
+<tr><td>PID-00053-AC03</td><td><code>apps/manuscript/src/revisions/manual-submission.spec.ts › AC03 một revision cho cả lần nộp</code></td><td>Một revision <code>manual_submission</code> cho cả lần nộp; <code>beforeHash</code> lệch thì <code>409</code>, không ghi.</td></tr>
 </tbody></table></div>
+<p>AC requirement: <a href="acceptance.html">acceptance.html</a>.</p>
 
 <h2 id="s-7">7. Giới hạn và điểm dừng</h2>
-<ul><li><strong>Không được sửa:</strong> thư mục ngoài luồng <code>manuscript</code>; <code>docs/</code>; file sinh tự động (<code>libs/ts/contracts/src/generated/</code>, <code>docs/ui-design/pages/</code>, <code>docs/api-design/dist/</code>); migration đã có.</li>
+<ul><li><strong>Không được sửa:</strong> thư mục ngoài luồng <code>manuscript</code>; <code>docs/</code>, trừ <code>docs/database/ddl/manuscript.sql</code> và mục 8.4 của <code>docs/database/sections/08-research-and-manuscript.html</code> ở S01 (H6); file sinh tự động (<code>libs/ts/contracts/src/generated/</code>, <code>docs/ui-design/pages/</code>, <code>docs/api-design/dist/</code>); migration đã có (<code>0000</code>, <code>0001</code>).</li>
 <li><strong>Dừng và hỏi khi:</strong> hợp đồng hay DDL thiếu điều cần dùng; gặp hành vi spec không nói tới; cần sửa luồng khác (đề xuất PID riêng, quy tắc 1.4).</li>
-<li><strong>Câu hỏi đề xuất (chưa cấp mã):</strong> Không có.</li></ul>
+<li><strong>Câu hỏi đề xuất (chưa cấp mã):</strong> cần DBQ: chỗ lưu upload của research (S10), cột <code>message</code> (S05); cần OQ: bỏ <code>lualatex</code> khỏi nguồn (H7). Phiếu I7: con số giới hạn dung lượng.</li></ul>
 <nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← Ticket PID-00053</a><a href="../../../index.html#pids">Danh sách PID</a></nav>
 </main>
 <footer>SIRes · Spec kỹ thuật PID-00053 · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>

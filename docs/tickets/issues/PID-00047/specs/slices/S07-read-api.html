@@ -1,0 +1,52 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S07 của ticket PID-00047.">
+<title>S07 — API đọc Agent Run, transcript debug luôn 404 | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00047</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00047</p><h1>S07 — API đọc Agent Run, transcript debug luôn 404</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây. Test dùng dòng <code>app.agent_run</code> seed. Transcript debug thuộc PID mới (H3); <code>usage</code> của run chưa có usage theo H9: <code>null</code>, làm sau khi hợp đồng sửa (Phải sửa ở nguồn mục 4 ở trang ticket).</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>CTX-ASSEMBLY-001-AC01, UX-MONITOR-001-AC01 (phần danh sách), UX-MONITOR-006-AC01, NFR-RET-009-AC01 (phần debug tắt), INT-PROVIDER-006-AC01</td></tr>
+<tr><th scope="row">Output spec</th><td>O1, O3</td></tr>
+<tr><th scope="row">Bước spec</th><td>B8</td></tr>
+<tr><th scope="row">Edge case</th><td>EC37, EC38, EC39, EC40 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01 (schema); <a href="../../../PID-00046/index.html">PID-00046</a> merge vào <code>develop</code> (<code>WorkflowEngine</code>, cổng giao việc, schema <code>workflow</code>, <code>workflow_step</code>); bước 1, 2 phần <code>usage</code> chờ sửa hợp đồng (H9, <a href="../../index.html#sua-o-nguon">Phải sửa ở nguồn mục 4</a>)</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li><code>GET /workflows/{workflowId}/agent-runs</code> (<code>listAgentRuns</code>) theo <code>docs/api-design/paths/14-shared-context-and-orchestration-architecture.yaml</code>: lọc <code>deliberationId</code>, <code>agent</code>, <code>instance</code>; thứ tự theo bước; <code>instance</code> kèm <code>agent</code> khác <code>analysis</code> → <code>422 instance_not_allowed</code> (EC38); mỗi phần tử là <code>AgentRun</code> ánh xạ như bước 2 (kể cả <code>usage</code>, EC40) — file trong <code>apps/orchestration/src/engine/agent-run/</code> (tạo mới).</li>
+<li><code>GET /agent-runs/{agentRunId}</code> (<code>getAgentRun</code>): ánh xạ cột sang <code>AgentRun</code>; <code>hasDebugTranscript = false</code>; run chưa kết thúc: <code>contextManifest</code>, <code>structuredOutput</code> = <code>{}</code>, <code>inputSummary</code> rỗng; run chưa có usage (Pending, Running, Cancelled không usage): <code>usage</code> = <code>null</code> (H9, EC40) — phần này làm sau khi hợp đồng cho phép <code>null</code>, trước đó không tự trả giá trị khác.</li>
+<li><code>GET /agent-runs/{agentRunId}/debug-transcript</code> → luôn <code>404</code> (EC39, H3).</li>
+<li>Xác thực và tách tài khoản theo thư viện nền như các API công khai khác của orchestration; workflow hoặc run của tài khoản khác, hoặc không có → <code>404</code> (EC37).</li>
+<li>Test <code>apps/orchestration/src/engine/agent-run/read-api.spec.ts</code> (tạo mới), kiểm phản hồi theo schema hợp đồng.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/orchestration:test</code> → đạt (cần Docker cho Testcontainers)</li>
+<li>Test: <code>read-api.spec.ts › context manifest</code> (CTX-ASSEMBLY-001-AC01), <code>› danh sách theo workflow</code> (UX-MONITOR-001-AC01), <code>› lọc theo phiên và instance</code> (UX-MONITOR-006-AC01), <code>› transcript debug 404</code> (NFR-RET-009-AC01, EC39), <code>› provenance</code> (INT-PROVIDER-006-AC01)</li>
+<li>Test: <code>read-api.spec.ts › tài khoản khác</code> (EC37), <code>› instance với agent khác analysis</code> (EC38), <code>› run chưa kết thúc</code> (EC40)</li>
+<li><code>pnpm nx run @sires/orchestration:typecheck</code>, <code>:lint</code> → đạt</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Ba operation trả đúng schema hợp đồng cho run đã kết thúc và chưa kết thúc; tài khoản khác không đọc được; transcript debug luôn <code>404</code>.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00047</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00047 · Slice S07 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

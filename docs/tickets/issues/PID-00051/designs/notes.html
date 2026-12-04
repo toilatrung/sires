@@ -1,0 +1,48 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Điều thiết kế đã chốt khi làm rõ ticket PID-00051.">
+<title>PID-00051 — Ghi chú thiết kế | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00051</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00051</p><h1>PID-00051 — Ghi chú thiết kế</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#du-lieu">Dữ liệu</a></li>
+<li><a href="#api-va-su-kien">API và sự kiện</a></li>
+<li><a href="#giao-dien">Giao diện</a></li>
+<li><a href="#agent-va-model">Agent và model</a></li></ul></details>
+
+<p>Chỉ ghi điều spec mục 4 chưa nói và đã chốt khi làm rõ (<code>H&lt;n&gt;</code> ở <a href="../index.html#s-5">trang ticket mục 5</a>) hoặc rút thẳng từ nguồn. Quyết định cần sửa nguồn ghi ở “Phải sửa ở nguồn” trên trang ticket. Chi tiết hiện thực Dev tự quyết (tên kiểu, tên hàm, cách đếm token, tiêu chí cắt khối đoạn, timeout) ghi ở <code>implement.md</code>, không ghi ở đây.</p>
+<h2 id="du-lieu">Dữ liệu</h2>
+<ul><li>Thư viện thuần (H1): kết quả trả trong bộ nhớ, không ghi bảng nào. Hình dạng khớp cột DDL <code>docs/database/ddl/knowledge.sql</code> để PID-00105 ghi mà không đổi nghĩa.</li>
+<li>Kết quả cổng kiểm: hoặc từ chối với một mã trong <code>no_text_layer</code>, <code>too_large</code>, <code>too_many_pages</code>, <code>corrupt</code> kèm số liệu (kích thước tệp và giới hạn 52.428.800 byte; số trang và giới hạn 500; số trang có ≥ 200 ký tự hợp lệ trên tổng số trang); hoặc đạt kèm số trang và văn bản trang thô để bước trích văn bản dùng lại.</li>
+<li>Kết quả đạt của tài liệu: số trang → <code>source_document.page_count</code> (1–500); <code>extractor_version</code> → <code>source_document.extractor_version</code> (giá trị <code>RetrievalConfig.extractor</code> của kiến trúc 7.8 sau khi PO sửa theo H3); văn bản trang đã làm sạch theo trang (PID-00105 quyết cách lưu vào object storage, <code>extracted_text_ref</code>); danh sách chunk.</li>
+<li>Chunk → <code>app.chunk</code>, <code>app.chunk_text</code>: <code>page</code> (≥ 1), <code>paragraph</code> (≥ 0, thứ tự trong trang của khối đoạn đầu tiên), <code>char_start</code> (≥ 0), <code>char_end</code> (&gt; <code>char_start</code>), <code>region</code> (<code>body</code>, <code>references</code>, <code>appendix</code>), <code>token_count</code>, <code>chunk_key</code> (32 byte, cột <code>bytea</code>), văn bản (→ <code>chunk_text.text</code>). <code>account_id</code>, <code>reference_id</code>, <code>id</code> do PID-00105 điền; <code>sourceDocumentId</code> là đầu vào, PID-00105 có id trước khi gọi chunking.</li>
+<li>Vị trí <code>char_start</code>, <code>char_end</code> đếm theo code point Unicode (chỉ số <code>str</code> của Python) trên văn bản trang đã làm sạch (NFC); văn bản chunk = văn bản trang <code>[char_start, char_end)</code>, gồm cả ký tự ngăn cách giữa các khối đoạn trong chunk. Theo PC-07 mục C7 (H9); nguồn chưa ghi đơn vị: trang ticket, Phải sửa ở nguồn mục 6.</li>
+<li><code>chunk_key</code> = sha256 (32 byte thô) của chuỗi UTF-8 <code>f"{source_document_id}|{page}|{paragraph}|{char_start}"</code>: UUID dạng chuẩn chữ thường có gạch nối (<code>str(uuid.UUID(...))</code>), số nguyên thập phân không đệm, dấu <code>|</code> đúng như công thức của kiến trúc 7.2 (H6). Đổi cách tuần tự hóa làm đổi mọi <code>chunk_key</code> đã index: không đổi khi chưa có ADR.</li>
+<li>Ràng buộc <code>chunk_key_uq (source_document_id, chunk_key)</code>: hai chunk của một tài liệu không bắt đầu ở cùng (<code>page</code>, <code>paragraph</code>, <code>char_start</code>). Vì vậy chồng lấn chỉ thêm khi chunk trước có từ hai khối đoạn trở lên (chunk một khối đoạn hay phần cắt câu thì chunk sau không chồng lấn), cùng trang (H4) và cùng vùng (H7).</li></ul>
+<h2 id="api-va-su-kien">API và sự kiện</h2>
+<ul><li>Không có API, không phát sự kiện (H1). Mã từ chối là tập con của enum <code>errorCode</code> của <code>reference.indexing_status_changed</code>; PID-00105 đưa mã vào sự kiện.</li>
+<li>Test so mã với hợp đồng bằng cách đọc <code>docs/api-design/events/asyncapi.yaml</code> bằng pyyaml (đã có trong nhóm <code>dev</code>), như <code>tests/migration_support.py</code> đọc DDL; không dùng mã sinh của <code>sires_common.generated</code>, vì vậy không đổi <code>project.json</code> của knowledge (H8).</li></ul>
+<h2 id="giao-dien">Giao diện</h2>
+<ul><li>Không có.</li></ul>
+<h2 id="agent-va-model">Agent và model</h2>
+<ul><li>Không có: không gọi model hay tokenizer của provider; <code>token_count</code> đếm theo cách Dev chọn ở S03.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00051</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00051 · Ghi chú thiết kế · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

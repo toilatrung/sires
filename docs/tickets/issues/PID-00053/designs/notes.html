@@ -1,0 +1,51 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Điều thiết kế đã chốt khi làm rõ ticket PID-00053.">
+<title>PID-00053 — Ghi chú thiết kế | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00053</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00053</p><h1>PID-00053 — Ghi chú thiết kế</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#du-lieu">Dữ liệu</a></li>
+<li><a href="#api-va-su-kien">API và sự kiện</a></li>
+<li><a href="#giao-dien">Giao diện</a></li>
+<li><a href="#agent-va-model">Agent và model</a></li></ul></details>
+
+<p>Chỉ ghi điều spec mục 4 chưa nói và đã chốt khi làm rõ (<code>H&lt;n&gt;</code>), hoặc suy ra từ DDL và hợp đồng khi lập hồ sơ (ghi rõ “suy ra”). Chi tiết hiện thực Dev tự quyết ghi ở <code>implement.md</code>, không ghi ở đây.</p>
+<h2 id="du-lieu">Dữ liệu</h2>
+<ul><li>Migration <code>0002</code>: CHECK <code>manuscript_revision.source</code> thêm <code>manual_submission</code>; <code>manuscript_revision_manual_ck CHECK (source &lt;&gt; 'manual_submission' OR task_id IS NOT NULL)</code>; DDL tham chiếu và database 8.4 sửa cùng PR của S01 (H6). Không thêm cột <code>message</code> (cần DBQ).</li>
+<li>Hash: SHA-256 viết hex thường 64 ký tự ở API (<code>contentHash</code>, <code>beforeHash</code>, <code>afterHash</code>), trong <code>tree</code> và trong khóa object; <code>content_hash</code> của DDL lưu bytes của cùng hash (suy ra: khóa object <code>&lt;sha256&gt;</code> ở kiến trúc 6.6; hợp đồng không nói dạng).</li>
+<li><code>file_type</code> theo đuôi: <code>.tex</code> → <code>tex</code>; <code>.bib</code> → <code>bib</code>; đuôi hình mà pdfLaTeX, XeLaTeX nhận → <code>figure</code> (danh sách Dev ghi <code>implement.md</code>); còn lại, gồm <code>figures/.gitkeep</code> → <code>other</code> (H5; suy ra).</li>
+<li>Đổi tên = dòng cũ Deleted + dòng mới Active ở <code>newPath</code> cùng <code>content_ref</code>; sửa = cập nhật dòng Active. Nhờ vậy một dòng <code>manuscript_file</code> chỉ gắn một đường dẫn, và ánh xạ đường dẫn → file ở revision cũ là dòng cùng đường dẫn có <code>created_at</code> ≤ lúc tạo revision &lt; <code>deleted_at</code> (suy ra từ DDL: không có cột revision trên <code>manuscript_file</code>).</li>
+<li>Nội dung mẫu Default, Blank là chuỗi trong mã TypeScript, không phải file <code>.tex</code>, <code>.bib</code> trong repo (công cụ giấy phép chèn header vào các đuôi đó).</li>
+<li>Kho blob ghi object trước giao dịch database; rollback để lại blob mồ côi theo địa chỉ nội dung, không ảnh hưởng đúng sai (DATA-STORE-001); dọn theo prefix ở PID purge.</li>
+<li>Giới hạn dung lượng một file là cấu hình, không có mặc định trong mã (H9); con số chờ PO (I7).</li></ul>
+<h2 id="api-va-su-kien">API và sự kiện</h2>
+<ul><li>Mã lỗi đã chốt: khởi tạo lần hai <code>409 action_not_allowed_in_state</code> (H11); project Archived <code>409 project_archived</code>, project đã xóa mềm hoặc chưa có bản sao <code>404 not_found</code> (H8); <code>lualatex</code> <code>400 validation_failed</code> (H7); <code>mainFile</code> không phải file <code>.tex</code> Active <code>400 validation_failed</code> (H10); vượt giới hạn <code>413 payload_too_large</code> (H9); Manuscript chưa có ở các operation công khai <code>404 not_found</code>, ở <code>createRevisionFromManualSubmission</code> <code>409 action_not_allowed_in_state</code> (hợp đồng).</li>
+<li>Sự kiện revision mới (khởi tạo, commit, nộp Task Manual): <code>manuscript.object_status_changed</code> với <code>data = {objectType: revision, objectId: &lt;revisionId&gt;, toState: Created}</code>, không có <code>fromState</code>; routing key do <code>eventRoutingKey</code> của <code>@sires/platform</code> sinh (<code>manuscript.object_status_changed.created</code>); khớp mock web PID-00115 (H12).</li>
+<li>Context bundle: mỗi mục <code>ref = {type: manuscript_file, id: &lt;fileId&gt;, version: &lt;revisionNumber&gt;}</code>, <code>layer = 4</code> (nội dung bản thảo là đầu vào của Task viết, PRD 14.2; Context Assembler tính lại), <code>content = {path, contentHash, text}</code>; file hình không có <code>text</code>. <code>fileTree</code> trả mọi lần; đường dẫn không có thì không có mục (vì <code>omitted</code> cần <code>TypedRef</code> có <code>id</code>) — suy ra khi lập hồ sơ, Phải sửa ở nguồn mục 6 ghi để hợp đồng nói rõ.</li>
+<li>Kiểu nội dung của <code>getManuscriptFileContent</code>: <code>figure</code> → <code>application/octet-stream</code>; <code>tex</code>, <code>bib</code>, <code>other</code> → <code>text/plain; charset=utf-8</code> khi là UTF-8 hợp lệ, không thì <code>application/octet-stream</code> (suy ra: hợp đồng có hai kiểu, DDL không lưu kiểu nội dung).</li>
+<li><code>createRevisionFromManualSubmission</code>: phía nhận theo hợp đồng sửa trong nhánh làm rõ (H1, H2, H6); <code>submittedBy</code> là actor Researcher; không có trường <code>message</code>.</li></ul>
+<h2 id="giao-dien">Giao diện</h2>
+<ul><li>Không có. Giao diện editor ở PID-00115.</li></ul>
+<h2 id="agent-va-model">Agent và model</h2>
+<ul><li>Không gọi model. Agent chỉ đọc qua context bundle; không có đường để agent ghi thẳng file (MS-AIWRITE-001).</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00053</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00053 · Ghi chú thiết kế · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

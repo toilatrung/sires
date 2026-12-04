@@ -1,0 +1,61 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Tóm tắt nghiệp vụ đã làm rõ của ticket PID-00052.">
+<title>PID-00052 — Tóm tắt nghiệp vụ | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00052</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00052</p><h1>PID-00052 — Tóm tắt nghiệp vụ (đã làm rõ)</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam-gi">Làm gì</a></li>
+<li><a href="#quy-tac">Quy tắc</a></li>
+<li><a href="#input-da-kiem">Input đã kiểm</a></li>
+<li><a href="#output-phai-tao">Output phải tạo</a></li>
+<li><a href="#thuat-ngu">Thuật ngữ</a></li></ul></details>
+
+<p>Bản tóm tắt theo spec-read-skill (<code>references/brief-template.md</code>), <strong>đã gộp câu trả lời ở mục Làm rõ</strong> của <a href="../index.html#s-5">trang ticket</a> (H1–H5 PO trả lời, H6–H10 chốt theo ủy quyền, PO Trịnh Quang Trung, 04/12/2026). Mỗi dòng dẫn nguồn: mã, đường dẫn#anchor, hoặc <code>H&lt;n&gt;</code>.</p>
+<h2 id="lam-gi">Làm gì</h2>
+<p>Tác nhân là Researcher (qua gateway), agent (qua orchestration) và System (consumer). Service <code>research</code> sở hữu Evidence: đoạn trích nguyên văn của một Trusted Reference kèm vị trí trong chunk (PRD 5.6). PID này cho Researcher xem danh sách, mở evidence trong ngữ cảnh nguồn, loại và khôi phục evidence, tự truy xuất evidence bằng RAG qua knowledge; cho orchestration ghi evidence theo lô từ đầu ra agent; giữ bản sao trạng thái reference, lựa chọn reference của project, vòng đời project để chặn evidence ngoài phạm vi và chuyển evidence Stale khi reference bị thu hồi hay xóa; phát sự kiện đổi trạng thái và Audit Event; cho gateway tìm tiêu đề artifact (F-10, EVID-RETRIEVAL-001, EVID-INSPECTOR-001, WS-SEARCH-001).</p>
+<h2 id="quy-tac">Quy tắc</h2>
+<ul><li>Trạng thái: Active → Excluded và Excluded → Active do Researcher; Active → Stale do System; không chuyển nào khác (PRD 18.2, <code>evidenceMachine</code>).</li>
+<li>Chỉ evidence Active liên kết được với claim; evidence mới chỉ cho reference Trusted và được chọn Active cho project (PRD 5.6, <code>tg_evidence_scope</code>).</li>
+<li>Khôi phục cần reference Trusted trong bản sao, không xét lựa chọn; sai → <code>409 action_not_allowed_in_state</code> (H2).</li>
+<li>Loại evidence: claim liên kết needs review (<code>evidence_excluded</code>); Audit Event actor Researcher; sự kiện cho evidence và claim; một giao dịch (EVID-INSPECTOR-001-AC02, H1).</li>
+<li>Thu hồi hay xóa reference: evidence Active của reference ở mọi project → Stale, Excluded giữ; claim liên kết needs review; sự kiện (database 8.3, LIB-LIFECYCLE-001, H6). Bỏ chọn reference chỉ chặn evidence mới.</li>
+<li>Lô ghi của agent: tối đa 100 mục, idempotent theo <code>Idempotency-Key</code>; mục không đạt vào <code>rejected</code> với <code>reference_not_trusted</code>, <code>not_found</code>, <code>validation_failed</code> hoặc <code>project_archived</code>, các mục khác vẫn ghi (H3, H9); không khử trùng (H10); quote và vị trí lấy từ chunk qua <code>verifyQuotes</code>, không lấy từ model (kiến trúc 7.5); reference của tài khoản khác → <code>not_found</code> kèm Audit Event (CTX-ISOLATION-001-AC01).</li>
+<li>Truy xuất: research lọc lại ứng viên theo bản sao của mình (H8); không ứng viên → không tạo evidence (EVID-RETRIEVAL-001-AC03); knowledge lỗi → 500, không ghi (H7).</li>
+<li>Ngữ cảnh: <code>before</code>, <code>after</code> trong cùng chunk, cắt theo code point; service phụ thuộc lỗi vẫn 200, thiếu trường (H5, PC-07 C7).</li>
+<li>Project Archived chỉ đọc (409 <code>project_archived</code>, với lô ghi là mã từng mục); project xóa mềm → 404 (PRD 18.2, PC-06 D3).</li>
+<li>Tìm kiếm: chỉ tiêu đề artifact bằng <code>search_tsv</code>, đúng tài khoản, lọc project, bỏ project xóa mềm (H4).</li></ul>
+<h2 id="input-da-kiem">Input đã kiểm</h2>
+<ul><li>Hợp đồng: <code>paths/11-evidence-rag-and-research-synthesis.yaml</code>, <code>internal/research.yaml</code>, <code>internal/knowledge.yaml</code>, <code>internal/library.yaml</code>, <code>events/asyncapi.yaml</code> — đọc trên <code>develop</code> 04/12/2026; lệch ghi ở trang ticket, Phải sửa ở nguồn mục 3–6.</li>
+<li>DDL: <code>docs/database/ddl/research.sql</code>, <code>00-common.sql</code>; migration <code>apps/research/migrations/0000_init.sql</code> đã có mọi bảng (PID-00029).</li>
+<li>Mã: <code>apps/research/src/domain/state-machines.ts</code> (<code>evidenceMachine</code>), <code>src/db/schema.ts</code> rỗng, <code>src/evidence/evidence.module.ts</code> rỗng, <code>src/db/database.testkit.ts</code>; thư viện nền <code>libs/ts/platform</code> có audit, outbox, inbox, bản sao, idempotency, service-auth, tenancy.</li>
+<li>Quyết định: PC-06 D3, PC-07 C7, E2; câu trả lời H1–H10.</li>
+<li>Chưa có: hàm đổi vị trí code point dùng chung (phiếu I6, chặn S07, S08).</li></ul>
+<h2 id="output-phai-tao">Output phải tạo</h2>
+<ul><li>Module evidence (6 operation, consumer, phát sự kiện), module search, Drizzle schema, client và stub knowledge, library, README, test — <a href="index.html#s-3">spec mục 3</a> (O1–O9).</li>
+<li>Không migration, không sửa luồng khác, không sửa <code>docs/</code>.</li></ul>
+<h2 id="thuat-ngu">Thuật ngữ</h2>
+<ul><li><strong>Evidence</strong>: đoạn trích nguyên văn từ chunk của một Trusted Reference, có vị trí trang, đoạn (PRD 5.6, 18.1).</li>
+<li><strong>Bản sao (replica)</strong>: bảng chỉ đọc trong database research, cập nhật từ sự kiện của library, workspace (<code>apps/research/README.md</code>).</li>
+<li><strong>Needs review</strong>: cờ trên claim kèm lý do, không phải trạng thái PRD 18.2 (<code>Claim.needsReviewReasons</code>).</li>
+<li><strong>Code point</strong>: đơn vị đếm <code>charStart</code>, <code>charEnd</code> (PC-07 C7); chuỗi JavaScript đếm UTF-16 nên cần hàm đổi.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00052</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00052 · Tóm tắt nghiệp vụ · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

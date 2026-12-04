@@ -1,0 +1,53 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S09 của ticket PID-00053.">
+<title>S09 — Revision manual_submission cho planning | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00053</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00053</p><h1>S09 — Revision manual_submission cho planning</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Mục tiêu</th><td>Khi Researcher nộp kết quả Task Manual có file bản thảo, planning gọi manuscript tạo một revision <code>manual_submission</code> cho cả lần nộp (DEC-68, H1, H2); phía nhận, nội dung từ <code>content</code></td></tr>
+<tr><th scope="row">AC</th><td>PID-00053-AC03</td></tr>
+<tr><th scope="row">Output spec</th><td>O1 (phần <code>createRevisionFromManualSubmission</code>), O2</td></tr>
+<tr><th scope="row">Bước spec</th><td>B9</td></tr>
+<tr><th scope="row">Edge case</th><td>EC02, EC03, EC04, EC05, EC07, EC22, EC25, EC26, EC27, EC28 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01, S05. Operation có trong hợp đồng khi nhánh làm rõ 04/12/2026 (H6) merge vào <code>develop</code>; chưa merge thì chưa bắt đầu. Phía gọi (<a href="../../../PID-00074/index.html">PID-00074</a>, PH-03) không chặn: test dùng token service giả của planning (H1)</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li><code>createRevisionFromManualSubmission</code> (<code>POST /internal/projects/{projectId}/manuscript/manual-submission-revisions</code>, <code>docs/api-design/internal/manuscript.yaml</code>) trong <code>apps/manuscript/src/revisions/</code>: <code>ServiceAuthGuard</code>, <code>InternalCallers</code> chỉ <code>planning</code> (EC22); <code>accountId</code> từ token; <code>Idempotency-Key</code> bắt buộc, gửi lại cùng khóa trả lại revision đã tạo (EC02).</li>
+<li>Kiểm thân trước khi ghi → <code>400 validation_failed</code>: <code>submittedBy</code> phải là actor Researcher; mỗi file đúng một nguồn (<code>content</code> hoặc <code>fileUploadId</code>), không trùng đường dẫn (EC27); đường dẫn hợp lệ (EC05); không có <code>bibliography/references.bib</code> (EC07). Chưa có S10 thì file có <code>fileUploadId</code> trả <code>400 validation_failed</code> trường <code>fileUploadId</code>, ghi “Bị chặn” phần đó trong <code>report.md</code>.</li>
+<li>Ghi blob cho <code>content</code> (S03; quá giới hạn → <code>413</code>, EC28). Một giao dịch vai trò <code>_app</code>: <code>replica.project_state</code> như S04 (Archived → <code>409 project_archived</code>, không có hoặc đã xóa → <code>404 not_found</code>; EC03, EC04); chưa có Manuscript → <code>409 action_not_allowed_in_state</code> (EC26); khóa dòng <code>manuscript</code>; với mỗi file: đường dẫn có file Active → bắt buộc <code>beforeHash</code> bằng hash hiện hành, thành <code>modify</code>; đường dẫn chưa có file Active → <code>add</code>, có <code>beforeHash</code> thì coi là lệch; một file lệch → <code>409 base_revision_mismatch</code>, cả lần nộp không ghi (H2, EC25).</li>
+<li>Chèn một revision: <code>source = manual_submission</code>, <code>task_id</code> = <code>taskId</code>, <code>artifact_version_ids</code> = <code>artifactVersionIds</code> (vắng → rỗng), <code>created_by</code> = <code>submittedBy</code>, cha = revision hiện hành, <code>changes</code>, <code>tree</code>; cập nhật <code>manuscript_file</code> như S05; đổi <code>current_revision_id</code>. Cùng giao dịch: <code>emitAudit</code> (actor Researcher = <code>submittedBy</code>) và sự kiện revision (H12). Phản hồi <code>201</code> <code>ManuscriptRevision</code>.</li>
+<li>Test <code>apps/manuscript/src/revisions/manual-submission.spec.ts</code> (tạo mới) với token service giả của planning và của một service khác.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/manuscript:test</code> → đạt (cần Docker)</li>
+<li><code>pnpm nx run @sires/manuscript:typecheck</code>, <code>pnpm nx run @sires/manuscript:lint</code> → đạt</li>
+<li>Test: <code>manual-submission.spec.ts › AC03 một revision cho cả lần nộp</code>, <code>› beforeHash lệch từ chối cả lần nộp</code> (PID-00053-AC03, EC25), <code>› chưa có Manuscript</code> (EC26), <code>› thân không hợp lệ</code> (EC27), <code>› references.bib bị từ chối</code> (EC07), <code>› chỉ planning</code> (EC22), <code>› gửi lại cùng khóa</code> (EC02)</li>
+<li><code>node scripts/development/check-tracks.mjs --base origin/develop</code> → chỉ luồng <code>manuscript</code></li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Một lần nộp hợp lệ tạo đúng một revision <code>manual_submission</code> có <code>taskId</code>, actor Researcher, cha là revision hiện hành; mọi lỗi (lệch hash, chưa có Manuscript, thân sai, caller sai) không ghi file nào; gửi lại cùng khóa không tạo revision thứ hai.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00053</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00053 · Slice S09 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

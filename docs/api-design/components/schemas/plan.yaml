@@ -314,7 +314,10 @@ ChecklistItemState:
 
 ManualSubmission:
   type: object
-  description: Kết quả manual cho Task Manual editor requirement (WF-03); tạo Artifact Version loại manual_submission.
+  description: |
+    Kết quả manual cho Task Manual editor requirement (WF-03); tạo Artifact Version loại manual_submission. Đầu ra có
+    `manuscriptPath` là file bản thảo: mọi file như vậy của một lần nộp vào một Manuscript Revision `manual_submission`
+    (DEC-68, `createRevisionFromManualSubmission` của manuscript).
   required: [outputs]
   properties:
     note: { type: string }
@@ -334,6 +337,16 @@ ManualSubmission:
           fileUploadId:
             $ref: common.yaml#/Id
             description: File đã tải lên trước (nếu đầu ra là file).
+          manuscriptPath:
+            type: string
+            description: |
+              Đường dẫn trong bản thảo khi đầu ra là file bản thảo (DEC-68); nội dung lấy từ `content` hoặc `fileUploadId`.
+              Bỏ trống khi đầu ra không phải file bản thảo.
+          beforeHash:
+            type: string
+            description: |
+              Hash của file ở revision Researcher đã dựa vào, chỉ dùng cùng `manuscriptPath`; vắng khi file mới. Khác revision
+              hiện hành thì cả lần nộp trả `409 base_revision_mismatch`.
 
 TaskReviewCreate:
   type: object

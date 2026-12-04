@@ -1,0 +1,53 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S02 của ticket PID-00053.">
+<title>S02 — Consumer project.lifecycle_changed, relay outbox | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00053</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00053</p><h1>S02 — Consumer project.lifecycle_changed, relay outbox</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Mục tiêu</th><td>manuscript có bản sao vòng đời project để trigger <code>tg_project_writable</code> cho <code>_app</code> ghi revision khi project Active (PC-06 D3); sự kiện trong outbox của manuscript được publish</td></tr>
+<tr><th scope="row">AC</th><td>Không có AC riêng; nền cho mọi lệnh ghi (EC03, EC04)</td></tr>
+<tr><th scope="row">Output spec</th><td>O5, O8 (README)</td></tr>
+<tr><th scope="row">Bước spec</th><td>B2</td></tr>
+<tr><th scope="row">Edge case</th><td>EC24 (từ <code>specs/scope.html</code>); phần bản sao của EC03, EC04</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01; <a href="../../../PID-00002/index.html">PID-00002</a> (<code>EventConsumer</code>, <code>applyReplica</code>, <code>OutboxRelay</code>), <a href="../../../PID-00007/index.html">PID-00007</a> (type sinh từ AsyncAPI) — đã merge</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Consumer <code>project.lifecycle_changed</code> bằng <code>EventConsumer</code> của <code>@sires/platform</code>, bind <code>project.lifecycle_changed.*</code> trên exchange <code>sires.events</code>, chạy bằng vai trò <code>_system</code> — file trong <code>apps/manuscript/src/revisions/</code> (tạo mới; tên file Dev chọn, ví dụ <code>project-lifecycle.consumer.ts</code>). Cùng cách <a href="../../../PID-00049/index.html">PID-00049</a> S01 (PC-06 D3).</li>
+<li>Mỗi sự kiện ghi <code>replica.project_state</code> bằng <code>applyReplica</code>: khóa <code>project_id</code>; <code>account_id</code>; <code>status</code> = <code>data.status</code>; <code>purge_after</code> = <code>data.purgeAfter</code>; <code>deleted_at</code> đặt theo thời điểm của envelope khi <code>change = deleted</code>, về rỗng khi <code>restored</code>; <code>synced_at</code> = lúc ghi; <code>source_version</code> = <code>aggregate.version</code>. Bản cũ đến sau bị bỏ (EC24). Không xử lý <code>project.purge_due</code>, <code>account.deletion_requested</code> (N4).</li>
+<li>Chạy <code>OutboxRelay</code> của <code>@sires/platform</code> trong process của service để publish các dòng outbox mà S04, S05, S07, S09 ghi; cách bật, lease, kết nối RabbitMQ (<code>RABBITMQ_URL</code>, có sẵn trong <code>infra/local/.env.example</code>) theo PID-00002, ghi <code>implement.md</code>. Nếu <code>@sires/platform</code> chưa có module Nest để chạy relay và consumer mà phải viết trong <code>libs/ts/platform/</code> → dừng, đề xuất PID cho luồng <code>platform</code>; được viết phần gắn kết trong <code>apps/manuscript/src/</code>.</li>
+<li>Sửa <code>apps/manuscript/README.md</code> (có sẵn), mục “Bản sao chỉ đọc”: dòng <code>replica.project_state</code> ghi consumer có ở <code>src/revisions/</code> (PID-00053, PC-06 D3); dòng <code>replica.reference_state</code> giữ, ghi consumer thuộc PID-00095.</li>
+<li>Test <code>apps/manuscript/src/revisions/project-lifecycle.consumer.spec.ts</code> (tạo mới) với <code>startManuscriptPostgres</code> và <code>FakeBroker</code> của <code>@sires/testing</code>.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/manuscript:test</code> → đạt (cần Docker)</li>
+<li><code>pnpm nx run @sires/manuscript:typecheck</code>, <code>pnpm nx run @sires/manuscript:lint</code> → đạt</li>
+<li>Test: <code>project-lifecycle.consumer.spec.ts › created tạo bản sao Active</code>, <code>› archived chặn ghi của _app</code> (EC03), <code>› deleted rồi restored</code>, <code>› trùng và lệch thứ tự</code> (EC24)</li>
+<li><code>node scripts/development/check-tracks.mjs --base origin/develop</code> → chỉ luồng <code>manuscript</code></li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Sự kiện <code>created</code>, <code>archived</code>, <code>unarchived</code>, <code>deleted</code>, <code>restored</code> cập nhật đúng <code>replica.project_state</code>; bản trùng và bản cũ bị bỏ; vai trò <code>_app</code> chèn được revision khi bản sao Active và bị trigger chặn khi Archived; relay publish được dòng outbox trong test; README đúng.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00053</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00053 · Slice S02 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

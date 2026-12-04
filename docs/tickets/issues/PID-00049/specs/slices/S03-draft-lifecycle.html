@@ -1,0 +1,56 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S03 của ticket PID-00049.">
+<title>S03 — Đọc Plan và vòng đời Draft: tạo, sửa, hủy, Task Draft, T-17 | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00049</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00049</p><h1>S03 — Đọc Plan và vòng đời Draft: tạo, sửa, hủy, Task Draft, T-17</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>TASK-DEFINE-001-AC01 (phần Draft), TASK-DEFINE-001-AC02, TASK-DEPENDENCY-001-AC02, PLAN-GENERATE-001-AC01 (lưu), PLAN-GENERATE-001-AC02 (bản của Researcher), DATA-STATE-002-AC01, DATA-CONC-001-AC01</td></tr>
+<tr><th scope="row">Output spec</th><td>O1 (<code>getPlan</code>, <code>listPlanVersions</code>, <code>getPlanVersion</code>, <code>createPlanVersionDraft</code>, <code>updatePlanVersionDraft</code>, <code>discardPlanVersionDraft</code>), O2, O4</td></tr>
+<tr><th scope="row">Bước spec</th><td>B3</td></tr>
+<tr><th scope="row">Edge case</th><td>EC01, EC02, EC03, EC05, EC06, EC07, EC08, EC14, EC16, EC22, EC23, EC25, EC26, EC28, EC29</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01, S02; <a href="../../../PID-00002/index.html">PID-00002</a>, <a href="../../../PID-00003/index.html">PID-00003</a>, <a href="../../../PID-00004/index.html">PID-00004</a>, <a href="../../../PID-00007/index.html">PID-00007</a>, <a href="../../../PID-00023/index.html">PID-00023</a> đã merge. Task mới mang khóa tạm (H8): không chặn. Phần lưu, đọc deliverables, milestones, assumptions dạng đối tượng (H6) chặn bởi Phải sửa ở nguồn: hợp đồng <code>PlanContent</code> (mục 11 <a href="../../index.html#sua-o-nguon">trên trang ticket</a>).</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Controller và service theo hợp đồng <code>paths/09-research-plan-and-task-management.yaml</code> cho sáu operation trên, dùng type sinh từ hợp đồng. Mọi truy vấn qua helper tenancy (RLS theo tài khoản); version hay project của tài khoản khác → 404 (EC23).</li>
+<li><code>getPlan</code>: Research Plan, <code>baselineVersionId</code>, <code>openVersionId</code> (Draft hoặc Proposed chưa xóa mềm), danh sách version. <code>listPlanVersions</code>: lọc <code>status</code>, mới nhất trước, bỏ Draft đã hủy. <code>getPlanVersion</code>: đủ nội dung <code>PlanVersion</code> (goals, methods, deliverables, milestones, risks, assumptions, phases, tasks kèm <code>stableKey</code> và <code>dependsOn</code>, <code>contextVersionId</code>, <code>changeClass</code>, provenance), Task theo thứ tự đã lưu (EC22); deliverables, milestones là đối tượng có liên kết, assumptions là id ContextItem (H6, sau khi sửa hợp đồng <code>PlanContent</code>; DDL không đổi — jsonb và <code>uuid[]</code>). ETag theo <code>row_version</code> của version.</li>
+<li><code>createPlanVersionDraft</code> (<code>Idempotency-Key</code>): kiểm project Active (EC16) và không có version mở (EC02, partial unique là lớp cuối — lỗi unique trả 409, không 500); lấy <code>contextVersionId</code> = Research Context hiện hành qua <code>getProjectContextBundle</code> (H5; client sinh từ hợp đồng, stub ở <code>apps/planning/test/stubs/</code> tạo mới; workspace lỗi → <code>503 service_unavailable</code>, EC25); sao chép <code>basedOnVersionId</code> hoặc baseline (chưa có thì Draft rỗng, EC26): Phase và TaskDefinition sang version mới với id mới, Task giữ <code>taskId</code> và <code>stable_key</code> (database 5.2); Task đã T-17 trong version nguồn được tạo lại thành Task mới (EC14). <code>version_number</code> = lớn nhất của Plan + 1. Trả 201.</li>
+<li><code>updatePlanVersionDraft</code>: chỉ Draft (khác → <code>409 action_not_allowed_in_state</code>, EC01); <code>If-Match</code> (lệch 412, thiếu 428 — EC03); kiểm khi lưu của S02 (400 nêu Task, EC05–EC08; chu trình được lưu — H2). Thay nội dung theo body: Phase có id của Draft giữ id, Phase khác là Phase mới (server cấp id, ánh xạ <code>phaseId</code> của Task trong cùng body); Task có <code>taskId</code> là Task của Plan còn sống → giữ Task; <code>taskId</code> không thuộc Plan hoặc là Task đã T-17 → khóa tạm do client sinh: tạo Task trạng thái Draft với id do server cấp, <code>stable_key</code> <code>T-NNN</code> kế tiếp của project, không dùng lại số, ánh xạ <code>dependsOn</code> và <code>phaseId</code> trong cùng body sang id thật (H1, H8, EC29); thiếu <code>taskId</code> → <code>400 validation_failed</code> (hợp đồng bắt buộc); kiểm khi lưu của S02 chạy sau bước ánh xạ; Task bị bỏ khỏi Draft mà chưa từng thuộc baseline → T-17 (<code>checkDiscardDraftTask</code>, đặt <code>deleted_at</code>), Task từng thuộc baseline chỉ mất định nghĩa trong Draft. Ghi TaskDefinition theo đúng thứ tự mảng (ASM-20). Tăng <code>row_version</code>, trả ETag mới.</li>
+<li><code>discardPlanVersionDraft</code>: chỉ Draft (EC01); đặt <code>deleted_at</code> của version; Task chỉ có trong Draft này và chưa từng thuộc baseline → T-17 (EC14). Trả 204.</li>
+<li>Mỗi lệnh ghi có Audit Event (tạo, sửa, hủy Draft; actor Researcher) trong cùng giao dịch bằng <code>emitAudit</code>; tên action theo dạng <code>plan_version.…</code> (OQ-124 chưa chốt bảng action → category), ghi <code>implement.md</code>.</li>
+<li>Test tích hợp <code>apps/planning/src/plans/plans.spec.ts</code> (tạo mới) với Testcontainers, đăng nhập vai trò <code>_app</code>; dữ liệu mồi <code>replica.project_state</code> bằng <code>_system</code> hoặc qua consumer của S01.</li>
+<li><code>apps/planning/tsconfig.json</code> đặt <code>rootDir: src</code>: Dev chỉnh để <code>test/stubs/</code> được biên dịch khi test (hoặc tsconfig riêng cho test), ghi <code>implement.md</code>.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/planning:test</code> → đạt (cần Docker)</li>
+<li><code>pnpm nx run @sires/planning:typecheck</code>, <code>pnpm nx run @sires/planning:lint</code> → đạt (gồm <code>@nx/enforce-module-boundaries</code>: không import mã service khác)</li>
+<li>Test: <code>plans.spec.ts › Task giữ định danh qua version</code> (TASK-DEFINE-001-AC01), <code>› lưu Task manual có agent bị từ chối</code> (TASK-DEFINE-001-AC02), <code>› bỏ Task còn được phụ thuộc</code> (TASK-DEPENDENCY-001-AC02), <code>› lưu Task thiếu acceptance criteria</code> (PLAN-GENERATE-001-AC01), <code>› đọc đủ nội dung Plan Version</code> (PLAN-GENERATE-001-AC02), <code>› sửa version đã Approved bị từ chối</code> (DATA-STATE-002-AC01), <code>› If-Match lệch</code> (DATA-CONC-001-AC01)</li>
+<li>Test: <code>› chỉ một version mở</code>, <code>› tạo Draft đồng thời</code> (EC02), <code>› T-17 khi bỏ Task khỏi Draft</code>, <code>› Draft từ version cũ</code> (EC14), <code>› project lưu trữ chặn ghi</code> (EC16), <code>› giữ thứ tự Task</code> (EC22), <code>› tài khoản khác</code> (EC23), <code>› workspace không trả lời</code> (EC25), <code>› Draft đầu tiên</code> (EC26), <code>› khóa tạm và phụ thuộc giữa hai Task mới</code>, <code>› taskId gõ sai thành Task mới</code> (EC29); sau khi gỡ chặn <code>PlanContent</code>: <code>structure.spec.ts</code> và <code>plans.spec.ts</code> cho EC28</li>
+<li><code>node scripts/development/check-tracks.mjs --base origin/develop</code> → chỉ luồng <code>planning</code></li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Researcher tạo, đọc, sửa (có <code>If-Match</code>), hủy Draft đúng hợp đồng; Task mới (khóa tạm) có id do server cấp và khóa <code>T-NNN</code>, Task bỏ khỏi Draft xử lý đúng T-17; version khác Draft không sửa được; mọi test ở dòng trên đạt.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00049</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00049 · Slice S03 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

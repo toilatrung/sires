@@ -1,0 +1,53 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S02 của ticket PID-00043.">
+<title>S02 — Registry agent-core: client, stub, GET /agents | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00043</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00043</p><h1>S02 — Registry agent-core: client, stub, <code>GET /agents</code></h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>— (chuẩn bị cho PID-00043-AC01 ở S04; <code>listAgents</code> phủ quy tắc registry của AGENT-REGISTRY-001, không có AC thuộc luồng này)</td></tr>
+<tr><th scope="row">Output spec</th><td>O2, O7, client registry và <code>listAgents</code> của O1</td></tr>
+<tr><th scope="row">Bước spec</th><td>B1, B4</td></tr>
+<tr><th scope="row">Edge case</th><td>EC17 (phần <code>listAgents</code>), EC22 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>— (<a href="../../../PID-00003/index.html">PID-00003</a>, <a href="../../../PID-00007/index.html">PID-00007</a> đã merge; agent-core thật ở <a href="../../../PID-00048/index.html">PID-00048</a>, không chờ)</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Client registry gọi <code>GET /internal/agents</code> (<code>listAgentDefinitions</code>) bằng <code>ServiceTokenClient.fetch</code> với đích <code>agent-core</code>; kiểu phản hồi lấy từ <code>AgentCoreInternal</code> của <code>@sires/contracts</code> (không viết tay); URL gốc mặc định theo <code>servers</code> của <code>docs/api-design/internal/agent-core.yaml</code>, ghi đè bằng một biến môi trường (tên Dev đặt, ghi README và <code>implement.md</code>); có hạn thời gian cho mỗi lần gọi — file: <code>apps/identity/src/agent-models/</code> (tạo mới). Không lưu bản sao registry vào database; có cache trong bộ nhớ hay không do Dev quyết, ghi <code>implement.md</code>.</li>
+<li>agent-core lỗi (mạng, hết thời gian, mã khác 200, phản hồi sai schema) → ném lỗi để lệnh gọi trả <code>500 internal_error</code> theo H9 (phiếu <a href="../../others/issues.html#i3">I3</a>, chốt theo đề xuất), log có mã tương quan, không lộ chi tiết cho client (EC22).</li>
+<li>Stub phía gọi cho <code>listAgentDefinitions</code> theo type sinh từ hợp đồng: mặc định trả chín định nghĩa (<code>analysis</code> có <code>instances = [A, B]</code>) với <code>requiredCapabilities</code>, <code>recommendedCapabilities</code> dùng tên trong enum <code>ModelInfo.capabilities</code>; test đổi được dữ liệu trả và giả lập lỗi — file: <code>apps/identity/test/stubs/</code> (tạo mới; tickets quy tắc 1.4: stub ở phía gọi, trong thư mục test của luồng).</li>
+<li>Cấu hình TypeScript để typecheck, lint và test nhận <code>test/</code> trong khi build vẫn chỉ lấy <code>src/</code> và vẫn ra <code>dist/main.js</code>, <code>dist/migrate.js</code> (lệnh <code>migration.command</code> của <code>deploy/values.yaml</code> dùng <code>dist/migrate.js</code>) — file: <code>apps/identity/tsconfig.json</code>, <code>apps/identity/tsconfig.build.json</code> (có sẵn).</li>
+<li>Controller <code>GET /agents</code> (<code>listAgents</code>) sau <code>ServiceAuthGuard</code>: đọc registry, trả <code>{ items }</code> theo <code>AgentDefinition</code> công khai (chỉ các trường của schema công khai, bỏ trường chỉ có ở hợp đồng nội bộ); không cần database — file: <code>apps/identity/src/agent-models/</code> (tạo mới). Gắn <code>ServiceAuthModule.fromEnv('identity')</code> và module mới vào <code>apps/identity/src/app.module.ts</code> (có sẵn) nếu S03 chưa gắn.</li>
+<li>Test client và controller với stub — file: <code>apps/identity/src/agent-models/agent-models.spec.ts</code>.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/identity:test</code> → đạt</li>
+<li><code>pnpm nx run @sires/identity:typecheck</code>, <code>pnpm nx run @sires/identity:lint</code>, <code>pnpm nx run @sires/identity:build</code> → đạt; <code>apps/identity/dist/main.js</code> và <code>apps/identity/dist/migrate.js</code> có sau build</li>
+<li>Test: <code>apps/identity/src/agent-models/agent-models.spec.ts › listAgents trả registry</code> (chín định nghĩa, <code>analysis</code> có A, B, không có trường nội bộ), <code>› tài khoản mới</code> (EC17, phần <code>listAgents</code>), <code>› agent-core lỗi</code> (EC22)</li>
+<li><code>node scripts/development/check-tracks.mjs --base origin/develop</code> → chỉ luồng <code>identity</code></li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li><code>GET /agents</code> trả đúng định nghĩa của registry (qua stub) theo schema công khai; agent-core lỗi thì trả <code>500 internal_error</code> không lộ chi tiết; build vẫn ra <code>dist/main.js</code>, <code>dist/migrate.js</code>; mã không import mã của service khác.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00043</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00043 · Slice S02 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

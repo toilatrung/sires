@@ -2227,11 +2227,16 @@ paths:
         - Tasks
       operationId: submitManualWork
       summary: Gửi kết quả Task Manual editor requirement (In Progress → In Review)
-      description: Tạo Artifact Version `manual_submission` ở Draft; cần đủ đầu ra bắt buộc (T-11).
+      description: |
+        Tạo Artifact Version `manual_submission` ở Draft; cần đủ đầu ra bắt buộc (T-11). Đầu ra có `manuscriptPath` thì
+        trước T-11 planning gọi `createRevisionFromManualSubmission` của manuscript để tạo một Manuscript Revision
+        `manual_submission` cho mọi file bản thảo của lần nộp (DEC-68). Xung đột file trả `409 base_revision_mismatch`,
+        project chưa khởi tạo Manuscript trả `409 action_not_allowed_in_state`; khi đó không ghi gì và Task giữ In Progress.
       x-requirements:
         - TASK-LABEL-001
         - TASK-CHECKLIST-001
         - DATA-IDEMP-001
+        - MS-REVISION-001
       x-transition:
         - T-11
       x-priority: P0
@@ -8646,7 +8651,10 @@ components:
             - type: 'null'
     ManualSubmission:
       type: object
-      description: Kết quả manual cho Task Manual editor requirement (WF-03); tạo Artifact Version loại manual_submission.
+      description: |
+        Kết quả manual cho Task Manual editor requirement (WF-03); tạo Artifact Version loại manual_submission. Đầu ra có
+        `manuscriptPath` là file bản thảo: mọi file như vậy của một lần nộp vào một Manuscript Revision `manual_submission`
+        (DEC-68, `createRevisionFromManualSubmission` của manuscript).
       required:
         - outputs
       properties:
@@ -8672,6 +8680,16 @@ components:
               fileUploadId:
                 $ref: '#/components/schemas/Id'
                 description: File đã tải lên trước (nếu đầu ra là file).
+              manuscriptPath:
+                type: string
+                description: |
+                  Đường dẫn trong bản thảo khi đầu ra là file bản thảo (DEC-68); nội dung lấy từ `content` hoặc `fileUploadId`.
+                  Bỏ trống khi đầu ra không phải file bản thảo.
+              beforeHash:
+                type: string
+                description: |
+                  Hash của file ở revision Researcher đã dựa vào, chỉ dùng cùng `manuscriptPath`; vắng khi file mới. Khác revision
+                  hiện hành thì cả lần nộp trả `409 base_revision_mismatch`.
     ReasonCode:
       type: string
       description: Lý do trả lại/chặn Task, dùng đo KPI-04 (18.2).
@@ -10107,14 +10125,18 @@ components:
             - direct_edit
             - change_proposal
             - init
+            - manual_submission
           description: |
             Nguồn của revision (PRD 18.1). Chèn sơ đồ (MS-DIAGRAM-001) đi qua Change Proposal tạo bởi `insertDiagramIntoManuscript`,
             nên revision có `source = change_proposal` và `artifactVersionIds` khác rỗng; giao diện ghi nguồn này là “Chèn sơ đồ”
             (MS-REVISION-001). Khôi phục về revision cũ (`restoreFromRevisionId`) là `direct_edit`, actor Researcher.
+            `manual_submission`: Researcher nộp kết quả Task Manual có file bản thảo (WF-03, DEC-68); revision tạo qua
+            `createRevisionFromManualSubmission` (`internal/manuscript.yaml`), có `taskId`, actor là Researcher đã nộp.
         changeProposalId:
           $ref: '#/components/schemas/Id'
         taskId:
           $ref: '#/components/schemas/Id'
+          description: Task gắn với revision; luôn có khi `source = manual_submission`.
         artifactVersionIds:
           type: array
           items:

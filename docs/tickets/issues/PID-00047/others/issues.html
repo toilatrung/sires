@@ -1,0 +1,304 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Phiếu vấn đề chưa chốt của ticket PID-00047.">
+<title>PID-00047 — Vấn đề chưa chốt | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+<style>
+  .issue { border: 1px solid var(--line); padding: 4px 16px 16px; margin: 16px 0; }
+  .issue h2 { margin-top: 12px; }
+  .answer { background: var(--wash); padding: 12px; margin-top: 12px; }
+  .answer fieldset { border: 0; margin: 0; padding: 0; }
+  .answer legend { font-weight: 600; margin-bottom: 4px; }
+  .answer label { display: block; margin: 4px 0; }
+  .answer textarea, .answer input[type="text"] { width: 100%; max-width: 100%; font: inherit; padding: 6px; box-sizing: border-box; }
+  .answer .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin-top: 8px; }
+  #out { width: 100%; min-height: 8em; font: 13px/1.4 ui-monospace, monospace; box-sizing: border-box; }
+  @media print { .no-print { display: none; } }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00047</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00047</p><h1>PID-00047 — Vấn đề chưa chốt · Phiếu trả lời</h1>
+
+<p>spec-clarify-skill lập trang này khi còn vấn đề <strong>chưa chốt</strong>: PO chưa trả lời ngay trong phiên, cần hỏi thêm người khác (Tech lead với AQ, DBQ; đội eTroy OIDC với ETR), đã hết 5 lượt hỏi, hay cổng sẵn sàng chưa đạt. Hồ sơ vẫn được lập đủ; mỗi vấn đề là một phiếu <code>I&lt;n&gt;</code> (nhãn cục bộ của hồ sơ).</p>
+<ol><li>PO mở trang bằng trình duyệt, đánh dấu phương án, ghi điều kiện, người trả lời, ngày.</li>
+<li>Bấm <em>Sao chép câu trả lời</em> rồi dán vào phiên agent kèm lệnh <code>spec-clarify-skill PID-00047</code> (hoặc sửa thẳng dòng “Câu trả lời đã ghi” trong file).</li>
+<li>Agent chuyển mỗi câu trả lời thành <code>H&lt;n&gt;</code> ở mục 5 của trang ticket, cập nhật hồ sơ, đổi trạng thái phiếu thành “Đã chuyển vào hồ sơ (H<i>n</i>)”.</li></ol>
+<p>Câu hỏi nghiệp vụ chỉ PO trả lời; phiếu chưa phải câu trả lời khi “Câu trả lời đã ghi” còn trống.</p>
+
+<div class="table-wrap"><table><thead><tr><th scope="col">Phiếu</th><th scope="col">Vấn đề</th><th scope="col">Chặn</th><th scope="col">Trạng thái</th></tr></thead><tbody>
+<tr><td><a href="#i1">I1</a></td><td>Heartbeat của Agent Run bị hủy cùng workflow: <code>200</code> kèm <code>cancelRequested</code> hay <code>409</code></td><td>không</td><td>Đã chuyển vào hồ sơ (H6)</td></tr>
+<tr><td><a href="#i2">I2</a></td><td>Agent chưa sẵn sàng lúc engine giao bước</td><td>không — S01 không tạo Agent Run</td><td>Mở · Cần OQ · PC-08 mục 00047.C1</td></tr>
+<tr><td><a href="#i3">I3</a></td><td>Recovery decision giao lại bước đã có <code>attempt_count</code> = 3</td><td>không — S01 lập theo cách ít lệch nguồn nhất</td><td>Mở · Cần DBQ · PC-08 mục 00047.C2</td></tr>
+<tr><td><a href="#i4">I4</a></td><td>Tần suất sự kiện <code>phase</code> từ heartbeat</td><td>không</td><td>Đã chuyển vào hồ sơ (H7)</td></tr>
+<tr><td><a href="#i5">I5</a></td><td>Thất bại đến muộn có đặt <code>discarded</code> không</td><td>không</td><td>Đã chuyển vào hồ sơ (H8)</td></tr>
+<tr><td><a href="#i6">I6</a></td><td>Cột NOT NULL không có nguồn lúc ghi Agent Run Pending</td><td>có — S01 bước 3; bước tạo Agent Run ở S05, S08, S09</td><td>Mở · Cần DBQ · PC-08 mục 00047.C3</td></tr>
+<tr><td><a href="#i7">I7</a></td><td><code>usage</code> của Agent Run chưa kết thúc trong API đọc</td><td>không (S07 bước 1, 2 chờ sửa hợp đồng)</td><td>Đã chuyển vào hồ sơ (H9)</td></tr>
+</tbody></table></div>
+
+<article class="issue" id="i1" data-issue="I1">
+<h2>I1 — Khi Researcher hủy workflow trong lúc Agent Run đang chạy, heartbeat tiếp theo của agent-core nhận <code>200</code> kèm <code>cancelRequested = true</code> hay nhận <code>409</code>?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>API và sự kiện · Mâu thuẫn tài liệu</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Đổi nhánh phản hồi của heartbeat và cách agent-core dừng; nếu chọn <code>409</code> thì trường <code>cancelRequested</code> không bao giờ là <code>true</code>.</td></tr>
+<tr><th scope="row">Nguồn</th><td><a href="../../../../architecture/sections/05-workflow-engine-and-orchestration.html#s-5-5">Kiến trúc 5.5</a>: “Agent Run đang chạy nhận tín hiệu hủy (agent-core đọc cờ cancel_requested trong phản hồi heartbeat…)”. Hợp đồng <code>heartbeatAgentRun</code> (<code>docs/api-design/internal/orchestration.yaml</code>): phản hồi mang <code>cancelRequested</code> khi Researcher hủy workflow, nhưng cũng ghi “<code>409</code> nghĩa là run đã bị coi là gián đoạn hoặc hủy”. Khi hủy, engine (PID-00046) chuyển workflow Cancelled và Agent Run Cancelled.</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>EC15; S03. Kết quả gửi sau khi hủy vẫn bị bỏ (PID-00047-AC01) ở mọi phương án.</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H6)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Agent Run bị hủy cùng workflow → <code>200</code>, <code>cancelRequested = true</code>, không kèm token mới; <code>409</code> cho run Pending chưa start, run Failed <code>interrupted</code>, run không còn hiện hành</td><td>Khớp kiến trúc 5.5; agent-core hủy lời gọi provider đang chờ; sửa câu <code>409</code> của hợp đồng cho khớp</td></tr>
+<tr><td>B</td><td>Mọi run không còn Running (kể cả Cancelled) → <code>409</code>; <code>cancelRequested</code> luôn <code>false</code></td><td>agent-core dừng ngay, không gửi kết quả; <code>cancelRequested</code> thành thừa; sửa kiến trúc 5.5</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — kiến trúc 5.5 dùng đúng cờ này cho hủy, và hợp đồng đã có trường cho việc đó. Hồ sơ lập theo: A (H6, EC15).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I1" value="A"> A — Run bị hủy cùng workflow nhận 200, cancelRequested = true, không token mới; 409 cho run Pending, interrupted, không hiện hành</label>
+<label><input type="radio" name="I1" value="B"> B — Mọi run không còn Running nhận 409; cancelRequested luôn false</label>
+<label><input type="radio" name="I1" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — run bị hủy cùng workflow nhận <code>200</code>, <code>cancelRequested = true</code>, không token mới; <code>409</code> cho run Pending chưa start, run Failed <code>interrupted</code>, run không còn hiện hành — chốt theo đề xuất theo ủy quyền của PO (PC-08 mục 00047.I1) — PO Trịnh Quang Trung, 04/12/2026 → H6</p>
+</article>
+
+<article class="issue" id="i2" data-issue="I2">
+<h2>I2 — Khi engine giao một bước mà agent của bước chưa sẵn sàng (<code>getAgentSetup</code> trả <code>ready = false</code> hoặc không có Provider Connection), bước và workflow chuyển sang trạng thái nào?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Workflow và phê duyệt · Ranh giới luồng</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Không tạo được Agent Run (<code>provider_connection_id</code> NOT NULL, state machine không có Pending → Failed) và <code>ProviderErrorCode</code> không có mã “chưa cấu hình”; chọn khác nhau đổi trạng thái bước, workflow và thông báo cho Researcher.</td></tr>
+<tr><th scope="row">Nguồn</th><td><code>docs/api-design/internal/identity.yaml</code> <code>getAgentSetup</code> (<code>ready</code> = false khi chưa gán, kết nối không Valid, đã xóa key, thiếu capability); DDL <code>app.agent_run</code>; <code>apps/orchestration/src/domain/state-machines.ts</code>; <code>components/schemas/common.yaml#/ProviderErrorCode</code>; readiness check WF-02.S4 chỉ kiểm lúc kích hoạt Task, không kiểm lúc từng bước chạy.</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>EC01, EC02; S01; PID-00046 (trạng thái bước, workflow)</td></tr>
+<tr><th scope="row">Chặn</th><td>không — phần của PID này giống nhau ở mọi phương án: không tạo Agent Run, không ghi outbox, cổng trả lỗi miền “agent chưa sẵn sàng” cho engine</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Mở · Cần OQ</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Engine chuyển bước Failed, workflow Failed với mã lỗi mới “agent chưa sẵn sàng” trong <code>last_error</code>; thông báo dẫn tới Settings › Agent Models như <code>auth_failed</code></td><td>Cần OQ cho mã mới và chỗ khai báo mã; PID-00046 xử lý; giống ORCH-FAILURE-001-AC02</td></tr>
+<tr><td>B</td><td>Engine chuyển workflow Waiting for User với prompt hướng Researcher cấu hình agent; tiếp tục khi đã cấu hình</td><td>Cần Interactive Agent Prompt (PID khác) và loại prompt mới; workflow không thất bại</td></tr>
+<tr><td>C</td><td>Engine chuyển workflow Interrupted để Researcher chọn Recovery decision</td><td>Dùng đường có sẵn, nhưng Interrupted dành cho mất heartbeat (PRD 14.7)</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — cùng cách xử lý với lỗi cấu hình provider (<code>auth_failed</code>: Step Failed, thông báo tới Settings), không cần prompt mới. Hồ sơ hiện lập theo: phần chung của mọi phương án ở S01; trạng thái bước do PID-00046 làm theo câu trả lời.</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I2" value="A"> A — Bước Failed, workflow Failed với mã mới “agent chưa sẵn sàng”, thông báo tới Settings › Agent Models</label>
+<label><input type="radio" name="I2" value="B"> B — Workflow Waiting for User với prompt cấu hình agent</label>
+<label><input type="radio" name="I2" value="C"> C — Workflow Interrupted, Researcher chọn Recovery decision</label>
+<label><input type="radio" name="I2" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> —</p>
+<p>Đưa vào PC-08 Phần I, mục <code>00047.C1</code> — chờ PO chốt (phương án đề xuất cần mã lỗi mới: cần OQ).</p>
+</article>
+
+<article class="issue" id="i3" data-issue="I3">
+<h2>I3 — Khi Researcher chọn chạy lại một bước bị gián đoạn (Recovery decision) mà bước đó đã dùng hết 3 lượt (<code>attempt_count</code> = 3), Agent Run mới mang <code>attempt</code> bao nhiêu và còn được thử lại khi lỗi tạm thời không?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Dữ liệu · Workflow và phê duyệt</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Database và hợp đồng chặn ở 3: tăng tiếp thì CHECK từ chối; cách đếm quyết định số lời gọi provider sau Recovery decision.</td></tr>
+<tr><th scope="row">Nguồn</th><td>DDL <code>workflow_step.attempt_count</code> CHECK ≤ 3 (“1 + 2 Agent Run mới (5.6)”); <code>internal/schemas.yaml#/AgentRunAssignment.attempt</code> 1–3; <a href="../../../../database/sections/06-orchestration.html#s-6-2">database 6.2</a>: chạy lại sau khi Failed tạo Agent Run mới và <code>attempt_count + 1</code>; <a href="../../../../architecture/sections/05-workflow-engine-and-orchestration.html#s-5-6">kiến trúc 5.6</a></td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>EC05; S01; PID-00046 (Recovery decision)</td></tr>
+<tr><th scope="row">Chặn</th><td>không — S01 lập theo cách an toàn nêu ở dưới</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Mở · Cần DBQ</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Agent Run do Recovery decision tạo không tăng <code>attempt_count</code>; <code>attempt</code> của lệnh = <code>attempt_count</code> hiện tại (tối thiểu 1); lỗi tạm thời sau đó chỉ thử lại khi còn lượt</td><td>Không sửa DDL, hợp đồng; sửa câu “<code>attempt_count + 1</code>” ở database 6.2 cho trường hợp Recovery</td></tr>
+<tr><td>B</td><td>Recovery decision bắt đầu lại đếm: Agent Run mới có <code>attempt</code> = 1, được thử lại tối đa 2 Agent Run mới nữa</td><td>Không sửa DDL; thêm lời gọi provider; <code>attempt_count</code> giảm khi Recovery</td></tr>
+<tr><td>C</td><td>Nới CHECK và giới hạn <code>attempt</code> cho Agent Run của Recovery</td><td>Cần DBQ; sửa DDL, hợp đồng, migration</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — giữ trần 1 + 2 Agent Run cho lỗi tạm thời, không đổi DDL; Recovery là quyết định của Researcher, không phải thử lại tự động. Hồ sơ hiện lập theo cách ít lệch nguồn nhất: <code>attempt_count</code> &lt; 3 → tăng 1 như database 6.2; <code>attempt_count</code> = 3 → không tăng, <code>attempt</code> = 3, lỗi tạm thời sau đó không thử lại (EC05) — không vi phạm CHECK.</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I3" value="A"> A — Run do Recovery không tăng attempt_count; attempt = attempt_count hiện tại</label>
+<label><input type="radio" name="I3" value="B"> B — Recovery bắt đầu lại đếm từ 1</label>
+<label><input type="radio" name="I3" value="C"> C — Nới CHECK và giới hạn attempt (cần DBQ)</label>
+<label><input type="radio" name="I3" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> —</p>
+<p>Đưa vào PC-08 Phần I, mục <code>00047.C2</code> — chờ PO chốt (phương án nào cũng sửa quy tắc đã duyệt ở database 6.2 hoặc CHECK của DDL: cần DBQ).</p>
+</article>
+
+<article class="issue" id="i4" data-issue="I4">
+<h2>I4 — Khi heartbeat mang <code>phase</code>, orchestration phát <code>agent_run.status_changed</code> ở mỗi heartbeat có <code>phase</code>, chỉ khi <code>phase</code> đổi, hay không phát?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>API và sự kiện</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Heartbeat 30 giây một lần; phát mỗi lần làm gateway nhận nhiều sự kiện hơn; chỉ phát khi đổi thì phải lưu <code>phase</code> cuối mà DDL không có cột.</td></tr>
+<tr><th scope="row">Nguồn</th><td>Hợp đồng <code>heartbeatAgentRun</code>: <code>phase</code> “Dùng cho Agent Activity (OQ-033 — cập nhật theo sự kiện, không stream token)”; <code>asyncapi.yaml</code> <code>agent_run.status_changed</code> (“bắt đầu, đổi giai đoạn, kết thúc”, <code>data.phase</code>); DDL <code>app.agent_run</code> không có cột <code>phase</code></td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>EC17; S03; UX-MONITOR-001-AC01</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H7)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Mỗi heartbeat có <code>phase</code> phát một sự kiện kèm <code>phase</code>; không lưu</td><td>Không cột mới; tối đa một sự kiện mỗi heartbeat mỗi run; gateway bỏ <code>phase</code> trùng</td></tr>
+<tr><td>B</td><td>Chỉ phát khi <code>phase</code> khác lần trước; lưu <code>phase</code> cuối</td><td>Cần cột mới (cần DBQ) hoặc trạng thái trong bộ nhớ (mất khi khởi động lại)</td></tr>
+<tr><td>C</td><td>Không phát theo <code>phase</code>; Agent Activity chỉ thấy chuyển trạng thái</td><td>Đơn giản nhất; Agent Activity thiếu giai đoạn</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — không đổi DDL, đúng mô tả “cập nhật theo sự kiện”. Hồ sơ lập theo: A (H7, EC17).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I4" value="A"> A — Mỗi heartbeat có phase phát một sự kiện, không lưu</label>
+<label><input type="radio" name="I4" value="B"> B — Chỉ phát khi phase đổi, lưu phase cuối (cần DBQ)</label>
+<label><input type="radio" name="I4" value="C"> C — Không phát theo phase</label>
+<label><input type="radio" name="I4" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — mỗi heartbeat có <code>phase</code> phát một <code>agent_run.status_changed</code> kèm <code>phase</code>, không lưu — chốt theo đề xuất theo ủy quyền của PO (PC-08 mục 00047.I4) — PO Trịnh Quang Trung, 04/12/2026 → H7</p>
+</article>
+
+<article class="issue" id="i5" data-issue="I5">
+<h2>I5 — Khi thất bại của một Agent Run đến muộn (run không còn hiện hành, đã kết thúc, hoặc workflow đã hủy), orchestration chỉ trả <code>409</code> hay còn đặt <code>discarded = true</code> như với kết quả muộn?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>API và sự kiện · Provenance</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Hợp đồng chỉ nói <code>discarded</code> cho kết quả; <code>discarded</code> hiện ở Agent Activity và ảnh hưởng tập Agent Run được cộng usage.</td></tr>
+<tr><th scope="row">Nguồn</th><td>Hợp đồng <code>submitAgentRunResult</code>: “Run không còn hiện hành: lưu AgentRun với <code>discarded = true</code> và trả <code>409</code>”; <code>submitAgentRunFailure</code> chỉ có <code>409 StaleAgentRun</code>; <code>AgentRun.discarded</code>: “Kết quả đến muộn bị bỏ”; trigger <code>agent_run_final</code></td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>EC34; S05</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H8)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td><code>409</code>, không đổi gì</td><td>Không ghi; <code>discarded</code> chỉ dùng cho kết quả đến muộn, đúng mô tả trường</td></tr>
+<tr><td>B</td><td><code>409</code>, đặt <code>discarded = true</code> và phát sự kiện</td><td>Thêm một nhánh ghi; Agent Activity hiện run bị bỏ cả khi thất bại muộn</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — thất bại muộn không mang đầu ra nào cần bỏ, và không ghi thêm là an toàn nhất. Hồ sơ lập theo: A (H8, EC34).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I5" value="A"> A — 409, không đổi gì</label>
+<label><input type="radio" name="I5" value="B"> B — 409, đặt discarded = true và phát sự kiện</label>
+<label><input type="radio" name="I5" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — thất bại muộn nhận <code>409</code>, không đổi gì — chốt theo đề xuất theo ủy quyền của PO (PC-08 mục 00047.I5) — PO Trịnh Quang Trung, 04/12/2026 → H8</p>
+</article>
+
+<article class="issue" id="i6" data-issue="I6">
+<h2>I6 — Agent Run được ghi Pending lúc giao việc, nhưng cột <code>adapter_version</code> (và <code>prompt_template_version</code> khi registry không trả <code>promptTemplateVersion</code>) là NOT NULL mà orchestration chỉ biết giá trị khi agent-core gửi kết quả — lúc Pending ghi gì?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Dữ liệu · Mâu thuẫn tài liệu · Cổng sẵn sàng</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Không ghi được Agent Run Pending thì không giao được việc; tự đặt giá trị giữ chỗ làm sai provenance (INT-PROVIDER-006) của run không bao giờ có kết quả (Failed <code>interrupted</code>, Cancelled).</td></tr>
+<tr><th scope="row">Nguồn</th><td>DDL <code>app.agent_run</code>: <code>adapter_version text NOT NULL</code>, <code>prompt_template_version text NOT NULL</code>; <code>internal/schemas.yaml#/AgentRunResult</code>: <code>adapterVersion</code>, <code>promptTemplateVersion</code> bắt buộc (chỉ có khi kết quả); <code>internal/agent-core.yaml</code> <code>listAgentDefinitions</code>: <code>promptTemplateVersion</code> tùy chọn, không có phiên bản adapter; <code>components/schemas/orchestration.yaml#/AgentRun</code>: <code>adapterVersion</code> bắt buộc, chỉ <code>contextManifest</code>, <code>structuredOutput</code>, <code>inputSummary</code> được rỗng khi chưa kết thúc.</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>EC06; S01 bước 3 và mọi bước tạo Agent Run qua cổng giao việc (S05 bước 3, S08 bước 2–3, kịch bản giao việc của S09); INT-PROVIDER-006-AC01. Phần còn lại của S02–S09 dùng dòng <code>app.agent_run</code> seed trong test (giá trị test), nên không bị chặn.</td></tr>
+<tr><th scope="row">Chặn</th><td>có — S01 bước 3 (ghi Agent Run Pending trong mã chạy thật) và các bước dùng nó ở S05, S08, S09</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Mở · Cần DBQ</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>DDL cho hai cột NULL khi chưa có kết quả (bắt buộc khi Succeeded); hợp đồng <code>AgentRun</code> cho <code>adapterVersion</code> rỗng khi chưa kết thúc</td><td>Cần DBQ; migration custom SQL chỉ tiến; sửa DDL, database 6.2, hợp đồng; thêm test DDL</td></tr>
+<tr><td>B</td><td>Lấy giá trị lúc giao việc: <code>getAgentSetup</code> hoặc <code>listAgentDefinitions</code> trả bắt buộc phiên bản adapter và prompt template</td><td>Sửa hợp đồng của identity hoặc agent-core; giá trị lúc giao có thể khác giá trị lúc chạy</td></tr>
+<tr><td>C</td><td>Giá trị giữ chỗ cố định tới khi có kết quả</td><td>Không sửa nguồn; run không kết thúc mang giá trị giả — không khuyến nghị</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — giá trị thật chỉ có khi agent-core chạy; cột rỗng tới lúc đó đúng hơn giá trị giả. Hồ sơ hiện lập theo: slice bị chặn — S01 bước 3 và các bước tạo Agent Run ở S05, S08, S09 chờ câu trả lời; phần còn lại test bằng dòng seed.</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I6" value="A"> A — DDL cho NULL tới khi có kết quả (cần DBQ), hợp đồng cho adapterVersion rỗng khi chưa kết thúc</label>
+<label><input type="radio" name="I6" value="B"> B — Lấy phiên bản adapter và prompt template lúc giao việc (sửa hợp đồng identity hoặc agent-core)</label>
+<label><input type="radio" name="I6" value="C"> C — Giá trị giữ chỗ cố định</label>
+<label><input type="radio" name="I6" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> —</p>
+<p>Đưa vào PC-08 Phần I, mục <code>00047.C3</code> — chờ PO chốt (cần DBQ cho Tech lead).</p>
+</article>
+
+<article class="issue" id="i7" data-issue="I7">
+<h2>I7 — API đọc Agent Run trả gì ở <code>usage</code> (trường bắt buộc) cho Agent Run chưa có usage (Pending, Running, Cancelled), khi cột <code>usage</code> còn rỗng?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>API và sự kiện</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Hợp đồng bắt buộc <code>usage</code> nhưng chỉ cho <code>contextManifest</code>, <code>structuredOutput</code>, <code>inputSummary</code> rỗng khi chưa kết thúc; trả <code>null</code> làm phản hồi sai schema.</td></tr>
+<tr><th scope="row">Nguồn</th><td><code>components/schemas/orchestration.yaml#/AgentRun</code> (<code>usage</code> bắt buộc); <code>#/AgentRunUsage</code> (<code>noData</code>, <code>calls</code> do System đếm); DDL <code>agent_run_usage_ck</code> chỉ bắt buộc <code>usage</code> khi Succeeded, Failed</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>EC40; S07; UX-MONITOR-001</td></tr>
+<tr><th scope="row">Chặn</th><td>phiếu đã chốt; S07 bước 1, 2, phần <code>usage</code> của run chưa có usage, chờ sửa hợp đồng (Phải sửa ở nguồn mục 4)</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H9)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Trả <code>{noData: true, inputTokens: null, outputTokens: null, calls: 0}</code> khi cột <code>usage</code> rỗng</td><td>Đúng schema hiện hành; <code>calls = 0</code> có thể chưa đúng với run đang chạy đã gọi provider</td></tr>
+<tr><td>B</td><td>Hợp đồng cho <code>usage</code> là <code>null</code> khi chưa có (contract-updating-skill); API trả <code>null</code></td><td>Sửa hợp đồng; web xử lý <code>null</code></td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án B — <code>null</code> nói đúng “chưa có”, không đưa số 0 có thể sai. Hồ sơ lập theo: B (H9, EC40); phần này của S07 chờ sửa hợp đồng.</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I7" value="A"> A — Trả usage với noData = true, token null, calls = 0 khi chưa có</label>
+<label><input type="radio" name="I7" value="B"> B — Hợp đồng cho usage null khi chưa có</label>
+<label><input type="radio" name="I7" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> B — hợp đồng cho <code>usage</code> là <code>null</code> khi chưa có; API trả <code>null</code> — chốt theo đề xuất theo ủy quyền của PO (PC-08 mục 00047.I7) — PO Trịnh Quang Trung, 04/12/2026 → H9</p>
+</article>
+
+<section class="no-print">
+<h2 id="xuat">Sao chép câu trả lời</h2>
+<p><button type="button" id="copy">Sao chép câu trả lời</button> <button type="button" id="clear">Xoá phiếu đã điền</button></p>
+<textarea id="out" readonly aria-label="Câu trả lời để dán vào phiên agent"></textarea>
+</section>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00047</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00047 · Vấn đề chưa chốt · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+<script>
+// Gom phiếu đã điền thành văn bản để dán vào phiên agent. Lưu tạm trong trình duyệt của người điền.
+(function () {
+  var pkg = document.title.split(' ')[0];
+  var key = 'sires-issues-' + location.pathname;
+  var forms = Array.prototype.slice.call(document.querySelectorAll('article.issue form.answer'));
+  function state() {
+    return forms.map(function (f) {
+      var id = f.closest('article').getAttribute('data-issue');
+      var r = f.querySelector('input[type=radio]:checked');
+      return { id: id, choice: r ? r.value : '', label: r ? r.parentNode.textContent.trim() : '',
+        note: f.note.value.trim(), who: f.who.value.trim(), date: f.date.value.trim() };
+    });
+  }
+  function render() {
+    var lines = [pkg + ' — câu trả lời phiếu vấn đề'];
+    state().forEach(function (s) {
+      if (!s.choice && !s.note) return;
+      lines.push(s.id + ': ' + (s.label || 'Khác') + (s.note ? ' — ' + s.note : '') + ' — ' + (s.who || '(chưa ghi người trả lời)') + (s.date ? ', ' + s.date : ''));
+    });
+    document.getElementById('out').value = lines.length > 1 ? lines.join('\n') : '';
+  }
+  function save() { try { localStorage.setItem(key, JSON.stringify(state())); } catch (e) {} }
+  function load() {
+    var saved; try { saved = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { saved = []; }
+    (saved || []).forEach(function (s) {
+      var f = forms.filter(function (x) { return x.closest('article').getAttribute('data-issue') === s.id; })[0];
+      if (!f) return;
+      var r = f.querySelector('input[type=radio][value="' + s.choice + '"]'); if (r) r.checked = true;
+      f.note.value = s.note || ''; f.who.value = s.who || ''; f.date.value = s.date || '';
+    });
+  }
+  forms.forEach(function (f) { f.addEventListener('input', function () { save(); render(); }); f.addEventListener('change', function () { save(); render(); }); });
+  document.getElementById('copy').addEventListener('click', function () {
+    render(); var o = document.getElementById('out'); o.select();
+    try { navigator.clipboard.writeText(o.value); } catch (e) { document.execCommand('copy'); }
+  });
+  document.getElementById('clear').addEventListener('click', function () {
+    forms.forEach(function (f) { f.reset(); }); try { localStorage.removeItem(key); } catch (e) {} render();
+  });
+  load(); render();
+})();
+</script>
+</body>
+</html>

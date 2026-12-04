@@ -1,0 +1,64 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Điều thiết kế đã chốt khi làm rõ ticket PID-00047.">
+<title>PID-00047 — Ghi chú thiết kế | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00047</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00047</p><h1>PID-00047 — Ghi chú thiết kế</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#du-lieu">Dữ liệu</a></li>
+<li><a href="#ranh-gioi">Ranh giới với PID-00046</a></li>
+<li><a href="#api-va-su-kien">API và sự kiện</a></li>
+<li><a href="#giao-dien">Giao diện</a></li>
+<li><a href="#agent-va-model">Agent và model</a></li></ul></details>
+
+<p>Chỉ ghi điều spec mục 4 chưa nói và đã chốt khi làm rõ (<code>H&lt;n&gt;</code>), hoặc dẫn xuất thẳng từ nguồn (ghi rõ nguồn). Quyết định kỹ thuật mới cần ADR → ghi “Phải sửa ở nguồn” trên trang ticket. Chi tiết hiện thực Dev tự quyết ghi ở <code>implement.md</code>, không ghi ở đây.</p>
+<h2 id="du-lieu">Dữ liệu</h2>
+<ul><li>Không có bảng mới, không có migration mới. Schema Drizzle của <code>app.agent_run</code> viết trong <code>apps/orchestration/src/db/schema.ts</code> (PID-00019 H4); <code>workflow</code>, <code>workflow_step</code> do PID-00046 viết. Nếu câu trả lời I6 cần sửa DDL thì migration mới là custom SQL chỉ tiến, theo câu trả lời DBQ.</li>
+<li>Giá trị lúc ghi Agent Run Pending: <code>provider_connection_id</code>, <code>provider</code>, <code>model</code> từ mục của agent (và <code>instance</code>) trong <code>getAgentSetup</code>; <code>agent_definition_version</code> = <code>version</code> của agent trong <code>listAgentDefinitions</code>; <code>prompt_template_version</code> = <code>promptTemplateVersion</code> khi registry trả (thiếu → I6); <code>adapter_version</code> chờ I6; <code>input_summary</code> = chuỗi rỗng và <code>context_manifest</code> = <code>{}</code> (hợp đồng <code>AgentRun</code> cho phép tới khi kết thúc); <code>task_id</code> sao từ workflow; <code>created_by</code> là actor <code>system</code> có <code>component</code> (DDL <code>app.is_actor_ref</code>), cùng giá trị engine dùng.</li>
+<li>Khi nhận kết quả, các trường của <code>AgentRunResult</code> ghi đè giá trị lúc Pending: <code>adapter_version</code>, <code>prompt_template_version</code>, <code>retrieval_config_version</code>, <code>embedding_model</code>, <code>capabilities_used</code>, <code>context_manifest</code>, <code>tool_calls</code>, <code>structured_output</code>, <code>usage</code>, <code>attempts</code>. Không lưu <code>scholarSearch</code> (H2), <code>debugTranscriptRef</code> (H3), <code>rejectedItems</code> (không có cột — Phải sửa ở nguồn mục 5).</li>
+<li><code>consumerId</code> của <code>startAgentRun</code> lưu ở <code>workflow.lease_owner</code> (cột engine chưa có nghĩa khác trong database 6) — đủ cho bước tuần tự; bước song song chờ DBQ ở PID-00086 (Phải sửa ở nguồn mục 12).</li>
+<li>Giới hạn mềm (H5) đếm Agent Run <code>Pending</code> và <code>Running</code> của tài khoản — dẫn xuất từ chỉ mục <code>agent_run_active_idx</code> của DDL; bước đợi lượt đánh dấu bằng <code>workflow_step.awaiting_slot_since</code> (chỉ mục <code>workflow_step_awaiting_idx</code>).</li>
+<li>Thời điểm phát lệnh của Agent Run thử lại (H4) phải bền qua khởi động lại orchestration và không cần cột mới; cách làm Dev chọn, ghi ở <code>implement.md</code>.</li>
+<li>Run do Recovery decision tạo: <code>attempt_count</code> &lt; 3 → tăng 1 như database 6.2; <code>attempt_count</code> = 3 → không tăng, <code>attempt</code> = 3 (I3 chờ PO chốt, cần DBQ; EC05).</li></ul>
+<h2 id="ranh-gioi">Ranh giới với PID-00046</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">Việc</th><th scope="col">PID-00046 (engine)</th><th scope="col">PID-00047 (Agent Run)</th></tr></thead><tbody>
+<tr><td>Bước sẵn sàng → giao việc</td><td>Quyết định bước nào, gọi cổng giao việc trong giao dịch của engine; định nghĩa giao diện cổng kèm stub</td><td>Hiện thực cổng: kiểm agent, giới hạn mềm, ghi Agent Run, lệnh <code>agent.run</code></td></tr>
+<tr><td>Trạng thái Workflow, Step, Checkpoint</td><td>Sở hữu, đổi qua <code>WorkflowEngine</code></td><td>Gọi phương thức của <code>WorkflowEngine</code>, không sửa bảng của engine trực tiếp (<code>engine/workflow-engine.ts</code>)</td></tr>
+<tr><td>Heartbeat</td><td>Cột <code>heartbeat_at</code>, sweeper 10 s / 110 s</td><td>Endpoint heartbeat gọi engine cập nhật <code>heartbeat_at</code></td></tr>
+<tr><td>Hủy, tạm dừng, Recovery decision</td><td>Logic và chuyển trạng thái (run Cancelled khi hủy, run Failed <code>interrupted</code> khi sweeper)</td><td>Thêm sự kiện <code>agent_run.status_changed</code> vào đường sweeper và hủy (S06); phản hồi heartbeat theo trạng thái đó</td></tr>
+<tr><td>Thử lại lớp Orchestrator</td><td>Step, Workflow Failed khi hết lượt</td><td>Phân loại mã lỗi, tạo Agent Run mới, giãn cách (H4)</td></tr>
+<tr><td>Sự kiện Agent Run</td><td>—</td><td>Mọi <code>agent_run.status_changed</code></td></tr>
+</tbody></table></div>
+<h2 id="api-va-su-kien">API và sự kiện</h2>
+<ul><li>Cổng áp dụng đầu ra (H1): danh sách applier theo <code>AgentOutput.kind</code>; applier xác nhận đầu ra đã ghi ở service đích. <code>outputs</code> rỗng hoặc mọi đầu ra đã xác nhận → run Succeeded, Step Succeeded, Checkpoint, sự kiện trong cùng giao dịch. Có <code>kind</code> chưa có applier → không ghi gì, run giữ Running. PID-00068 đăng ký applier <code>message</code>; PID-00086 thay bằng saga (idempotency <code>agentRunId:i</code>).</li>
+<li>Cổng giao việc nhận: workflow, bước, agent (và <code>instance</code>, phiên thảo luận khi có), <code>agentRunId</code> cho trước (PC-07 C5), <code>priority</code> do bên gọi truyền (mặc định <code>background</code>; chat của PID-00068 truyền <code>interactive</code>), lý do giao (bước mới, thử lại, Recovery decision). Trả id Agent Run, hoặc kết quả “đợi lượt”, hoặc lỗi miền (agent chưa sẵn sàng — I2; workflow không chạy).</li>
+<li>Work order: <code>agentVersion</code> = <code>agent_definition_version</code>; <code>goal</code> = <code>workflow_step.description</code>; <code>inputRefs</code> = <code>workflow_step.input_refs</code>; <code>previousError</code> = lỗi của Agent Run trước cùng bước khi <code>attempt</code> &gt; 1; <code>providerConnectionId</code>, <code>model</code> từ Agent Run; <code>debugMode</code>, <code>responseLanguage</code> từ <code>getAgentPreferences</code> lúc start; <code>stream</code> theo <code>priority</code> của bên gọi. Không có <code>expectedOutput</code>, <code>conversationId</code> (Phải sửa ở nguồn mục 11), không có <code>scholarLimit</code> (H2).</li>
+<li>Token Agent Run (<code>issueAgentRunToken</code> của PID-00003): <code>agentScope.read</code> = <code>contextScope</code> của agent trong registry (kiến trúc 10.4); <code>aud</code> = service sở hữu các entity trong <code>contextScope</code> (<a href="../../../../database/sections/03-topology-and-ownership.html#s-3-4">database 3.4</a>) cùng service công cụ agent dùng; <code>taskIds</code> = Task của workflow; hạn ≤ 5 phút; token không lưu, không log. Start gọi lại trả cùng nội dung work order với token phát mới.</li>
+<li>Sự kiện <code>agent_run.status_changed</code>: phát ở mọi chuyển trạng thái của state machine <code>agent_run</code>, khi heartbeat có <code>phase</code> (H7) và khi đặt <code>discarded</code>; không phát khi tạo Agent Run Pending (tiêu đề sự kiện: “bắt đầu, đổi giai đoạn, kết thúc”). <code>data</code> gồm <code>StateChange</code> (chuỗi trạng thái PRD 18.2) cùng <code>workflowId</code>, <code>agent</code>, <code>provider</code>, <code>model</code>, <code>phase</code>, <code>discarded</code>. Ghi qua outbox trong giao dịch của chuyển trạng thái.</li>
+<li>Bốn endpoint nội bộ dùng guard service-auth của PID-00003, chỉ nhận <code>agent-core</code> (<code>x-callers</code>). Idempotency theo <code>agentRunId</code> (và <code>consumerId</code> ở start), không dùng <code>Idempotency-Key</code>.</li></ul>
+<h2 id="giao-dien">Giao diện</h2>
+<ul><li>Không có.</li></ul>
+<h2 id="agent-va-model">Agent và model</h2>
+<ul><li>PID này không gọi model. Phân loại mã lỗi cho lớp Orchestrator: tạm thời = <code>rate_limited</code>, <code>timeout</code>, <code>provider_unavailable</code>, <code>network_error</code>; mọi mã khác của <code>ProviderErrorCode</code> là cố định (kiến trúc 5.6, DEC-62).</li>
+<li>Thử lại dùng lại <code>provider_connection_id</code>, <code>provider</code>, <code>model</code> của Agent Run trước, không đọc lại <code>getAgentSetup</code> (INT-PROVIDER-004-AC01).</li>
+<li>Cấu hình mới có mặc định trong mã: giãn cách thử lại 15 s và 60 s (H4), giới hạn mềm 3 Agent Run mỗi tài khoản (H5). Không sửa <code>deploy/values.yaml</code> (N14); ghi tên cấu hình vào README.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00047</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00047 · Ghi chú thiết kế · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

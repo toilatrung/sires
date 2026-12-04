@@ -1,0 +1,52 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S08 của ticket PID-00049.">
+<title>S08 — Contract test, test rollback, test tích hợp luồng Plan và README | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00049</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00049</p><h1>S08 — Contract test, test rollback, test tích hợp luồng Plan và README</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>DATA-PERSIST-001-AC01 (mọi lệnh ghi, không chỉ duyệt)</td></tr>
+<tr><th scope="row">Output spec</th><td>O4, O6</td></tr>
+<tr><th scope="row">Bước spec</th><td>B8, B9</td></tr>
+<tr><th scope="row">Edge case</th><td>EC12</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01–S05, S07 (phần không chặn). Contract test của <code>requestPlanProposal</code> và <code>createPlanVersionFromAgent</code> làm khi S06, S07 gỡ chặn.</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Contract test cho mọi operation đã làm: request và response (mã, header <code>ETag</code>, <code>Location</code> nếu hợp đồng có, body <code>Problem</code> với <code>code</code> thuộc ErrorCode) khớp <code>docs/api-design/paths/09-research-plan-and-task-management.yaml</code> và <code>internal/planning.yaml</code>; payload outbox khớp <code>docs/api-design/events/asyncapi.yaml</code> (<code>plan.generation_requested</code>, <code>plan_version.status_changed</code>, <code>task.status_changed</code>). Cách kiểm (bộ kiểm schema, type sinh) Dev chọn theo cách các service đã merge đang làm, ghi <code>implement.md</code>.</li>
+<li>Test rollback <code>apps/planning/src/plans/plans.rollback.spec.ts</code> mở rộng cho tạo, sửa, hủy Draft, trình duyệt, từ chối, rút lại: lỗi sau khi ghi trạng thái → không trạng thái mới, không Audit Event, không outbox (EC12).</li>
+<li>Test tích hợp một luồng với stub workspace: project <code>created</code> → Draft → sửa → trình duyệt → duyệt → Draft v2 loại một Task, thêm một Task → so sánh → duyệt; kiểm baseline, Task (T-18, định nghĩa mới, Task Draft mới), outbox theo thứ tự.</li>
+<li>Sửa <code>apps/planning/README.md</code> (có sẵn): mục module <code>plans</code> (operation đã làm, sự kiện phát và nghe, stub workspace, cách chạy test), ghi phần còn chặn (S06, phần <code>createPlanVersionFromAgent</code> của S07) nếu chưa gỡ.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/planning:test</code> → đạt (cần Docker)</li>
+<li><code>pnpm nx affected -t lint typecheck test build</code> → đạt</li>
+<li>Test: <code>plans.rollback.spec.ts › lỗi giữa giao dịch duyệt</code> (DATA-PERSIST-001-AC01), <code>› lỗi giữa giao dịch sửa Draft</code>, <code>plans.contract.spec.ts › mọi operation khớp hợp đồng</code>, <code>plans.flow.spec.ts › Draft tới baseline v2</code></li>
+<li><code>node scripts/development/check-tracks.mjs --base origin/develop</code> → chỉ luồng <code>planning</code></li>
+<li><code>node scripts/docs/add-license.mjs --check</code> → file mới có giấy phép</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Mọi operation đã làm có contract test, mọi lệnh ghi có test rollback, luồng Draft → baseline v2 chạy được với stub, README mô tả đúng module.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00049</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00049 · Slice S08 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

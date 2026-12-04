@@ -127,13 +127,17 @@ ManuscriptRevision:
       items: { $ref: '#/FileChange' }
     source:
       type: string
-      enum: [direct_edit, change_proposal, init]
+      enum: [direct_edit, change_proposal, init, manual_submission]
       description: |
         Nguồn của revision (PRD 18.1). Chèn sơ đồ (MS-DIAGRAM-001) đi qua Change Proposal tạo bởi `insertDiagramIntoManuscript`,
         nên revision có `source = change_proposal` và `artifactVersionIds` khác rỗng; giao diện ghi nguồn này là “Chèn sơ đồ”
         (MS-REVISION-001). Khôi phục về revision cũ (`restoreFromRevisionId`) là `direct_edit`, actor Researcher.
+        `manual_submission`: Researcher nộp kết quả Task Manual có file bản thảo (WF-03, DEC-68); revision tạo qua
+        `createRevisionFromManualSubmission` (`internal/manuscript.yaml`), có `taskId`, actor là Researcher đã nộp.
     changeProposalId: { $ref: common.yaml#/Id }
-    taskId: { $ref: common.yaml#/Id }
+    taskId:
+      $ref: common.yaml#/Id
+      description: Task gắn với revision; luôn có khi `source = manual_submission`.
     artifactVersionIds:
       type: array
       items: { $ref: common.yaml#/Id }

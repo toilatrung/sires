@@ -1,0 +1,52 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S05 của ticket PID-00054.">
+<title>S05 — Lượt runsc, bằng chứng, README | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00054</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00054</p><h1>S05 — Lượt runsc, bằng chứng, README</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PID-00054-AC01, PID-00054-AC02, INT-LATEX-001-AC01, INT-LATEX-002-AC01, INT-DIAGRAM-002-AC01 (lượt runsc)</td></tr>
+<tr><th scope="row">Output spec</th><td>O4, O5</td></tr>
+<tr><th scope="row">Bước spec</th><td>B5</td></tr>
+<tr><th scope="row">Edge case</th><td>EC14, EC23 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01–S04</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Cài runsc vào Docker trong WSL: <code>sudo GVISOR_PLATFORM=kvm bash apps/sandbox-runner/spikes/spk-06/setup-runsc.sh</code> khi có <code>/dev/kvm</code>, không có thì bỏ biến (mặc định <code>systrap</code>); không sửa script này (H1).</li>
+<li>Chạy <code>latex/test.sh --runtime runsc</code> và <code>mermaid/test.sh --runtime runsc</code>; lưu đầu ra đầy đủ.</li>
+<li>Ca <code>chromium-sandbox-probe</code>: render <code>flowchart.mmd</code> dưới runsc khi bỏ <code>--no-sandbox</code>, ghi lỗi Chromium làm bằng chứng (H2, QC PID-00032 G1).</li>
+<li>Ghi bằng chứng: <code>docker info</code> phần Runtimes và runtime mặc định, <code>runsc --version</code>, platform và <code>oci-seccomp</code> trong <code>/etc/docker/daemon.json</code> (QC PID-00032 G2), kích thước hai image, tag và file phiên bản, kết quả từng ca của hai lượt — thư mục: <code>agent/execution/PID-00054/evidence/</code> (tạo mới).</li>
+<li>README service: hai image, cách build và kiểm, ranh giới cô lập (gVisor, cấu hình container, chặn request), việc còn lại ở PID-00080, PID-00096, PID-00112 và PID infra mới — file: <code>apps/sandbox-runner/README.md</code> (có sẵn).</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>bash apps/sandbox-runner/sandbox/latex/test.sh --runtime runsc</code> và <code>bash apps/sandbox-runner/sandbox/mermaid/test.sh --runtime runsc</code> → mọi ca đạt (trừ <code>chromium-sandbox-probe</code>, ca này mong Chromium không khởi động và ghi lỗi).</li>
+<li>Test: mọi dòng ở <a href="../acceptance.html">acceptance</a>, lượt runsc.</li>
+<li><code>pnpm nx affected -t lint typecheck test build</code>; <code>node scripts/development/check-tracks.mjs --base origin/develop</code>; <code>node scripts/docs/add-license.mjs --check</code> → đạt.</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Bằng chứng runc và runsc có đủ ở <code>agent/execution/PID-00054/evidence/</code>, gồm cấu hình runtime và ca bỏ <code>--no-sandbox</code>.</li>
+<li>Ba README cập nhật; không có thay đổi ngoài <code>apps/sandbox-runner/</code> và <code>agent/execution/PID-00054/</code>.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00054</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00054 · Slice S05 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

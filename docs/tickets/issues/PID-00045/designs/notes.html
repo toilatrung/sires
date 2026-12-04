@@ -1,0 +1,49 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Ghi chú thiết kế đã chốt khi làm rõ ticket PID-00045.">
+<title>PID-00045 — Ghi chú thiết kế | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00045</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00045</p><h1>PID-00045 — Ghi chú thiết kế</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#du-lieu">Dữ liệu</a></li>
+<li><a href="#api-va-su-kien">API và sự kiện</a></li>
+<li><a href="#giao-dien">Giao diện</a></li>
+<li><a href="#agent-va-model">Agent và model</a></li></ul></details>
+
+<p>Chỉ ghi điều spec mục 4 chưa nói và đã chốt khi làm rõ (<code>H&lt;n&gt;</code> ở <a href="../index.html#s-5">trang ticket mục 5</a>). Mục không có gì thì ghi “Không có”. Quyết định kỹ thuật mới cần ADR → ghi “Phải sửa ở nguồn” trên trang ticket. Chi tiết hiện thực Dev tự quyết ghi ở <code>implement.md</code>, không ghi ở đây.</p>
+<h2 id="du-lieu">Dữ liệu</h2>
+<ul><li>Không có bảng, cột hay migration mới; <code>category</code> không lưu (H6). Nếu câu trả lời OQ-124 chọn lưu nhóm lúc ghi thì cần DBQ và sửa DDL ở nguồn trước S05.</li>
+<li><code>summary</code> cắt ở consumer theo code point để khớp CHECK độ dài 2.000 của DDL, trước khi ghi; không đổi CHECK (H4).</li>
+<li>Project xóa mềm: audit không biết trạng thái project, Audit Event của project vẫn đọc được tới khi purge xóa (H3; purge ở PID-00139).</li>
+<li>Trường ngoài <code>AuditEvent</code> trong <code>data</code> của sự kiện bị bỏ khi nhận, không lưu (EC07).</li></ul>
+<h2 id="api-va-su-kien">API và sự kiện</h2>
+<ul><li>Queue <code>audit.events</code> chỉ bind <code>audit.recorded</code>; không nghe <code>account.created</code> (H1).</li>
+<li><code>/me/audit-events</code> = Audit Event có <code>project_id IS NULL</code> (H2).</li>
+<li><code>/projects/{projectId}/audit-events</code> với project không thuộc tài khoản hay không tồn tại: 200 trang rỗng, không 404 (H3) — là ngoại lệ so với các operation có <code>{projectId}</code> trên đường dẫn; ghi vào mô tả hợp đồng ở nguồn.</li>
+<li>Lọc <code>category</code> ở server bằng cách đổi nhóm thành danh sách <code>action</code> theo bảng hiện hành, để phân trang đúng (H6).</li>
+<li>Lọc thời gian theo H8 (phiếu I2 phương án A), như <code>getUsageSummary</code>: <code>from</code> tính cả mốc, <code>to</code> không tính mốc, <code>from</code> ≥ <code>to</code> trả 400 <code>validation_failed</code>.</li>
+<li>Method khác <code>GET</code> trên hai đường dẫn trả 405 <code>method_not_allowed</code> (ticket AC02).</li></ul>
+<h2 id="giao-dien">Giao diện</h2>
+<ul><li>Không có.</li></ul>
+<h2 id="agent-va-model">Agent và model</h2>
+<ul><li>Không có. <code>provider</code>, <code>model</code> của Agent Run trong Audit Event để ở phiếu <a href="../others/issues.html#i1">I1</a>.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00045</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00045 · Ghi chú thiết kế · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

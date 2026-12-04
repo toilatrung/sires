@@ -1,0 +1,50 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S04 của ticket PID-00052.">
+<title>S04 — Bốn consumer bản sao; Stale khi thu hồi, xóa reference | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00052</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00052</p><h1>S04 — Bốn consumer bản sao; Stale khi thu hồi, xóa reference</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PID-00052-AC02; LIB-LIFECYCLE-001-AC01</td></tr>
+<tr><th scope="row">Output spec</th><td>O5, O9</td></tr>
+<tr><th scope="row">Bước spec</th><td>B4</td></tr>
+<tr><th scope="row">Edge case</th><td>EC05–EC12 (từ <a href="../scope.html#edge-case"><code>specs/scope.html</code></a>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01, S02</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Tạo <code>apps/research/src/evidence/replica.consumers.ts</code> với <code>EventConsumer</code> của <code>@sires/platform</code> (inbox, vai trò <code>_system</code>) cho <code>reference.status_changed</code>, <code>project_reference.changed</code>, <code>reference.deleted</code>, <code>project.lifecycle_changed</code>; cập nhật bản sao bằng <code>applyReplica</code> (bỏ bản cũ theo <code>source_version</code>, tạo dòng khi chưa có).</li>
+<li><code>project.lifecycle_changed</code> (PC-06 D3): upsert <code>replica.project_state</code> với <code>status</code> (Active, Archived), <code>deleted_at</code> khi <code>deleted</code>, xóa khi <code>restored</code>, <code>purge_after</code>; <code>projectId</code>, <code>accountId</code> lấy từ envelope.</li>
+<li><code>project_reference.changed</code>: upsert scope theo <code>projectId</code> (envelope), <code>referenceId</code>, <code>selectionStatus</code>.</li>
+<li><code>reference.status_changed</code> với <code>toState = Revoked</code>, và <code>reference.deleted</code> (H6: <code>approval_status = Deleted</code>, scope của reference → Removed), trong cùng giao dịch: evidence Active của reference ở mọi project của tài khoản → Stale (<code>reference_revoked</code> hoặc <code>reference_deleted</code>), Excluded giữ; claim liên kết qua <code>claim_evidence_link</code> → <code>needs_review = true</code>, thêm lý do (<code>reference_revoked</code> hoặc <code>evidence_stale</code>); phát sự kiện bằng S02 cho mỗi evidence, mỗi claim. Trạng thái khác chỉ cập nhật bản sao; Stale không về Active khi Trusted lại.</li>
+<li>Nạp consumer vào <code>EvidenceModule</code>; test tích hợp <code>apps/research/src/evidence/replica.consumers.spec.ts</code> với Testcontainers.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/research:test</code>, <code>pnpm nx run @sires/research:lint</code>, <code>pnpm nx run @sires/research:typecheck</code> → đạt</li>
+<li>Test: <code>replica.consumers.spec.ts › revoked makes active evidence stale</code> (PID-00052-AC02, EC07), <code>› revoked across two projects</code> (LIB-LIFECYCLE-001-AC01), <code>› duplicate delivery is ignored</code> (EC05), <code>› older version is dropped</code> (EC06), <code>› re-trusted keeps stale</code> (EC08), <code>› removed selection blocks new evidence</code> (EC09), <code>› deleted reference makes evidence stale</code> (EC10), <code>› project lifecycle updates replica</code> (EC11), <code>› first event creates replica row</code> (EC12)</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Bốn sự kiện cập nhật bản sao đúng một lần theo thứ tự phiên bản, và thu hồi hay xóa reference chuyển đúng evidence Active sang Stale, đánh dấu claim, phát sự kiện trong một giao dịch.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00052</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00052 · Slice S04 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

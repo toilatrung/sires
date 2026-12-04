@@ -1,0 +1,38 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Bảng AC, test và slice của ticket PID-00043.">
+<title>PID-00043 — Tiêu chí nghiệm thu → test | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00043</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00043</p><h1>PID-00043 — Tiêu chí nghiệm thu → test</h1>
+
+<p>Mỗi AC ít nhất một test, gồm AC của ticket và AC của requirement được phủ. Số liệu kiểm lấy từ ticket, spec hoặc câu trả lời <code>H&lt;n&gt;</code>; không tự đặt số khi OQ chưa chốt. Mọi test nằm trong <code>apps/identity/src/agent-models/agent-models.spec.ts</code>, chạy với PostgreSQL thật (Testcontainers, <code>apps/identity/src/db/database.testkit.ts</code>) và stub agent-core (<code>apps/identity/test/stubs/</code>). Dữ liệu mồi do test tự seed: dòng <code>app.provider_connection</code> trạng thái Valid với <code>availableModels</code> cho trước (H3, không cần PID-00042); registry stub dùng tên năng lực của enum <code>ModelInfo.capabilities</code> (<code>tool_use</code>, <code>structured_output</code>, <code>long_context</code>, <code>vision</code>, <code>embedding</code>). Tên mã 422 thiếu năng lực lấy từ hợp đồng sau khi PO sửa (H2; Phải sửa ở nguồn mục 1), không viết cứng tên ví dụ.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">AC</th><th scope="col">Given–When–Then (đã làm rõ)</th><th scope="col">Test (file › tên)</th><th scope="col">Slice</th><th scope="col">Nguồn số liệu</th></tr></thead><tbody>
+<tr><td>PID-00043-AC01</td><td>Given registry stub có <code>discovery</code> với <code>requiredCapabilities = [tool_use, structured_output]</code>, kết nối Valid có model <code>m-basic</code> với <code>capabilities = [structured_output]</code>, <code>verified = true</code>; When Researcher gọi <code>PUT /agent-model-assignments/discovery</code> với <code>m-basic</code>; Then 422 với mã thiếu năng lực của hợp đồng, <code>detail</code> chứa <code>tool_use</code>, bảng <code>app.agent_model_assignment</code> không có dòng <code>discovery</code>, không có Audit Event mới</td><td><code>apps/identity/src/agent-models/agent-models.spec.ts › AC01 thiếu năng lực bắt buộc bị chặn</code></td><td>S04</td><td>ticket AC01; H2; H3</td></tr>
+<tr><td>PID-00043-AC02</td><td>Given kết nối Valid có <code>m1</code>, <code>m2</code> đủ năng lực bắt buộc của <code>writing</code>; When PUT <code>writing</code> với <code>m1</code> rồi PUT <code>writing</code> với <code>m2</code>; Then bảng có đúng 1 dòng (tài khoản, <code>writing</code>, <code>instance</code> null), cùng <code>id</code> với lần đầu, <code>rowVersion = 2</code>, <code>model = m2</code>; lặp lại với <code>analysis</code> instance A cho kết quả tương tự và không đụng dòng instance B</td><td><code>apps/identity/src/agent-models/agent-models.spec.ts › AC02 gán lần hai cập nhật</code></td><td>S01, S03</td><td>ticket AC02; H1; DDL <code>agent_model_assignment_uq</code></td></tr>
+<tr><td>AGENT-PROVIDER-003-AC02</td><td>Given agent cần tool calling (<code>tool_use</code> trong <code>requiredCapabilities</code>) và model không có <code>tool_use</code>; When gán; Then hệ thống chặn và nêu năng lực thiếu (cùng tình huống PID-00043-AC01)</td><td><code>apps/identity/src/agent-models/agent-models.spec.ts › AC01 thiếu năng lực bắt buộc bị chặn</code></td><td>S04</td><td>PRD; OQ-034; H2</td></tr>
+<tr><td>AGENT-PROVIDER-003-AC04</td><td>Given registry stub có <code>synthesis</code> với <code>recommendedCapabilities = [long_context]</code>, model <code>m-short</code> đủ năng lực bắt buộc nhưng không có <code>long_context</code>; When PUT <code>synthesis</code> với <code>m-short</code>; Then 200, dòng được lưu, <code>capabilityWarnings</code> có đúng một mục với <code>capability = long_context</code></td><td><code>apps/identity/src/agent-models/agent-models.spec.ts › AC04 thiếu năng lực khuyến nghị chỉ cảnh báo</code></td><td>S04</td><td>PRD; cách biểu diễn “context window” theo enum hiện có (Phải sửa ở nguồn mục 6)</td></tr>
+<tr><td>AGENT-PROVIDER-003-AC01</td><td>Phần dữ liệu thuộc identity: Given <code>default</code> gán kết nối OpenAI model <code>m-openai</code>; When PUT <code>writing</code> với kết nối Anthropic model <code>m-anthropic</code>, rồi GET <code>/agent-model-assignments</code>; Then <code>items</code> có đúng 2 dòng (<code>default</code>, <code>writing</code>), cả hai <code>effective = true</code>, dòng <code>writing</code> có <code>providerConnectionId</code> của kết nối Anthropic; phần Agent Run dùng đúng model ở WF-05 là N6</td><td><code>apps/identity/src/agent-models/agent-models.spec.ts › AC01 PRD ghi đè một agent</code></td><td>S03</td><td>PRD; H5</td></tr>
+<tr><td>INT-PROVIDER-002-AC01</td><td>Phần thuộc identity, đọc theo OQ-034 (Phải sửa ở nguồn mục 7): Given model thiếu năng lực agent bắt buộc; When gán; Then bị chặn và nêu năng lực thiếu (cùng test PID-00043-AC01); thiếu năng lực khuyến nghị chỉ cảnh báo (cùng test AGENT-PROVIDER-003-AC04)</td><td><code>apps/identity/src/agent-models/agent-models.spec.ts › AC01 thiếu năng lực bắt buộc bị chặn</code>; <code>› AC04 thiếu năng lực khuyến nghị chỉ cảnh báo</code></td><td>S04</td><td>PRD; OQ-034</td></tr>
+</tbody></table></div>
+<p>Edge case EC01–EC25 có test riêng, liệt kê ở <a href="scope.html#edge-case">scope.html</a>. AC requirement không thuộc luồng này: <a href="scope.html#ngoai-pham-vi">N1, N6, N7</a>.</p>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00043</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00043 · AC → test · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>
