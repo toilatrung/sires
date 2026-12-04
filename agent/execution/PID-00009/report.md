@@ -1,6 +1,6 @@
 # PID-00009 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC (Lần 10: G19 sửa theo PC-04 A12; AC01–AC08 đạt; còn LOW G16 chờ PO, G20, G21 của luồng contracts)
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #57, #91 merge vào main 22/11–25/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00009](../../../docs/tickets/issues/PID-00009/index.html) · **Luồng:** infra · **Giai đoạn:** PH-01
 - **Người thực hiện:** congminh1705 (Lần 1–7); từ Lần 8 (24/11/2026) phiên do PO `toilatrung` giao · **Nhánh:** `infra/pid-00009-ci` (Lần 1–7), `infra/pid-00009-t5-cache-main` (Lần 8–10) · **PR:** [#57](https://github.com/toilatrung/sires/pull/57), [#91](https://github.com/toilatrung/sires/pull/91) (Lần 8–10); PR thử T3 [#96](https://github.com/toilatrung/sires/pull/96) (Lần 9, đã đóng)
@@ -296,6 +296,12 @@ Kết luận: với bản chốt, hash ổn định giữa các máy runner, k�
 ### EC15/S11 (G16)
 
 Chưa có đề xuất cụ thể: từ Lần 1 Dev chỉ nêu “Cần PO”. Mục này không chặn AC nào (QC xếp LOW). Theo YC Lần 10: “Còn mở — chờ PO”, không chặn “Xong — chờ QC”. Không ghi PC-04 A13.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#57](https://github.com/toilatrung/sires/pull/57) (22/11/2026), [#91](https://github.com/toilatrung/sires/pull/91) (25/11/2026).
+- Trạng thái trước: `Xong — chờ QC (Lần 10: G19 sửa theo PC-04 A12; AC01–AC08 đạt; còn LOW G16 chờ PO, G20, G21 của luồng contracts)`.
 
 <!-- SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 -->
 SIRes — Copyright © 2026 The eTroy development team · eTroy One platform. Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited. See [LICENSES.md](../../../LICENSES.md).

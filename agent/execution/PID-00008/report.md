@@ -1,6 +1,6 @@
 # PID-00008 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #35 merge vào main 19/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00008](../../../docs/tickets/issues/PID-00008/index.html) · **Luồng:** `contracts` · **Giai đoạn:** PH-01
 - **Nhánh:** `contracts/check-drift-baseline` (mã: `3f7ca0f`, ký SSH) · **PR:** [#35](https://github.com/toilatrung/sires/pull/35)
@@ -140,6 +140,12 @@ Căn cứ: comment PO/QC Lần 2 ở PR #35 và hồ sơ H5/P5/EC10 đã vào ma
 Mâu thuẫn routing key và thiếu quy tắc version nội bộ ở Baseline Lần 1 vẫn mở, không đổi: internal/schemas.yaml:398 với events/asyncapi.yaml:12–14; suffix objectType tại :1273/:1296 với quy tắc suffix trạng thái. PO xử lý nguồn bằng việc riêng. Duyệt baseline (N7) không phải điều kiện merge riêng của PR này.
 
 **Kết luận baseline: Baseline sẵn sàng cho PO duyệt.** Chưa ghi PO đã duyệt. Giới hạn G2 “trường lạ trong data vẫn đạt” ở Lần 2 đã được H5 khắc phục trong Lần 3.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#35](https://github.com/toilatrung/sires/pull/35) (19/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

@@ -1,6 +1,6 @@
 # PID-00015 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #29 merge vào main 18/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00015](../../../docs/tickets/issues/PID-00015/index.html) · **Luồng:** `gateway` · **Giai đoạn:** PH-01
 - **Nhánh:** `gateway/spk-02-oidc-stub` (đã commit, đã push) · **PR:** [#29](https://github.com/toilatrung/sires/pull/29) · đã merge
@@ -110,6 +110,12 @@ Không có.
 - **Còn mở:** không có trong phạm vi ticket. Các điểm K1–K14 là việc của PID-00038.
 - **Bước tiếp theo:** Dev tự QC đã chạy (`self-qc.md` mục 5). Dev commit mã, push và mở PR khi được yêu cầu; PO review, QC độc lập (`spec-converge-skill PID-00015`) và merge.
 - **Tài liệu đi kèm:** không có.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#29](https://github.com/toilatrung/sires/pull/29) (18/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

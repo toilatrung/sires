@@ -1,6 +1,6 @@
 # PID-00013 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #131 merge vào main 27/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00013](../../../docs/tickets/issues/PID-00013/index.html) · **Luồng:** `web/shell` · **Giai đoạn:** PH-01
 - **Nhánh:** `web/mock-pid-00013-v3` (tạo từ `origin/main` `c9e745b`, lịch sử dựng lại từ `web/mock-pid-00013`; đã commit) · **PR:** [#131](https://github.com/toilatrung/sires/pull/131) (thay [#128](https://github.com/toilatrung/sires/pull/128) và [#129](https://github.com/toilatrung/sires/pull/129)), base `main`, xếp chồng trên #120
@@ -145,6 +145,12 @@ Phiên điều phối giao (nguyên văn, rút gọn), chốt theo đề xuất:
 - Phần README về điều kiện mock của `78baa91` không lấy, vì Lần 5 đã thay bằng `mockEnabled`.
 
 Self-QC: [self-qc.md](self-qc.md) mục “Lần 6”.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#131](https://github.com/toilatrung/sires/pull/131) (27/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

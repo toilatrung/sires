@@ -1,6 +1,6 @@
 # PID-00115 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #150 merge vào develop 27/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00115](../../../docs/tickets/issues/PID-00115/index.html) · **Luồng:** `web/manuscript` · **Giai đoạn:** PH-02 (Xây với mock, D-UI); Hội tụ ở cổng PH-06
 - **Nhánh:** `web/manuscript-pid-00115` (từ `preview/ui-ph02` 3c05b2d, gộp hồ sơ `docs/pid-00115-clarify` của #135 và nguồn `docs/pid-00115-sources` của #154; đã commit) · **PR:** [#150](https://github.com/toilatrung/sires/pull/150)
@@ -82,6 +82,12 @@ Phiên điều phối chốt (theo đề xuất của QC): #150 nghiệm thu L�
 - Theo hồ sơ mới: chip Queued ghi “Chờ build · mm:ss”; Lịch sử ghi “Chèn sơ đồ” cho revision từ proposal có `artifactVersionIds`; fixture thêm `sections/related-work.tex`, hình đổi thành `figures/pipeline.png`, r18 đổi `method.tex` và `pipeline.png`, issue của r17 có `params`; mock nhận `restoreFromRevisionId` (400 khi revision không có file), test của mock đặt tên theo S01.
 - Kiểm: `npx vitest run` (apps/web) 29 file, 229 test đạt; tsc, eslint sạch; `vite build` đạt (chunk Manuscript riêng); `check-ui` 0 lỗi.
 - Trạng thái: Xong — chờ QC (Lần 2).
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `develop`: [#150](https://github.com/toilatrung/sires/pull/150) (27/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

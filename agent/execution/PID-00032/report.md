@@ -1,6 +1,6 @@
 # PID-00032 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #45 merge vào main 21/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00032](../../../docs/tickets/issues/PID-00032/index.html) · **Luồng:** `sandbox-runner` · **Giai đoạn:** PH-01
 - **Nhánh:** `sandbox-runner/pid-00032-mermaid` · **PR:** [#45](https://github.com/toilatrung/sires/pull/45) → `main`; mã và evidence đã commit/push (`e56c04d`, Verified)
@@ -507,6 +507,12 @@ Không có.
 - [evidence/run-2/render-failure-1/result.json](evidence/run-2/render-failure-1/result.json)
 - [evidence/run-2/summary.json](evidence/run-2/summary.json)
 
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#45](https://github.com/toilatrung/sires/pull/45) (21/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

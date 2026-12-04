@@ -1,6 +1,6 @@
 # PID-00083 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #148 merge vào develop 27/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00083](../../../docs/tickets/issues/PID-00083/index.html) · **Luồng:** `web/monitoring` · **Giai đoạn:** PH-02 (Xây với mock)
 - **Nhánh:** `web/monitoring-pid-00083` (tạo từ `origin/preview/ui-ph02` `3c05b2d`; đã commit có chữ ký và push) · **PR:** [toilatrung/sires#148](https://github.com/toilatrung/sires/pull/148) vào `develop`
@@ -103,6 +103,12 @@ Hợp đồng gắn với PID-00059 (thay mẫu ở mục 3), mọi import từ 
 - `Event.objectId` của các sự kiện `deliberation.*` chưa định nghĩa theo từng loại (G12); nên chốt trước Hội tụ PH-04.
 
 Kết quả: 22 file, 178 test đạt; tab 29 test; typecheck, lint, check-ui đạt (self-qc.md Lần 2). Trạng thái giữ “Xong — chờ QC”.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `develop`: [#148](https://github.com/toilatrung/sires/pull/148) (27/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

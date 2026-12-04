@@ -1,6 +1,6 @@
 # PID-00002 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #36, #70, #86, #106 merge vào main 21/11–25/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00002](../../../docs/tickets/issues/PID-00002/index.html) · **Luồng:** `platform` · **Giai đoạn:** PH-01
 - **Nhánh:** `platform/ts-outbox-inbox` (đã commit, đã push) · **PR:** [#36](https://github.com/toilatrung/sires/pull/36) · đã merge, sửa thêm ở [#70](https://github.com/toilatrung/sires/pull/70)); sửa sau rà 24/11: [#86](https://github.com/toilatrung/sires/pull/86); sửa theo PC-05 P25, P36: [#117](https://github.com/toilatrung/sires/pull/117)
@@ -111,6 +111,12 @@ Không có trong phạm vi. Span cho mỗi lượt relay và job dọn (QC Lần
 ## Lần 3 — 22/11/2026
 
 Sửa G4 (LOW) của `qc-report.md` Lần 2: `EventConsumer.process` bắt lỗi của `onOutcome` và ghi log `warn` (`consumer: onOutcome lỗi`), không còn unhandled rejection làm dừng tiến trình; message vẫn được ack bình thường, consumer consume tiếp. File: `libs/ts/platform/src/inbox/consumer.ts`, `inbox.spec.ts` (test `› onOutcome ném lỗi không làm dừng consumer (QC Lần 2 G4)`). G5 chưa đổi: chờ PO chốt giữ hành vi (ghi README) hay để thư viện tự thử lại lần `start()` đầu. Bản sửa G1–G3 cục bộ của Dev ngày 19/11 chưa push, bỏ vì trùng với Lần 2.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#36](https://github.com/toilatrung/sires/pull/36) (21/11/2026), [#70](https://github.com/toilatrung/sires/pull/70) (22/11/2026), [#86](https://github.com/toilatrung/sires/pull/86) (24/11/2026), [#106](https://github.com/toilatrung/sires/pull/106) (25/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

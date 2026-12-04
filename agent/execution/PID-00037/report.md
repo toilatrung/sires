@@ -1,6 +1,6 @@
 # PID-00037 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #141 merge vào develop 27/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00037](../../../docs/tickets/issues/PID-00037/index.html) · **Luồng:** `web/global` · **Giai đoạn:** PH-02
 - **Nhánh:** `web/global-pid-00037` (từ `origin/preview/ui-ph02` a9bcc0e, gộp hồ sơ PR #123; đã commit) · **PR:** [#141](https://github.com/toilatrung/sires/pull/141)
@@ -87,6 +87,12 @@ Không có.
 - Merge `origin/web/shell-pid-00012` (#138, head `3b63522`), không rebase. Bản shell đó sửa test của shell để không phụ thuộc màn thật của khu vực (`renderShellFrame`, `neutralFeatures`, `FetchStub.calls(path, method, query)`, `shellStub` trả rỗng các GET của global). G1 đã xử lý.
 - Kiểm: `pnpm nx run-many -t lint typecheck test build -p @sires/web` đạt — 22 file test, 162 test (gồm 24 test của PID-00037).
 - Trạng thái: Xong — chờ QC.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `develop`: [#141](https://github.com/toilatrung/sires/pull/141) (27/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

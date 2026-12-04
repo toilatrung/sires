@@ -1,6 +1,6 @@
 # PID-00018 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #66 merge vào main 25/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00018](../../../docs/tickets/issues/PID-00018/index.html) · **Luồng:** `audit` · **Giai đoạn:** PH-01
 - **Nhánh:** `audit/pid-00018-migration` · **PR:** [#66 — Draft](https://github.com/toilatrung/sires/pull/66); phụ thuộc PR #94 đã thỏa (#94 vào `main` ở `80a6626`)
@@ -117,6 +117,12 @@ Người làm: phiên do PO `toilatrung` giao, làm thay assignee cũ `Vietanhhh
 - Đã commit, push lên `audit/pid-00018-migration`; PR giữ draft để phiên điều phối chuyển sau
   QC độc lập. Còn mở: Compose migration chờ PID-00159 (H2); DBQ-01 không chặn mã; Docker image
   audit chưa build cục bộ (CI `images (audit)` kiểm).
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#66](https://github.com/toilatrung/sires/pull/66) (25/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 <!-- SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 -->
 SIRes — Copyright © 2026 The eTroy development team · eTroy One platform. Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; see [LICENSES.md](../../../LICENSES.md).

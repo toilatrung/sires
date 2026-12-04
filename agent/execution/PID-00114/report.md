@@ -1,6 +1,6 @@
 # PID-00114 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #147 merge vào develop 27/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00114](../../../docs/tickets/issues/PID-00114/index.html) · **Luồng:** `web/research` · **Giai đoạn:** PH-02
 - **Nhánh:** `web/pid-00114-research` (tạo từ `origin/preview/ui-ph02` `a9bcc0e`; gộp thêm #140 `8ebd4cf` và shell `8a94aa9`) · **PR:** [#147](https://github.com/toilatrung/sires/pull/147) vào `develop`
@@ -68,6 +68,12 @@ Không có trong phạm vi. Điểm cần PO hoặc luồng khác ở mục 6.
   - `Evidence--view-references` có ô “Chỉ liên quan T-x” ở tab References; `listProjectReferences` không có `taskId` và P5 chỉ nêu Claims, Evidence, Artifacts, nên ô này ẩn ở tab References.
 - **Bước tiếp theo:** PR vào `develop` (xếp chồng trên #120, #138, #131, #133, #140); PO review, QC độc lập `spec-converge-skill PID-00114` (`qc-report.md`), merge.
 - **Tài liệu đi kèm:** không có.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `develop`: [#147](https://github.com/toilatrung/sires/pull/147) (27/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

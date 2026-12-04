@@ -1,6 +1,6 @@
 # PID-00022 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #53 merge vào main 21/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00022](../../../docs/tickets/issues/PID-00022/index.html) · **Luồng:** `agent-core` · **Giai đoạn:** PH-01
 - **Nhánh:** `agent-core/spk-08-context` (đã commit, mã: `07dd874`, ký SSH) · **PR:** [#53](https://github.com/toilatrung/sires/pull/53)
@@ -249,6 +249,12 @@ Không có trong phạm vi. Các đề xuất ở mục 6 chờ PO.
   - `data/read_latency.md` — S02: môi trường, p50/p95/p99/max mỗi ô, p95 từng operation, EC03.
   - `data/read_latency.json` — S02: số đầy đủ mỗi ô và từng operation, kích thước payload, các lượt EC03.
   - `data/read_latency_raw.csv` — S02: dữ liệu thô, 12.000 lượt đo (tổng và từng operation, byte nhận).
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#53](https://github.com/toilatrung/sires/pull/53) (21/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

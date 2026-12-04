@@ -1,6 +1,6 @@
 ﻿# PID-00011 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #43 merge vào main 21/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00011](../../../docs/tickets/issues/PID-00011/index.html) · **Luồng:** infra · **Giai đoạn:** PH-01
 - **Người thực hiện:** congminh1705 · **Nhánh:** `infra/pid-00011-terraform-modules` · **PR:** chưa mở
@@ -33,6 +33,12 @@ Không có.
 ## 6. Cần PO và tài liệu đi kèm
 
 Phần hiện thực cho nhà cloud phụ thuộc quyết định AQ-12.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#43](https://github.com/toilatrung/sires/pull/43) (21/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

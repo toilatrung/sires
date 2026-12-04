@@ -1,6 +1,6 @@
 # PID-00058 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #151 merge vào develop 27/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00058](../../../docs/tickets/issues/PID-00058/index.html) · **Luồng:** `web/project` · **Giai đoạn:** PH-02 (Xây với mock, D-UI)
 - **Nhánh:** `web/project-pid-00058` (tạo từ `preview/ui-ph02` 3c05b2d, xếp chồng trên #120, #138, #131, #146; đã merge head mới của #138 và `web/project-pid-00084` `0de7022`; đã commit) · **PR:** [#151](https://github.com/toilatrung/sires/pull/151) vào `develop`
@@ -56,6 +56,12 @@ Lần chạy sau cập nhật trạng thái ở trên và thêm mục `Lần N �
 ## Lần 2 — 27/11/2026
 
 - YC1: merge `origin/web/project-pid-00084` (#146, `0de7022`), nối `DeliberationCard` trong luồng Chat, ghép fixture của PID-00084 vào mock khu vực, test tích hợp nhãn “Không qua thảo luận”. Toàn `@sires/web` 25 file, 206/206; lint, typecheck, build đạt; `check-ui` 0 lỗi; gitleaks sạch.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `develop`: [#151](https://github.com/toilatrung/sires/pull/151) (27/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

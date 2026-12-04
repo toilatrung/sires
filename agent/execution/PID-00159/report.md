@@ -1,6 +1,6 @@
 # PID-00159 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #125 merge vào main 27/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00159](../../../docs/tickets/issues/PID-00159/index.html) · **Luồng:** `infra` · **Giai đoạn:** PH-01
 - **Người làm:** phiên do PO `toilatrung` giao (assignee `toilatrung`)
@@ -66,6 +66,12 @@ Nguồn: phiếu chốt cuối PH-01 PC-05 (`docs/tickets/sign-offs/PC-05-ph01-f
 - **Lý do:** QC độc lập Lần 1 (QC chéo, chép vào [qc-report.md](qc-report.md)): có thể nghiệm thu, 2 MEDIUM (G1 race khi `up` trên volume mới; G2 xung đột với #113 ở báo cáo PID-00016), 5 LOW.
 - **Đã làm:** G1 healthcheck qua TCP và chờ PostgreSQL thật trước khi áp vai trò; G2 bỏ phần G3 của PID-00016, merge #113 để mục G1, G2 thành “Lần 4” sau “Lần 3” của #113 (PR này xếp chồng trên #113); G4 gợi ý lệnh khi lỗi; G5 áp DDL tham chiếu qua TCP bằng mật khẩu; G6 thu CONNECT cấp tay cho vai trò của service khác. G3, G7 chờ PO.
 - **Kết quả:** 4 lần `local:up` trên volume mới đều sạch; `check-db` 10/10; chi tiết ở [self-qc.md](self-qc.md) Lần 2.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#125](https://github.com/toilatrung/sires/pull/125) (27/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

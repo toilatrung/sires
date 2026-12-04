@@ -1,6 +1,6 @@
 # PID-00026 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #99 merge vào main 25/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00026](../../../docs/tickets/issues/PID-00026/index.html) · **Luồng:** `knowledge` · **Giai đoạn:** PH-01
 - **Nhánh:** `knowledge/migration-skeleton` (tạo từ `origin/main` `80a6626`, có PR #94 EC09; mã ở `0c18660`, gộp `origin/main` `5e66d14` (#95 chỉ `docs/`, #82 chỉ `apps/research`) ở `68d5c38` và `eafd885` (#66, #87, #90, #100, #101; không chạm knowledge, DDL, `uv.lock`) ở `686edbb`; đã commit có chữ ký và push) · **PR:** [toilatrung/sires#99](https://github.com/toilatrung/sires/pull/99) vào `main`, chưa merge
@@ -83,6 +83,12 @@ Người làm: phiên do PO `toilatrung` giao. Căn cứ: QC độc lập Lần 
 - **Yêu cầu hợp đồng:** không có.
 - **Còn mở:** EC01/DBQ-01 như trên; không chặn mã.
 - **Bước tiếp theo:** PO review lại PR #99, QC độc lập Lần 2 nếu cần, rồi merge.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#99](https://github.com/toilatrung/sires/pull/99) (25/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

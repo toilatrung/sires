@@ -1,6 +1,6 @@
 # PID-00020 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #41 merge vào main 19/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00020](../../../docs/tickets/issues/PID-00020/index.html) · **Luồng:** `agent-core` · **Giai đoạn:** PH-01
 - **Nhánh:** `agent-core/migration-skeleton` — mã Lần 2, merge `main` và `uv.lock` đã commit (có chữ ký) và push ở Lần 3; làm ở worktree `H:\Troy University\sires\.claude\worktrees\pid-00020-run2-7f459b`, nhánh cục bộ `agent-core/migration-skeleton-run2` · **PR:** [toilatrung/sires#41](https://github.com/toilatrung/sires/pull/41) vào `main`, chưa merge
@@ -147,6 +147,12 @@ Linux (container uv, Testcontainers): `uv sync --all-packages --locked` khớp; 
 - PR [toilatrung/sires#40](https://github.com/toilatrung/sires/pull/40) (DEC-59, PR vào `develop`) đang mở: nếu merge trước thì có thể phải đổi nhánh đích của PR #41.
 - Các đề xuất 1–6 của Lần 2 và các đề xuất trong `qc-report.md` vẫn mở.
 - **Việc còn lại:** G4 (`check-charts.mjs` khi PID-00010 lên `main`), G6, G7 (ghi chú test), EC05 (DBQ-01); CI `nx affected` của PR #41.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#41](https://github.com/toilatrung/sires/pull/41) (19/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 
