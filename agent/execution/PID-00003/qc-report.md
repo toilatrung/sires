@@ -191,7 +191,7 @@ Không có việc bắt buộc trước merge. Việc LOW, Dev làm cùng PR nà
 
 Người chạy: QC độc lập do PO `toilatrung` giao (không mang kết luận của Dev, không sửa mã). Mã nguồn: PR #106 (tác giả `T1xNTH`), nhánh `platform/qc-g5-g8`, commit `faef12ad61fcbc34ae1f86d21993ed746215a980`; base `origin/main` `a367f0b`. Phần G8 là commit `534c4fb` (có chữ ký, `verified: true`): `libs/ts/platform/src/service-auth/guard.ts` (+3/−4), `guard.spec.ts` (+7/−1). Hai commit còn lại của PR là G5 của PID-00002 (ghi ở `PID-00002/qc-report.md` Lần 4). Lúc QC, `main` đã có thêm `74f25d1` (#105, chỉ `report.md`, `self-qc.md`); `git merge-tree` không xung đột.
 
-Căn cứ: PC-04 A3 (`docs/overview/phieu-chot-ph01.html` trên `main`, PO chọn phương án đề xuất): “Bỏ `detail` khỏi body 403 của bản TS, giữ log `warn` (khớp bản Python và hợp đồng).” Hồ sơ `docs/tickets/issues/PID-00003/` chưa ghi A3 (PC-04 ghi “chưa làm”).
+Căn cứ: PC-04 A3 (`docs/tickets/sign-offs/PC-04-ph01-completion.html` trên `main`, PO chọn phương án đề xuất): “Bỏ `detail` khỏi body 403 của bản TS, giữ log `warn` (khớp bản Python và hợp đồng).” Hồ sơ `docs/tickets/issues/PID-00003/` chưa ghi A3 (PC-04 ghi “chưa làm”).
 
 Phạm vi đã đọc: `service-auth/guard.ts` (toàn bộ), `guard.spec.ts`, `token.ts:24–29`, `keys.ts:60–80`, `:180–200`; `docs/api-design/internal/responses.yaml:20–31` (`CallerNotAllowed`), `components/schemas/common.yaml` (`Problem`); `libs/py/sires_common/src/sires_common/service_auth.py:59–62`; chỗ khác trả `caller_not_allowed` trong repo (chỉ guard này; `apps/workspace/src/auth/service-auth.ts` gọi lại `ServiceAuthGuard`, test `service-auth.spec.ts:74` chỉ kiểm `code`); Lần 2 của file này; `self-qc.md` Lần 3 trên `main` (#105); mô tả PR #106.
 

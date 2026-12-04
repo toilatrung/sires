@@ -14,6 +14,7 @@ Trạng thái: **Đề xuất — chờ PO duyệt** (phiên bản 0.1, 03/11/20
 | `sections/03-track-plans.html` | Kế hoạch chung từng luồng |
 | `sections/04-dependencies-risks-and-questions.html` | Phụ thuộc ngoài luồng code, rủi ro DLR-NN, câu hỏi OQ |
 | `issues/PID-NNNNN/` | Một ticket: trang vào `index.html`; `specs/` (spec kỹ thuật cho agent, thêm `brief`, `scope`, `acceptance`, `slices/` khi làm rõ); `designs/` (thiết kế đi kèm nếu có); `others/` (tài liệu khác nếu có) |
+| `sign-offs/` | Phiếu chốt của PO: `PC-NN-<chủ-đề>.html` và sổ phiếu [sign-offs/index.html](sign-offs/index.html) (chuyển từ `overview/` ngày 01/12/2026) |
 | `issues/index.html` | File chỉ dẫn: bảng ticket, file HTML và tiêu đề trong từng `PID-NNNNN/`. Sinh bằng `node scripts/docs/update-index.mjs` khi thêm hoặc xóa ticket |
 | [../../agent/execution/taskboard.html](../../agent/execution/taskboard.html) | Task đã đăng ký, đang chạy kèm tiến độ (slice, nhánh, PR, ngày cập nhật từ `report.md`), chưa chạy. PO đăng ký task ở đây trước khi giao cho Dev. Chuyển từ `issues/` ngày 11/11/2026 |
 

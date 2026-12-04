@@ -327,7 +327,7 @@ Theo chỉ đạo của phiên điều phối, phiên QC thêm hai commit vào n
 
 Hai commit này do phía PO làm, không phải Dev; phần QC dưới đây vẫn đánh giá trạng thái mã như mọi lần.
 
-Đã đối chiếu: PC-05 P32, P44 (`docs/overview/phieu-chot-cuoi-ph01.html`); việc còn lại của Lần 3; `report.md`, `self-qc.md` Lần 11; diff của PR so với `origin/main` (30 file: `apps/gateway/` 24, `agent/execution/PID-00014/` 4, `pnpm-lock.yaml`, `infra/ci/check-helm-images.sh`, như Lần 3).
+Đã đối chiếu: PC-05 P32, P44 (`docs/tickets/sign-offs/PC-05-ph01-final.html`); việc còn lại của Lần 3; `report.md`, `self-qc.md` Lần 11; diff của PR so với `origin/main` (30 file: `apps/gateway/` 24, `agent/execution/PID-00014/` 4, `pnpm-lock.yaml`, `infra/ci/check-helm-images.sh`, như Lần 3).
 
 ### Kiểm lại việc còn lại của Lần 3
 
