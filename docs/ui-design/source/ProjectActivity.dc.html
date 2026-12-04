@@ -244,6 +244,113 @@ a{color:#025FAC}a:hover{color:#1C1B18}
         </div>
         <sc-if value="{{hasMore}}" hint-placeholder-val="{{ true }}"><a href="#" style="font-size: 14px">Xem thêm {{more}} workflow đã kết thúc</a></sc-if>
         <p style="margin: 0; font-size: 13px; color: #4D4A44">Workflow đang hoạt động ở trên, sau đó workflow đã kết thúc theo thời điểm kết thúc. Chỉ hiện điều khiển hợp lệ với trạng thái (18.2); Hủy luôn hỏi xác nhận và nêu hệ quả cho Task. Thời gian tính từ lúc workflow bắt đầu, gồm cả lúc chờ bạn.</p>
+        <section aria-labelledby="us-h" style="background: #FCF9F5; border: 1px solid #DBD3C7; border-radius: 8px">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; padding: 14px 16px; border-bottom: 1px solid #DBD3C7">
+            <div style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+              <h2 id="us-h" style="margin: 0; font-family: Montserrat, system-ui, sans-serif; font-weight: 600; font-size: 20px">Usage</h2>
+              <span style="font-size: 13px; line-height: 1.5; color: #4D4A44">Agent Run đã kết thúc của project này; số do hệ thống tính, khớp tổng các Agent Run. Không có giới hạn hay cảnh báo ngân sách.</span>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end">
+              <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: #4D4A44">Khoảng thời gian
+                <select style="height: 36px; padding: 0 8px; border: 1px solid #C7C7C7; border-radius: 6px; background: #E5DED5; font: 400 13px Montserrat, sans-serif; color: #1C1B18"><option selected="{{u.allTime}}">Từ khi tạo project (20/10/2026)</option><option>7 ngày qua</option><option>30 ngày qua</option><option selected="{{u.custom}}">Tùy chọn</option></select>
+              </label>
+              <sc-if value="{{u.custom}}" hint-placeholder-val="{{ false }}">
+                <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: #4D4A44">Từ ngày
+                  <input value="01/10/2026" style="box-sizing: border-box; width: 120px; height: 36px; padding: 0 10px; border: 1px solid #C7C7C7; border-radius: 6px; background: #E5DED5; font: 400 13px Montserrat, sans-serif; font-variant-numeric: tabular-nums; color: #1C1B18">
+                </label>
+                <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: #4D4A44">Đến hết ngày
+                  <input value="15/10/2026" style="box-sizing: border-box; width: 120px; height: 36px; padding: 0 10px; border: 1px solid #C7C7C7; border-radius: 6px; background: #E5DED5; font: 400 13px Montserrat, sans-serif; font-variant-numeric: tabular-nums; color: #1C1B18">
+                </label>
+              </sc-if>
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <span id="us-g" style="font-size: 12px; font-weight: 600; color: #4D4A44">Nhóm theo</span>
+                <div role="radiogroup" aria-labelledby="us-g" style="display: flex; border: 1px solid #DBD3C7; border-radius: 6px; overflow: hidden; background: #FCF9F5">
+                  <sc-for list="{{u.groups}}" as="g" hint-placeholder-count="4">
+                    <button role="radio" aria-checked="{{g.sel}}" style="height: 36px; padding: 0 12px; border: 0; background: {{g.bg}}; color: {{g.fg}}; font: {{g.w}} 13px Montserrat, sans-serif">{{g.label}}</button>
+                  </sc-for>
+                </div>
+              </div>
+            </div>
+          </div>
+          <sc-if value="{{u.isTable}}" hint-placeholder-val="{{ true }}">
+            <div style="position: relative; overflow-x: auto">
+              <table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums">
+                <thead>
+                  <tr style="font-size: 12px; color: #4D4A44">
+                    <th scope="col" style="padding: 10px 16px; border-bottom: 1px solid #DBD3C7; font-weight: 600; text-align: left">{{u.dim}}</th>
+                    <th scope="col" style="padding: 10px 12px; border-bottom: 1px solid #DBD3C7; font-weight: 600; text-align: right; white-space: nowrap">Agent Run</th>
+                    <th scope="col" style="padding: 10px 12px; border-bottom: 1px solid #DBD3C7; font-weight: 600; text-align: right; white-space: nowrap">Token vào</th>
+                    <th scope="col" style="padding: 10px 12px; border-bottom: 1px solid #DBD3C7; font-weight: 600; text-align: right; white-space: nowrap">Token ra</th>
+                    <th scope="col" style="padding: 10px 12px; border-bottom: 1px solid #DBD3C7; font-weight: 600; text-align: right; white-space: nowrap">Lời gọi</th>
+                    <th scope="col" style="padding: 10px 12px; border-bottom: 1px solid #DBD3C7; font-weight: 600; text-align: right; white-space: nowrap">Chi phí ước tính (USD)</th>
+                    <th scope="col" style="padding: 10px 16px 10px 12px; border-bottom: 1px solid #DBD3C7; font-weight: 600; text-align: right; white-space: nowrap">Không có dữ liệu</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <sc-for list="{{u.rows}}" as="r" hint-placeholder-count="6">
+                    <tr>
+                      <th scope="row" style="padding: 10px 16px; border-bottom: 1px solid #DBD3C7; font-weight: 600; text-align: left"><sc-if value="{{r.hasKey}}" hint-placeholder-val="{{ false }}"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 500; color: #4D4A44">{{r.key}}</span> </sc-if>{{r.name}}<sc-if value="{{r.hasSub}}" hint-placeholder-val="{{ false }}"><span style="display: block; font-size: 12px; font-weight: 500; color: #4D4A44">{{r.sub}}</span></sc-if></th>
+                      <td style="padding: 10px 12px; border-bottom: 1px solid #DBD3C7; text-align: right">{{r.runs}}</td>
+                      <td style="padding: 10px 12px; border-bottom: 1px solid #DBD3C7; text-align: right">{{r.tin}}</td>
+                      <td style="padding: 10px 12px; border-bottom: 1px solid #DBD3C7; text-align: right">{{r.tout}}</td>
+                      <td style="padding: 10px 12px; border-bottom: 1px solid #DBD3C7; text-align: right">{{r.calls}}</td>
+                      <td style="padding: 10px 12px; border-bottom: 1px solid #DBD3C7; text-align: right">{{r.cost}}</td>
+                      <td style="padding: 10px 16px 10px 12px; border-bottom: 1px solid #DBD3C7; text-align: right; color: {{r.ndColor}}">{{r.nodata}}</td>
+                    </tr>
+                  </sc-for>
+                </tbody>
+                <tfoot>
+                  <tr style="font-weight: 600">
+                    <th scope="row" style="padding: 10px 16px; text-align: left; font-weight: 600">Tổng của project</th>
+                    <td style="padding: 10px 12px; text-align: right">{{u.total.runs}}</td>
+                    <td style="padding: 10px 12px; text-align: right">{{u.total.tin}}</td>
+                    <td style="padding: 10px 12px; text-align: right">{{u.total.tout}}</td>
+                    <td style="padding: 10px 12px; text-align: right">{{u.total.calls}}</td>
+                    <td style="padding: 10px 12px; text-align: right">{{u.total.cost}}</td>
+                    <td style="padding: 10px 16px 10px 12px; text-align: right">{{u.total.nodata}}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+            <p style="margin: 0; padding: 12px 16px; border-top: 1px solid #DBD3C7; font-size: 12px; line-height: 1.55; color: #4D4A44">{{u.note}}</p>
+          </sc-if>
+          <sc-if value="{{u.isLoading}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-direction: column; gap: 12px; padding: 14px 16px">
+              <span role="status" style="font-size: 13px; color: #4D4A44">Đang tải usage của project…</span>
+              <div aria-hidden="true" style="display: flex; flex-direction: column; gap: 14px">
+                <sc-for list="{{u.skeleton}}" as="s" hint-placeholder-count="5">
+                  <div style="display: flex; gap: 16px; align-items: center">
+                    <span data-skeleton style="flex: 0 0 {{s.w}}; height: 14px"></span>
+                    <span data-skeleton style="flex: 1 1 0; height: 14px"></span>
+                    <span data-skeleton style="flex: 1 1 0; height: 14px"></span>
+                    <span data-skeleton style="flex: 1 1 0; height: 14px"></span>
+                    <span data-skeleton style="flex: 1 1 0; height: 14px"></span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </sc-if>
+          <sc-if value="{{u.isEmpty}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 16px">
+              <div style="display: flex; flex-direction: column; gap: 4px; max-width: 620px">
+                <strong style="font-size: 15px; font-weight: 600">Chưa có usage trong khoảng thời gian này</strong>
+                <span style="font-size: 14px; line-height: 1.5; color: #4D4A44">Không Agent Run nào của project kết thúc từ 01/10/2026 tới hết 15/10/2026; project tạo ngày 20/10/2026. Usage được ghi khi Agent Run kết thúc.</span>
+              </div>
+              <button style="height: 40px; padding: 0 14px; border: 1px solid #DBD3C7; border-radius: 6px; background: #FCF9F5; color: #1C1B18; font: 500 14px Montserrat, sans-serif">Xem từ khi tạo project</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{u.isError}}" hint-placeholder-val="{{ false }}">
+            <div style="padding: 14px 16px">
+              <div role="alert" style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; background: #FFF1F2; border: 1.5px solid #BE123C; border-radius: 8px">
+                <div style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 14px; line-height: 1.5">
+                  <strong style="font-weight: 600; color: #9F1239">Không tải được usage của project</strong>
+                  <span>Danh sách workflow và Agent List vẫn cập nhật bình thường; usage không bị mất, chỉ chưa đọc được. Thử lại sau ít phút. <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px">service_unavailable</span></span>
+                </div>
+                <button style="height: 40px; padding: 0 14px; border: 1px solid #DBD3C7; border-radius: 6px; background: #FCF9F5; color: #1C1B18; font: 500 14px Montserrat, sans-serif">Thử lại</button>
+              </div>
+            </div>
+          </sc-if>
+        </section>
       </div>
       <div style="flex: 1 1 300px; max-width: 380px; min-width: 0">
         <dc-import name="AgentList" wf-state="waiting" theme="light" hint-size="100%,800px"></dc-import>
@@ -252,7 +359,7 @@ a{color:#025FAC}a:hover{color:#1C1B18}
   </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"filter":{"editor":"enum","options":["all","active","ended"],"default":"all"},"$preview":{"width":1440,"height":1000}}'>
+<script type="text/x-dc" data-dc-script data-props='{"filter":{"editor":"enum","options":["all","active","ended"],"default":"all"},"usage":{"editor":"enum","options":["agent","task","connection","loading","empty","error"],"default":"agent"},"$preview":{"width":1440,"height":1400}}'>
 class Component extends DCLogic {
   renderVals() {
     // UX-MONITOR-001 at project level. Snapshot 31/10 09:52:14, same moment as the Global Agent Activity and Workflow (waiting).
@@ -276,7 +383,64 @@ class Component extends DCLogic {
       return { label, sel: on ? 'true' : 'false', line: on ? '#1C1B18' : 'transparent', w: on ? 600 : 500, fg: on ? '#1C1B18' : '#4D4A44' };
     });
     const shownEnded = rows.filter((x) => x.ended).length;
-    return { rows, tabs, hasMore: filter !== 'active', more: String(nEnded - shownEnded) };
+    // Usage block (NFR-USAGE-002; PC-07 F2, PID-00059 H21, S07): getUsageSummary with projectId of the page and groupBy.
+    // The web shows UsageSummary.total and groups as returned; it never adds Agent Runs itself. Sample data: ended Agent Runs
+    // of the project up to 31/10 09:52 (ar-7f3a of T-2.3 = 12 840 in, 2 115 out as on Workflow). Each bucket is one
+    // (agent, Task, Provider Connection); grouping any dimension sums to the same total (deviation 0).
+    const usage = this.props.usage ?? 'agent';
+    const C = { claude: ['Claude cá nhân', 'Anthropic'], openai: ['OpenAI cá nhân', 'OpenAI'], gemini: ['Gemini cá nhân', 'Google · Invalid'] };
+    const TASKS = { 'T-1.3': 'Danh sách phương pháp đo', 'T-2.1': 'Tổng hợp định nghĩa khái niệm', 'T-2.2': 'Tìm nghiên cứu 2019–2026', 'T-2.3': 'So sánh phương pháp đo', 'T-2.6': 'Sơ đồ kiến trúc RAG' };
+    const b = (agent, task, conn, runs, tin, tout, calls, cost, costRuns, noData) => ({ agent, task, conn, runs, tin, tout, calls, cost, costRuns, noData });
+    const buckets = [
+      b('Orchestrator', null, 'claude', 10, 71200, 13540, 16, 0.83, 10, 0),
+      b('Orchestrator', 'T-2.1', 'claude', 2, 12900, 2410, 3, 0.15, 2, 0),
+      b('Orchestrator', 'T-2.3', 'claude', 2, 12320, 2360, 3, 0.14, 2, 0),
+      b('Discovery Agent', 'T-1.3', 'openai', 3, 18400, 2120, 9, 0.06, 3, 0),
+      b('Discovery Agent', 'T-2.3', 'openai', 1, 12840, 2115, 3, 0.05, 1, 0),
+      b('Discovery Agent', null, 'openai', 4, 26960, 2705, 17, 0.10, 4, 0),
+      b('Reference Processing Agent', null, 'openai', 12, 38280, 9060, 11, 0.08, 11, 1),
+      b('Evidence Retrieval Agent', 'T-2.2', 'openai', 5, 45100, 5210, 10, 0.12, 5, 0),
+      b('Evidence Retrieval Agent', 'T-2.1', 'openai', 3, 28050, 3210, 6, 0.07, 3, 0),
+      b('Synthesis Agent', 'T-2.1', 'claude', 4, 88300, 14620, 4, 0.96, 4, 0),
+      b('Writing Agent', 'T-2.1', 'claude', 3, 52940, 11280, 3, 0.58, 3, 0),
+      b('Verification Agent', 'T-2.1', 'claude', 2, 21400, 2300, 2, 0.41, 2, 0),
+      b('Analysis Agent', null, 'openai', 4, 30610, 5840, 4, 0.15, 4, 0),
+      b('Diagram Agent', 'T-2.6', 'gemini', 1, 0, 0, 0, 0, 0, 1)
+    ];
+    // Vietnamese number format (design.md 6): dot for thousands, comma for decimals.
+    const n = (x) => String(x).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const usd = (x, k) => k ? x.toFixed(2).replace('.', ',') : '—';
+    const sum = (list) => list.reduce((s, x) => ({ runs: s.runs + x.runs, tin: s.tin + x.tin, tout: s.tout + x.tout, calls: s.calls + x.calls, cost: s.cost + x.cost, costRuns: s.costRuns + x.costRuns, noData: s.noData + x.noData }), { runs: 0, tin: 0, tout: 0, calls: 0, cost: 0, costRuns: 0, noData: 0 });
+    // A group whose Agent Runs all have usage.noData has no known tokens or calls: show “—”, not 0 (NFR-USAGE-001).
+    const fmtRow = (t) => {
+      const none = t.runs > 0 && t.noData === t.runs;
+      return { runs: n(t.runs), tin: none ? '—' : n(t.tin), tout: none ? '—' : n(t.tout), calls: none ? '—' : n(t.calls), cost: usd(t.cost, t.costRuns), nodata: n(t.noData), ndColor: t.noData ? '#9A3412' : '#4D4A44' };
+    };
+    const dimKey = usage === 'task' ? 'task' : usage === 'connection' ? 'conn' : 'agent';
+    const keys = [];
+    buckets.forEach((x) => { if (!keys.includes(x[dimKey])) keys.push(x[dimKey]); });
+    const groupRows = keys.map((k) => {
+      const t = sum(buckets.filter((x) => x[dimKey] === k));
+      const label = dimKey === 'task' ? (k ? { key: k, hasKey: true, name: TASKS[k], hasSub: false, sub: '' } : { key: '', hasKey: false, name: 'Không gắn Task', hasSub: true, sub: 'Project AI Chat, đề xuất Plan, Discover, xử lý reference' })
+        : dimKey === 'conn' ? { key: '', hasKey: false, name: C[k][0], hasSub: true, sub: C[k][1] }
+        : { key: '', hasKey: false, name: k, hasSub: k === 'Analysis Agent', sub: k === 'Analysis Agent' ? 'Gộp instance A và B' : '' };
+      return { ...label, ...fmtRow(t), order: t.runs };
+    });
+    if (dimKey === 'task') groupRows.sort((a, c) => (a.hasKey === c.hasKey ? (a.key < c.key ? -1 : 1) : a.hasKey ? -1 : 1));
+    const T = sum(buckets);
+    const GB = [['agent', 'Agent'], ['task', 'Task'], ['connection', 'Provider Connection'], ['none', 'Không nhóm']];
+    const selGroup = ['task', 'connection'].includes(usage) ? usage : 'agent';
+    const u = {
+      isTable: ['agent', 'task', 'connection'].includes(usage), isLoading: usage === 'loading', isEmpty: usage === 'empty', isError: usage === 'error',
+      allTime: usage !== 'empty', custom: usage === 'empty',
+      groups: GB.map(([k, label]) => { const on = k === selGroup; return { label, sel: on ? 'true' : 'false', bg: on ? '#1C1B18' : '#FCF9F5', fg: on ? '#FFFFFF' : '#4D4A44', w: on ? 600 : 500 }; }),
+      dim: dimKey === 'task' ? 'Task' : dimKey === 'conn' ? 'Provider Connection' : 'Agent',
+      rows: groupRows, total: fmtRow(T),
+      note: 'Từ 20/10/2026 tới 09:52, 31/10/2026. Tổng do hệ thống tính từ ' + T.runs + ' Agent Run đã kết thúc, kể cả Agent Run Failed, Cancelled; cộng các nhóm bằng tổng. Agent Run đang chạy được cộng khi kết thúc. '
+        + T.noData + ' Agent Run không có dữ liệu usage từ provider: không ước tính, không tính là 0 ước lượng. Chi phí ước tính là số provider trả về, có ở ' + T.costRuns + '/' + T.runs + ' Agent Run; nhóm không có thì ghi “—”.',
+      skeleton: ['30%', '22%', '34%', '26%', '18%'].map((w) => ({ w }))
+    };
+    return { rows, tabs, hasMore: filter !== 'active', more: String(nEnded - shownEnded), u };
   }
 }
 </script>
