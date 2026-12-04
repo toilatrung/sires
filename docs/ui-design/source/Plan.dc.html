@@ -191,7 +191,7 @@ body{margin:0;background:#F6F2EE}
 a{color:#025FAC}a:hover{color:#1C1B18}
 </style>
 </helmet>
-<div style="min-height: 1000px; display: flex; flex-direction: column; background: #F6F2EE; color: #1C1B18; font-family: Montserrat, system-ui, sans-serif">
+<div style="position: relative; min-height: 1000px; display: flex; flex-direction: column; background: #F6F2EE; color: #1C1B18; font-family: Montserrat, system-ui, sans-serif">
   <dc-import name="TopBar" mode="project" area="Plan and Tasks" hint-size="100%,57px"></dc-import>
   <div style="flex: 1; display: flex; flex-wrap: wrap; align-items: stretch">
     <div style="flex: 1 1 220px; max-width: 240px; display: flex"><dc-import name="ProjectRail" active="plan" hint-size="240px,943px"></dc-import></div>
@@ -200,7 +200,7 @@ a{color:#025FAC}a:hover{color:#1C1B18}
         <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
           <h1 style="margin: 0; font-family: Montserrat, system-ui, sans-serif; font-weight: 600; font-size: 26px">Plan and Tasks</h1>
           <label style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: #4D4A44">Plan Version
-            <select style="height: 36px; padding: 0 8px; border: 1px solid #C7C7C7; border-radius: 6px; background: #E5DED5; font: 500 13px 'JetBrains Mono', monospace"><option selected="{{notCycle}}">v3 · Approved (baseline)</option><option>v4 · Proposed</option><option selected="{{isCycle}}">v5 · Draft (đang soạn)</option><option>v2 · Superseded</option></select>
+            <select style="height: 36px; padding: 0 8px; border: 1px solid #C7C7C7; border-radius: 6px; background: #E5DED5; font: 500 13px 'JetBrains Mono', monospace"><option selected="{{selV3}}">v3 · Approved (baseline)</option><option>{{v4Label}}</option><sc-if value="{{hasDraft}}" hint-placeholder-val="{{ false }}"><option selected="{{selV5}}">v5 · Draft (đang soạn)</option></sc-if><option>v2 · Superseded</option></select>
           </label>
           <a href="PlanCompare.dc.html" style="font-size: 13px">So sánh version</a>
         </div>
@@ -210,11 +210,31 @@ a{color:#025FAC}a:hover{color:#1C1B18}
           </sc-for>
         </div>
       </div>
+      <sc-if value="{{isDraft}}" hint-placeholder-val="{{ false }}">
+        <section aria-labelledby="df-h" style="display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; background: #FCF9F5; border: 1.5px dashed #0277DD; border-radius: 8px">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 12px">
+            <div style="flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+              <h2 id="df-h" style="margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 17px; font-weight: 600">Soạn Plan Version v5 <span style="display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 4px; border: 1.5px dashed #0277DD; color: #025FAC; font-size: 12px; font-weight: 600">Draft</span></h2>
+              <span style="font-size: 13px; line-height: 1.5; color: #4D4A44">Tạo 10:15, 31/10 khi bạn rút lại v4 để sửa; nội dung chép từ v4. So với baseline v3: <span style="font-variant-numeric: tabular-nums">+2 Task thêm, −1 Task xóa, ~3 Task sửa</span>, sửa phương pháp.</span>
+              <span style="font-size: 13px; line-height: 1.5; color: #4D4A44">Có thay đổi lớn (9.11) <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px">MC-02 MC-03 MC-04 MC-05 MC-07</span>, nên v5 qua trình duyệt Proposed và APR-01 đầy đủ, không duyệt nhanh.</span>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+              <span role="status" style="font-size: 12px; font-variant-numeric: tabular-nums; color: #4D4A44">Đã lưu 10:31</span>
+              <a href="PlanCompare.dc.html" style="font-size: 13px">So sánh với v3</a>
+              <button style="height: 40px; padding: 0 14px; border: 1px solid #BE123C; border-radius: 6px; background: #FCF9F5; color: #BE123C; font: 500 14px Montserrat, sans-serif">Hủy Draft v5</button>
+              <button style="height: 40px; padding: 0 16px; border: 1px solid #0277DD; border-radius: 6px; background: #0277DD; color: #FFFFFF; font: 600 14px Montserrat, sans-serif">Trình duyệt v5</button>
+            </div>
+          </div>
+          <span style="font-size: 12px; line-height: 1.5; color: #4D4A44">Trình duyệt chuyển v5 sang Proposed và tạo Plan approval request; sau đó v5 chỉ đọc. Hủy Draft xóa v5, baseline v3 không đổi. Mỗi project chỉ có một Draft hoặc Proposed mở. Board và Timeline luôn theo baseline v3; Draft sửa ở Checklist và Dependency graph.</span>
+        </section>
+      </sc-if>
+      <sc-if value="{{showFilters}}" hint-placeholder-val="{{ true }}">
       <div style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px">
         <select aria-label="Phase" style="height: 34px; padding: 0 8px; border: 1px solid #C7C7C7; border-radius: 6px; background: #E5DED5; font: 400 13px Montserrat, sans-serif"><option>Phase 2 · Tổng quan tài liệu</option></select>
         <select aria-label="Execution label" style="height: 34px; padding: 0 8px; border: 1px solid #C7C7C7; border-radius: 6px; background: #E5DED5; font: 400 13px Montserrat, sans-serif"><option>Mọi label</option></select>
         <select aria-label="Agent" style="height: 34px; padding: 0 8px; border: 1px solid #C7C7C7; border-radius: 6px; background: #E5DED5; font: 400 13px Montserrat, sans-serif"><option>Mọi agent</option></select>
       </div>
+      </sc-if>
       <sc-if value="{{isBoard}}" hint-placeholder-val="{{ true }}">
       <div style="overflow-x: auto">
         <div style="display: grid; grid-template-columns: repeat(5, minmax(200px, 1fr)); gap: 12px; min-width: 1040px">
@@ -283,10 +303,270 @@ a{color:#025FAC}a:hover{color:#1C1B18}
           </div>
         </section>
       </sc-if>
+      <sc-if value="{{isChecklist}}" hint-placeholder-val="{{ false }}">
+        <section aria-labelledby="cl-h" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px">
+            <h2 id="cl-h" style="margin: 0; font-size: 16px; font-weight: 600">Checklist · Plan Version v3 (baseline)</h2>
+            <span style="font-size: 12px; color: #4D4A44">Task theo Phase; việc con là mục checklist của Task. Đánh dấu mục ở panel Task.</span>
+          </div>
+          <div style="background: #FCF9F5; border: 1px solid #DBD3C7; border-radius: 8px">
+            <sc-for list="{{tree}}" as="p" hint-placeholder-count="3">
+              <details open="{{p.open}}" style="border-top: {{p.div}}">
+                <summary style="padding: 12px 16px; cursor: pointer; font-size: 15px; font-weight: 600">{{p.name}} <span style="margin-left: 8px; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; color: #4D4A44">{{p.meta}}</span></summary>
+                <ul style="margin: 0; padding: 0 0 6px; list-style: none">
+                  <sc-for list="{{p.tasks}}" as="t" hint-placeholder-count="4">
+                    <li style="padding: 10px 16px 10px 36px; border-top: 1px solid #DBD3C7">
+                      <a href="Plan.dc.html" style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; text-decoration: none; color: #1C1B18">
+                        <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #4D4A44">{{t.id}}</span>
+                        <span style="font-size: 14px; font-weight: 600">{{t.title}}</span>
+                        <span data-running="{{t.run}}" style="display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 4px; border: 1.5px {{t.b}}; color: {{t.fg}}; background: {{t.bg}}; font-size: 12px; font-weight: 600; white-space: nowrap"><sc-if value="{{t.need}}" hint-placeholder-val="{{ false }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg></sc-if>{{t.state}}</span>
+                        <sc-if value="{{t.manual}}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 7px; border-radius: 4px; border: 1.5px solid #1C1B18; font-size: 11px; font-weight: 600"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Manual editor requirement</span></sc-if>
+                        <sc-if value="{{t.agentL}}" hint-placeholder-val="{{ true }}"><span style="display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 7px; border-radius: 4px; border: 1px solid #DBD3C7; background: #F6F2EE; font-size: 11px; font-weight: 600"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>Available for agent</span></sc-if>
+                        <span style="font-size: 12px; font-variant-numeric: tabular-nums; color: #4D4A44">{{t.count}}</span>
+                      </a>
+                      <sc-if value="{{t.hasItems}}" hint-placeholder-val="{{ true }}">
+                        <ul style="margin: 8px 0 0; padding: 0 0 0 4px; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.45">
+                          <sc-for list="{{t.items}}" as="i" hint-placeholder-count="3">
+                            <li style="display: flex; gap: 8px; align-items: flex-start; color: {{i.fg}}">
+                              <sc-if value="{{i.done}}" hint-placeholder-val="{{ true }}"><svg role="img" aria-label="Đã xong" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1C1B18" stroke-width="2" style="flex: 0 0 16px; margin-top: 1px"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M8 12.5l3 3 5-6"/></svg></sc-if>
+                              <sc-if value="{{i.open}}" hint-placeholder-val="{{ false }}"><svg role="img" aria-label="Chưa xong" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4D4A44" stroke-width="2" style="flex: 0 0 16px; margin-top: 1px"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/></svg></sc-if>
+                              <span>{{i.text}}</span>
+                            </li>
+                          </sc-for>
+                        </ul>
+                      </sc-if>
+                      <sc-if value="{{t.noItems}}" hint-placeholder-val="{{ false }}"><span style="display: block; margin-top: 6px; font-size: 12px; color: #4D4A44">Task không có checklist.</span></sc-if>
+                    </li>
+                  </sc-for>
+                </ul>
+              </details>
+            </sc-for>
+          </div>
+          <span style="font-size: 12px; line-height: 1.5; color: #4D4A44">Cùng trạng thái Task với Board và Dependency graph. Khi project chưa có baseline, view này hiện Draft kèm nhãn “Chưa duyệt”.</span>
+        </section>
+      </sc-if>
+      <sc-if value="{{isTimeline}}" hint-placeholder-val="{{ false }}">
+        <section aria-labelledby="tl-h" style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px">
+            <div style="display: flex; flex-direction: column; gap: 4px">
+              <h2 id="tl-h" style="margin: 0; font-size: 16px; font-weight: 600">Timeline · sự kiện của Plan và Task</h2>
+              <span style="font-size: 12px; color: #4D4A44">Mới nhất trước. Duyệt, kích hoạt, chuyển trạng thái, nghiệm thu; lấy từ audit trail của project.</span>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end">
+              <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: #4D4A44">Loại sự kiện
+                <select style="height: 36px; padding: 0 8px; border: 1px solid #C7C7C7; border-radius: 6px; background: #E5DED5; font: 400 13px Montserrat, sans-serif; color: #1C1B18"><option>Tất cả</option><option>Plan Version</option><option>Kích hoạt</option><option>Chuyển trạng thái</option><option>Nghiệm thu</option></select>
+              </label>
+              <label style="display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: #4D4A44">Task
+                <select style="height: 36px; padding: 0 8px; border: 1px solid #C7C7C7; border-radius: 6px; background: #E5DED5; font: 400 13px Montserrat, sans-serif; color: #1C1B18"><option>Mọi Task</option><option>T-2.1</option><option>T-2.3</option><option>T-2.7</option></select>
+              </label>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 14px; padding: 16px 20px; background: #FCF9F5; border: 1px solid #DBD3C7; border-radius: 8px">
+            <sc-for list="{{days}}" as="d" hint-placeholder-count="3">
+              <div style="display: flex; flex-direction: column; gap: 4px">
+                <h3 style="margin: 0; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: #4D4A44">{{d.label}}</h3>
+                <ol style="margin: 0 0 0 8px; padding: 0; list-style: none; display: flex; flex-direction: column; border-left: 1px solid #DBD3C7">
+                  <sc-for list="{{d.events}}" as="e" hint-placeholder-count="3">
+                    <li style="position: relative; display: flex; gap: 14px; padding: 10px 0 10px 20px">
+                      <span aria-hidden="true" style="position: absolute; left: -5px; top: 16px; width: 9px; height: 9px; border-radius: 5px; background: {{e.dot}}; border: 1px solid {{e.dotB}}"></span>
+                      <span style="flex: 0 0 44px; font-variant-numeric: tabular-nums; font-size: 12px; color: #4D4A44; padding-top: 2px">{{e.time}}</span>
+                      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.5">
+                        <span><strong style="font-weight: 600">{{e.actor}}</strong> {{e.text}}</span>
+                        <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 12px">
+                          <span style="display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: 4px; border: 1px solid #DBD3C7; background: #F6F2EE; font-weight: 600">{{e.kind}}</span>
+                          <sc-if value="{{e.hasApr}}" hint-placeholder-val="{{ false }}"><span style="font-family: 'JetBrains Mono', monospace; color: #4D4A44">{{e.apr}}</span></sc-if>
+                          <sc-if value="{{e.hasFrom}}" hint-placeholder-val="{{ true }}"><span style="color: #4D4A44">{{e.from}} →</span></sc-if>
+                          <span data-running="{{e.run}}" style="display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 8px; border-radius: 4px; border: 1.5px {{e.b}}; color: {{e.fg}}; background: {{e.bg}}; font-weight: 600; white-space: nowrap"><sc-if value="{{e.need}}" hint-placeholder-val="{{ false }}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg></sc-if>{{e.to}}</span>
+                          <a href="{{e.href}}" style="font-size: 13px">{{e.link}}</a>
+                        </span>
+                      </div>
+                    </li>
+                  </sc-for>
+                </ol>
+              </div>
+            </sc-for>
+          </div>
+          <span style="font-size: 13px; color: #4D4A44">Sự kiện cũ hơn 29/10/2026 và sự kiện ngoài Plan, Task ở <a href="History.dc.html">Activity and History</a>.</span>
+        </section>
+      </sc-if>
+      <sc-if value="{{isDraft}}" hint-placeholder-val="{{ false }}">
+        <section aria-labelledby="ol-h" style="background: #FCF9F5; border: 1px solid #DBD3C7; border-radius: 8px">
+          <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 16px">
+            <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+              <h2 id="ol-h" style="margin: 0; font-size: 16px; font-weight: 600">Phase và Task của v5</h2>
+              <span style="font-size: 12px; line-height: 1.5; color: #4D4A44">Kéo nút <svg width="12" height="12" viewBox="0 0 24 24" fill="#4D4A44" aria-hidden="true" style="vertical-align: -1px"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg> để sắp xếp Task trong Phase, hoặc chọn nút rồi dùng phím mũi tên lên, xuống. Chuyển Task sang Phase khác ở form Task. Sắp xếp không đổi trạng thái Task.</span>
+            </div>
+            <button style="height: 36px; padding: 0 12px; border: 1px solid #DBD3C7; border-radius: 6px; background: #FCF9F5; color: #1C1B18; font: 500 13px Montserrat, sans-serif">Thêm Phase</button>
+          </div>
+          <details style="border-top: 1px solid #DBD3C7">
+            <summary style="padding: 12px 16px; cursor: pointer; font-size: 15px; font-weight: 600">Mục tiêu, phương pháp, sản phẩm <span style="margin-left: 8px; font-size: 12px; font-weight: 500; color: #025FAC">Phương pháp: sửa so với v3</span></summary>
+            <div style="display: flex; flex-direction: column; gap: 6px; padding: 0 16px 14px 36px; font-size: 14px; line-height: 1.5">
+              <span>Phương pháp: so sánh 3 cấu hình truy xuất (BM25, dense, hybrid); thêm đánh giá thủ công 50 claim.</span>
+              <span><button style="height: 32px; padding: 0 10px; border: 1px solid #DBD3C7; border-radius: 6px; background: #FCF9F5; color: #1C1B18; font: 500 13px Montserrat, sans-serif">Sửa mục tiêu và phương pháp</button></span>
+            </div>
+          </details>
+          <sc-for list="{{draftPhases}}" as="p" hint-placeholder-count="3">
+            <details open="{{p.open}}" style="border-top: 1px solid #DBD3C7">
+              <summary style="padding: 12px 16px; cursor: pointer; font-size: 15px; font-weight: 600">{{p.name}} <span style="margin-left: 8px; font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; color: #4D4A44">{{p.meta}}</span></summary>
+              <ul style="margin: 0; padding: 0; list-style: none">
+                <sc-for list="{{p.tasks}}" as="t" hint-placeholder-count="5">
+                  <li style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 8px 16px 8px {{t.pad}}; border-top: 1px solid #DBD3C7; border-left: {{t.mark}}; background: {{t.bg}}">
+                    <sc-if value="{{t.live}}" hint-placeholder-val="{{ true }}"><button aria-label="{{t.dragLabel}}" style="width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 6px; background: transparent; cursor: grab"><svg width="16" height="16" viewBox="0 0 24 24" fill="#4D4A44" aria-hidden="true"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></button></sc-if>
+                    <sc-if value="{{t.removed}}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="width: 40px; flex: 0 0 40px"></span></sc-if>
+                    <span style="font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #4D4A44">{{t.id}}</span>
+                    <span style="flex: 1 1 220px; min-width: 0; display: flex; flex-direction: column; gap: 4px">
+                      <span style="font-size: 14px; font-weight: 600; text-decoration: {{t.deco}}; color: {{t.fg}}">{{t.title}}</span>
+                      <span style="display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: #4D4A44">
+                        <sc-if value="{{t.manual}}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 7px; border-radius: 4px; border: 1.5px solid #1C1B18; color: #1C1B18; font-size: 11px; font-weight: 600"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Manual editor requirement</span></sc-if>
+                        <sc-if value="{{t.agentL}}" hint-placeholder-val="{{ true }}"><span style="display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 7px; border-radius: 4px; border: 1px solid #DBD3C7; background: #F6F2EE; color: #1C1B18; font-size: 11px; font-weight: 600"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>Available for agent</span></sc-if>
+                        <span>{{t.meta}}</span>
+                      </span>
+                    </span>
+                    <sc-if value="{{t.hasChange}}" hint-placeholder-val="{{ false }}"><span style="display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: 4px; border: 1.5px {{t.cb}}; color: {{t.cf}}; background: {{t.cbg}}; font-size: 12px; font-weight: 600">{{t.change}}</span></sc-if>
+                    <sc-if value="{{t.live}}" hint-placeholder-val="{{ true }}">
+                      <span style="display: flex; gap: 4px">
+                        <button aria-label="{{t.editLabel}}" style="height: 32px; padding: 0 10px; border: 1px solid #DBD3C7; border-radius: 6px; background: #FCF9F5; color: #1C1B18; font: 500 13px Montserrat, sans-serif">Sửa</button>
+                        <button aria-label="{{t.delLabel}}" style="height: 32px; padding: 0 10px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: #BE123C; font: 500 13px Montserrat, sans-serif">Xóa</button>
+                      </span>
+                    </sc-if>
+                    <sc-if value="{{t.removed}}" hint-placeholder-val="{{ false }}"><button aria-label="{{t.undoLabel}}" style="height: 32px; padding: 0 10px; border: 1px solid #DBD3C7; border-radius: 6px; background: #FCF9F5; color: #1C1B18; font: 500 13px Montserrat, sans-serif">Hoàn tác xóa</button></sc-if>
+                  </li>
+                </sc-for>
+              </ul>
+              <div style="padding: 8px 16px 12px 36px; border-top: 1px solid #DBD3C7"><button style="height: 36px; padding: 0 12px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: #025FAC; font: 600 13px Montserrat, sans-serif">Thêm Task vào {{p.short}}</button></div>
+            </details>
+          </sc-for>
+        </section>
+        <span style="font-size: 12px; line-height: 1.5; color: #4D4A44">Thay đổi trong danh sách (sắp xếp, xóa, thêm Task, Phase) lưu ngay vào Draft. Nếu Draft vừa được lưu ở nơi khác, bạn được báo và tải lại trước khi ghi, không ghi đè. Thêm dependency tạo chu trình thì Draft vẫn lưu nhưng chưa trình duyệt được (xem Dependency graph).</span>
+      </sc-if>
     </main>
 
     <aside aria-labelledby="{{panelId}}" style="flex: 1 1 380px; max-width: 440px; box-sizing: border-box; background: #FCF9F5; border-left: 1px solid #DBD3C7; display: flex; flex-direction: column">
-      <sc-if value="{{isManual}}" hint-placeholder-val="{{ false }}">
+      <sc-if value="{{showReady}}" hint-placeholder-val="{{ false }}">
+      <div style="padding: 16px 20px; border-bottom: 1px solid #DBD3C7; display: flex; flex-direction: column; gap: 8px">
+        <h2 id="td-r" style="margin: 0; font-family: Montserrat, system-ui, sans-serif; font-weight: 600; font-size: 22px; line-height: 1.2">Phỏng vấn chuyên gia về tiêu chí đánh giá</h2>
+        <span style="font-variant-numeric: tabular-nums; font-size: 12px; color: #4D4A44">T-2.4 · định nghĩa theo v3</span>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px">
+          <span style="display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 4px; border: 1.5px solid #0277DD; color: #025FAC; background: #FCF9F5; font-size: 12px; font-weight: 600">Ready</span>
+          <span style="display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px; border-radius: 4px; border: 1.5px solid #1C1B18; font-size: 12px; font-weight: 600"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Manual editor requirement</span>
+        </div>
+      </div>
+      <section aria-labelledby="rw" style="padding: 16px 20px; border-bottom: 1px solid #DBD3C7; display: flex; flex-direction: column; gap: 8px; font-size: 13px; line-height: 1.5">
+        <h3 id="rw" style="margin: 0; font-size: 14px; font-weight: 600">Bạn cần thực hiện</h3>
+        <p style="margin: 0">Phỏng vấn 3 chuyên gia về tiêu chí họ dùng để đánh giá hallucination, ghi lại để đối chiếu với tiêu chí trong tài liệu ở T-2.3.</p>
+        <span style="color: #4D4A44">Agent không làm thay Task này. Bấm “Bắt đầu thực hiện” khi bạn sẵn sàng; sau đó gửi kết quả ngay ở panel này.</span>
+        <h4 style="margin: 4px 0 0; font-size: 13px; font-weight: 600">Đầu ra</h4>
+        <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px">
+          <li style="display: flex; flex-wrap: wrap; gap: 4px 8px; padding: 8px 10px; border: 1px solid #DBD3C7; border-radius: 6px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px">note</span><span>Biên bản tổng hợp phỏng vấn</span><strong style="font-weight: 600">· bắt buộc</strong></li>
+          <li style="display: flex; flex-wrap: wrap; gap: 4px 8px; padding: 8px 10px; border: 1px solid #DBD3C7; border-radius: 6px; color: #4D4A44"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px">file</span><span>File ghi chú hoặc bản ghi phỏng vấn</span><span>· không bắt buộc</span></li>
+        </ul>
+      </section>
+      <section aria-labelledby="rr" style="padding: 16px 20px; border-bottom: 1px solid #DBD3C7; display: flex; flex-direction: column; gap: 10px">
+        <h3 id="rr" style="margin: 0; font-size: 14px; font-weight: 600">Readiness check · Đạt · 09:50</h3>
+        <span style="padding: 10px 12px; border: 1px solid #DBD3C7; border-radius: 6px; font-size: 13px; line-height: 1.45; color: #4D4A44">Đạt: Plan v3 đã duyệt · Đạt: không có dependency · Đạt: không có workflow đang chạy</span>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+          <button aria-haspopup="dialog" style="height: 40px; padding: 0 16px; border: 1px solid #0277DD; border-radius: 6px; background: #0277DD; color: #FFFFFF; font: 600 14px Montserrat, sans-serif">Bắt đầu thực hiện</button>
+          <button style="height: 40px; padding: 0 14px; border: 1px solid #DBD3C7; border-radius: 6px; background: #FCF9F5; color: #1C1B18; font: 500 14px Montserrat, sans-serif">Chạy lại readiness</button>
+          <button style="height: 40px; padding: 0 14px; border: 1px solid transparent; background: transparent; color: #025FAC; font: 500 14px Montserrat, sans-serif">Đặt làm active task</button>
+        </div>
+        <span style="font-size: 12px; line-height: 1.5; color: #4D4A44">Bắt đầu thì Task chuyển In Progress và Pending Actions có thêm một việc Manual work required. Luôn hỏi xác nhận trước. Task manual không có nút giao cho agent hay Thực thi.</span>
+      </section>
+      <section aria-labelledby="rc" style="padding: 16px 20px; border-bottom: 1px solid #DBD3C7; display: flex; flex-direction: column; gap: 8px">
+        <h3 id="rc" style="margin: 0; font-size: 14px; font-weight: 600">Checklist và acceptance criteria</h3>
+        <ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.45">
+          <li><label style="display: flex; gap: 10px; align-items: flex-start"><input type="checkbox" style="margin-top: 2px; width: 18px; height: 18px">Chọn 3 chuyên gia ngoài nhóm nghiên cứu</label></li>
+          <li><label style="display: flex; gap: 10px; align-items: flex-start"><input type="checkbox" style="margin-top: 2px; width: 18px; height: 18px">Phỏng vấn theo cùng một bộ câu hỏi</label></li>
+          <li><label style="display: flex; gap: 10px; align-items: flex-start"><input type="checkbox" style="margin-top: 2px; width: 18px; height: 18px">Tổng hợp tiêu chí vào biên bản</label></li>
+        </ul>
+        <ul style="margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.6">
+          <li>Biên bản có tiêu chí của đủ 3 chuyên gia</li>
+          <li>Mỗi tiêu chí ghi chuyên gia nêu và một ví dụ</li>
+        </ul>
+      </section>
+      <section aria-labelledby="rh" style="padding: 16px 20px; display: flex; flex-direction: column; gap: 8px; font-size: 13px">
+        <h3 id="rh" style="margin: 0; font-size: 14px; font-weight: 600">Lịch sử</h3>
+        <span style="color: #4D4A44">Ready từ 17:31, 29/10 khi Plan v3 được duyệt. Chưa bắt đầu.</span>
+      </section>
+      </sc-if>
+      <sc-if value="{{isDraft}}" hint-placeholder-val="{{ false }}">
+      <div style="padding: 16px 20px; border-bottom: 1px solid #DBD3C7; display: flex; flex-direction: column; gap: 8px">
+        <h2 id="td-e" style="margin: 0; font-family: Montserrat, system-ui, sans-serif; font-weight: 600; font-size: 22px; line-height: 1.2">Sửa Task T-2.9</h2>
+        <span style="font-size: 12px; line-height: 1.5; color: #4D4A44">Orchestrator thêm ở v4 · chưa có trong baseline v3 · sửa trong Draft v5</span>
+        <div style="display: flex; flex-wrap: wrap; gap: 6px">
+          <span style="display: inline-flex; align-items: center; height: 24px; padding: 0 8px; border-radius: 4px; border: 1.5px solid #1C1B18; font-size: 12px; font-weight: 600">Thêm</span>
+          <span style="display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px; border-radius: 4px; border: 1.5px solid #1C1B18; font-size: 12px; font-weight: 600"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Manual editor requirement</span>
+        </div>
+      </div>
+      <form aria-labelledby="td-e" style="margin: 0; padding: 16px 20px; display: flex; flex-direction: column; gap: 16px; font-size: 13px">
+        <span style="font-size: 12px; color: #4D4A44">Ô có dấu * là bắt buộc.</span>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="te-title" style="font-weight: 600">Tiêu đề *</label>
+          <input id="te-title" value="Đánh giá thủ công 50 claim" style="box-sizing: border-box; width: 100%; height: 40px; padding: 0 12px; border: 1px solid #C7C7C7; border-radius: 6px; background: #E5DED5; font: 400 14px Montserrat, sans-serif; color: #1C1B18">
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="te-obj" style="font-weight: 600">Mục tiêu *</label>
+          <textarea id="te-obj" rows="3" style="box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid #C7C7C7; border-radius: 6px; background: #E5DED5; font: 400 14px/1.45 Montserrat, sans-serif; color: #1C1B18; resize: vertical">Đo tỷ lệ claim có evidence trên 50 claim chọn ngẫu nhiên từ bản tổng hợp của T-2.1.</textarea>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="te-phase" style="font-weight: 600">Phase *</label>
+          <select id="te-phase" style="height: 40px; padding: 0 10px; border: 1px solid #C7C7C7; border-radius: 6px; background: #E5DED5; font: 400 14px Montserrat, sans-serif; color: #1C1B18"><option>Phase 1 · Làm rõ phạm vi</option><option selected>Phase 2 · Tổng quan tài liệu</option><option>Phase 3 · Viết bản thảo</option></select>
+        </div>
+        <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0">
+          <legend style="padding: 0; margin-bottom: 6px; font-weight: 600">Execution label *</legend>
+          <label style="display: flex; gap: 10px; align-items: center; min-height: 40px; padding: 0 10px; border: 1px solid #DBD3C7; border-radius: 6px"><input type="radio" name="te-label" style="width: 18px; height: 18px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>Available for agent</label>
+          <label style="display: flex; gap: 10px; align-items: center; min-height: 40px; padding: 0 10px; border: 1.5px solid #1C1B18; border-radius: 6px"><input type="radio" name="te-label" checked style="width: 18px; height: 18px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Manual editor requirement</label>
+          <span style="font-size: 12px; line-height: 1.5; color: #4D4A44">Trong Draft, label sửa tự do. Đổi label của Task đã có trong baseline là thay đổi lớn MC-06.</span>
+        </fieldset>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <label for="te-agent" style="font-weight: 600">Agent đề xuất</label>
+          <select id="te-agent" disabled aria-describedby="te-agent-why" style="height: 40px; padding: 0 10px; border: 1px solid #DBD3C7; border-radius: 6px; background: #F6F2EE; font: 400 14px Montserrat, sans-serif; color: #7A756C"><option>Không áp dụng</option></select>
+          <span id="te-agent-why" style="font-size: 12px; color: #4D4A44">Task Manual editor requirement do bạn thực hiện, không đặt agent.</span>
+        </div>
+        <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0">
+          <legend style="padding: 0; margin-bottom: 6px; font-weight: 600">Dependency</legend>
+          <span style="display: flex; flex-wrap: wrap; gap: 6px">
+            <span style="display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 4px 0 10px; border: 1px solid #DBD3C7; border-radius: 4px; background: #F6F2EE"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px">T-2.1</span>Tổng hợp định nghĩa khái niệm<button type="button" aria-label="Bỏ dependency T-2.1" style="width: 28px; height: 28px; border: 0; border-radius: 4px; background: transparent; color: #4D4A44"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></span>
+          </span>
+          <label for="te-dep" style="font-size: 12px; color: #4D4A44">Thêm Task tiên quyết</label>
+          <select id="te-dep" style="height: 40px; padding: 0 10px; border: 1px solid #C7C7C7; border-radius: 6px; background: #E5DED5; font: 400 14px Montserrat, sans-serif; color: #1C1B18"><option>Chọn Task trong v5</option><option>T-2.2 Tìm nghiên cứu 2019–2026</option><option>T-2.8 Cấu hình truy xuất hybrid</option></select>
+          <span style="font-size: 12px; line-height: 1.5; color: #4D4A44">Thêm, bỏ dependency là thay đổi lớn MC-05. Tạo chu trình thì Draft vẫn lưu nhưng chưa trình duyệt được.</span>
+        </fieldset>
+        <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0">
+          <legend style="padding: 0; margin-bottom: 6px; font-weight: 600">Đầu vào khai báo</legend>
+          <div style="display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 10px; border: 1px solid #DBD3C7; border-radius: 6px"><span style="font-family: 'JetBrains Mono', monospace; font-size: 12px">artifact</span><span style="flex: 1; min-width: 0">Bản tổng hợp của T-2.1</span><button type="button" aria-label="Bỏ đầu vào bản tổng hợp của T-2.1" style="height: 32px; padding: 0 10px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: #BE123C; font: 500 13px Montserrat, sans-serif">Bỏ</button></div>
+          <button type="button" style="align-self: flex-start; height: 36px; padding: 0 12px; border: 1px solid #DBD3C7; border-radius: 6px; background: #FCF9F5; color: #1C1B18; font: 500 13px Montserrat, sans-serif">Thêm đầu vào</button>
+        </fieldset>
+        <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0">
+          <legend style="padding: 0; margin-bottom: 6px; font-weight: 600">Đầu ra mong đợi * <span style="font-weight: 500; color: #4D4A44">(ít nhất một)</span></legend>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border: 1px solid #DBD3C7; border-radius: 6px">
+            <select aria-label="Loại đầu ra 1" style="height: 40px; padding: 0 8px; border: 1px solid #C7C7C7; border-radius: 6px; background: #E5DED5; font: 500 13px 'JetBrains Mono', monospace; color: #1C1B18"><option>note</option><option selected>table</option><option>file</option></select>
+            <input aria-label="Mô tả đầu ra 1" value="Bảng đánh giá 50 claim" style="flex: 1 1 160px; min-width: 0; box-sizing: border-box; height: 40px; padding: 0 12px; border: 1px solid #C7C7C7; border-radius: 6px; background: #E5DED5; font: 400 14px Montserrat, sans-serif; color: #1C1B18">
+            <label style="display: flex; align-items: center; gap: 6px"><input type="checkbox" checked style="width: 18px; height: 18px">Bắt buộc</label>
+          </div>
+          <button type="button" style="align-self: flex-start; height: 36px; padding: 0 12px; border: 1px solid #DBD3C7; border-radius: 6px; background: #FCF9F5; color: #1C1B18; font: 500 13px Montserrat, sans-serif">Thêm đầu ra</button>
+        </fieldset>
+        <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0">
+          <legend style="padding: 0; margin-bottom: 6px; font-weight: 600">Acceptance criteria * <span style="font-weight: 500; color: #4D4A44">(ít nhất một)</span></legend>
+          <input aria-label="Criterion 1" value="Đủ 50 claim, chọn ngẫu nhiên và ghi lại cách chọn" style="box-sizing: border-box; width: 100%; height: 40px; padding: 0 12px; border: 1px solid #C7C7C7; border-radius: 6px; background: #E5DED5; font: 400 14px Montserrat, sans-serif; color: #1C1B18">
+          <input aria-label="Criterion 2" value="Mỗi claim ghi mức hỗ trợ và evidence dùng để đánh giá" style="box-sizing: border-box; width: 100%; height: 40px; padding: 0 12px; border: 1px solid #C7C7C7; border-radius: 6px; background: #E5DED5; font: 400 14px Montserrat, sans-serif; color: #1C1B18">
+          <input aria-label="Criterion 3" aria-invalid="true" aria-describedby="te-ac3-err" value="" style="box-sizing: border-box; width: 100%; height: 40px; padding: 0 12px; border: 1.5px solid #BE123C; border-radius: 6px; background: #E5DED5; font: 400 14px Montserrat, sans-serif; color: #1C1B18">
+          <span id="te-ac3-err" role="alert" style="font-size: 12px; line-height: 1.5; color: #9F1239">Criterion 3 đang trống: nhập nội dung hoặc xóa dòng. Task chưa được lưu.</span>
+          <button type="button" style="align-self: flex-start; height: 36px; padding: 0 12px; border: 1px solid #DBD3C7; border-radius: 6px; background: #FCF9F5; color: #1C1B18; font: 500 13px Montserrat, sans-serif">Thêm criterion</button>
+        </fieldset>
+        <fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0">
+          <legend style="padding: 0; margin-bottom: 6px; font-weight: 600">Checklist</legend>
+          <input aria-label="Mục checklist 1" value="Chọn 50 claim từ bản tổng hợp" style="box-sizing: border-box; width: 100%; height: 40px; padding: 0 12px; border: 1px solid #C7C7C7; border-radius: 6px; background: #E5DED5; font: 400 14px Montserrat, sans-serif; color: #1C1B18">
+          <input aria-label="Mục checklist 2" value="Chấm từng claim theo thang 3 mức" style="box-sizing: border-box; width: 100%; height: 40px; padding: 0 12px; border: 1px solid #C7C7C7; border-radius: 6px; background: #E5DED5; font: 400 14px Montserrat, sans-serif; color: #1C1B18">
+          <button type="button" style="align-self: flex-start; height: 36px; padding: 0 12px; border: 1px solid #DBD3C7; border-radius: 6px; background: #FCF9F5; color: #1C1B18; font: 500 13px Montserrat, sans-serif">Thêm mục</button>
+        </fieldset>
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 4px; border-top: 1px solid #DBD3C7">
+          <button type="submit" style="height: 40px; padding: 0 16px; border: 1px solid #DBD3C7; border-radius: 6px; background: #FCF9F5; color: #1C1B18; font: 600 14px Montserrat, sans-serif">Lưu Task vào Draft</button>
+          <button type="button" style="height: 40px; padding: 0 12px; border: 1px solid transparent; background: transparent; color: #025FAC; font: 500 14px Montserrat, sans-serif">Bỏ thay đổi</button>
+          <span role="status" style="font-size: 12px; font-variant-numeric: tabular-nums; color: #4D4A44">2 thay đổi chưa lưu</span>
+        </div>
+      </form>
+      </sc-if>
+      <sc-if value="{{showSubmit}}" hint-placeholder-val="{{ false }}">
       <div style="padding: 16px 20px; border-bottom: 1px solid #DBD3C7; display: flex; flex-direction: column; gap: 8px">
         <h2 id="td-m" style="margin: 0; font-family: Montserrat, system-ui, sans-serif; font-weight: 600; font-size: 22px; line-height: 1.2">Phỏng vấn chuyên gia về tiêu chí đánh giá</h2>
         <span style="font-variant-numeric: tabular-nums; font-size: 12px; color: #4D4A44">T-2.4 · định nghĩa theo v3</span>
@@ -347,7 +627,7 @@ Chuyên gia 3: người chấm độc lập, cần hướng dẫn gán nhãn chu
         <span style="color: #4D4A44">Bắt đầu thực hiện 09:20 · Nguyễn Thanh xác nhận (APR-02). Chưa gửi kết quả lần nào.</span>
       </section>
       </sc-if>
-      <sc-if value="{{notManual}}" hint-placeholder-val="{{ true }}">
+      <sc-if value="{{showBlocked}}" hint-placeholder-val="{{ true }}">
       <div style="padding: 16px 20px; border-bottom: 1px solid #DBD3C7; display: flex; flex-direction: column; gap: 8px">
         <h2 id="td" style="margin: 0; font-family: Montserrat, system-ui, sans-serif; font-weight: 600; font-size: 22px; line-height: 1.2">Ma trận so sánh phương pháp</h2>
         <span style="font-variant-numeric: tabular-nums; font-size: 12px; color: #4D4A44">T-2.5 · định nghĩa theo v3</span>
@@ -385,20 +665,46 @@ Chuyên gia 3: người chấm độc lập, cần hướng dẫn gán nhãn chu
       </sc-if>
     </aside>
   </div>
+  <sc-if value="{{showDialog}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; inset: 0; background: rgba(28, 27, 24, 0.32); display: flex; align-items: center; justify-content: center; padding: 16px">
+      <section role="dialog" aria-modal="true" aria-labelledby="dlg-start" aria-describedby="dlg-start-d" style="width: 100%; max-width: 480px; box-sizing: border-box; background: #FCF9F5; border: 1px solid #DBD3C7; border-radius: 8px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+        <h3 id="dlg-start" style="margin: 0; font-size: 22px; font-weight: 600; line-height: 1.25">Bắt đầu thực hiện T-2.4?</h3>
+        <p id="dlg-start-d" style="margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: 14px; line-height: 1.5"><span>Phỏng vấn chuyên gia về tiêu chí đánh giá</span><span style="display: inline-flex; align-items: center; gap: 5px; height: 22px; padding: 0 7px; border-radius: 4px; border: 1.5px solid #1C1B18; font-size: 11px; font-weight: 600"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>Manual editor requirement</span></p>
+        <ul style="margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.6">
+          <li>Task chuyển <strong>Ready → In Progress</strong>; bạn gửi kết quả ở panel Task khi xong.</li>
+          <li>Pending Actions thêm <strong>1 việc Manual work required</strong>, còn tới khi bạn gửi kết quả.</li>
+          <li><strong>1 đầu ra bắt buộc</strong>: note, biên bản tổng hợp phỏng vấn. Agent không làm thay.</li>
+          <li>Hệ thống ghi phê duyệt APR-02 với tên bạn và thời điểm.</li>
+        </ul>
+        <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px">
+          <button style="height: 40px; padding: 0 16px; border: 1px solid #DBD3C7; border-radius: 6px; background: #FCF9F5; color: #1C1B18; font: 500 14px Montserrat, sans-serif">Để sau, giữ Ready</button>
+          <button style="height: 40px; padding: 0 16px; border: 1px solid #0277DD; border-radius: 6px; background: #0277DD; color: #FFFFFF; font: 600 14px Montserrat, sans-serif">Bắt đầu thực hiện</button>
+        </div>
+      </section>
+    </div>
+  </sc-if>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["board","graph","graph-cycle"],"default":"board"},"task":{"editor":"enum","options":["blocked","manual-submit"],"default":"blocked"},"$preview":{"width":1440,"height":1000}}'>
+<script type="text/x-dc" data-dc-script data-props='{"view":{"editor":"enum","options":["board","graph","graph-cycle","checklist","timeline","draft"],"default":"board"},"task":{"editor":"enum","options":["blocked","manual-ready","manual-ready-dialog","manual-submit"],"default":"blocked"},"$preview":{"width":1440,"height":1000}}'>
 class Component extends DCLogic {
   renderVals() {
     const ST = { need: ['solid #80B9EE', '#025FAC', '#EAF4FE'], run: ['solid #0277DD', '#1C1B18', '#EAF4FE'], ok: ['solid #0277DD', '#025FAC', '#FFFFFF'], warn: ['solid #9A3412', '#9A3412', '#FFFFFF'], done: ['solid #1C1B18', '#1C1B18', '#FFFFFF'] };
     const card = (id, title, manual, note, warn, sel) => ({ id, title, manual, agentL: !manual, note: note || '', noteColor: warn ? '#9A3412' : '#4D4A44', border: sel ? '2px solid #025FAC' : '1px solid #DBD3C7' });
     const col = (state, k, cards) => ({ state, b: ST[k][0], fg: ST[k][1], bg: ST[k][2], need: k === 'need', run: k === 'run', n: String(cards.length), cards });
     const view = this.props.view ?? 'board';
-    // task: which Task the side panel shows. blocked = T-2.5 (agent, readiness Không đạt); manual-submit = T-2.4
-    // (Manual editor requirement, In Progress) with the result form of WF-03.S2–S4 (submitManualWork, ManualSubmission).
-    const manual = (this.props.task ?? 'blocked') === 'manual-submit';
-    const tabs =[['board', 'Board'], ['graph', 'Dependency graph'], ['checklist', 'Checklist'], ['timeline', 'Timeline']].map(([k, label]) => {
-      const on = k === view || (k === 'graph' && view === 'graph-cycle');
+    // task: which Task the side panel shows. blocked = T-2.5 (agent, readiness Không đạt); manual-ready = T-2.4
+    // (Manual editor requirement, Ready) with “Bắt đầu thực hiện” (activateTask, APR-02; PC-07 F6, PID-00082 H23);
+    // manual-ready-dialog = the same with its confirm dialog open; manual-submit = T-2.4 In Progress with the result form
+    // of WF-03.S2–S4 (submitManualWork, ManualSubmission).
+    const task = this.props.task ?? 'blocked';
+    const manual = task === 'manual-submit';
+    const ready = task === 'manual-ready' || task === 'manual-ready-dialog';
+    // draft: editor of Plan Version Draft v5 (PLAN-REVIEW-001; PC-07 F4). v5 was created at 10:15 when the Researcher
+    // withdrew Proposed v4 to edit it (withdrawPlanVersion), so v4 is Rejected and only one Draft/Proposed is open.
+    // In draft view the side panel is the Task editor, whatever the task prop says.
+    const draft = view === 'draft';
+    const tabs = [['board', 'Board'], ['graph', 'Dependency graph'], ['checklist', 'Checklist'], ['timeline', 'Timeline']].map(([k, label]) => {
+      const on = k === view || (k === 'graph' && view === 'graph-cycle') || (k === 'checklist' && draft);
       return { label, sel: on ? 'true' : 'false', bg: on ? '#1C1B18' : '#FCF9F5', fg: on ? '#FFFFFF' : '#4D4A44', w: on ? 600 : 500 };
     });
     // graph-cycle: the Researcher edits Draft v5 and adds T-3.1 → T-2.3, closing a cycle (UX-TASK-002, WF-01.E1).
@@ -442,16 +748,105 @@ class Component extends DCLogic {
       { id: 'T-3.1', title: 'Viết mục Method', why: 'chờ dependency chưa Completed:', hasBy: true, by: 'T-2.5' },
       { id: 'T-2.6', title: 'Sơ đồ kiến trúc RAG', why: 'readiness Không đạt: Diagram Agent chưa có kết nối hợp lệ', hasBy: false, by: '' }
     ];
+    // Checklist view (PLAN-VIEWS-001): Phase → Task → checklist items of baseline v3; same Task states as the board.
+    // Sub-tasks are the Task's checklist items (TaskDefinition.checklist, Task.checklistState); ASM-19.
+    const chip = (state, k) => ({ state, b: ST[k][0], fg: ST[k][1], bg: k === 'done' || k === 'ok' || k === 'warn' ? '#FCF9F5' : ST[k][2], need: k === 'need', run: k === 'run' });
+    const it = (text, done) => ({ text, done, open: !done, fg: done ? '#4D4A44' : '#1C1B18' });
+    const tt = (id, title, state, k, manual, items) => {
+      const n = items.filter((i) => i.done).length;
+      return { id, title, ...chip(state, k), manual, agentL: !manual, items, hasItems: items.length > 0, noItems: items.length === 0, count: items.length ? n + '/' + items.length + ' mục' : '' };
+    };
+    const tree = [
+      { name: 'Phase 1 · Làm rõ phạm vi', meta: '4/4 Task Completed', open: false, tasks: [
+        tt('T-1.1', 'Làm rõ research context', 'Completed', 'done', true, [it('Câu hỏi nghiên cứu', true), it('Mục tiêu và ràng buộc', true)]),
+        tt('T-1.2', 'Phạm vi và câu hỏi nghiên cứu', 'Completed', 'done', false, [it('Tóm tắt phạm vi', true), it('Liệt kê câu hỏi phụ', true)]),
+        tt('T-1.3', 'Danh sách phương pháp đo', 'Completed', 'done', false, [it('Gom phương pháp từ tài liệu nền', true)]),
+        tt('T-1.4', 'Chọn bộ dữ liệu đánh giá', 'Completed', 'done', true, [it('So sánh 3 bộ dữ liệu', true), it('Ghi lý do chọn', true)])
+      ] },
+      { name: 'Phase 2 · Tổng quan tài liệu', meta: '0/7 Completed · 2 In Review · 1 Waiting for User · 1 In Progress · 1 Ready · 2 Blocked', open: true, tasks: [
+        tt('T-2.1', 'Tổng hợp định nghĩa khái niệm', 'In Review', 'need', false, [it('Gom định nghĩa từ 12 Trusted Reference', true), it('Gắn evidence cho mỗi định nghĩa', true), it('Đánh dấu định nghĩa mâu thuẫn', true)]),
+        tt('T-2.2', 'Tìm nghiên cứu 2019–2026', 'In Progress', 'run', false, [it('Chạy truy vấn trên OpenAlex', true), it('Lọc theo năm 2019–2026', true), it('Trích evidence theo câu hỏi nghiên cứu', false), it('Gửi danh sách để duyệt', false)]),
+        tt('T-2.3', 'So sánh phương pháp đo', 'Waiting for User', 'need', false, [it('Liệt kê phương pháp đo từ T-1.3', true), it('Chọn phạm vi năm (chờ bạn trả lời prompt)', false), it('So sánh theo 4 tiêu chí', false)]),
+        tt('T-2.4', 'Phỏng vấn chuyên gia về tiêu chí đánh giá', 'Ready', 'ok', true, [it('Chọn 3 chuyên gia ngoài nhóm nghiên cứu', false), it('Phỏng vấn theo cùng một bộ câu hỏi', false), it('Tổng hợp tiêu chí vào biên bản', false)]),
+        tt('T-2.5', 'Ma trận so sánh phương pháp', 'Blocked', 'warn', false, []),
+        tt('T-2.6', 'Sơ đồ kiến trúc RAG', 'Blocked', 'warn', false, []),
+        tt('T-2.7', 'Ghi chú đọc 5 bài nền tảng', 'In Review', 'need', true, [it('Đọc 5 bài nền tảng', true), it('Ghi chú mỗi bài theo mẫu', true)])
+      ] },
+      { name: 'Phase 3 · Viết bản thảo', meta: '0/4 Completed · 4 Blocked (chờ Phase 2)', open: false, tasks: [
+        tt('T-3.1', 'Viết mục Method', 'Blocked', 'warn', false, []),
+        tt('T-3.2', 'Viết mục Results', 'Blocked', 'warn', false, []),
+        tt('T-3.3', 'Viết mục Discussion', 'Blocked', 'warn', false, []),
+        tt('T-3.4', 'Viết Introduction và Abstract', 'Blocked', 'warn', false, [])
+      ] }
+    ].map((p, i) => ({ ...p, div: i === 0 ? '0' : '1px solid #DBD3C7' }));
+    // Timeline view (PLAN-VIEWS-001): Plan and Task events from the project audit trail (listProjectAuditEvents,
+    // objectType plan_version or task), newest first, grouped by day. Same times as History for shared events.
+    const DOT = { need: ['#EAF4FE', '#80B9EE'], run: ['#EAF4FE', '#0277DD'], ok: ['#FCF9F5', '#0277DD'], done: ['#1C1B18', '#1C1B18'], warn: ['#FCF9F5', '#9A3412'] };
+    const ev = (time, actor, text, kind, apr, from, to, k, link, href) => ({ time, actor, text, kind, apr, hasApr: !!apr, from, hasFrom: !!from, to, ...chip(to, k), dot: DOT[k][0], dotB: DOT[k][1], link, href });
+    const days = [
+      { label: '31/10/2026', events: [
+        ev('09:42', 'System', 'T-2.3 So sánh phương pháp đo chờ bạn trả lời prompt của Discovery Agent.', 'Chuyển trạng thái', '', 'In Progress', 'Waiting for User', 'need', 'wf-52d', 'Workflow.dc.html'),
+        ev('09:37', 'Nguyễn Thanh', 'kích hoạt thực thi T-2.3 So sánh phương pháp đo.', 'Kích hoạt', 'APR-02', 'Ready', 'In Progress', 'run', 'wf-52d', 'Workflow.dc.html'),
+        ev('09:35', 'Nguyễn Thanh', 'nộp kết quả T-2.7 Ghi chú đọc 5 bài nền tảng.', 'Chuyển trạng thái', '', 'In Progress', 'In Review', 'need', 'T-2.7', 'Plan.dc.html'),
+        ev('09:31', 'System', 'T-2.1 Tổng hợp định nghĩa khái niệm có đủ 3/3 đầu ra ở bản Draft.', 'Chuyển trạng thái', '', 'In Progress', 'In Review', 'need', 'Nghiệm thu T-2.1', 'TaskReview.dc.html'),
+        ev('08:10', 'Orchestrator', 'đề xuất Plan Version v4: thêm 2 Task, đổi 1 dependency so với baseline v3.', 'Plan Version', '', '', 'Proposed', 'need', 'So sánh v3 ↔ v4', 'PlanCompare.dc.html')
+      ] },
+      { label: '30/10/2026', events: [
+        ev('15:10', 'Nguyễn Thanh', 'nghiệm thu T-1.4 Chọn bộ dữ liệu đánh giá; Phase 1 xong 4/4 Task.', 'Nghiệm thu', 'APR-03', 'In Review', 'Completed', 'done', 'T-1.4', 'Plan.dc.html'),
+        ev('11:05', 'System', 'readiness của T-2.6 Sơ đồ kiến trúc RAG không đạt: Diagram Agent chưa có kết nối hợp lệ.', 'Chuyển trạng thái', '', 'Ready', 'Blocked', 'warn', 'T-2.6', 'Plan.dc.html')
+      ] },
+      { label: '29/10/2026', events: [
+        ev('17:31', 'System', 'T-2.4 Phỏng vấn chuyên gia về tiêu chí đánh giá đạt readiness theo baseline v3.', 'Chuyển trạng thái', '', '', 'Ready', 'ok', 'T-2.4', 'Plan.dc.html'),
+        ev('17:30', 'Nguyễn Thanh', 'duyệt Plan Version v3 làm baseline; v2 chuyển Superseded.', 'Plan Version', 'APR-01', 'Proposed', 'Approved', 'done', 'Plan v3', 'Plan.dc.html')
+      ] }
+    ];
+    // Draft view: Phase 2 of Draft v5 open; change marks against baseline v3 use the PlanCompare styles.
+    const CH = { add: ['solid #1C1B18', '#1C1B18', '#FCF9F5', 'Thêm'], mod: ['solid #0277DD', '#025FAC', '#FCF9F5', 'Sửa'], del: ['dashed #4D4A44', '#4D4A44', '#F6F2EE', 'Xóa'] };
+    const dt = (id, title, manual, meta, ch, sel) => {
+      const removed = ch === 'del';
+      return { id, title, manual, agentL: !manual, meta, live: !removed, removed, hasChange: !!ch, change: ch ? CH[ch][3] : '', cb: ch ? CH[ch][0] : '', cf: ch ? CH[ch][1] : '', cbg: ch ? CH[ch][2] : '',
+        deco: removed ? 'line-through' : 'none', fg: removed ? '#4D4A44' : '#1C1B18', bg: sel ? '#F6F2EE' : 'transparent', mark: sel ? '3px solid #025FAC' : '0', pad: sel ? '5px' : '8px',
+        dragLabel: 'Sắp xếp ' + id + ': kéo, hoặc chọn rồi dùng phím mũi tên lên, xuống', editLabel: 'Sửa ' + id, delLabel: 'Xóa ' + id + ' khỏi Draft', undoLabel: 'Hoàn tác xóa ' + id };
+    };
+    const draftPhases = [
+      { name: 'Phase 1 · Làm rõ phạm vi', short: 'Phase 1', meta: '4 Task · không đổi', open: false, tasks: [
+        dt('T-1.1', 'Làm rõ research context', true, 'không có dependency'),
+        dt('T-1.2', 'Phạm vi và câu hỏi nghiên cứu', false, 'Orchestrator · sau T-1.1'),
+        dt('T-1.3', 'Danh sách phương pháp đo', false, 'Discovery Agent · sau T-1.1'),
+        dt('T-1.4', 'Chọn bộ dữ liệu đánh giá', true, 'sau T-1.2')
+      ] },
+      { name: 'Phase 2 · Tổng quan tài liệu', short: 'Phase 2', meta: '8 Task · 2 thêm, 1 xóa, 2 sửa', open: true, tasks: [
+        dt('T-2.1', 'Tổng hợp định nghĩa khái niệm', false, 'Synthesis Agent · sau T-1.2'),
+        dt('T-2.2', 'Tìm nghiên cứu 2019–2026', false, 'Evidence Retrieval Agent · sau T-1.2'),
+        dt('T-2.8', 'Cấu hình truy xuất hybrid', false, 'Evidence Retrieval Agent · sau T-2.2', 'add'),
+        dt('T-2.3', 'So sánh phương pháp đo', false, 'Discovery Agent · sau T-1.2, T-1.3'),
+        dt('T-2.4', 'Phỏng vấn chuyên gia về tiêu chí đánh giá', true, 'không có dependency · acceptance criteria: 3 → 5 chuyên gia', 'mod'),
+        dt('T-2.5', 'Ma trận so sánh phương pháp', false, 'Synthesis Agent · sau T-2.3, T-2.8 (thêm T-2.8)', 'mod'),
+        dt('T-2.9', 'Đánh giá thủ công 50 claim', true, 'sau T-2.1 · đang sửa', 'add', true),
+        dt('T-2.7', 'Ghi chú đọc 5 bài nền tảng', true, 'không có dependency'),
+        dt('T-2.6', 'Sơ đồ kiến trúc RAG', false, 'Diagram Agent · bỏ khỏi Phase 2', 'del')
+      ] },
+      { name: 'Phase 3 · Viết bản thảo', short: 'Phase 3', meta: '4 Task · 1 sửa (T-3.1: thêm đầu vào artifact của T-2.9)', open: false, tasks: [
+        dt('T-3.1', 'Viết mục Method', false, 'Writing Agent · sau T-2.5 · đầu vào thêm artifact của T-2.9', 'mod'),
+        dt('T-3.2', 'Viết mục Results', false, 'Writing Agent · sau T-3.1'),
+        dt('T-3.3', 'Viết mục Discussion', false, 'Writing Agent · sau T-3.2'),
+        dt('T-3.4', 'Viết Introduction và Abstract', false, 'Writing Agent · sau T-3.3')
+      ] }
+    ];
+    const hasDraft = draft || cyc;
     return {
-      tabs, isBoard: view === 'board', isGraph: view !== 'board', isCycle: cyc, notCycle: !cyc, nodes, edges, lanes,
-      isManual: manual, notManual: !manual, panelId: manual ? 'td-m' : 'td',
+      tabs, isBoard: view === 'board', isGraph: view === 'graph' || cyc, isCycle: cyc, nodes, edges, lanes,
+      isChecklist: view === 'checklist', isTimeline: view === 'timeline', isDraft: draft, showFilters: view === 'board' || view === 'graph' || cyc, tree, days, draftPhases,
+      hasDraft, selV3: !hasDraft, selV5: hasDraft, v4Label: hasDraft ? 'v4 · Rejected (rút lại để sửa)' : 'v4 · Proposed',
+      showSubmit: manual && !draft, showReady: ready && !draft, showBlocked: !manual && !ready && !draft, showDialog: task === 'manual-ready-dialog' && !draft,
+      panelId: draft ? 'td-e' : manual ? 'td-m' : ready ? 'td-r' : 'td',
       blocked: cyc ? [{ id: 'T-2.3', title: 'So sánh phương pháp đo', why: 'trong chu trình, chờ', hasBy: true, by: 'T-3.1' }, { id: 'T-2.5', title: 'Ma trận so sánh phương pháp', why: 'trong chu trình, chờ', hasBy: true, by: 'T-2.3' }, { id: 'T-3.1', title: 'Viết mục Method', why: 'trong chu trình, chờ', hasBy: true, by: 'T-2.5' }] : blocked,
       listTitle: cyc ? 'Task trong chu trình' : 'Task đang bị chặn',
       graphTitle: cyc ? 'Dependency graph · Plan Version v5 (Draft, đang soạn)' : 'Dependency graph · Plan Version v3 (baseline)',
       cols: [
-        col('Blocked', 'warn', [card('T-2.5', 'Ma trận so sánh phương pháp', false, 'Chờ T-2.3', true, !manual), card('T-2.6', 'Sơ đồ kiến trúc RAG', false, 'Diagram Agent chưa có kết nối hợp lệ', true)]),
+        col('Blocked', 'warn', [card('T-2.5', 'Ma trận so sánh phương pháp', false, 'Chờ T-2.3', true, !manual && !ready), card('T-2.6', 'Sơ đồ kiến trúc RAG', false, 'Diagram Agent chưa có kết nối hợp lệ', true)]),
         // manual-submit: the Researcher started T-2.4 at 09:20 (APR-02), so it sits in In Progress.
-        col('Ready', 'ok', manual ? [] : [card('T-2.4', 'Phỏng vấn chuyên gia về tiêu chí đánh giá', true, 'Bạn cần thực hiện')]),
+        col('Ready', 'ok', manual ? [] : [card('T-2.4', 'Phỏng vấn chuyên gia về tiêu chí đánh giá', true, 'Bạn cần thực hiện', false, ready)]),
         col('In Progress', 'run', [card('T-2.2', 'Tìm nghiên cứu 2019–2026', false, 'Evidence Retrieval Agent · bước 2/4')].concat(manual ? [card('T-2.4', 'Phỏng vấn chuyên gia về tiêu chí đánh giá', true, 'Bạn đang thực hiện · chưa gửi kết quả', false, true)] : [])),
         col('Waiting for User', 'need', [card('T-2.3', 'So sánh phương pháp đo', false, '1 prompt đang chờ')]),
         col('In Review', 'need', [card('T-2.1', 'Tổng hợp định nghĩa khái niệm', false, '3/3 đầu ra có bản Draft'), card('T-2.7', 'Ghi chú đọc 5 bài nền tảng', true, 'Bạn đã nộp kết quả · chờ nghiệm thu')])
