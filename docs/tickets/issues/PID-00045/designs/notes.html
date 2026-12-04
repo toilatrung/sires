@@ -27,7 +27,7 @@
 <p>Chỉ ghi điều spec mục 4 chưa nói và đã chốt khi làm rõ (<code>H&lt;n&gt;</code> ở <a href="../index.html#s-5">trang ticket mục 5</a>). Mục không có gì thì ghi “Không có”. Quyết định kỹ thuật mới cần ADR → ghi “Phải sửa ở nguồn” trên trang ticket. Chi tiết hiện thực Dev tự quyết ghi ở <code>implement.md</code>, không ghi ở đây.</p>
 <h2 id="du-lieu">Dữ liệu</h2>
 <ul><li>Không có bảng, cột hay migration mới cho <code>category</code>: không lưu, gán lúc đọc (H6; OQ-124 trả lời ở H10, không cần DBQ).</li>
-<li>Hai cột tùy chọn <code>provider</code>, <code>model</code> của <code>app.audit_event</code> chỉ khi hợp đồng và câu trả lời DBQ audit có trước khi Dev làm (H9): migration mới cùng DDL tham chiếu <code>audit.sql</code> và database 9.1 trong PR của PID này (O10, H11); chưa có thì không thêm.</li>
+<li>Hai cột tùy chọn <code>provider</code>, <code>model</code> của <code>app.audit_event</code> chỉ khi hợp đồng và câu trả lời <a href="../../../../database/sections/13-decisions-risks-and-open-issues.html#dbq-21">DBQ-21</a> có trước khi Dev làm (H9): migration mới cùng DDL tham chiếu <code>audit.sql</code> và database 9.1 trong PR của PID này (O10, H11); chưa có thì không thêm.</li>
 <li><code>summary</code> cắt ở consumer theo code point để khớp CHECK độ dài 2.000 của DDL, trước khi ghi; không đổi CHECK (H4).</li>
 <li>Project xóa mềm: audit không biết trạng thái project, Audit Event của project vẫn đọc được tới khi purge xóa (H3; purge ở PID-00139).</li>
 <li>Trường ngoài <code>AuditEvent</code> trong <code>data</code> của sự kiện bị bỏ khi nhận, không lưu (EC07).</li></ul>

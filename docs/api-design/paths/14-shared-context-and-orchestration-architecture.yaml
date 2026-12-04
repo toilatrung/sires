@@ -646,8 +646,14 @@
     summary: Activity and History của project
     description: |
       Lọc theo đối tượng, loại actor, nhóm sự kiện (`category`: Phê duyệt, Thay đổi, Quyết định, Sự kiện agent) và thời
-      gian (CTX-AUDIT-001). Lọc `category` chạy ở server theo bảng action → category do PO duyệt, nên mọi nơi lọc cho cùng
-      kết quả. Thêm lọc `category` 04/12/2026 (PO chốt PC-07 F3; PID-00059 I2).
+      gian (CTX-AUDIT-001). Lọc `category` chạy ở server theo bảng action → category PO duyệt ở OQ-124 (xét `apr` trước,
+      rồi `action` kèm loại actor — `AuditEvent.category`), nên mọi nơi lọc cho cùng kết quả. Thêm lọc `category`
+      04/12/2026 (PO chốt PC-07 F3; PID-00059 I2; bảng PO chốt 05/12/2026, PC-08 mục 00045.C2).
+      Ngoại lệ của NFR-ISOL-001 (chốt 04/12/2026, PID-00045 H3; PC-08): `projectId` không thuộc tài khoản hoặc không tồn
+      tại trả `200` với trang rỗng, không `404` — audit lọc theo tài khoản bằng RLS và không giữ dữ liệu project, nên không
+      lộ project có tồn tại hay không. Sự kiện của project đã xóa mềm vẫn trả tới khi purge.
+      Thời gian lọc theo `at`: `from` tính cả mốc, `to` không tính mốc; bỏ trống là không giới hạn phía đó; `from` ≥ `to`
+      trả `400 validation_failed`, như `getUsageSummary` (chốt theo đề xuất, PO ủy quyền 04/12/2026; PC-08 mục 00045.I2).
     x-requirements: [CTX-AUDIT-001, DATA-AUDIT-001]
     x-priority: P0
     parameters:
@@ -661,8 +667,14 @@
         in: query
         schema: { type: string, enum: [researcher, agent, system] }
       - $ref: ../components/parameters.yaml#/AuditEventCategoryFilter
-      - { name: from, in: query, schema: { type: string, format: date-time } }
-      - { name: to, in: query, schema: { type: string, format: date-time } }
+      - name: from
+        in: query
+        description: Mốc đầu (tính cả mốc) theo `at`.
+        schema: { type: string, format: date-time }
+      - name: to
+        in: query
+        description: Mốc cuối (không tính mốc) theo `at`; `from` ≥ `to` trả `400`.
+        schema: { type: string, format: date-time }
       - $ref: ../components/parameters.yaml#/Limit
       - $ref: ../components/parameters.yaml#/Cursor
     responses:
@@ -677,6 +689,7 @@
                     items:
                       type: array
                       items: { $ref: ../components/schemas/orchestration.yaml#/AuditEvent }
+      '400': { $ref: ../components/responses.yaml#/BadRequest }
 
 /projects/{projectId}/audit-events/export:
   parameters:
@@ -721,6 +734,10 @@
       metadata (`objectVersion`), lý do (thu hồi, từ chối, duyệt lại) trong `summary`. Thêm lọc 27/11/2026 (chốt theo đề xuất,
       PO ủy quyền 26/11/2026; PID-00098 mục 7). Lọc nhóm sự kiện `category` như `listProjectAuditEvents`, thêm 04/12/2026
       (PO chốt PC-07 F3).
+      Chỉ trả Audit Event không có `projectId` (Audit Event của tài nguyên cấp tài khoản thuộc account, CTX-AUDIT-001):
+      service nguồn phát sự kiện của tài nguyên cấp tài khoản (reference trong Trusted Library, Provider Connection,
+      Settings) không kèm `projectId`; sự kiện có `projectId` đọc qua `listProjectAuditEvents` (chốt 04/12/2026, PID-00045
+      H2; PC-08). Biên `from`, `to` và `400` như `listProjectAuditEvents`.
     x-requirements: [CTX-AUDIT-001, UX-REF-003, LIB-LIFECYCLE-001]
     x-priority: P0
     parameters:
@@ -734,8 +751,14 @@
         in: query
         schema: { type: string, enum: [researcher, agent, system] }
       - $ref: ../components/parameters.yaml#/AuditEventCategoryFilter
-      - { name: from, in: query, schema: { type: string, format: date-time } }
-      - { name: to, in: query, schema: { type: string, format: date-time } }
+      - name: from
+        in: query
+        description: Mốc đầu (tính cả mốc) theo `at`.
+        schema: { type: string, format: date-time }
+      - name: to
+        in: query
+        description: Mốc cuối (không tính mốc) theo `at`; `from` ≥ `to` trả `400`.
+        schema: { type: string, format: date-time }
       - $ref: ../components/parameters.yaml#/Limit
       - $ref: ../components/parameters.yaml#/Cursor
     responses:
@@ -750,6 +773,7 @@
                     items:
                       type: array
                       items: { $ref: ../components/schemas/orchestration.yaml#/AuditEvent }
+      '400': { $ref: ../components/responses.yaml#/BadRequest }
 
 /events:
   get:

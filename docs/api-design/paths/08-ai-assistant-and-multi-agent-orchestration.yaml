@@ -164,8 +164,10 @@
     operationId: listAgentModelAssignments
     summary: Cấu hình model của từng agent
     description: |
-      Trả cấu hình `default` và cấu hình hiệu lực cho cả 9 agent, kèm cảnh báo năng lực. Analysis Agent có hai dòng
-      (`instance` A, B); hai dòng này mang `sameModelWarning` khi cùng provider và model (UX-SETTINGS-003, ORCH-DELIB-005).
+      Chỉ trả các dòng đã lưu: dòng `default` và các dòng gán riêng, kèm cảnh báo năng lực; agent chưa gán riêng không có
+      dòng, client tự suy là thừa kế `default` (PC-08, 05/12/2026; PID-00043 H5). `effective = true` trên dòng gán riêng
+      và trên dòng `default` khi còn agent thừa kế. Analysis Agent gán riêng có một dòng cho mỗi `instance` A, B; hai
+      dòng này mang `sameModelWarning` khi cùng provider và model (UX-SETTINGS-003, ORCH-DELIB-005).
     x-requirements: [AGENT-PROVIDER-003, UX-SETTINGS-003, ORCH-DELIB-005]
     x-priority: P0
     responses:
@@ -201,7 +203,13 @@
     operationId: setAgentModelAssignment
     summary: Gán Provider Connection và model cho một agent hoặc một instance Analysis Agent (APR-09)
     description: |
-      Model phải thuộc `availableModels` hoặc được nhập và kiểm tra. Không áp dụng cho Agent Run đang chạy.
+      Model phải thuộc `availableModels` của Provider Connection Valid, nếu không trả `422 model_not_available`; PH-02 chỉ
+      nhận model thuộc `availableModels`, đường nhập model tay chờ
+      [OQ-136](../../overview/sections/20-assumptions-constraints-and-open-questions.html#oq-136) (PC-08, 05/12/2026).
+      Model thiếu năng lực bắt buộc của agent (AGENT-PROVIDER-003-AC02, OQ-034) → `422 model_capability_missing`,
+      `detail` nêu agent và năng lực; thiếu năng lực khuyến nghị → vẫn lưu, kèm `capabilityWarnings`. Gán `default` kiểm
+      theo mọi agent đang thừa kế `default`: thiếu năng lực bắt buộc của một agent → `422 model_capability_missing`.
+      Không áp dụng cho Agent Run đang chạy.
       Với `analysis`, khi instance A và B có cùng provider và model, cấu hình vẫn được lưu và phản hồi có
       `sameModelWarning = true` (ORCH-DELIB-005-AC01).
     x-requirements: [AGENT-PROVIDER-003, ORCH-DELIB-005, UX-SETTINGS-003]
@@ -231,6 +239,11 @@
     tags: [Agent Models]
     operationId: clearAgentModelAssignment
     summary: Bỏ gán riêng — agent dùng lại cấu hình default (APR-09)
+    description: |
+      Bỏ gán riêng thì agent thừa kế `default`, nên cấu hình hiệu lực phải còn hợp lệ (PC-08, 05/12/2026; PID-00043 H4):
+      `409 action_not_allowed_in_state` khi chưa có dòng `default` hoặc `default` thiếu năng lực bắt buộc của agent đó;
+      `agent = default` luôn trả `409 action_not_allowed_in_state` (không bỏ được cấu hình `default`). Agent chưa có gán
+      riêng: `204`, không đổi dữ liệu.
     x-requirements: [AGENT-PROVIDER-003]
     x-apr: APR-09
     x-priority: P0

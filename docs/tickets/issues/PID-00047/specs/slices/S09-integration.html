@@ -23,13 +23,13 @@
 <li><a href="#kiem">Kiểm</a></li>
 <li><a href="#xong-khi">Xong khi</a></li></ul></details>
 
-<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây. Kịch bản bắt đầu từ cổng giao việc chờ câu trả lời DBQ orchestration (H12); kịch bản khác dùng dòng seed.</p>
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây. Kịch bản bắt đầu từ cổng giao việc chờ câu trả lời <a href="../../../../../database/sections/13-decisions-risks-and-open-issues.html#dbq-18">DBQ-18</a> (H12); kịch bản khác dùng dòng seed.</p>
 <div class="table-wrap"><table><tbody>
 <tr><th scope="row">AC</th><td>PID-00047-AC01, PID-00047-AC02 (đầu-cuối), NFR-REC-001-AC01 (phần kết quả sau Interrupted)</td></tr>
 <tr><th scope="row">Output spec</th><td>O3, O6</td></tr>
 <tr><th scope="row">Bước spec</th><td>B10</td></tr>
 <tr><th scope="row">Edge case</th><td>EC27, EC31, EC45 (từ <code>specs/scope.html</code>)</td></tr>
-<tr><th scope="row">Phụ thuộc</th><td>S01–S08; <a href="../../../PID-00046/index.html">PID-00046</a> merge vào <code>develop</code> (<code>WorkflowEngine</code>, cổng giao việc, schema <code>workflow</code>, <code>workflow_step</code>); kịch bản giao việc chặn bởi DBQ orchestration chưa được Tech lead trả lời (H12, H13), qua S01 bước 3, 4</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01–S08; <a href="../../../PID-00046/index.html">PID-00046</a> merge vào <code>develop</code> (<code>WorkflowEngine</code>, cổng giao việc, schema <code>workflow</code>, <code>workflow_step</code>); kịch bản giao việc chặn bởi DBQ-18 chưa được Tech lead trả lời (H12, H13), qua S01 bước 3, 4</td></tr>
 </tbody></table></div>
 <h2 id="lam">Làm</h2>
 <ol><li>Test <code>apps/orchestration/src/engine/agent-run/agent-run.spec.ts</code> (tạo mới): Postgres Testcontainers (PID-00004), outbox và broker giả (<code>libs/ts/platform/src/outbox/messaging.testkit.ts</code>), agent-core giả gọi bốn endpoint bằng token thật của S02, stub identity và registry, sweeper thật của PID-00046.</li>

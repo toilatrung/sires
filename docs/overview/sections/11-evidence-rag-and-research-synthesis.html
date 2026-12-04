@@ -71,7 +71,7 @@ Task / câu hỏi ─► Evidence Retrieval Agent ─► Evidence (referenceId, 
 <li>System tạo Workflow loại <code>indexing</code>; trạng thái indexing → <code>Queued</code> → <code>Indexing</code>.</li>
 <li>Kiểm tra file: đúng định dạng PDF, có lớp văn bản, không vượt 50 MB.</li>
 <li>Trích xuất văn bản và cấu trúc (tiêu đề mục, số trang) từ Source Document.</li>
-<li>Chia văn bản thành đoạn (chunk); mỗi đoạn có <em>passageId</em> ổn định, vị trí (trang, mục, thứ tự đoạn) và văn bản gốc.</li>
+<li>Chia văn bản thành đoạn (chunk); mỗi đoạn có <em>passageId</em> ổn định, vị trí (trang, thứ tự đoạn, vị trí ký tự trong trang) và văn bản gốc; chunk không vượt ranh giới trang. Bỏ “mục” khỏi vị trí 05/12/2026 cho khớp 18.1 (Chunk) và DDL (<a href="../../tickets/sign-offs/PC-08-sprint-01-clarify.html">PC-08</a>, 05/12/2026; PID-00051 Phải sửa ở nguồn mục 7).</li>
 <li>Tạo embedding cho từng đoạn bằng embedding model của tài khoản, gọi qua Provider Connection của người dùng (OQ-051).</li>
 <li>Ghi vào vector database kèm metadata: accountId, referenceId, phiên bản nội dung, passageId, vị trí.</li>
 <li>Trạng thái → <code>Indexed</code>; ghi số đoạn, thời điểm, model embedding đã dùng.</li>
@@ -179,7 +179,7 @@ Task / câu hỏi ─► Evidence Retrieval Agent ─► Evidence (referenceId, 
 <tr><th scope="row">Preconditions</th><td>Evidence thuộc project đang mở.</td></tr>
 <tr><th scope="row">Trigger</th><td>Researcher chọn một evidence từ claim, artifact, citation hoặc danh sách evidence.</td></tr>
 <tr><th scope="row">Main Flow</th><td>Mở một Evidence (từ claim, artifact, citation hoặc danh sách) → hiển thị metadata Reference (tác giả, năm, tiêu đề, venue, DOI/liên kết), đoạn trích được tô sáng, đoạn trước và sau, vị trí (trang/mục), các claim đang dùng evidence này → điều hướng tới Reference trong Trusted Library (4.3).</td></tr>
-<tr><th scope="row">Alternative / Error Flows</th><td>Evidence <code>Stale</code>: hiển thị cảnh báo và lý do (reference bị thu hồi hoặc index lại). Researcher có thể loại evidence (<code>Excluded</code>).</td></tr>
+<tr><th scope="row">Alternative / Error Flows</th><td>Evidence <code>Stale</code>: hiển thị cảnh báo và lý do (reference bị thu hồi hoặc index lại). Evidence <code>Stale</code> không chuyển sang <code>Excluded</code> và không về <code>Active</code> (18.2); chỉ evidence <code>Active</code> mới loại được. Sửa 05/12/2026 cho khớp 18.2 (<a href="../../tickets/sign-offs/PC-08-sprint-01-clarify.html">PC-08</a>, 05/12/2026; PID-00052 Phải sửa ở nguồn mục 10).</td></tr>
 <tr><th scope="row">Business Rules</th><td>Ngữ cảnh xung quanh lấy từ Source Document đã index, không sinh lại bằng model.</td></tr>
 <tr><th scope="row">Data &amp; State Changes</th><td>Không (xem); khi loại evidence: Evidence → <code>Excluded</code>, Audit Event.</td></tr>
 <tr><th scope="row">Acceptance Criteria</th><td><ul>

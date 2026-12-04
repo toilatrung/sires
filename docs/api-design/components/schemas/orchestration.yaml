@@ -24,6 +24,19 @@ AgentRunStatus:
   type: string
   enum: [Pending, Running, Succeeded, Failed, Cancelled]
 
+WorkflowErrorCode:
+  description: |
+    Mã lỗi của bước và workflow (`Workflow.lastError.code`): mọi mã `ProviderErrorCode` (8.6) cộng mã hệ thống
+    `agent_not_ready` (PO chốt 05/12/2026, PC-08 mục 00047.C1; OQ-132). `agent_not_ready`: lúc engine giao bước,
+    `getAgentSetup` trả `ready = false` (agent chưa được gán model, Provider Connection không Valid hoặc đã xóa key, model
+    thiếu năng lực bắt buộc) — orchestration không tạo Agent Run, không phát `agent.run`; bước chuyển Failed, workflow
+    Failed với mã này. Giao diện dẫn Researcher tới Settings › Agent Models như với `auth_failed`. Thêm mã mới vào đây
+    phải sửa hợp đồng.
+  anyOf:
+    - $ref: common.yaml#/ProviderErrorCode
+    - type: string
+      enum: [agent_not_ready]
+
 WorkflowStep:
   type: object
   required: [id, order, description, status, attemptCount]
@@ -84,8 +97,11 @@ Workflow:
         endedAt: { $ref: common.yaml#/Timestamp }
         lastError:
           type: object
+          description: |
+            Lỗi gần nhất làm bước hay workflow dừng. `agentRunId` vắng khi lỗi không đến từ Agent Run nào (ví dụ
+            `agent_not_ready`, OQ-132).
           properties:
-            code: { $ref: common.yaml#/ProviderErrorCode }
+            code: { $ref: '#/WorkflowErrorCode' }
             message: { type: string }
             agentRunId: { $ref: common.yaml#/Id }
         lastCheckpointId:
@@ -170,7 +186,12 @@ AgentRun:
         Bất biến sau trạng thái cuối (5.4). Toàn văn prompt/phản hồi chỉ có khi bật debug. Trường bắt buộc theo PRD 18.1;
         khi Agent Run còn Pending/Running, `contextManifest` và `structuredOutput` có thể là object rỗng, `inputSummary`
         có thể rỗng, tới khi Agent Run kết thúc. `instance` bắt buộc khi `agent = analysis` (DEC-50).
-      required: [workflowId, stepId, agent, providerConnectionId, provider, model, adapterVersion, inputSummary,
+        `adapterVersion`, `promptTemplateVersion` chỉ có khi agent-core đã gửi kết quả (`submitAgentRunResult`); run
+        Pending, Running, và run Failed, Cancelled không có kết quả thì vắng (PO chốt 05/12/2026, PC-08 mục 00047.C3;
+        cột DDL `app.agent_run` NULL tới khi có kết quả, bắt buộc khi Succeeded — chờ Tech lead trả lời DBQ-18, sửa cùng
+        PR của PID-00047). `usage` là `null` khi Agent Run chưa có usage (Pending, Running, Cancelled trước lời gọi
+        provider đầu tiên) — chốt theo đề xuất, PO ủy quyền 04/12/2026 (PC-08 mục 00047.I7).
+      required: [workflowId, stepId, agent, providerConnectionId, provider, model, inputSummary,
         contextManifest, structuredOutput, usage, status, attempts, discarded]
       properties:
         workflowId: { $ref: common.yaml#/Id }
@@ -191,7 +212,24 @@ AgentRun:
         providerConnectionId: { $ref: common.yaml#/Id }
         provider: { $ref: common.yaml#/ProviderName }
         model: { type: string }
-        adapterVersion: { type: string }
+        adapterVersion:
+          type: string
+          description: Phiên bản adapter đã gọi provider; vắng khi Agent Run chưa có kết quả (PC-08 mục 00047.C3, DBQ-18).
+        agentDefinitionVersion:
+          type: string
+          description: |
+            Phiên bản định nghĩa agent trong registry (kiến trúc 5.10) lúc giao việc (NFR-OBS-006; cột
+            `agent_definition_version`). Thêm 05/12/2026 (PC-08, mục 00047.D 5).
+        promptTemplateVersion:
+          type: string
+          description: |
+            Phiên bản prompt template (NFR-OBS-006; cột `prompt_template_version`); vắng khi chưa có kết quả và registry không
+            trả lúc giao việc (PC-08 mục 00047.C3, DBQ-18). Thêm 05/12/2026 (PC-08, mục 00047.D 5).
+        retrievalConfigVersion:
+          type: [string, 'null']
+          description: |
+            Phiên bản cấu hình retrieval (chunking, embedding model, top-k — NFR-OBS-006, kiến trúc 7.8; cột
+            `retrieval_config_version`); `null` với agent không dùng retrieval. Thêm 05/12/2026 (PC-08, mục 00047.D 5).
         capabilitiesUsed:
           type: array
           items: { type: string }
@@ -227,7 +265,13 @@ AgentRun:
         structuredOutput:
           type: object
           additionalProperties: true
-        usage: { $ref: '#/AgentRunUsage' }
+        usage:
+          description: |
+            Usage của Agent Run; `null` khi chưa có (Pending, Running, Cancelled trước khi có usage) — giao diện hiển thị
+            “chưa có”, không nhầm với `noData` (PC-08 mục 00047.I7, 05/12/2026).
+          oneOf:
+            - $ref: '#/AgentRunUsage'
+            - type: 'null'
         status: { $ref: '#/AgentRunStatus' }
         attempts:
           type: integer
@@ -515,13 +559,34 @@ AuditEvent:
       allOf:
         - $ref: '#/AuditEventCategory'
       description: |
-        Nhóm “Loại sự kiện” của sự kiện. audit gán theo `action` bằng bảng action → category do PO duyệt; service nguồn
-        không gửi trường này trong `audit.recorded`, có gửi thì audit bỏ qua. DDL tham chiếu `audit_event` không có cột
-        nhóm (DEC-57), nên audit tính theo bảng hiện hành khi trả và khi lọc; sửa bảng áp dụng cho cả Audit Event cũ.
-        `action` chưa có trong bảng thì không có `category` và sự kiện chỉ hiện khi không lọc theo `category`. Không nằm
-        trong `required` vì schema này cũng là payload `audit.recorded` của mọi service phát và bảng chưa phủ mọi
-        `action`. Thêm 04/12/2026 (PO chốt PC-07 F3, phương án A; PID-00059 I2).
-    summary: { type: string }
+        Nhóm “Loại sự kiện” của sự kiện. audit gán theo bảng action → category PO duyệt ở OQ-124 (PO chốt 05/12/2026,
+        PC-08 mục 00045.C2): xét `apr` trước — `apr` thuộc APR-01–APR-09 là `approval`; không có thì tra `action`, kèm
+        loại `actor` khi bảng nêu (“do System”, “của agent”). Service nguồn không gửi trường này trong `audit.recorded`, có
+        gửi thì audit bỏ qua. DDL tham chiếu `audit_event` không có cột nhóm (DEC-57), nên audit tính theo bảng hiện hành
+        khi trả và khi lọc (lọc ở server bằng điều kiện trên `apr`, `action`, loại actor); sửa bảng áp dụng cho cả Audit
+        Event cũ. `action` chưa có trong bảng (và không mang APR-01–APR-09) thì không có `category`, không có nhóm mặc
+        định; sự kiện chỉ hiện khi không lọc theo `category`. Không nằm trong `required` vì schema này cũng là payload
+        `audit.recorded` của mọi service phát và bảng chưa phủ mọi `action`. Thêm 04/12/2026 (PO chốt PC-07 F3, phương
+        án A; PID-00059 I2).
+    provider:
+      allOf:
+        - $ref: common.yaml#/ProviderName
+      description: |
+        Provider của Agent Run tạo sự kiện; chỉ có khi `actor` là agent (CTX-AUDIT-001-AC02, trường export của
+        CTX-AUDIT-002). Service phát điền khi actor là agent; vắng với actor khác. Thêm 05/12/2026 (PO chốt PC-08 mục
+        00045.C1, OQ-131). Cột `provider` của `app.audit_event` chờ Tech lead trả lời DBQ-21 — tới khi DDL, migration có,
+        audit chưa lưu và chưa trả trường này.
+    model:
+      type: string
+      description: |
+        Model của Agent Run tạo sự kiện; chỉ có khi `actor` là agent, cùng điều kiện với `provider`. Thêm 05/12/2026 (PO
+        chốt PC-08 mục 00045.C1, OQ-131; cột DDL chờ DBQ-21).
+    summary:
+      type: string
+      maxLength: 2000
+      description: |
+        Tóm tắt, tối đa 2.000 ký tự cho khớp DDL `audit_event.summary`; audit cắt phần vượt khi nhận `audit.recorded`, không
+        bỏ sự kiện (chốt 04/12/2026, PID-00045 H4; PC-08).
     correlationId: { type: string }
     at: { $ref: common.yaml#/Timestamp }
 
@@ -529,9 +594,14 @@ AuditEventCategory:
   type: string
   description: |
     Nhóm của Audit Event cho bộ lọc “Loại sự kiện” ở Activity and History (CTX-AUDIT-001 “lọc theo actor, loại, Task,
-    thời gian”): `approval` Phê duyệt, `change` Thay đổi, `decision` Quyết định, `agent_event` Sự kiện agent. Mỗi `action`
-    thuộc đúng một nhóm theo bảng action → category do PO duyệt; audit giữ bảng và gán nhóm (`AuditEvent.category`).
-    Thêm 04/12/2026 (PO chốt PC-07 F3, phương án A; PID-00059 I2).
+    thời gian”): `approval` Phê duyệt, `change` Thay đổi, `decision` Quyết định, `agent_event` Sự kiện agent. audit giữ
+    bảng action → category PO duyệt ở OQ-124 (PC-08 mục 00045.C2, 05/12/2026) và gán nhóm (`AuditEvent.category`):
+    `approval` = sự kiện mang `apr` APR-01–APR-09; `decision` = trả lời prompt không có APR, quyết định Recovery, bỏ qua
+    hoặc chốt Deliberation, xác nhận “vẫn hợp lệ” của Needs Review, ghi đè mức hỗ trợ của claim; `change` = tạo, sửa, khôi
+    phục Project, Task, Manuscript Revision sửa trực tiếp, Reference, chọn reference, Context Item; `agent_event` = Agent
+    Run, chuyển trạng thái workflow do System, đầu ra của agent, Deliberation, hành động agent bị từ chối. Mỗi sự kiện
+    thuộc nhiều nhất một nhóm; sự kiện ngoài bảng không có nhóm. Thêm 04/12/2026 (PO chốt PC-07 F3, phương án A; PID-00059
+    I2).
   enum: [approval, change, decision, agent_event]
 
 Event:

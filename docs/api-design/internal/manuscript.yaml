@@ -38,6 +38,13 @@ paths:
       tags: [Manuscript context]
       operationId: getManuscriptContextBundle
       summary: Nội dung file ở revision hiện hành và danh sách citation key hợp lệ
+      description: |
+        `fileTree` (đường dẫn mọi file Active ở revision hiện hành) luôn trả, cả khi gửi `paths`. Mỗi đường dẫn trong `paths`
+        có file là một mục `bundle.entries` với `ref.type = manuscript_file`, `ref.id` là id file, `ref.version` là số
+        revision hiện hành (`ManuscriptRevision.revisionNumber`); đường dẫn không có file thì không có mục nào, kể cả trong
+        `bundle.omitted` (mục `omitted` cần `TypedRef` có `id`). Bỏ trống `paths` thì `entries` chỉ có file chính; đường dẫn
+        thoát thư mục bản thảo trả `400 validation_failed`.
+        Ghi rõ 05/12/2026 (PC-08, 05/12/2026; PID-00053 Phải sửa ở nguồn mục 6).
       x-callers: [agent-core]
       x-requirements: [MS-AIWRITE-001, CTX-ASSEMBLY-001]
       parameters:
@@ -65,6 +72,7 @@ paths:
                   revisionId: { $ref: ../components/schemas/common.yaml#/Id }
                   fileTree:
                     type: array
+                    description: Đường dẫn mọi file Active ở revision `revisionId`; luôn trả.
                     items: { type: string }
                   bundle: { $ref: schemas.yaml#/ContextBundle }
                   citationKeys:
@@ -75,6 +83,7 @@ paths:
                       properties:
                         key: { type: string }
                         referenceId: { $ref: ../components/schemas/common.yaml#/Id }
+        '400': { $ref: responses.yaml#/BadRequest }
         '401': { $ref: responses.yaml#/InvalidServiceToken }
         '403': { $ref: responses.yaml#/CallerNotAllowed }
         '404': { $ref: responses.yaml#/NotFound }

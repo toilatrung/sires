@@ -32,7 +32,7 @@
 <li>Lý do needs review của claim: <code>reference_revoked</code> (sourceType <code>reference</code>) khi thu hồi; <code>evidence_stale</code> khi reference bị xóa; <code>evidence_excluded</code> khi loại (<code>Claim.needsReviewReasons</code>). Thêm một mục mỗi lần, giữ mục cũ.</li>
 <li><code>location</code> khi ghi từ lô: <code>{page, paragraph, charStart, charEnd}</code> lấy từ <code>verifyQuotes</code>, đếm code point trên văn bản trang, cùng gốc với vị trí của chunk (PC-07 C7, PID-00051 H9); quote nguyên văn = văn bản chunk từ <code>charStart − chunk.charStart</code> tới <code>charEnd − chunk.charStart</code> (code point).</li>
 <li><code>before</code>, <code>after</code>: văn bản chunk trước và sau đoạn quote, cắt theo code point (H5); không có vị trí thì tìm quote trong văn bản chunk.</li>
-<li>Đổi vị trí code point và cắt chuỗi (quote nguyên văn, <code>before</code>, <code>after</code>): dùng hàm dùng chung trong <code>libs/ts/contracts</code> của PID mới luồng contracts (H11, PO chốt ở PC-08 05/12/2026; chờ cấp mã), không tự viết trong <code>apps/research</code>.</li></ul>
+<li>Đổi vị trí code point và cắt chuỗi (quote nguyên văn, <code>before</code>, <code>after</code>): dùng hàm dùng chung trong <code>libs/ts/contracts</code> của <a href="../../PID-00163/index.html">PID-00163</a> luồng contracts (H11, PO chốt ở PC-08 05/12/2026), không tự viết trong <code>apps/research</code>.</li></ul>
 <h2 id="api-va-su-kien">API và sự kiện</h2>
 <ul><li>Lỗi knowledge khi truy xuất, ghi lô → <code>500 internal_error</code>, không ghi, không lưu idempotency key (H7). Lỗi khi đọc ngữ cảnh → 200 thiếu trường (H5).</li>
 <li>Lô ghi khi project Archived → mọi mục <code>project_archived</code>, 201 (H9); xóa mềm, chưa có bản sao → 404.</li>

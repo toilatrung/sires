@@ -5,6 +5,11 @@
 
 Compiler:
   type: string
+  description: |
+    `lualatex` không được nhận (OQ-134, đóng 05/12/2026; PC-08; MS-BUILDENV-001, OQ-055): image sandbox không cài LuaLaTeX,
+    `initManuscript` và `updateManuscriptBuildConfig` trả `400 validation_failed` (trường `compiler`) khi gửi giá trị này
+    (PID-00053 H7). Giá trị còn trong enum tới khi `apps/web` bỏ phép so sánh với `lualatex`; sau đó gỡ khỏi enum, cùng
+    CHECK `manuscript.compiler` của DDL (migration ở PID luồng manuscript).
   enum: [pdflatex, xelatex, lualatex]
 
 Manuscript:
@@ -39,7 +44,9 @@ ManuscriptCreate:
       description: Default tạo cấu trúc mẫu main.tex + references.bib (MS-TEMPLATE-001).
     compiler:
       $ref: '#/Compiler'
-      default: pdflatex
+      description: |
+        Không gửi thì dùng `pdflatex`. Mặc định ghi trong mô tả, không khai `default:` vì openapi-typescript sinh trường có
+        `default` thành bắt buộc (PC-08, 05/12/2026; PID-00053 Phải sửa ở nguồn mục 8).
 
 ManuscriptUpdate:
   type: object

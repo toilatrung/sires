@@ -70,7 +70,7 @@
 <tr><td><code>PUT</code></td><td><code>/agent-model-assignments/{agent}</code></td><td><code>setAgentModelAssignment</code></td><td><code>docs/api-design/paths/08-ai-assistant-and-multi-agent-orchestration.yaml</code></td><td>Gán Provider Connection và model cho một agent hoặc một instance Analysis Agent; query <code>instance</code>; body <code>{providerConnectionId, model}</code>; 200, 400, 422; <code>x-apr</code> APR-09</td></tr>
 <tr><td><code>DELETE</code></td><td><code>/agent-model-assignments/{agent}</code></td><td><code>clearAgentModelAssignment</code></td><td><code>docs/api-design/paths/08-ai-assistant-and-multi-agent-orchestration.yaml</code></td><td>Bỏ gán riêng — agent dùng lại cấu hình <code>default</code>; query <code>instance</code>; 204, 409; <code>x-apr</code> APR-09</td></tr>
 </tbody></table></div>
-<p>Header: <code>X-CSRF-Token</code> do gateway kiểm (<a href="../../PID-00039/index.html">PID-00039</a>); hợp đồng không khai <code>Idempotency-Key</code>, <code>If-Match</code> cho bốn operation. Thiếu trong hợp đồng: mã 422 thiếu năng lực, lý do và mã 409 của DELETE (Phải sửa ở nguồn mục 1, 2 trên <a href="../index.html#sua-o-nguon">trang ticket</a>).</p>
+<p>Header: <code>X-CSRF-Token</code> do gateway kiểm (<a href="../../PID-00039/index.html">PID-00039</a>); hợp đồng không khai <code>Idempotency-Key</code>, <code>If-Match</code> cho bốn operation. PR áp dụng PC-08 (05/12/2026) thêm vào hợp đồng mã <code>422 model_capability_missing</code>, lý do và mã <code>409 action_not_allowed_in_state</code> của DELETE (Phải sửa ở nguồn mục 1, 2 trên <a href="../index.html#sua-o-nguon">trang ticket</a>).</p>
 <h4>Operation gọi (dùng stub tới khi hội tụ)</h4><div class="table-wrap"><table><thead><tr><th scope="col">Method</th><th scope="col">Path</th><th scope="col">operationId</th><th scope="col">File</th><th scope="col">Tóm tắt</th></tr></thead><tbody>
 <tr><td><code>GET</code></td><td><code>/internal/agents</code></td><td><code>listAgentDefinitions</code></td><td><code>docs/api-design/internal/agent-core.yaml</code></td><td>Agent registry kèm phiên bản, phạm vi đọc/ghi, <code>requiredCapabilities</code>, <code>recommendedCapabilities</code>; <code>x-callers</code> có <code>identity</code></td></tr>
 </tbody></table></div>
@@ -91,7 +91,7 @@
 <tr><td><a href="../../PID-00016/index.html">PID-00016</a> Identity: migration, KMS cục bộ, envelope encryption</td><td>Đã merge vào <code>develop</code>; bảng đã có, không cần migration mới</td><td>Không</td></tr>
 <tr><td>Hợp đồng của <code>agent-core</code></td><td>Có sẵn trong <code>docs/api-design/internal/</code></td><td>Không; dùng stub</td></tr>
 <tr><td><a href="../../PID-00042/index.html">PID-00042</a> Provider Connection</td><td>Chưa cần: test tự seed <code>app.provider_connection</code> (H3)</td><td>Không</td></tr>
-<tr><td>Mã 422 thiếu năng lực, mã và mô tả 409 trong hợp đồng; mã mới trong <code>catalog.ts</code></td><td>Chưa có (Phải sửa ở nguồn mục 1–3)</td><td>Có — S04</td></tr>
+<tr><td>Mã 422 thiếu năng lực, mã và mô tả 409 trong hợp đồng; mã mới trong <code>catalog.ts</code></td><td>Có sau PR áp dụng PC-08 (Phải sửa ở nguồn mục 1–3)</td><td>Có — S04, hết chặn khi PR áp dụng PC-08 merge (05/12/2026)</td></tr>
 </tbody></table></div>
 <h3 id="s-2-5">2.5. Môi trường và lệnh</h3>
 <pre>pnpm install
@@ -117,13 +117,13 @@ pnpm --filter @sires/identity dev</pre>
 <h3 id="s-4-1">4.1. Dữ liệu</h3>
 <p>Không có bảng mới, không có migration mới: dùng ba bảng ở mục 2.3 (đã có trong <code>apps/identity/migrations/0000_init.sql</code>). Ghi đè theo <code>agent_model_assignment_uq</code> (PID-00043-AC02); dòng <code>analysis</code> A, B lưu riêng (H1); mọi truy vấn trong <code>withAccountTransaction</code> vai trò <code>_app</code>.</p>
 <h3 id="s-4-2">4.2. API</h3>
-<p>Hiện thực đúng 4 operation ở mục 2.3. Lỗi theo <code>components/responses.yaml</code>: <code>400 validation_failed</code>; <code>401 invalid_service_token</code>; <code>422 model_not_available</code>, <code>instance_required</code>, <code>instance_not_allowed</code>, mã thiếu năng lực (H2); 409 của DELETE (H4). PUT, DELETE là <code>ApprovalEndpoint</code> (chỉ token <code>act=researcher</code> do gateway ký). Không có <code>Idempotency-Key</code>, <code>If-Match</code> (hợp đồng không khai).</p>
+<p>Hiện thực đúng 4 operation ở mục 2.3. Lỗi theo <code>components/responses.yaml</code>: <code>400 validation_failed</code>; <code>401 invalid_service_token</code>; <code>422 model_not_available</code>, <code>instance_required</code>, <code>instance_not_allowed</code>, <code>model_capability_missing</code> (H2); <code>409 action_not_allowed_in_state</code> của DELETE (H4). PUT, DELETE là <code>ApprovalEndpoint</code> (chỉ token <code>act=researcher</code> do gateway ký). Không có <code>Idempotency-Key</code>, <code>If-Match</code> (hợp đồng không khai).</p>
 <h3 id="s-4-3">4.3. Sự kiện</h3>
 <p>Phát <code>audit.recorded</code> qua outbox cho mỗi PUT, DELETE thành công (<code>apr = APR-09</code>). Không tiêu thụ sự kiện. Không phát sự kiện đổi gán model: planning tính readiness RC-08 mỗi lần kiểm readiness qua <code>getAgentSetup</code> (H14, N10).</p>
 <h3 id="s-4-4">4.4. Quy tắc và trạng thái</h3>
 <ul><li>Danh sách agent từ <code>listAgentDefinitions</code>; năng lực agent cần là <code>requiredCapabilities</code>, <code>recommendedCapabilities</code> của registry.</li>
 <li>Năng lực của model chỉ từ <code>availableModels</code> của kết nối; model không có → <code>422 model_not_available</code>; chưa xác định năng lực coi là thiếu (H3).</li>
-<li>Thiếu năng lực bắt buộc → 422 mã mới, <code>detail</code> nêu năng lực (H2); thiếu khuyến nghị → <code>capabilityWarnings</code> (AGENT-PROVIDER-003-AC04).</li>
+<li>Thiếu năng lực bắt buộc → <code>422 model_capability_missing</code>, <code>detail</code> nêu năng lực (H2); thiếu khuyến nghị → <code>capabilityWarnings</code> (AGENT-PROVIDER-003-AC04).</li>
 <li><code>instance</code>: bắt buộc với <code>analysis</code>, cấm với agent khác và <code>default</code> (H1).</li>
 <li><code>default</code> kiểm theo các agent đang thừa kế; DELETE gán riêng 409 khi cấu hình hiệu lực sẽ thiếu năng lực bắt buộc hoặc không có <code>default</code>; DELETE <code>default</code> luôn 409 (H4).</li>
 <li>List chỉ dòng đã lưu, <code>effective</code> theo H5.</li>
@@ -156,7 +156,7 @@ node scripts/development/check-tracks.mjs --base origin/develop
 node scripts/docs/add-license.mjs --check
 helm template infra/helm/sires-service -f apps/identity/deploy/values.yaml</pre>
 <div class="table-wrap"><table><thead><tr><th scope="col">AC</th><th scope="col">Test</th><th scope="col">Kết quả mong đợi</th></tr></thead><tbody>
-<tr><td>PID-00043-AC01</td><td><code>apps/identity/src/agent-models/agent-models.spec.ts › AC01 thiếu năng lực bắt buộc bị chặn</code></td><td>Given model thiếu năng lực bắt buộc của agent, When gán, Then 422 mã thiếu năng lực của hợp đồng, <code>detail</code> nêu năng lực thiếu, không ghi dòng.</td></tr>
+<tr><td>PID-00043-AC01</td><td><code>apps/identity/src/agent-models/agent-models.spec.ts › AC01 thiếu năng lực bắt buộc bị chặn</code></td><td>Given model thiếu năng lực bắt buộc của agent, When gán, Then <code>422 model_capability_missing</code>, <code>detail</code> nêu năng lực thiếu, không ghi dòng.</td></tr>
 <tr><td>PID-00043-AC02</td><td><code>apps/identity/src/agent-models/agent-models.spec.ts › AC02 gán lần hai cập nhật</code></td><td>Given ràng buộc duy nhất (accountId, agent, instance), When gán lần hai, Then cập nhật, không tạo dòng mới.</td></tr>
 <tr><td>AC requirement</td><td><a href="acceptance.html">acceptance.html</a></td><td>AGENT-PROVIDER-003-AC01 (phần dữ liệu), AC02, AC04; INT-PROVIDER-002-AC01</td></tr>
 </tbody></table></div>
@@ -164,7 +164,7 @@ helm template infra/helm/sires-service -f apps/identity/deploy/values.yaml</pre>
 <h2 id="s-7">7. Giới hạn và điểm dừng</h2>
 <ul><li><strong>Không được sửa:</strong> thư mục ngoài luồng <code>identity</code>; <code>docs/</code>; file sinh tự động (<code>libs/ts/contracts/src/generated/</code>, <code>docs/ui-design/pages/</code>, <code>docs/api-design/dist/</code>); migration đã có; <code>libs/ts/platform/</code>; chart chung <code>infra/helm/sires-service/</code>.</li>
 <li><strong>Dừng và hỏi khi:</strong> hợp đồng hay DDL thiếu điều cần dùng (mã lỗi của S04 chưa có thì S04 dừng, ghi “Bị chặn”); gặp hành vi spec và mục Làm rõ không nói tới; cần sửa luồng khác (đề xuất PID riêng, quy tắc 1.4).</li>
-<li><strong>Câu hỏi đề xuất (chưa cấp mã):</strong> cần OQ cho model nhập tay (N3); RC-08 khi đổi gán model PO đã chốt (H14, N10: không có sự kiện đổi gán model) — phiên áp dụng PC-08 cấp OQ (H13) và sửa nguồn theo Phải sửa ở nguồn mục 5, 10 của trang ticket; không có việc cho Dev.</li></ul>
+<li><strong>Câu hỏi đã cấp mã (PC-08, 05/12/2026):</strong> <a href="../../../../overview/sections/20-assumptions-constraints-and-open-questions.html#oq-136">OQ-136</a> cho model nhập tay (N3, còn mở); <a href="../../../../overview/sections/20-assumptions-constraints-and-open-questions.html#oq-130">OQ-130</a> RC-08 khi đổi gán model, PO đã chốt, đã đóng (H14, N10: không có sự kiện đổi gán model) — H13; nguồn sửa theo Phải sửa ở nguồn mục 5, 10 của trang ticket; không có việc cho Dev.</li></ul>
 <nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← Ticket PID-00043</a><a href="../../../index.html#pids">Danh sách PID</a></nav>
 </main>
 <footer>SIRes · Spec kỹ thuật PID-00043 · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>

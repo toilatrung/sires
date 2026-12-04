@@ -54,6 +54,7 @@ export const ERROR_STATUS = {
   reference_not_trusted: 422,
   pdf_without_text_layer: 422,
   model_not_available: 422,
+  model_capability_missing: 422,
   instance_required: 422,
   instance_not_allowed: 422,
   schema_invalid: 422,

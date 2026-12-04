@@ -63,7 +63,7 @@
 <tr><td>ResearchProject</td><td>name*, shortDescription, status* (ProjectStatus), currentContextVersionId* (ref), agentResponseLanguage, lastActivityAt*, archivedAt, deletedAt, purgeAfter (= deletedAt + 30 ngày; OQ-030, PC-01), statusBeforeDeletion (<code>Active</code> | <code>Archived</code>, để khôi phục đúng trạng thái).</td></tr>
 <tr><td>ResearchContextVersion</td><td>projectId*, versionNumber*, researchQuestion*, objectives[], domain, keywords[], scope, constraints[], outputType (enum: article, thesis, report, other), manuscriptLanguage, citationStyle, sourceMessageId, confirmedBy* (ActorRef researcher). Bất biến.</td></tr>
 <tr><td>ResearchPlan</td><td>projectId* (duy nhất), baselineVersionId (ref PlanVersion).</td></tr>
-<tr><td>PlanVersion</td><td>planId*, versionNumber*, status* (PlanVersionStatus), goals[], methods[], deliverables[], milestones[], risks[], assumptions[] (ref ContextItem), contextVersionId*, basedOnVersionId, changeSummary, changeClass (<code>material</code> | <code>minor</code>), createdByWorkflowId, approval (ApprovalRecord), rejectionReason. Bất biến khi status ≠ Draft.</td></tr>
+<tr><td>PlanVersion</td><td>planId*, versionNumber*, status* (PlanVersionStatus), goals[], methods[], deliverables[] (id*, text*, producedByTaskIds[] — Task tạo ra), milestones[] (id*, text*, phaseId hoặc taskId — Phase, Task gắn với), risks[], assumptions[] (ref ContextItem <em>assumption</em>; deliverables, milestones thành đối tượng có liên kết từ 05/12/2026 — PC-08, PID-00049 H6), contextVersionId*, basedOnVersionId, changeSummary, changeClass (<code>material</code> | <code>minor</code>), createdByWorkflowId, approval (ApprovalRecord), rejectionReason. Bất biến khi status ≠ Draft.</td></tr>
 <tr><td>Phase</td><td>planVersionId*, order*, name*, objective.</td></tr>
 </tbody></table></div>
 
@@ -121,7 +121,7 @@
 </tr></thead><tbody>
 <tr><td>Artifact</td><td>projectId*, type* (ArtifactType), title*, taskId, currentAcceptedVersionId.</td></tr>
 <tr><td>ArtifactVersion</td><td>artifactId*, versionNumber*, content hoặc fileRef*, format*, contentHash*, status* (ArtifactVersionStatus), provenance* (18.3), review {decision, by, at, note}, approval (ApprovalRecord).</td></tr>
-<tr><td>Manuscript</td><td>projectId* (duy nhất: một Manuscript mỗi project), initMode* (<code>Default</code> | <code>Blank</code>), mainFile*, compiler* (<code>pdflatex</code> | <code>xelatex</code> | <code>lualatex</code>), bibliographyTool* (<code>bibtex</code>, natbib, style mặc định <code>plainnat</code>), currentRevisionId*.</td></tr>
+<tr><td>Manuscript</td><td>projectId* (duy nhất: một Manuscript mỗi project), initMode* (<code>Default</code> | <code>Blank</code>), mainFile*, compiler* (<code>pdflatex</code> | <code>xelatex</code>; bỏ <code>lualatex</code> vì image sandbox không cài LuaLaTeX — <a href="20-assumptions-constraints-and-open-questions.html#oq-134">OQ-134</a>, PO chốt 05/12/2026, PC-08), bibliographyTool* (<code>bibtex</code>, natbib, style mặc định <code>plainnat</code>), currentRevisionId*.</td></tr>
 <tr><td>ManuscriptFile</td><td>manuscriptId*, path* (duy nhất trong manuscript, khi Active), fileType* (<code>tex</code> | <code>bib</code> | <code>figure</code> | <code>other</code>), contentRef*, contentHash*, status* (<code>Active</code> | <code>Deleted</code>).</td></tr>
 <tr><td>ManuscriptRevision</td><td>manuscriptId*, revisionNumber*, parentRevisionId, changes[]* {path, operation: add | modify | delete | rename, beforeHash, afterHash}, source* (<code>direct_edit</code> | <code>change_proposal</code> | <code>init</code> | <code>manual_submission</code>; <code>manual_submission</code>: revision tạo khi Researcher nộp kết quả Task Manual có file bản thảo, WF-03, MS-REVISION-001, <a href="20-assumptions-constraints-and-open-questions.html#dec-68">DEC-68</a>), changeProposalId, taskId, artifactVersionIds[], tree* {path: contentHash} (bản chụp cả cây file tại revision; DEC-57). Bất biến.</td></tr>
 <tr><td>ChangeProposal</td><td>manuscriptId*, baseRevisionId*, diff* {path, hunks[]}[], taskId, claimIds[], evidenceIds[], artifactVersionIds[], createdByAgentRunId*, citationCheckId, status* (ChangeProposalStatus), approval (ApprovalRecord).</td></tr>
@@ -196,7 +196,7 @@
 <tr><td>T-15</td><td>In Review</td><td>Blocked</td><td>Chặn khi review</td><td>Researcher</td><td>Lý do và <code>reasonCode</code> bắt buộc</td></tr>
 <tr><td>T-16</td><td>Failed</td><td>Blocked</td><td>Tính lại readiness</td><td>System</td><td>Một trong RC-01–RC-08 không đạt</td></tr>
 <tr><td>T-17</td><td>Draft</td><td>(không còn)</td><td>Plan Version bị <code>Rejected</code> hoặc Task bị xóa khỏi Draft</td><td>System</td><td>Task chưa từng thuộc baseline</td></tr>
-<tr><td>T-18</td><td>Blocked, Ready, Queued, In Review, Failed</td><td>Cancelled</td><td>Hủy Task, hoặc baseline mới loại Task</td><td>Researcher / System</td><td>Không có Workflow hoạt động</td></tr>
+<tr><td>T-18</td><td>Blocked, Ready, Queued, In Review, Failed; Draft (chỉ khi baseline mới loại Task đã thuộc baseline, actor System — PC-08, PID-00049 H7, 05/12/2026)</td><td>Cancelled</td><td>Hủy Task, hoặc baseline mới loại Task</td><td>Researcher / System</td><td>Không có Workflow hoạt động</td></tr>
 <tr><td>T-19</td><td>Completed</td><td>Ready hoặc Blocked</td><td>Mở lại để làm lại</td><td>Researcher</td><td>Ghi lý do; Task phụ thuộc Completed nhận cờ needsReview</td></tr>
 </tbody></table></div>
 <p class="status">Cancelled là trạng thái cuối. Completed chỉ thoát qua T-19. Cờ needsReview là thuộc tính, không phải trạng thái (5.3, 9.11). Prompt không có thời hạn theo thời gian: prompt chỉ <code>Expired</code> khi project được lưu trữ, và <code>Cancelled</code> khi workflow bị hủy hoặc đối tượng chờ duyệt đổi phiên bản; không trường hợp nào được coi là đồng ý (5.9).</p>
@@ -210,6 +210,7 @@
 </tr></thead><tbody>
 <tr><td>(mới)</td><td>Draft</td><td>Orchestrator (WF-01.S4) hoặc Researcher sửa baseline</td><td>Không có Draft/Proposed khác đang mở</td></tr>
 <tr><td>Draft</td><td>Proposed</td><td>Researcher trình duyệt</td><td>Kiểm tra cấu trúc đạt (18.5)</td></tr>
+<tr><td>Draft</td><td>Proposed → Approved (một giao dịch)</td><td>Researcher duyệt nhanh, APR-01 (OQ-026)</td><td>Chỉ có thay đổi nhỏ (không thuộc MC-01–MC-08, 9.11); kiểm tra cấu trúc đạt (18.5); <code>If-Match</code> khớp Draft Researcher đã xem; baseline cũ → Superseded trong cùng giao dịch; ghi đủ hai chuyển trạng thái. Draft có thay đổi lớn: bị chặn, phải trình duyệt (PC-08, PID-00049 H3, H9, H10, 05/12/2026)</td></tr>
 <tr><td>Proposed</td><td>Approved</td><td>Researcher, APR-01</td><td>—; baseline cũ → Superseded trong cùng giao dịch</td></tr>
 <tr><td>Proposed</td><td>Rejected</td><td>Researcher</td><td>Lý do bắt buộc</td></tr>
 <tr><td>Proposed</td><td>Draft</td><td>Researcher rút lại để sửa</td><td>Tạo Draft mới sao chép nội dung; bản Proposed → Rejected (lý do: withdrawn)</td></tr>
@@ -243,7 +244,7 @@
 <tr><td>Reference — duyệt (ReferenceApprovalStatus)</td><td>Pending Approval → Trusted: Researcher, APR-04. Pending Approval → Rejected: Researcher. Trusted → Revoked: Researcher, APR-04 (lý do bắt buộc). Revoked → Trusted: Researcher duyệt lại (APR-04).</td></tr>
 <tr><td>Reference — indexing (IndexingStatus)</td><td>Not Indexed → Queued: System khi Trusted và có nội dung. Not Indexed → Unavailable: không có nội dung hợp lệ. Queued → Indexing → Indexed | Failed. Failed → Queued: Researcher thử lại. Unavailable → Queued: Researcher cung cấp file. Indexed → Queued: đổi embedding model hoặc thay file.</td></tr>
 <tr><td>ProjectReferenceSelection</td><td>Active → Removed: Researcher bỏ chọn, hoặc System khi Reference Revoked/xóa project. Removed → Active: Researcher chọn lại (Reference phải Trusted).</td></tr>
-<tr><td>Evidence (EvidenceStatus)</td><td>Active → Excluded: Researcher loại. Excluded → Active: Researcher khôi phục. Active → Stale: System khi Reference Revoked hoặc Source Document index lại làm chunk không còn.</td></tr>
+<tr><td>Evidence (EvidenceStatus)</td><td>Active → Excluded: Researcher loại. Excluded → Active: Researcher khôi phục. Active → Stale: System khi Reference Revoked hoặc Source Document index lại làm chunk không còn (trường hợp index lại: chưa có sự kiện hay API báo research chunk nào mất — chờ <a href="20-assumptions-constraints-and-open-questions.html#oq-135">OQ-135</a>, PC-08, 05/12/2026).</td></tr>
 <tr><td>Claim — duyệt (ClaimApprovalStatus)</td><td>Draft → Accepted: Researcher, APR-06, khi supportStatus ≠ Not Assessed. Draft → Rejected: Researcher. Accepted → Draft: Researcher sửa phát biểu (tạo bản ghi lịch sử).</td></tr>
 <tr><td>Claim — hỗ trợ (SupportStatus)</td><td>Not Assessed → bất kỳ giá trị khác: Verification Agent. Giữa các giá trị: mỗi lần kiểm chứng mới hoặc Researcher điều chỉnh có ghi lý do.</td></tr>
 <tr><td>ArtifactVersion (ArtifactVersionStatus)</td><td>Draft → Accepted: Researcher (APR-03/APR-06/APR-07 tùy loại); version Accepted cũ → Superseded trong cùng giao dịch. Draft → Rejected: Researcher.</td></tr>
@@ -265,7 +266,7 @@
 </tr></thead><tbody>
 <tr><td>Mọi tài nguyên cấp project</td><td>Project Archived</td><td>Đọc, export, mở lại project, xóa project</td><td>Mọi thao tác ghi, tạo workflow</td></tr>
 <tr><td></td><td>Project đã xóa mềm (chưa quá 30 ngày)</td><td>Xem trong danh sách project đã xóa, khôi phục</td><td>Mọi thao tác khác, kể cả đọc nội dung chi tiết và tạo workflow</td></tr>
-<tr><td>Plan Version</td><td>Draft</td><td>Sửa, trình duyệt, hủy bản nháp</td><td>Duyệt</td></tr>
+<tr><td>Plan Version</td><td>Draft</td><td>Sửa, trình duyệt, hủy bản nháp; duyệt nhanh khi chỉ có thay đổi nhỏ (OQ-026; PC-08, PID-00049 H3, 05/12/2026)</td><td>Duyệt khi có thay đổi lớn (MC-01–MC-08)</td></tr>
 <tr><td></td><td>Proposed</td><td>Duyệt, từ chối, rút lại</td><td>Sửa trực tiếp</td></tr>
 <tr><td></td><td>Approved / Superseded / Rejected</td><td>Đọc, so sánh, tạo Draft mới từ bản này</td><td>Sửa, xóa</td></tr>
 <tr><td>Task</td><td>Ready</td><td>Readiness, kích hoạt, hủy, đặt active task</td><td>Nghiệm thu; sửa định nghĩa (chỉ qua Plan Version mới)</td></tr>
@@ -379,6 +380,8 @@
 <li>Đồ thị TaskDependency không có chu trình; mọi dependsOnTaskId thuộc cùng Plan Version.</li>
 <li>Mỗi TaskDefinition có objective, ít nhất một expectedOutput bắt buộc, ít nhất một acceptance criterion và executionLabel hợp lệ.</li>
 <li>Mỗi Task thuộc một Phase của cùng version.</li>
+<li>Mỗi deliverable có ít nhất một Task tạo ra (<code>producedByTaskIds</code>); mỗi milestone gắn với một Phase hoặc Task của cùng version (PLAN-GENERATE-001; PC-08, PID-00049 H6, 05/12/2026).</li>
+<li>Chỉ trường bắt buộc và định dạng của Task, cùng liên kết trỏ Task hay Phase không có trong version, bị chặn khi lưu Draft (400). Chu trình dependency và hai kiểm liên kết ở dòng trên chặn khi trình duyệt; Draft có lỗi loại này, kể cả Draft do Orchestrator tạo, vẫn được lưu (PC-08, PID-00049 H2, H6).</li>
 </ul>
 <h3>Trường bắt buộc và định dạng</h3>
 <ul>

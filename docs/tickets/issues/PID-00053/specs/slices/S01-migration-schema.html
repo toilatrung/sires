@@ -45,7 +45,7 @@ ALTER TABLE app.manuscript_revision ADD CONSTRAINT manuscript_revision_manual_ck
 …
   CONSTRAINT manuscript_revision_source_ck CHECK ((source = 'change_proposal') = (change_proposal_id IS NOT NULL)),
   CONSTRAINT manuscript_revision_manual_ck CHECK (source &lt;&gt; 'manual_submission' OR task_id IS NOT NULL),</pre>
-Không thêm cột <code>message</code> (ngoài C3, cần DBQ — trang ticket mục Phải sửa ở nguồn).</li>
+Không thêm cột <code>message</code> (ngoài C3, <a href="../../../../../database/sections/13-decisions-risks-and-open-issues.html#dbq-20">DBQ-20</a> — trang ticket mục Phải sửa ở nguồn).</li>
 <li>Sửa <code>docs/database/sections/08-research-and-manuscript.html</code> mục 8.4 (có sẵn), dòng <code>manuscript_revision</code>: <code>source</code> thêm <code>manual_submission</code> (nộp Task Manual có file bản thảo, DEC-68), <code>task_id</code> bắt buộc khi <code>source = manual_submission</code>. Chỉ sửa dòng đó; không sửa phần khác của <code>docs/</code>.</li>
 <li>Sửa <code>MIGRATION_TAGS</code> trong <code>apps/manuscript/src/db/migration.spec.ts</code> (có sẵn, dòng 51) thành ba tag theo thứ tự journal. Test so pg_dump của database dựng bằng migration với database dựng bằng DDL tham chiếu phải đạt mà không sửa logic so sánh.</li>
 <li>Thêm test hành vi ràng buộc mới vào <code>apps/manuscript/src/db/migration.spec.ts</code> (hoặc file test mới cạnh nó): chèn revision <code>manual_submission</code> có <code>task_id</code> → được; không có <code>task_id</code> → <code>check_violation</code>; <code>source</code> lạ → <code>check_violation</code>. Dùng <code>startManuscriptPostgres</code>, <code>seedProject</code>, <code>seedManuscript</code> của <code>apps/manuscript/src/db/database.testkit.ts</code> (có sẵn).</li>

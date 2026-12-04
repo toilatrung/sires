@@ -31,11 +31,11 @@
 <li><code>capability_warnings</code> lưu lúc ghi; với dòng <code>default</code> tính lại khi tập agent thừa kế đổi (H11).</li>
 <li>Identity có kết nối database lúc chạy lần đầu ở PID này (vai trò <code>sires_identity_app</code>, <code>DATABASE_APP_URL</code>); PID-00042 dùng lại, không tạo thêm (Phải sửa ở nguồn mục 9).</li></ul>
 <h2 id="api-va-su-kien">API và sự kiện</h2>
-<ul><li>Mã 422 mới khi thiếu năng lực bắt buộc, năng lực thiếu nêu trong <code>detail</code> (H2); tên mã theo hợp đồng sau khi PO sửa.</li>
-<li>DELETE: 409 khi bỏ gán riêng làm agent thừa kế <code>default</code> không có hoặc thiếu năng lực bắt buộc; DELETE <code>default</code> luôn 409 (H4); mã 409 theo hợp đồng sau khi PO sửa.</li>
+<ul><li><code>422 model_capability_missing</code> khi thiếu năng lực bắt buộc, năng lực thiếu nêu trong <code>detail</code> (H2); mã thêm vào hợp đồng ở PR áp dụng PC-08.</li>
+<li>DELETE: 409 khi bỏ gán riêng làm agent thừa kế <code>default</code> không có hoặc thiếu năng lực bắt buộc; DELETE <code>default</code> luôn 409 (H4); mã 409 là <code>action_not_allowed_in_state</code> (hợp đồng sau PR áp dụng PC-08).</li>
 <li>List chỉ trả dòng đã lưu; <code>effective</code> theo H5; không trả <code>sameModelWarning</code> (PID-00085).</li>
 <li>Kết nối không thuộc tài khoản → <code>400 validation_failed</code> (H7); kết nối không Valid → <code>422 model_not_available</code> (H8); agent-core lỗi → <code>500 internal_error</code> (H9); DELETE khi chưa gán → 204 (H10) — phiếu I1–I4 chốt theo đề xuất theo ủy quyền của PO (PC-08), chờ PO xem lại.</li>
-<li>Sự kiện: chỉ <code>audit.recorded</code> qua outbox; không phát sự kiện đổi gán model — planning tính readiness RC-08 mỗi lần kiểm readiness qua <code>getAgentSetup</code> (H14, PO chốt ở PC-08; Phải sửa ở nguồn mục 10).</li></ul>
+<li>Sự kiện: chỉ <code>audit.recorded</code> qua outbox; không phát sự kiện đổi gán model — planning tính readiness RC-08 mỗi lần kiểm readiness qua <code>getAgentSetup</code> (H14, <a href="../../../../overview/sections/20-assumptions-constraints-and-open-questions.html#oq-130">OQ-130</a>, PO chốt ở PC-08; Phải sửa ở nguồn mục 10).</li></ul>
 <h2 id="giao-dien">Giao diện</h2>
 <ul><li>Không có (màn Settings › Agent Models thuộc web, <a href="../../PID-00036/index.html">PID-00036</a>; màn đã dùng danh sách chỉ dòng đã lưu, khớp H5).</li></ul>
 <h2 id="agent-va-model">Agent và model</h2>
