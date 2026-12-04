@@ -19,7 +19,7 @@
 <header class="site-header"><a class="brand" href="../../../../tickets/index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00047</span></header>
 <main id="main-content">
 <p class="eyebrow">Spec kỹ thuật · PID-00047</p><h1>PID-00047 — Agent Run: phát lệnh agent.run, start, heartbeat, kết quả, thất bại</h1>
-<p class="meta">Trạng thái biên soạn: Chờ duyệt · Xác nhận: Đề xuất — chờ PO duyệt · Ticket: <a href="../index.html">PID-00047</a> · Luồng: <code>orchestration</code> · Giai đoạn: PH-02 · Soạn 05/11/2026 · Sửa khi làm rõ 04/12/2026 theo H1–H9 (<a href="../index.html#s-5">trang ticket mục 5</a>) · Dev thực thi theo spec-execution-skill</p>
+<p class="meta">Trạng thái biên soạn: Chờ duyệt · Xác nhận: Đề xuất — chờ PO duyệt · Ticket: <a href="../index.html">PID-00047</a> · Luồng: <code>orchestration</code> · Giai đoạn: PH-02 · Soạn 05/11/2026 · Sửa khi làm rõ 04/12/2026 theo H1–H9 và 05/12/2026 theo H10–H14 (PO chốt PC-08; <a href="../index.html#s-5">trang ticket mục 5</a>) · Dev thực thi theo spec-execution-skill</p>
 <details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#s-1">1. Phạm vi và căn cứ</a></li>
 <li><a href="#s-2">2. Input</a></li>
 <li><a href="#s-3">3. Output</a></li>
@@ -54,6 +54,7 @@
 <tr><td><code>apps/orchestration/src/engine/index.ts</code>, <code>src/engine/workflow-engine.ts</code>, <code>src/engine/workflow-engine.service.ts</code></td><td>Giao diện <code>WorkflowEngine</code> (PID-00046 thêm phương thức và cổng giao việc)</td></tr>
 <tr><td><code>apps/orchestration/src/domain/state-machines.ts</code></td><td>State machine <code>agent_run</code> có sẵn (dùng lại, không khai báo lại)</td></tr>
 <tr><td><code>apps/orchestration/src/db/schema.ts</code>, <code>src/db/database.testkit.ts</code>, <code>migrations/0000_init.sql</code></td><td>Schema Drizzle (đang rỗng), testkit Postgres, DDL đã áp</td></tr>
+<tr><td><code>apps/orchestration/migrations/</code> (<code>0001_ec09_jsonb_helpers.sql</code>, <code>0002_state_transition.sql</code>, <code>meta/_journal.json</code>), <code>src/db/migration.spec.ts</code>, <code>src/db/ddl-behaviour.spec.ts</code></td><td>Mẫu custom migration chỉ tiến, journal, test so schema migration với DDL tham chiếu (S01 bước 3, H12)</td></tr>
 <tr><td><code>libs/ts/platform/src/index.ts</code></td><td>API thư viện nền</td></tr>
 <tr><td><code>libs/ts/platform/src/outbox/</code></td><td><code>writeCommand</code> (queue <code>agent.run</code>), <code>writeEvent</code>, <code>messaging.testkit.ts</code></td></tr>
 <tr><td><code>libs/ts/platform/src/service-auth/</code></td><td><code>issueAgentRunToken</code>, <code>verifyServiceToken</code>, guard, client gọi service nội bộ</td></tr>
@@ -79,7 +80,7 @@
 <tr><td>Phát</td><td><code>agent.run</code> (lệnh)</td><td>agent-core</td><td>Chạy một Agent Run; payload <code>internal/schemas.yaml#/AgentRunAssignment</code>; queue riêng <code>agent.run</code> (quorum, ack thủ công)</td></tr>
 </tbody></table></div><p>Nguồn: <code>docs/api-design/events/asyncapi.yaml</code>.</p>
 <h4>Dữ liệu</h4><div class="table-wrap"><table><thead><tr><th scope="col">Bảng</th><th scope="col">Cách dùng</th><th scope="col">Nguồn</th></tr></thead><tbody>
-<tr><td><code>app.agent_run</code></td><td>Ghi, đọc; schema Drizzle viết ở PID này</td><td><code>docs/database/ddl/orchestration.sql</code>; trigger <code>agent_run_final</code>, CHECK <code>agent_run_output_ck</code>, <code>agent_run_usage_ck</code>, <code>agent_run_error_ck</code>, <code>agent_run_instance_ck</code></td></tr>
+<tr><td><code>app.agent_run</code></td><td>Ghi, đọc; schema Drizzle viết ở PID này; migration cho <code>adapter_version</code>, <code>prompt_template_version</code> NULL tới khi có kết quả (H12)</td><td><code>docs/database/ddl/orchestration.sql</code>; trigger <code>agent_run_final</code>, CHECK <code>agent_run_output_ck</code>, <code>agent_run_usage_ck</code>, <code>agent_run_error_ck</code>, <code>agent_run_instance_ck</code></td></tr>
 <tr><td><code>app.workflow</code></td><td>Qua <code>WorkflowEngine</code>: khóa hàng, trạng thái, <code>heartbeat_at</code>, <code>pause_requested</code>, <code>lease_owner</code> (<code>consumerId</code>)</td><td>DDL; PID-00046</td></tr>
 <tr><td><code>app.workflow_step</code></td><td>Qua <code>WorkflowEngine</code>: <code>current_agent_run_id</code>, <code>attempt_count</code> (≤ 3), <code>awaiting_slot_since</code>, <code>description</code>, <code>input_refs</code></td><td>DDL; PID-00046</td></tr>
 <tr><td><code>app.agent_run_debug_transcript</code></td><td>Không dùng (H3)</td><td>DDL</td></tr>
@@ -93,8 +94,8 @@
 <tr><td><a href="../../PID-00004/index.html">PID-00004</a> Thư viện test: Testcontainers, FakeOidcProvider, fake broker, FakeSourceAdapter, LocalKms</td><td>Đã merge vào <code>develop</code></td><td>Không</td></tr>
 <tr><td><a href="../../PID-00007/index.html">PID-00007</a> Sinh type TS từ AsyncAPI và client Python từ hợp đồng</td><td>Đã merge vào <code>develop</code></td><td>Không</td></tr>
 <tr><td><a href="../../PID-00046/index.html">PID-00046</a> Engine: Workflow, Step, Checkpoint, heartbeat, sweeper, Recovery decision</td><td>Chưa làm rõ, chờ DBQ-14, DBQ-15, OQ-125</td><td>Có — Dev làm PID này sau khi PID-00046 merge vào <code>develop</code></td></tr>
-<tr><td>Phiếu <a href="../others/issues.html#i6">I6</a>: cột NOT NULL lúc Agent Run Pending</td><td>Mở, cần DBQ (PC-08 mục 00047.C3)</td><td>Có — S01 bước 3 và bước tạo Agent Run ở S05, S08, S09</td></tr>
-<tr><td>Hợp đồng: <code>AgentRun.usage</code> cho phép <code>null</code> khi chưa có (H9, <a href="../index.html#sua-o-nguon">Phải sửa ở nguồn mục 4</a>)</td><td>Chưa sửa — PO sửa bằng contract-updating-skill</td><td>Có — S07 bước 1, 2, phần <code>usage</code> của Agent Run chưa có usage</td></tr>
+<tr><td>DBQ orchestration (H12, H13): <code>adapter_version</code>, <code>prompt_template_version</code> NULL tới khi có kết quả (phiếu <a href="../others/issues.html#i6">I6</a>, PO chốt PC-08 mục 00047.C3)</td><td>Mã chờ phiên áp dụng PC-08 cấp (từ DBQ-17); Tech lead chưa trả lời</td><td>Có — S01 bước 3, 4 và bước tạo Agent Run ở S05, S08, S09</td></tr>
+<tr><td>Hợp đồng: <code>AgentRun.usage</code> cho phép <code>null</code> khi chưa có (H9), <code>adapterVersion</code> vắng khi chưa có kết quả (H12) — <a href="../index.html#sua-o-nguon">Phải sửa ở nguồn mục 4</a></td><td>Chưa sửa — phiên áp dụng PC-08 sửa bằng contract-updating-skill</td><td>Có — S07 bước 1, 2, phần <code>usage</code>, <code>adapterVersion</code> của Agent Run chưa có</td></tr>
 </tbody></table></div>
 <h3 id="s-2-5">2.5. Môi trường và lệnh</h3>
 <p>Testcontainers và <code>pnpm local:up</code> cần Docker (Windows: Docker trong WSL theo <code>scripts/development/README.md</code>).</p>
@@ -111,17 +112,19 @@ pnpm local:services orchestration</pre>
 <tr><td id="o4">O4</td><td>Schema Drizzle</td><td><code>apps/orchestration/src/db/schema.ts</code> (có sẵn, đang rỗng)</td><td>Bảng <code>app.agent_run</code> khớp DDL (PID-00019 H4)</td><td>Test S01</td></tr>
 <tr><td id="o5">O5</td><td>Sửa mã engine</td><td>Đường sweeper và hủy của PID-00046 trong <code>apps/orchestration/src/engine/</code> (có sẵn sau khi PID-00046 merge)</td><td>Phát <code>agent_run.status_changed</code> trong giao dịch của hai đường</td><td>Test S06</td></tr>
 <tr><td id="o6">O6</td><td>Tài liệu</td><td><code>apps/orchestration/README.md</code> (có sẵn)</td><td>Endpoint, lệnh, sự kiện, cấu hình giãn cách thử lại và giới hạn mềm, phần chuyển sang PID khác</td><td>Đọc lại ở S09</td></tr>
+<tr><td id="o7">O7</td><td>Migration</td><td><code>apps/orchestration/migrations/0003_&lt;tên&gt;.sql</code> (tạo mới), mục journal <code>migrations/meta/_journal.json</code>, <code>MIGRATION_TAGS</code> trong <code>src/db/migration.spec.ts</code> (có sẵn)</td><td>Custom SQL chỉ tiến cho <code>adapter_version</code>, <code>prompt_template_version</code> của <code>app.agent_run</code>: NULL tới khi có kết quả, bắt buộc khi Succeeded; nội dung theo câu trả lời DBQ orchestration (H12, H13)</td><td><code>migration.spec.ts › schema khớp DDL</code>, <code>ddl-behaviour.spec.ts</code> (S01)</td></tr>
+<tr><td id="o8">O8</td><td>DDL tham chiếu, database</td><td><code>docs/database/ddl/orchestration.sql</code>, <code>docs/database/sections/06-orchestration.html</code> mục 6.2 (có sẵn)</td><td>Sửa cùng PR với O7, đúng hai cột và ràng buộc mới; PO cho phép (H12, H13)</td><td><code>migration.spec.ts › schema khớp DDL</code>; <code>check-tracks</code> ghi vào <code>report.md</code> (S01)</td></tr>
 </tbody></table></div>
 
 <h2 id="s-4">4. Thiết kế kỹ thuật</h2>
 <h3 id="s-4-1">4.1. Dữ liệu</h3>
-<p>Không có bảng mới, không có migration mới. Schema Drizzle của <code>app.agent_run</code> (O4). Giá trị cột lúc Pending và khi có kết quả: <a href="../designs/notes.html#du-lieu">designs/notes</a>; <code>adapter_version</code> lúc Pending chờ I6 (cần DBQ). Sau trạng thái cuối chỉ đổi <code>discarded</code> (trigger <code>agent_run_final</code>).</p>
+<p>Không có bảng mới. Một migration mới (O7, custom SQL chỉ tiến) cho <code>adapter_version</code>, <code>prompt_template_version</code> của <code>app.agent_run</code>: NULL tới khi có kết quả, bắt buộc khi Succeeded (H12); DDL tham chiếu và database 6.2 sửa cùng PR (O8); nội dung theo câu trả lời DBQ orchestration (H13). Schema Drizzle của <code>app.agent_run</code> (O4). Giá trị cột lúc Pending và khi có kết quả: <a href="../designs/notes.html#du-lieu">designs/notes</a>. Sau trạng thái cuối chỉ đổi <code>discarded</code> (trigger <code>agent_run_final</code>).</p>
 <h3 id="s-4-2">4.2. API</h3>
 <p>Hiện thực đúng 7 operation ở mục 2.3. Lỗi theo <code>internal/responses.yaml</code> (<code>StaleAgentRun</code> <code>409 stale_agent_run</code>, <code>InvalidServiceToken</code>, <code>CallerNotAllowed</code>) và <code>components/responses.yaml</code>. Bốn endpoint nội bộ idempotent theo <code>agentRunId</code> (start thêm <code>consumerId</code>), không dùng <code>Idempotency-Key</code>, <code>If-Match</code>. Lỗi hợp đồng chưa liệt kê (404 ở heartbeat, result, failure; thân sai schema) → Phải sửa ở nguồn mục 4 trên trang ticket.</p>
 <h3 id="s-4-3">4.3. Sự kiện</h3>
 <p>Lệnh <code>agent.run</code> và sự kiện <code>agent_run.status_changed</code> ghi qua outbox trong cùng giao dịch với thay đổi trạng thái. PID này không nghe sự kiện nào. Khi nào phát: <a href="../designs/notes.html#api-va-su-kien">designs/notes</a>.</p>
 <h3 id="s-4-4">4.4. Quy tắc và trạng thái</h3>
-<ul><li>Giao việc: chỉ khi workflow Running hoặc Created, không <code>pause_requested</code>, agent sẵn sàng, tài khoản dưới giới hạn mềm (mặc định 3, cấu hình — H5); Agent Run Pending và lệnh <code>agent.run</code> cùng giao dịch.</li>
+<ul><li>Giao việc: chỉ khi workflow Running hoặc Created, không <code>pause_requested</code>, agent sẵn sàng (chưa sẵn sàng → lỗi miền “agent chưa sẵn sàng”, engine chuyển Step, Workflow Failed — H10), tài khoản dưới giới hạn mềm (mặc định 3, cấu hình — H5); Agent Run Pending và lệnh <code>agent.run</code> cùng giao dịch. Recovery decision không tăng <code>attempt_count</code> (H11).</li>
 <li>Bắt tay: run Pending hiện hành → Running; gọi lại cùng <code>consumerId</code> idempotent; còn lại <code>409</code>.</li>
 <li>Heartbeat: cập nhật <code>heartbeat_at</code>, token mới; run bị hủy cùng workflow → <code>cancelRequested = true</code> (H6).</li>
 <li>Kết quả: run Succeeded → <code>202</code> không đổi; không còn hiện hành → <code>discarded = true</code>, <code>409</code>; <code>outputs</code> rỗng hoặc đã xác nhận → Succeeded cùng Step, Checkpoint; <code>kind</code> chưa có applier → giữ Running (H1).</li>
@@ -135,7 +138,7 @@ pnpm local:services orchestration</pre>
 <div class="table-wrap"><table><thead><tr><th scope="col">Trường hợp</th><th scope="col">Xử lý</th></tr></thead><tbody>
 <tr><td>Mất heartbeat</td><td>Sweeper của PID-00046 chuyển Interrupted, run Failed <code>interrupted</code>; PID này phát sự kiện (S06), heartbeat sau đó <code>409</code>, kết quả sau đó <code>409</code> và <code>discarded = true</code>; không chạy lại bước có tác động</td></tr>
 <tr><td>Kết quả muộn, gửi lại, đua với sweeper</td><td>EC19, EC20, EC27 ở <a href="scope.html#edge-case">scope.html</a></td></tr>
-<tr><td>Agent chưa sẵn sàng; Recovery khi hết lượt; cột NOT NULL lúc Pending</td><td>EC01, EC05, EC06 — phiếu I2, I3, I6</td></tr>
+<tr><td>Agent chưa sẵn sàng; Recovery khi hết lượt; cột phiên bản lúc Pending</td><td>EC01, EC05, EC06 — H10, H11, H12 (phiếu I2, I3, I6)</td></tr>
 <tr><td>Chờ thử lại, đợi lượt không có heartbeat</td><td>Sweeper không chuyển Interrupted (EC31, EC45; Phải sửa ở nguồn mục 2)</td></tr>
 <tr><td>Còn lại</td><td>EC01–EC45 ở <a href="scope.html#edge-case">scope.html</a></td></tr>
 </tbody></table></div>
@@ -143,7 +146,7 @@ pnpm local:services orchestration</pre>
 <h2 id="s-5">5. Các bước thực hiện</h2>
 <ol>
 <li id="b1"><strong>B1</strong> Schema Drizzle <code>app.agent_run</code>; client và stub <code>getAgentSetup</code>, <code>listAgentDefinitions</code> — Kết quả: schema khớp DDL — Kiểm tra: <code>pnpm nx run @sires/orchestration:test</code> (S01)</li>
-<li id="b2"><strong>B2</strong> Cổng giao việc: Agent Run Pending và lệnh <code>agent.run</code> qua outbox, id cho trước, Recovery decision (bước ghi Pending chờ I6) — Kết quả: một run và một lệnh trong cùng giao dịch — Kiểm tra: <code>dispatch.spec.ts</code> (S01)</li>
+<li id="b2"><strong>B2</strong> Migration, DDL tham chiếu và database 6.2 cho hai cột phiên bản (H12); cổng giao việc: Agent Run Pending và lệnh <code>agent.run</code> qua outbox, id cho trước, Recovery decision (H11) — migration và bước ghi Pending chờ Tech lead trả lời DBQ orchestration — Kết quả: schema dựng bằng migration khớp DDL tham chiếu; một run và một lệnh trong cùng giao dịch — Kiểm tra: <code>migration.spec.ts</code>, <code>ddl-behaviour.spec.ts</code>, <code>dispatch.spec.ts</code> (S01)</li>
 <li id="b3"><strong>B3</strong> <code>startAgentRun</code>, work order, token Agent Run, hàm phát sự kiện chung — Kết quả: khớp hợp đồng, message giao lại nhận <code>409</code> — Kiểm tra: <code>start.spec.ts</code> (S02)</li>
 <li id="b4"><strong>B4</strong> <code>heartbeatAgentRun</code> — Kết quả: <code>heartbeat_at</code>, token mới, <code>cancelRequested</code>, sự kiện <code>phase</code> — Kiểm tra: <code>heartbeat.spec.ts</code> (S03)</li>
 <li id="b5"><strong>B5</strong> <code>submitAgentRunResult</code> và cổng áp dụng đầu ra (H1) — Kết quả: AC01, AC02 đạt — Kiểm tra: <code>result.spec.ts</code> (S04)</li>
@@ -166,9 +169,9 @@ node scripts/docs/add-license.mjs --check</pre>
 <p>Bảng đầy đủ (AC requirement, edge case): <a href="acceptance.html">acceptance.html</a>, <a href="scope.html#edge-case">scope.html</a>.</p>
 
 <h2 id="s-7">7. Giới hạn và điểm dừng</h2>
-<ul><li><strong>Không được sửa:</strong> thư mục ngoài luồng <code>orchestration</code>; <code>docs/</code>; file sinh tự động (<code>libs/ts/contracts/src/generated/</code>, <code>docs/ui-design/pages/</code>, <code>docs/api-design/dist/</code>); migration đã có; <code>libs/</code>.</li>
+<ul><li><strong>Không được sửa:</strong> thư mục ngoài luồng <code>orchestration</code>; <code>docs/</code> (trừ O8 ở S01 bước 3, PO cho phép — H12, H13); file sinh tự động (<code>libs/ts/contracts/src/generated/</code>, <code>docs/ui-design/pages/</code>, <code>docs/api-design/dist/</code>); migration đã có; <code>libs/</code>.</li>
 <li><strong>Dừng và hỏi khi:</strong> hợp đồng hay DDL thiếu điều cần dùng; gặp hành vi spec không nói tới; cần phương thức <code>WorkflowEngine</code> chưa có; cần sửa luồng khác (đề xuất PID riêng, quy tắc 1.4).</li>
-<li><strong>Câu hỏi đề xuất (chưa cấp mã):</strong> phiếu I2 (cần OQ), I3 (cần DBQ), I6 (cần DBQ) ở <a href="../others/issues.html">others/issues.html</a>, chờ PO chốt ở PC-08; I1, I4, I5, I7 đã chốt theo đề xuất (H6–H9); Phải sửa ở nguồn ở <a href="../index.html#sua-o-nguon">trang ticket</a>.</li></ul>
+<li><strong>Câu hỏi đề xuất (chưa cấp mã):</strong> phiếu I2, I3, I6 ở <a href="../others/issues.html">others/issues.html</a> PO chốt ở PC-08 ngày 05/12/2026 (H10–H12); mã OQ của H10 và DBQ orchestration của H11, H12 chờ phiên áp dụng PC-08 cấp (H13, H14); I1, I4, I5, I7 đã chốt theo đề xuất (H6–H9); Phải sửa ở nguồn ở <a href="../index.html#sua-o-nguon">trang ticket</a>.</li></ul>
 <nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← Ticket PID-00047</a><a href="../../../index.html#pids">Danh sách PID</a></nav>
 </main>
 <footer>SIRes · Spec kỹ thuật PID-00047 · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>

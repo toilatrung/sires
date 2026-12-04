@@ -30,7 +30,8 @@
 <li>Manifest phiên bản package sinh lúc build, đọc được trong image; dùng để so khi build lại (EC20).</li></ul>
 <h2 id="api-va-su-kien">API và sự kiện</h2>
 <ul><li>Không có API hay sự kiện. Giao diện của image với controller là lệnh vào: LaTeX nhận <code>compiler</code> (<code>pdflatex</code>, <code>xelatex</code>; khác → lỗi, H5) và <code>mainFile</code>, đọc và ghi trong <code>/work</code>; Mermaid nhận lệnh parse hoặc render và mã nguồn trong <code>/work</code>. Cách gọi chi tiết ghi ở README image để PID-00080, PID-00096 dùng.</li>
-<li>Ranh giới cô lập của Mermaid: Chromium chạy <code>--no-sandbox</code>; cô lập dựa vào gVisor (ADR-11), cấu hình container (<code>--network=none</code>, rootfs chỉ đọc, UID 65532, không capability) và chặn request của Puppeteer (H2).</li></ul>
+<li>Ranh giới cô lập của Mermaid: Chromium chạy <code>--no-sandbox</code>; cô lập dựa vào gVisor (ADR-11), cấu hình container (<code>--network=none</code>, rootfs chỉ đọc, UID 65532, không capability) và chặn request của Puppeteer (H2). Seccomp: giữ mặc định gVisor, seccomp của gVisor cho Sentry, hồ sơ seccomp của pod không áp bên trong sandbox (H7).</li>
+<li>Hyperlink ngoài trong nguồn Mermaid: image giữ nguyên trong SVG, PDF đầu ra, không lọc hay xóa; cách hiển thị (SVG dạng ảnh ở preview, link giữ trong PDF bản thảo) thuộc web và PID-00107 (H6).</li></ul>
 <h2 id="giao-dien">Giao diện</h2>
 <ul><li>Không có.</li></ul>
 <h2 id="agent-va-model">Agent và model</h2>

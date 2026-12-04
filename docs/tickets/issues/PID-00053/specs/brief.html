@@ -44,7 +44,7 @@
 <li>Compiler nhận <code>pdflatex</code>, <code>xelatex</code>; <code>lualatex</code> bị từ chối <code>400 validation_failed</code> — OQ-055, H7.</li>
 <li>Cấu hình build sửa bằng <code>If-Match</code> theo <code>rowVersion</code>; <code>mainFile</code> phải là file <code>.tex</code> đang Active — DATA-CONC-001, H10.</li>
 <li>Project Archived: lệnh ghi → <code>409 project_archived</code>, đọc vẫn được; project đã xóa mềm hoặc manuscript chưa nhận bản sao vòng đời → <code>404 not_found</code> — <code>tg_project_writable</code>, PC-06 D3, H8.</li>
-<li>Giới hạn dung lượng file đọc từ cấu hình; vượt → <code>413 payload_too_large</code>, không ghi — PRD 18.5, H9; con số chờ PO (I7).</li>
+<li>Giới hạn dung lượng file đọc từ cấu hình; vượt → <code>413 payload_too_large</code>, không ghi — PRD 18.5, H9; giá trị 50 MiB (52.428.800 byte) mỗi file đặt ở cấu hình (H13).</li>
 <li>Mỗi lệnh ghi thành công: Audit Event (<code>audit.recorded</code>) và sự kiện <code>manuscript.object_status_changed</code> cho revision mới (<code>objectType = revision</code>, <code>toState = Created</code>) ghi vào outbox trong cùng giao dịch — kiến trúc 6.4, database 8.5, H12.</li>
 <li>Trạng thái: <code>manuscript_file</code> Active → Deleted (bảng chuyển trạng thái của PID-00030 S02); Manuscript Revision bất biến (trigger <code>manuscript_revision_immutable</code>) — PRD 18.2, DDL <code>manuscript.sql</code>.</li>
 <li>Bất biến: agent đề xuất, System kiểm soát, Researcher quyết định — PID này không có đường để agent sửa thẳng file (Change Proposal ở PID-00079, MS-AIWRITE-001-AC01); bảo toàn provenance (actor, <code>taskId</code>, <code>artifactVersionIds</code> trên revision); cách ly context theo project và tài khoản (RLS, bundle chỉ của project được hỏi).</li></ul>

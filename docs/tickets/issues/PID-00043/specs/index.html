@@ -19,7 +19,7 @@
 <header class="site-header"><a class="brand" href="../../../../tickets/index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00043</span></header>
 <main id="main-content">
 <p class="eyebrow">Spec kỹ thuật · PID-00043</p><h1>PID-00043 — Agent Models: gán model cho từng agent</h1>
-<p class="meta">Trạng thái biên soạn: Chờ duyệt · Xác nhận: Đề xuất — chờ PO duyệt · Ticket: <a href="../index.html">PID-00043</a> · Luồng: <code>identity</code> · Giai đoạn: PH-02 · Soạn 05/11/2026 · Sửa khi làm rõ 04/12/2026 (H1–H11, <a href="../index.html#s-5">mục 5 trang ticket</a>) · Dev thực thi theo spec-execution-skill</p>
+<p class="meta">Trạng thái biên soạn: Chờ duyệt · Xác nhận: Đề xuất — chờ PO duyệt · Ticket: <a href="../index.html">PID-00043</a> · Luồng: <code>identity</code> · Giai đoạn: PH-02 · Soạn 05/11/2026 · Sửa khi làm rõ 04/12/2026 (H1–H11, <a href="../index.html#s-5">mục 5 trang ticket</a>) và theo PC-08 05/12/2026 (H12–H14) · Dev thực thi theo spec-execution-skill</p>
 <details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#s-1">1. Phạm vi và căn cứ</a></li>
 <li><a href="#s-2">2. Input</a></li>
 <li><a href="#s-3">3. Output</a></li>
@@ -45,7 +45,7 @@
 <li><a href="../../../../tickets/sections/01-tracks-and-boundaries.html#rule-1-4-1">Quy tắc ranh giới 1.4</a></li>
 <li>Requirement: <a href="../../../../overview/sections/08-ai-assistant-and-multi-agent-orchestration.html#agent-provider-003">AGENT-PROVIDER-003</a>, <a href="../../../../overview/sections/08-ai-assistant-and-multi-agent-orchestration.html#agent-provider-002">AGENT-PROVIDER-002</a>, <a href="../../../../overview/sections/17-integrations-and-external-dependencies.html#req-int-provider-002">INT-PROVIDER-002</a>, <a href="../../../../overview/sections/17-integrations-and-external-dependencies.html#req-int-provider-004">INT-PROVIDER-004</a>, <a href="../../../../overview/sections/08-ai-assistant-and-multi-agent-orchestration.html#agent-registry-001">AGENT-REGISTRY-001</a>; liên quan nhưng không có AC thuộc luồng này (N7): <a href="../../../../overview/sections/08-ai-assistant-and-multi-agent-orchestration.html#agent-scope-001">AGENT-SCOPE-001</a>, <a href="../../../../overview/sections/08-ai-assistant-and-multi-agent-orchestration.html#agent-analysis-001">AGENT-ANALYSIS-001</a>, <a href="../../../../overview/sections/15-ui-ux-requirements.html#req-ux-settings-003">UX-SETTINGS-003</a>, <a href="../../../../overview/sections/08-ai-assistant-and-multi-agent-orchestration.html#orch-delib-005">ORCH-DELIB-005</a></li>
 <li>Database: <a href="../../../../database/sections/04-identity-gateway-workspace.html#s-4-1">database 4.1 (identity)</a>; DDL <code>docs/database/ddl/identity.sql</code></li>
-<li>Làm rõ: <a href="../index.html#phien-1">H1–H6</a>, <a href="../index.html#uy-quyen">H7–H11</a> (<a href="../others/issues.html">phiếu I1–I5</a> chốt theo đề xuất), <a href="brief.html">brief.html</a>, <a href="scope.html">scope.html</a>, <a href="../designs/notes.html">ghi chú thiết kế</a></li></ul>
+<li>Làm rõ: <a href="../index.html#phien-1">H1–H6</a>, <a href="../index.html#uy-quyen">H7–H11</a> (<a href="../others/issues.html">phiếu I1–I5</a> chốt theo đề xuất), <a href="../index.html#pc-08">H12–H14</a> (PO chốt ở <a href="../../../sign-offs/PC-08-sprint-01-clarify.html">PC-08</a>),<a href="brief.html">brief.html</a>, <a href="scope.html">scope.html</a>, <a href="../designs/notes.html">ghi chú thiết kế</a></li></ul>
 <h3 id="s-2-2">2.2. Mã nguồn</h3>
 <div class="table-wrap"><table><thead><tr><th scope="col">Đường dẫn</th><th scope="col">Đọc để</th></tr></thead><tbody>
 <tr><td><code>apps/identity/README.md</code></td><td>Phạm vi sở hữu, cổng, biến môi trường, cách migrate</td></tr>
@@ -119,7 +119,7 @@ pnpm --filter @sires/identity dev</pre>
 <h3 id="s-4-2">4.2. API</h3>
 <p>Hiện thực đúng 4 operation ở mục 2.3. Lỗi theo <code>components/responses.yaml</code>: <code>400 validation_failed</code>; <code>401 invalid_service_token</code>; <code>422 model_not_available</code>, <code>instance_required</code>, <code>instance_not_allowed</code>, mã thiếu năng lực (H2); 409 của DELETE (H4). PUT, DELETE là <code>ApprovalEndpoint</code> (chỉ token <code>act=researcher</code> do gateway ký). Không có <code>Idempotency-Key</code>, <code>If-Match</code> (hợp đồng không khai).</p>
 <h3 id="s-4-3">4.3. Sự kiện</h3>
-<p>Phát <code>audit.recorded</code> qua outbox cho mỗi PUT, DELETE thành công (<code>apr = APR-09</code>). Không tiêu thụ sự kiện. Không có sự kiện báo đổi gán (cần OQ, N10).</p>
+<p>Phát <code>audit.recorded</code> qua outbox cho mỗi PUT, DELETE thành công (<code>apr = APR-09</code>). Không tiêu thụ sự kiện. Không phát sự kiện đổi gán model: planning tính readiness RC-08 mỗi lần kiểm readiness qua <code>getAgentSetup</code> (H14, N10).</p>
 <h3 id="s-4-4">4.4. Quy tắc và trạng thái</h3>
 <ul><li>Danh sách agent từ <code>listAgentDefinitions</code>; năng lực agent cần là <code>requiredCapabilities</code>, <code>recommendedCapabilities</code> của registry.</li>
 <li>Năng lực của model chỉ từ <code>availableModels</code> của kết nối; model không có → <code>422 model_not_available</code>; chưa xác định năng lực coi là thiếu (H3).</li>
@@ -164,7 +164,7 @@ helm template infra/helm/sires-service -f apps/identity/deploy/values.yaml</pre>
 <h2 id="s-7">7. Giới hạn và điểm dừng</h2>
 <ul><li><strong>Không được sửa:</strong> thư mục ngoài luồng <code>identity</code>; <code>docs/</code>; file sinh tự động (<code>libs/ts/contracts/src/generated/</code>, <code>docs/ui-design/pages/</code>, <code>docs/api-design/dist/</code>); migration đã có; <code>libs/ts/platform/</code>; chart chung <code>infra/helm/sires-service/</code>.</li>
 <li><strong>Dừng và hỏi khi:</strong> hợp đồng hay DDL thiếu điều cần dùng (mã lỗi của S04 chưa có thì S04 dừng, ghi “Bị chặn”); gặp hành vi spec và mục Làm rõ không nói tới; cần sửa luồng khác (đề xuất PID riêng, quy tắc 1.4).</li>
-<li><strong>Câu hỏi đề xuất (chưa cấp mã):</strong> cần OQ cho model nhập tay (N3) và sự kiện đổi gán (N10) — ghi ở Phải sửa ở nguồn mục 5, 10 của trang ticket.</li></ul>
+<li><strong>Câu hỏi đề xuất (chưa cấp mã):</strong> cần OQ cho model nhập tay (N3); RC-08 khi đổi gán model PO đã chốt (H14, N10: không có sự kiện đổi gán model) — phiên áp dụng PC-08 cấp OQ (H13) và sửa nguồn theo Phải sửa ở nguồn mục 5, 10 của trang ticket; không có việc cho Dev.</li></ul>
 <nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← Ticket PID-00043</a><a href="../../../index.html#pids">Danh sách PID</a></nav>
 </main>
 <footer>SIRes · Spec kỹ thuật PID-00043 · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>

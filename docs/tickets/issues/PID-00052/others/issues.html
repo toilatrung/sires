@@ -36,7 +36,7 @@
 <ol><li>PO mở trang bằng trình duyệt, đánh dấu phương án, ghi điều kiện, người trả lời, ngày.</li>
 <li>Bấm <em>Sao chép câu trả lời</em> rồi dán vào phiên agent kèm lệnh <code>spec-clarify-skill PID-00052</code> (hoặc sửa thẳng dòng “Câu trả lời đã ghi” trong file).</li>
 <li>Agent chuyển mỗi câu trả lời thành <code>H&lt;n&gt;</code> ở mục 5 của trang ticket, cập nhật hồ sơ, đổi trạng thái phiếu thành “Đã chuyển vào hồ sơ (H<i>n</i>)”.</li></ol>
-<p>Câu hỏi nghiệp vụ chỉ PO trả lời; phiếu chưa phải câu trả lời khi “Câu trả lời đã ghi” còn trống. I1–I5 đã chốt theo đề xuất theo ủy quyền của PO (04/12/2026, PC-08), chờ PO xem lại; I6 chờ PO chốt.</p>
+<p>Câu hỏi nghiệp vụ chỉ PO trả lời; phiếu chưa phải câu trả lời khi “Câu trả lời đã ghi” còn trống. I1–I5 đã chốt theo đề xuất theo ủy quyền của PO (04/12/2026, PC-08), chờ PO xem lại; I6 PO chốt ở PC-08 mục 00052.C1 (05/12/2026), đã chuyển vào hồ sơ (H11).</p>
 
 <div class="table-wrap"><table><thead><tr><th scope="col">Phiếu</th><th scope="col">Vấn đề</th><th scope="col">Chặn</th><th scope="col">Trạng thái</th></tr></thead><tbody>
 <tr><td><a href="#i1">I1</a></td><td>Nhận <code>reference.deleted</code> khi research còn evidence của reference</td><td>không</td><td>Đã chuyển vào hồ sơ (H6)</td></tr>
@@ -44,7 +44,7 @@
 <tr><td><a href="#i3">I3</a></td><td>Ứng viên thuộc reference mà bản sao research thấy không còn hợp lệ</td><td>không</td><td>Đã chuyển vào hồ sơ (H8)</td></tr>
 <tr><td><a href="#i4">I4</a></td><td><code>createEvidenceBatch</code> khi project Archived, xóa mềm hoặc chưa có bản sao</td><td>không</td><td>Đã chuyển vào hồ sơ (H9)</td></tr>
 <tr><td><a href="#i5">I5</a></td><td>Khử trùng mục trong lô ghi của agent</td><td>không</td><td>Đã chuyển vào hồ sơ (H10)</td></tr>
-<tr><td><a href="#i6">I6</a></td><td>Hàm đổi vị trí code point dùng chung (PC-07 C7) chưa có chủ</td><td>có — S07, S08</td><td>Mở · Chờ PO chốt · PC-08 mục 00052.C1</td></tr>
+<tr><td><a href="#i6">I6</a></td><td>Hàm đổi vị trí code point dùng chung (PC-07 C7) chưa có chủ</td><td>có — S07, S08 (sau H11: chờ PID mới luồng contracts merge)</td><td>Đã chuyển vào hồ sơ (H11)</td></tr>
 </tbody></table></div>
 
 <article class="issue" id="i1" data-issue="I1">
@@ -199,8 +199,8 @@
 <tr><th scope="row">Vì sao quan trọng</th><td>PC-07 C7 chốt <code>charStart</code>, <code>charEnd</code> đếm theo Unicode code point, TypeScript đổi qua hàm dùng chung trong <code>libs/ts/contracts</code>. PID-00052 thuộc luồng research, không sửa <code>libs/ts/contracts</code> (quy tắc 1.4; <code>check-tracks.mjs</code> xếp thư mục đó vào luồng contracts). S07 cắt đoạn nguyên văn từ văn bản chunk theo vị trí của <code>verifyQuotes</code>; S08 cắt <code>before</code>, <code>after</code> theo code point (H5). Chuỗi JavaScript đếm UTF-16 nên cắt thẳng sẽ lệch khi có ký tự ngoài BMP.</td></tr>
 <tr><th scope="row">Nguồn</th><td><a href="../../../sign-offs/PC-07-consolidated.html">PC-07</a> mục C7; <code>scripts/development/check-tracks.mjs</code>; <code>libs/ts/contracts/src/</code> (chỉ có <code>index.ts</code>, <code>messages.check.ts</code>); <a href="../../PID-00078/index.html">PID-00078</a> (cùng cần hàm này)</td></tr>
 <tr><th scope="row">Ảnh hưởng</th><td>EC32, EC40; S07, S08 (AC01, EVID-RETRIEVAL-001-AC02, CTX-ISOLATION-001-AC01, DATA-PROV-001-AC01, EVID-INSPECTOR-001-AC01, UX-EVID-001-AC01)</td></tr>
-<tr><th scope="row">Chặn</th><td>có — S07, S08</td></tr>
-<tr><th scope="row">Trạng thái</th><td>Mở · Chờ PO chốt</td></tr>
+<tr><th scope="row">Chặn</th><td>có — S07, S08; sau quyết định (H11) S07, S08 chờ PID mới luồng contracts (chờ cấp mã ở phiên áp dụng PC-08) merge, không còn chờ phiếu này</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H11)</td></tr>
 </tbody></table></div>
 <div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
 <tr><td>A</td><td>PO cấp PID mới luồng contracts: hàm đổi code point ↔ chỉ số UTF-16 và cắt chuỗi theo code point trong <code>libs/ts/contracts</code>, có test ký tự ngoài BMP; S07, S08 chờ PID đó merge</td><td>Đúng C7 và quy tắc 1.4; PID-00078 và luồng web dùng lại; cần mã PID mới, S07, S08 chờ</td></tr>
@@ -218,8 +218,8 @@
 <label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
 <div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="ngày/tháng/năm"></label></div>
 </form>
-<p>Đưa vào PC-08 Phần I, mục 00052.C1 — chờ PO chốt (cần mã PID mới hoặc ngoại lệ quy tắc 1.4: không chốt theo ủy quyền).</p>
-<p><strong>Câu trả lời đã ghi:</strong> —</p>
+<p>Đưa vào PC-08 Phần I, mục 00052.C1 (cần mã PID mới hoặc ngoại lệ quy tắc 1.4: không chốt theo ủy quyền); PO chốt 05/12/2026.</p>
+<p><strong>Câu trả lời đã ghi:</strong> A — cấp PID mới luồng contracts cho hàm (dùng chung với PID-00078), PID-00052 S07, S08 chờ PID đó merge; mã PID mới chờ phiên áp dụng PC-08 cấp — PO Trịnh Quang Trung chốt ở <a href="../../../sign-offs/PC-08-sprint-01-clarify.html">PC-08</a> mục 00052.C1, 05/12/2026 → H11</p>
 </article>
 
 <section class="no-print">

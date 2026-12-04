@@ -31,7 +31,7 @@
 <h2 id="quy-tac">Quy tắc</h2>
 <ul><li>Giao việc: Agent Run Pending và lệnh <code>agent.run</code> (payload <code>AgentRunAssignment</code>) ghi qua outbox trong cùng giao dịch; queue <code>agent.run</code> quorum, ack thủ công, không tự thử lại — <a href="../../../../architecture/sections/05-workflow-engine-and-orchestration.html#s-5-2">kiến trúc 5.2</a>, <code>docs/api-design/events/asyncapi.yaml</code></li>
 <li>Chỉ giao khi workflow Running hoặc Created; workflow Interrupted chưa có Recovery decision thì không có Agent Run mới, không lời gọi provider — NFR-REC-002-AC01, CTX-RECOVERY-001-AC02</li>
-<li>Provider, model, Provider Connection của Agent Run lấy từ cấu hình hiệu lực của agent (<code>getAgentSetup</code>); <code>ready = false</code> thì không giao (I2) — CTX-ROUTING-001-AC02, <code>docs/api-design/internal/identity.yaml</code></li>
+<li>Provider, model, Provider Connection của Agent Run lấy từ cấu hình hiệu lực của agent (<code>getAgentSetup</code>); <code>ready = false</code> thì không giao, cổng trả lỗi miền “agent chưa sẵn sàng”, engine chuyển Step, Workflow Failed với mã lỗi mới (H10) — CTX-ROUTING-001-AC02, <code>docs/api-design/internal/identity.yaml</code></li>
 <li>Bắt tay: chỉ chấp nhận run Pending là run hiện hành của bước và workflow Running (hoặc Created với run đầu tiên); gọi lại cùng <code>consumerId</code> trả cùng work order; message giao lại sau sự cố nhận <code>409</code> — hợp đồng <code>startAgentRun</code></li>
 <li>Token Agent Run: <code>act.type = agent</code>, <code>sub = agent-core</code>, <code>agentScope</code>, <code>aud</code> là mảng service được đọc, hạn ≤ 5 phút, phát mới ở mọi heartbeat thành công — <a href="../../PID-00003/index.html#phien-1">PID-00003 H1, H3, H4</a>; <code>agentScope.read</code> = <code>contextScope</code> của registry — <a href="../../../../architecture/sections/10-security-architecture.html#s-10-4">kiến trúc 10.4</a></li>
 <li>Heartbeat cập nhật <code>workflow.heartbeat_at</code>; không có heartbeat trong 110 s → sweeper (PID-00046) chuyển Interrupted; hủy workflow → phản hồi heartbeat mang <code>cancelRequested</code> (H6) — <a href="../../../../architecture/sections/05-workflow-engine-and-orchestration.html#s-5-4">kiến trúc 5.4</a>, <a href="../../../../architecture/sections/05-workflow-engine-and-orchestration.html#s-5-5">5.5</a></li>
@@ -51,7 +51,7 @@
 <li><code>docs/api-design/internal/schemas.yaml</code> — <code>AgentRunAssignment</code>, <code>AgentRunWorkOrder</code>, <code>AgentRunControl</code>, <code>AgentRunResult</code>, <code>AgentRunFailure</code>, <code>ServiceTokenClaims</code>: có; thiếu <code>404</code> và lỗi thân yêu cầu ở heartbeat, result, failure (Phải sửa ở nguồn mục 4)</li>
 <li><code>docs/api-design/events/asyncapi.yaml</code> — lệnh <code>agent.run</code>, sự kiện <code>agent_run.status_changed</code>: có</li>
 <li><code>docs/api-design/internal/identity.yaml</code> (<code>getAgentSetup</code>, <code>getAgentPreferences</code>), <code>internal/agent-core.yaml</code> (<code>listAgentDefinitions</code>): có, <code>x-callers</code> gồm orchestration</li>
-<li><code>docs/database/ddl/orchestration.sql</code> — <code>app.agent_run</code>, <code>app.workflow</code>, <code>app.workflow_step</code>: có; <code>adapter_version</code> NOT NULL không có nguồn lúc Pending (I6)</li>
+<li><code>docs/database/ddl/orchestration.sql</code> — <code>app.agent_run</code>, <code>app.workflow</code>, <code>app.workflow_step</code>: có; <code>adapter_version</code>, <code>prompt_template_version</code> NOT NULL không có nguồn lúc Pending — H12: cho NULL tới khi có kết quả, S01 sửa DDL tham chiếu, database 6.2 và viết migration sau khi Tech lead trả lời DBQ orchestration</li>
 <li>Mã: <code>apps/orchestration/src/</code> (khung PID-00019, engine rỗng), <code>libs/ts/platform/src/outbox/</code> (<code>writeCommand</code>, <code>writeEvent</code>), <code>service-auth/token.ts</code> (<code>issueAgentRunToken</code>), <code>jobs/lease.ts</code>: có</li>
 <li>Ticket phụ thuộc: PID-00002, PID-00003, PID-00004, PID-00007 đã merge; PID-00046 chưa làm rõ (thiếu)</li></ul>
 <h2 id="output-phai-tao">Output phải tạo</h2>
@@ -60,7 +60,9 @@
 <li>O3 Test theo slice trong <code>engine/agent-run/</code> → S01–S09</li>
 <li>O4 Schema Drizzle <code>app.agent_run</code> trong <code>src/db/schema.ts</code> → S01</li>
 <li>O5 Sự kiện ở đường sweeper và hủy của engine → S06</li>
-<li>O6 README của orchestration → S09</li></ul>
+<li>O6 README của orchestration → S09</li>
+<li>O7 Migration custom SQL chỉ tiến cho hai cột phiên bản của <code>app.agent_run</code> (H12) → S01</li>
+<li>O8 DDL tham chiếu <code>docs/database/ddl/orchestration.sql</code> và database 6.2, sửa cùng PR (H12, H13) → S01</li></ul>
 <h2 id="thuat-ngu">Thuật ngữ</h2>
 <ul><li><code>AgentRun</code>, <code>agent_run</code> = Agent Run (PRD 1.5)</li>
 <li><code>Workflow</code>, <code>WorkflowStep</code> = Workflow, Workflow Step; <code>Checkpoint</code> = Checkpoint</li>

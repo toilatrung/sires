@@ -19,7 +19,7 @@
 <header class="site-header"><a class="brand" href="../../../../tickets/index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00054</span></header>
 <main id="main-content">
 <p class="eyebrow">Spec kỹ thuật · PID-00054</p><h1>PID-00054 — Image sandbox: TeX Live cố định, mermaid-cli + Chromium</h1>
-<p class="meta">Trạng thái biên soạn: Chờ duyệt · Xác nhận: Đề xuất — chờ PO duyệt · Ticket: <a href="../index.html">PID-00054</a> · Luồng: <code>sandbox-runner</code> · Giai đoạn: PH-02 · Soạn 05/11/2026 · Làm rõ 04/12/2026 (H1–H5, <a href="../index.html#s-5">trang ticket mục 5</a>) · Dev thực thi theo spec-execution-skill</p>
+<p class="meta">Trạng thái biên soạn: Chờ duyệt · Xác nhận: Đề xuất — chờ PO duyệt · Ticket: <a href="../index.html">PID-00054</a> · Luồng: <code>sandbox-runner</code> · Giai đoạn: PH-02 · Soạn 05/11/2026 · Làm rõ 04/12/2026 (H1–H5), PO chốt PC-08 05/12/2026 (H6–H9, <a href="../index.html#s-5">trang ticket mục 5</a>) · Dev thực thi theo spec-execution-skill</p>
 <details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#s-1">1. Phạm vi và căn cứ</a></li>
 <li><a href="#s-2">2. Input</a></li>
 <li><a href="#s-3">3. Output</a></li>
@@ -34,7 +34,7 @@
 <tr><th scope="row">Luồng, giai đoạn</th><td><code>sandbox-runner</code> · PH-02</td></tr>
 <tr><th scope="row">Ô trên FIG-301</th><td>Xây với stub · Image</td></tr>
 <tr><th scope="row">AC phủ trong spec</th><td>PID-00054-AC01, PID-00054-AC02, INT-LATEX-001-AC01, INT-LATEX-002-AC01, INT-DIAGRAM-002-AC01 (<a href="acceptance.html">acceptance</a>)</td></tr>
-<tr><th scope="row">Căn cứ</th><td><a href="../../../../architecture/sections/12-decisions-risks-and-open-issues.html#adr-11">ADR-11</a>; <a href="../../../../architecture/sections/09-sandbox-latex-and-diagrams.html#s-9-1">kiến trúc 9.1–9.4</a>; <a href="../../../../overview/sections/12-latex-manuscript-workspace.html#req-ms-buildenv-001">MS-BUILDENV-001</a>; <a href="../../../../overview/sections/20-assumptions-constraints-and-open-questions.html#oq-055">OQ-055</a>; H1–H5</td></tr>
+<tr><th scope="row">Căn cứ</th><td><a href="../../../../architecture/sections/12-decisions-risks-and-open-issues.html#adr-11">ADR-11</a>; <a href="../../../../architecture/sections/09-sandbox-latex-and-diagrams.html#s-9-1">kiến trúc 9.1–9.4</a>; <a href="../../../../overview/sections/12-latex-manuscript-workspace.html#req-ms-buildenv-001">MS-BUILDENV-001</a>; <a href="../../../../overview/sections/20-assumptions-constraints-and-open-questions.html#oq-055">OQ-055</a>; H1–H9</td></tr>
 <tr><th scope="row">Không làm ở spec này</th><td>Pool, controller (<a href="../../PID-00080/index.html">PID-00080</a>); node pool gVisor (<a href="../../PID-00112/index.html">PID-00112</a>); nhận <code>sandbox.build</code>, ánh xạ kết quả (<a href="../../PID-00096/index.html">PID-00096</a>); job CI build image, registry (PID infra mới, H1); LuaLaTeX (H5). Chi tiết: <a href="scope.html#ngoai-pham-vi">scope</a>.</td></tr>
 </tbody></table></div>
 
@@ -131,7 +131,7 @@ node scripts/docs/add-license.mjs --check</pre>
 <li><strong>Không làm:</strong> <code>COPY</code> từ <code>spikes/</code> vào image; tải package, font hay script khi chạy; cài LuaLaTeX; thêm test image vào <code>nx test</code> hay CI.</li>
 <li>File mới (<code>.sh</code>, <code>.tex</code>, <code>.bib</code>, <code>.mmd</code>, <code>.cnf</code>, Dockerfile) có khối giấy phép như file trong <code>spikes/</code>; <code>add-license.mjs --check</code> đạt.</li>
 <li><strong>Dừng và hỏi khi:</strong> package cần thêm kéo theo LuaLaTeX hay làm đổi năm TeX Live; Chromium không chạy được dưới runsc kể cả với <code>--no-sandbox</code>; cần sửa luồng khác (đề xuất PID riêng, quy tắc 1.4).</li>
-<li><strong>Câu hỏi đề xuất (chưa cấp mã):</strong> giữ hay bỏ hyperlink ngoài trong SVG, PDF khi hiển thị (cần OQ); “seccomp mặc định” ở kiến trúc 9.2 so với runsc mặc định không áp seccomp của Docker (cần AQ). Cả hai ở <a href="../index.html#sua-o-nguon">Phải sửa ở nguồn</a>, không chặn.</li></ul>
+<li><strong>Câu đã chốt ở PC-08, chờ cấp mã:</strong> hyperlink ngoài trong SVG, PDF giữ trong file, image không lọc hay xóa link; hiển thị dạng ảnh thuộc web (H6, cần OQ); giữ mặc định gVisor, không bật <code>--oci-seccomp</code>, sửa câu “seccomp mặc định” ở kiến trúc 9.2 (H7, cần AQ). Phiên áp dụng PC-08 cấp mã và sửa nguồn (<a href="../index.html#sua-o-nguon">Phải sửa ở nguồn</a>); không chặn, Dev không đổi gì thêm trong image.</li></ul>
 <nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← Ticket PID-00054</a><a href="../../../index.html#pids">Danh sách PID</a></nav>
 </main>
 <footer>SIRes · Spec kỹ thuật PID-00054 · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>

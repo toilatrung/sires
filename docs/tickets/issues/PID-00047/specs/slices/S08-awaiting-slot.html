@@ -23,13 +23,13 @@
 <li><a href="#kiem">Kiểm</a></li>
 <li><a href="#xong-khi">Xong khi</a></li></ul></details>
 
-<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây. Theo H5: slice riêng, không chặn slice khác. Bước giao bước đợi lượt dùng cổng giao việc của S01, nên chờ cùng câu trả lời I6.</p>
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây. Theo H5: slice riêng, không chặn slice khác. Bước giao bước đợi lượt dùng cổng giao việc của S01, nên chờ cùng câu trả lời DBQ orchestration (H12).</p>
 <div class="table-wrap"><table><tbody>
 <tr><th scope="row">AC</th><td>— (luật H5; test ở <code>specs/acceptance.html</code>)</td></tr>
 <tr><th scope="row">Output spec</th><td>O1, O3</td></tr>
 <tr><th scope="row">Bước spec</th><td>B9</td></tr>
 <tr><th scope="row">Edge case</th><td>EC41, EC42, EC43, EC44, EC45 (từ <code>specs/scope.html</code>)</td></tr>
-<tr><th scope="row">Phụ thuộc</th><td>S01, S04, S05; <a href="../../../PID-00046/index.html">PID-00046</a> merge vào <code>develop</code> (<code>WorkflowEngine</code>, cổng giao việc, schema <code>workflow</code>, <code>workflow_step</code>, ghi <code>awaiting_slot_since</code>, sweeper bỏ qua bước đợi lượt); bước 2, 3 chặn bởi <a href="../../others/issues.html#i6">I6</a> qua S01 bước 3</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01, S04, S05; <a href="../../../PID-00046/index.html">PID-00046</a> merge vào <code>develop</code> (<code>WorkflowEngine</code>, cổng giao việc, schema <code>workflow</code>, <code>workflow_step</code>, ghi <code>awaiting_slot_since</code>, sweeper bỏ qua bước đợi lượt); bước 2, 3 chặn bởi DBQ orchestration chưa được Tech lead trả lời (H12, H13), qua S01 bước 3, 4</td></tr>
 </tbody></table></div>
 <h2 id="lam">Làm</h2>
 <ol><li>Trong cổng giao việc (S01): dưới khóa theo tài khoản, đếm Agent Run <code>Pending</code> và <code>Running</code> của tài khoản; đạt giới hạn (cấu hình, mặc định 3) → không ghi Agent Run, không phát lệnh, engine ghi <code>awaiting_slot_since</code> của bước, cổng trả “đợi lượt” (EC41).</li>

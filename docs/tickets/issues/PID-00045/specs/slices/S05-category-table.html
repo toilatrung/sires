@@ -23,25 +23,30 @@
 <li><a href="#kiem">Kiểm</a></li>
 <li><a href="#xong-khi">Xong khi</a></li></ul></details>
 
-<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây. <strong>Chặn bởi <a href="../../../../../overview/sections/20-assumptions-constraints-and-open-questions.html#oq-124">OQ-124</a></strong> (mở 04/12/2026): PO chưa duyệt bảng action → category. Bảng nháp ở OQ-124 chưa phải câu trả lời; Dev không chép bảng nháp vào mã. Khi OQ-124 có câu trả lời, PO ghi vào mục 5 trang ticket rồi slice này mới làm.</p>
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây. Không còn chặn: PO trả lời <a href="../../../../../overview/sections/20-assumptions-constraints-and-open-questions.html#oq-124">OQ-124</a> ở <a href="../../../../sign-offs/PC-08-sprint-01-clarify.html">PC-08</a> mục 00045.C2 (H10, 05/12/2026) — duyệt bảng nháp ở OQ-124; gán lúc đọc; <code>action</code> chưa có trong bảng để trống <code>category</code>. OQ-124 chờ phiên áp dụng PC-08 đóng ở PRD và đồng bộ mô tả <code>AuditEvent.category</code> ở nguồn; không chặn slice này (schema không đổi).</p>
 <div class="table-wrap"><table><tbody>
-<tr><th scope="row">AC</th><td>Không có AC riêng; bảng do PO duyệt ở OQ-124 (hợp đồng <code>AuditEventCategory</code>: mỗi <code>action</code> thuộc đúng một nhóm)</td></tr>
+<tr><th scope="row">AC</th><td>Không có AC riêng; bảng nháp OQ-124 PO duyệt (H10)</td></tr>
 <tr><th scope="row">Output spec</th><td>O1 (bảng action → category), O3</td></tr>
 <tr><th scope="row">Bước spec</th><td>B6</td></tr>
-<tr><th scope="row">Edge case</th><td>EC25 (từ <code>specs/scope.html</code>)</td></tr>
-<tr><th scope="row">Phụ thuộc</th><td>S03; chặn bởi OQ-124</td></tr>
+<tr><th scope="row">Edge case</th><td>EC23, EC25, EC26 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S03</td></tr>
 </tbody></table></div>
 <h2 id="lam">Làm</h2>
-<ol><li>Điền bảng thật của S03 đúng câu trả lời OQ-124 (mỗi <code>action</code> một nhóm; <code>action</code> không có trong câu trả lời thì không thêm) — file: bảng action → category tạo ở S03 trong <code>apps/audit/src/events/</code>.</li>
-<li>Nếu câu trả lời OQ-124 chọn lưu nhóm lúc ghi (không phải gán lúc đọc): dừng, báo PO — cần DBQ, sửa DDL và hợp đồng ở nguồn trước (mục “Phải sửa ở nguồn” của trang ticket); không tự thêm cột hay migration.</li>
-<li>Nếu câu trả lời có nhóm mặc định cho <code>action</code> chưa có trong bảng: làm theo câu trả lời và sửa EC23 theo đó (PO ghi ở mục 5).</li>
-<li>Test bảng thật: mỗi <code>action</code> thuộc đúng một nhóm trong <code>approval</code>, <code>change</code>, <code>decision</code>, <code>agent_event</code>; vài <code>action</code> mẫu trong câu trả lời ra đúng nhóm — file: <code>apps/audit/src/events/events.spec.ts</code>.</li></ol>
+<ol><li>Điền bảng thật của S03 theo bảng nháp ở OQ-124 (PRD mục 20, cột ghi chú của OQ-124) PO đã duyệt, nguyên văn bốn nhóm — file: bảng action → category tạo ở S03 trong <code>apps/audit/src/events/</code>:
+<ul><li><code>approval</code> = action gắn APR-01–APR-09 → phần <code>apr</code> của bảng: APR-01, APR-02, APR-03, APR-04, APR-05, APR-06, APR-07, APR-08, APR-09 → <code>approval</code>, xét trước mục theo <code>action</code>. APR-10 không có trong bảng nháp: không vào phần <code>apr</code> (EC26).</li>
+<li><code>decision</code> = trả lời prompt không có APR, quyết định Recovery, bỏ qua hoặc chốt Deliberation, xác nhận “vẫn hợp lệ” của Needs Review, ghi đè mức hỗ trợ của claim.</li>
+<li><code>change</code> = tạo, sửa, khôi phục Project, Task, Manuscript Revision sửa trực tiếp, Reference, chọn reference, Context Item.</li>
+<li><code>agent_event</code> = Agent Run, chuyển trạng thái workflow do System, đầu ra của agent, Deliberation, hành động agent bị từ chối.</li></ul></li>
+<li>Mục theo <code>action</code> của <code>decision</code>, <code>change</code>, <code>agent_event</code>: lấy giá trị <code>action</code> cụ thể mà service nguồn phát (hợp đồng, hồ sơ PID của service nguồn, lời gọi <code>emitAudit(</code> trong <code>apps/</code> trên <code>develop</code> lúc làm slice) và xếp theo mô tả nhóm ở bước 1; chỗ bảng nháp phân theo người làm (“do System”, “của agent”, “hành động agent bị từ chối”) thì mục kèm loại actor (<code>actor_type</code>). Ghi bảng cuối (<code>action</code>, loại actor, nhóm, dòng bảng nháp làm căn cứ) ở <code>implement.md</code>.</li>
+<li>Không đưa vào bảng, để trống <code>category</code> (EC23): <code>action</code> không khớp rõ một mô tả của bảng nháp, gồm đăng nhập, truy cập bị từ chối không phải của agent, xuất audit trail, hủy, tạm dừng, tiếp tục workflow do Researcher; không đặt nhóm mặc định. Ghi danh sách <code>action</code> để trống ở <code>report.md</code>. Không thêm cột hay migration (gán lúc đọc, H10).</li>
+<li>Test bảng thật: mỗi khóa của bảng thuộc đúng một nhóm trong <code>approval</code>, <code>change</code>, <code>decision</code>, <code>agent_event</code>; mỗi APR-01–APR-09 ra <code>approval</code>, APR-10 không; vài <code>action</code> mẫu mỗi nhóm ra đúng nhóm; <code>action</code> để trống không có <code>category</code> — file: <code>apps/audit/src/events/events.spec.ts</code>.</li></ol>
 <h2 id="kiem">Kiểm</h2>
 <ul><li><code>pnpm nx run @sires/audit:test</code> → đạt</li>
 <li>Test: <code>apps/audit/src/events/events.spec.ts › category › đổi bảng áp cho sự kiện cũ</code> (EC25) vẫn đạt</li>
-<li>Test: <code>apps/audit/src/events/events.spec.ts › category › bảng thật khớp OQ-124</code> (tạo khi làm slice)</li></ul>
+<li>Test: <code>apps/audit/src/events/events.spec.ts › category › apr xét trước action</code> (EC26) vẫn đạt</li>
+<li>Test: <code>apps/audit/src/events/events.spec.ts › category › bảng thật khớp OQ-124</code> (tạo khi làm slice; EC23 với bảng thật)</li></ul>
 <h2 id="xong-khi">Xong khi</h2>
-<ul><li>Bảng thật đúng câu trả lời OQ-124 đã ghi ở trang ticket, mỗi <code>action</code> một nhóm; Audit Event cũ có <code>category</code> theo bảng mới mà không cần migration dữ liệu.</li></ul>
+<ul><li>Bảng thật đúng bảng nháp OQ-124 PO duyệt (H10): APR-01–APR-09 là <code>approval</code>, mục theo <code>action</code> (kèm loại actor khi cần) cho ba nhóm còn lại, mỗi khóa một nhóm; mỗi Audit Event nhiều nhất một nhóm; sự kiện không khớp bảng không có <code>category</code>; Audit Event cũ có <code>category</code> theo bảng mới mà không cần migration dữ liệu.</li></ul>
 <nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00045</a><a href="../../../index.html">Danh sách ticket</a></nav>
 </main>
 <footer>SIRes · Ticket PID-00045 · Slice S05 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>

@@ -29,10 +29,10 @@
 <tr><th scope="row">Output spec</th><td>O1, O9</td></tr>
 <tr><th scope="row">Bước spec</th><td>B7</td></tr>
 <tr><th scope="row">Edge case</th><td>EC25 (phần lô), EC27–EC36 (từ <a href="../scope.html#edge-case"><code>specs/scope.html</code></a>)</td></tr>
-<tr><th scope="row">Phụ thuộc</th><td>S01, S02, S03; bản sao của S04; chặn bởi phiếu <a href="../../others/issues.html#i6">I6</a> (hàm đổi vị trí code point dùng chung, PC-07 C7; PC-08 mục 00052.C1)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01, S02, S03; bản sao của S04; chặn bởi PID mới luồng contracts (hàm đổi vị trí code point dùng chung, PC-07 C7; chờ cấp mã ở phiên áp dụng PC-08) chưa merge — <a href="../../index.html#pc-08">H11</a> (phiếu <a href="../../others/issues.html#i6">I6</a>, PC-08 mục 00052.C1)</td></tr>
 </tbody></table></div>
 <h2 id="lam">Làm</h2>
-<ol><li>Trước khi bắt đầu: kiểm phiếu I6 đã chốt và hàm dùng chung đã có trên <code>develop</code> (hoặc PO cho cách khác). Chưa có → ghi “Bị chặn — phiếu I6” trong <code>report.md</code>, không tự viết hàm cắt chuỗi theo code point.</li>
+<ol><li>Trước khi bắt đầu: kiểm PID mới luồng contracts (hàm code point dùng chung, H11) đã merge và hàm đã có trên <code>develop</code>. Chưa có → ghi “Bị chặn — chờ PID hàm code point (H11)” trong <code>report.md</code>, không tự viết hàm cắt chuỗi theo code point.</li>
 <li>Controller nội bộ <code>createEvidenceBatch</code>: <code>ServiceAuthGuard</code>, <code>InternalCallers</code> [orchestration]; <code>Idempotency-Key</code> bắt buộc qua <code>Idempotent</code>/<code>idempotentTransaction</code> của thư viện nền; thân theo hợp đồng (tối đa 100 mục; rỗng → 201 rỗng).</li>
 <li>Project: xóa mềm hoặc không có bản sao → 404; Archived → 201, mọi mục <code>rejected</code> với <code>project_archived</code>, không ghi (H9).</li>
 <li>Từng mục, theo thứ tự: reference của tài khoản khác (tồn tại trong <code>replica.reference_state</code> với <code>account_id</code> khác, đọc bằng <code>_system</code>) → <code>not_found</code> và Audit Event <code>evidence.cross_account_denied</code>; reference không Trusted hoặc không được chọn Active → <code>reference_not_trusted</code>; gọi knowledge <code>getChunks</code> và <code>verifyQuotes</code> một lần cho cả lô: chunk không có, khác tài khoản hoặc khác <code>referenceId</code> → <code>not_found</code>; <code>found = false</code> → <code>validation_failed</code> (H3; message nêu chi tiết, không chứa quote).</li>

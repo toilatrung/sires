@@ -23,10 +23,10 @@
 <li><a href="#kiem">Kiểm</a></li>
 <li><a href="#xong-khi">Xong khi</a></li></ul></details>
 
-<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây. Audit nhận Audit Event mà service nguồn đã ghi trong giao dịch của nó (ADR-23) và lưu đúng một dòng mỗi <code>id</code>; không có migration mới (bảng <code>app.audit_event</code>, <code>app.inbox</code> đã có trong <code>apps/audit/migrations/0000_init.sql</code>, PID-00018).</p>
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây. Audit nhận Audit Event mà service nguồn đã ghi trong giao dịch của nó (ADR-23) và lưu đúng một dòng mỗi <code>id</code>; không có migration mới (bảng <code>app.audit_event</code>, <code>app.inbox</code> đã có trong <code>apps/audit/migrations/0000_init.sql</code>, PID-00018), trừ hai cột <code>provider</code>, <code>model</code> ở bước 7 khi H9 áp dụng.</p>
 <div class="table-wrap"><table><tbody>
 <tr><th scope="row">AC</th><td>PID-00045-AC01; CTX-AUDIT-001-AC03 (phần nhận: bỏ trường lạ, không log payload)</td></tr>
-<tr><th scope="row">Output spec</th><td>O2, O3, O5, O6, O7 (phần consumer), O9 (khi cần)</td></tr>
+<tr><th scope="row">Output spec</th><td>O2, O3, O5, O6, O7 (phần consumer), O9 (khi cần), O10 (khi H9 áp dụng)</td></tr>
 <tr><th scope="row">Bước spec</th><td>B1, B2</td></tr>
 <tr><th scope="row">Edge case</th><td>EC01–EC12 (từ <code>specs/scope.html</code>); EC03 phần sắp xếp kiểm ở S02</td></tr>
 <tr><th scope="row">Phụ thuộc</th><td>— (PID-00002, PID-00018 đã merge vào <code>develop</code>)</td></tr>
@@ -41,7 +41,8 @@
 <li>Ghi bằng giao dịch <code>_system</code> mà <code>EventConsumer</code> đưa vào: <code>INSERT … ON CONFLICT (id) DO NOTHING</code>, <code>source_service</code> = <code>event.producer</code>; không có câu lệnh UPDATE, DELETE (EC01, EC02).</li></ul></li>
 <li>Module <code>events</code> tạo <code>EventConsumer</code> với <code>service: 'audit'</code> (queue <code>audit.events</code>), <code>db</code> = <code>AuditDatabase.system</code>, chỉ một handler; <code>start()</code> khi ứng dụng khởi động mà không chờ broker, <code>stop()</code> khi tắt (EC11, EC12) — file: <code>apps/audit/src/events/events.module.ts</code> (tạo mới), <code>apps/audit/src/app.module.ts</code> (sửa).</li>
 <li>Test nhận sự kiện với Testcontainers PostgreSQL và RabbitMQ (<code>@sires/testing</code>): đăng <code>audit.recorded</code> lên <code>sires.events</code> rồi đọc bảng; test EC04 tự khai queue có DLX và <code>x-delivery-limit</code> rồi đọc queue dead-letter — file: <code>apps/audit/src/events/events.spec.ts</code> (tạo mới).</li>
-<li>Thêm phụ thuộc vào <code>apps/audit/package.json</code> chỉ khi service dùng trực tiếp gói đã có trong pnpm catalog (O9).</li></ol>
+<li>Thêm phụ thuộc vào <code>apps/audit/package.json</code> chỉ khi service dùng trực tiếp gói đã có trong pnpm catalog (O9).</li>
+<li>Chỉ khi, trước lúc làm slice này, hợp đồng <code>AuditEvent</code> trên <code>develop</code> đã có <code>provider</code>, <code>model</code> và Tech lead đã trả lời DBQ audit (H9, H11): migration mới thêm hai cột tùy chọn vào <code>app.audit_event</code> đúng câu trả lời DBQ, sửa DDL tham chiếu và dòng <code>audit_event</code> ở database 9.1 cùng PR; schema Drizzle (bước 1) có hai cột; handler lưu hai trường khi sự kiện có — file: <code>apps/audit/migrations/0001_*.sql</code> (tạo mới), <code>apps/audit/migrations/meta/_journal.json</code>, <code>apps/audit/src/db/migration.spec.ts</code> (sửa số migration), <code>docs/database/ddl/audit.sql</code>, <code>docs/database/sections/09-audit-and-platform.html</code> (O10). Chưa có thì bỏ bước này: <code>provider</code>, <code>model</code> là trường ngoài <code>AuditEvent</code> (EC07), không tự thêm cột (N5).</li></ol>
 <h2 id="kiem">Kiểm</h2>
 <ul><li><code>pnpm nx run @sires/audit:test</code> → đạt</li>
 <li>Test: <code>apps/audit/src/events/events.spec.ts › nhận › trùng id chỉ một dòng</code> (PID-00045-AC01, EC01)</li>
@@ -56,7 +57,8 @@
 <li>Test: <code>apps/audit/src/events/events.spec.ts › nhận › lỗi một lần rồi giao lại</code> (EC10)</li>
 <li>Test: <code>apps/audit/src/events/events.spec.ts › nhận › khởi động khi chưa có broker</code> (EC11)</li>
 <li>Test: <code>apps/audit/src/events/events.spec.ts › nhận › không nhận account.created</code> (EC12, H1)</li>
-<li><code>apps/audit/src/app.module.spec.ts</code> và <code>apps/audit/src/db/ddl-behaviour.spec.ts</code> (có sẵn) vẫn đạt</li></ul>
+<li><code>apps/audit/src/app.module.spec.ts</code> và <code>apps/audit/src/db/ddl-behaviour.spec.ts</code> (có sẵn) vẫn đạt</li>
+<li>Khi làm bước 7: <code>apps/audit/src/db/migration.spec.ts</code> (schema khớp DDL tham chiếu, chạy lần hai không đổi) đạt</li></ul>
 <h2 id="xong-khi">Xong khi</h2>
 <ul><li>Mỗi <code>audit.recorded</code> hợp lệ cho đúng một dòng <code>app.audit_event</code> dù giao bao nhiêu lần; sự kiện sai luật hay không khớp vỏ không được lưu và vào dead-letter; <code>summary</code> dài được cắt, không mất sự kiện; queue <code>audit.events</code> chỉ bind <code>audit.recorded</code>; service khởi động được khi broker chưa sẵn sàng.</li></ul>
 <nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00045</a><a href="../../../index.html">Danh sách ticket</a></nav>

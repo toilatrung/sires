@@ -19,7 +19,7 @@
 <header class="site-header"><a class="brand" href="../../../tickets/index.html"><img src="../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00054</span></header>
 <main id="main-content">
 <p class="eyebrow">Ticket · PID-00054</p><h1>PID-00054 — Image sandbox: TeX Live cố định, mermaid-cli + Chromium</h1>
-<p class="meta">Xác nhận: Đề xuất — chờ PO duyệt · Soạn 05/11/2026 · Làm rõ 04/12/2026 (sprint 1 PH-02) theo spec-clarify-skill · Dev thực thi theo spec-execution-skill</p>
+<p class="meta">Xác nhận: Đề xuất — chờ PO duyệt · Soạn 05/11/2026 · Làm rõ 04/12/2026 (sprint 1 PH-02) theo spec-clarify-skill · PO chốt PC-08 05/12/2026 · Dev thực thi theo spec-execution-skill</p>
 <details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#files">Tài liệu trong hồ sơ</a></li>
 <li><a href="#s-1">1. Ticket</a></li>
 <li><a href="#s-2">2. Tiêu chí nghiệm thu</a></li>
@@ -38,8 +38,8 @@
 <tr><th scope="row">Đợt song song</th><td>Đ2</td></tr>
 <tr><th scope="row">Phụ thuộc PID</th><td><a href="../PID-00031/index.html">PID-00031</a>, <a href="../PID-00032/index.html">PID-00032</a>, <a href="../PID-00010/index.html">PID-00010</a></td></tr>
 <tr><th scope="row">Căn cứ</th><td><a href="../../../architecture/sections/12-decisions-risks-and-open-issues.html#adr-11">ADR-11</a>, <a href="../../../architecture/sections/09-sandbox-latex-and-diagrams.html#s-9-2">kiến trúc 9.2</a>, <a href="../../../architecture/sections/09-sandbox-latex-and-diagrams.html#s-9-3">9.3</a>, <a href="../../../architecture/sections/09-sandbox-latex-and-diagrams.html#s-9-4">9.4</a>, <a href="../../../overview/sections/20-assumptions-constraints-and-open-questions.html#oq-055">OQ-055</a></td></tr>
-<tr><th scope="row">Làm rõ</th><td>04/12/2026 · spec-clarify-skill (sprint 1 PH-02)</td></tr>
-<tr><th scope="row">Trạng thái</th><td>Chưa sẵn sàng — chờ PO xem PC-08 (hồ sơ làm rõ 04/12/2026)</td></tr>
+<tr><th scope="row">Làm rõ</th><td>04/12/2026 · spec-clarify-skill (sprint 1 PH-02); PO chốt <a href="../../sign-offs/PC-08-sprint-01-clarify.html">PC-08</a> 05/12/2026 (H6–H9)</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Sẵn sàng — PO chốt PC-08 và xác nhận ngày 05/12/2026 (R-04); không slice nào bị chặn</td></tr>
 </tbody></table></div>
 
 <h2 id="files">Tài liệu trong hồ sơ</h2>
@@ -79,18 +79,18 @@
 
 <h2 id="s-3">3. Phụ thuộc</h2>
 <ul><li>PID phải xong trước: <a href="../PID-00031/index.html">PID-00031</a> SPK-06: sandbox LaTeX dưới gVisor (#39); <a href="../PID-00032/index.html">PID-00032</a> SPK-07: mermaid-cli + Chromium dưới gVisor không mạng (#45); <a href="../PID-00010/index.html">PID-00010</a> Dockerfile chung và Helm chart chung (#42) — cả ba đã merge vào <code>develop</code>; cổng PH-01 đạt 04/12/2026 (PC-07).</li>
-<li>Điểm QC còn lại của hai spike: PID-00031 G10 (thiếu kiểu nghiêng tiếng Việt) đóng theo H3; PID-00032 G1 (<code>--no-sandbox</code>) đóng theo H2; PID-00032 G2 (cấu hình runtime) ghi ở bằng chứng S05; PID-00032 G5 (link ngoài) ở Phải sửa ở nguồn mục 6.</li>
+<li>Điểm QC còn lại của hai spike: PID-00031 G10 (thiếu kiểu nghiêng tiếng Việt) đóng theo H3; PID-00032 G1 (<code>--no-sandbox</code>) đóng theo H2; PID-00032 G2 (cấu hình runtime) ghi ở bằng chứng S05, seccomp giữ mặc định gVisor theo H7; PID-00032 G5 (link ngoài) theo H6 (Phải sửa ở nguồn mục 6).</li>
 <li>OQ, AQ, DBQ đang chặn: không có.</li>
 <li>PID chờ PID này: <a href="../PID-00080/index.html">PID-00080</a>, <a href="../PID-00112/index.html">PID-00112</a>.</li></ul>
 
 <h2 id="s-4">4. Cổng sẵn sàng</h2>
 <div class="table-wrap"><table><thead><tr><th scope="col">Căn cứ</th><th scope="col">Spec</th><th scope="col">Phụ thuộc</th><th scope="col">Câu hỏi</th><th scope="col">Môi trường</th></tr></thead><tbody>
-<tr><td>Chưa: chờ PO xem PC-08 (hồ sơ làm rõ 04/12/2026)</td><td>Có, đã sửa theo H1–H5 và theo nguồn (mục 5)</td><td>Đạt: 3 PID PH-01 đã merge</td><td>H1–H5 PO trả lời; không có phiếu I; hai câu chờ PO ở PC-08 (00054.C1, 00054.C2), không chặn</td><td>H1: Docker Engine trong WSL, runsc cài bằng <code>setup-runsc.sh</code> (<a href="../PID-00031/index.html">PID-00031</a> H1); Dev kiểm bằng spec mục 2.5</td></tr>
+<tr><td>Sẵn sàng — PO chốt PC-08 và xác nhận ngày 05/12/2026 (R-04); không slice nào bị chặn</td><td>Có, đã sửa theo H1–H9 và theo nguồn (mục 5)</td><td>Đạt: 3 PID PH-01 đã merge</td><td>H1–H5 PO trả lời trong phiên; H6–H9 PO chốt ở PC-08 (00054.C1, 00054.C2, CH.C1, CH.C2); không có phiếu I; OQ, AQ chờ phiên áp dụng PC-08 cấp và đóng, không chặn</td><td>H1: Docker Engine trong WSL, runsc cài bằng <code>setup-runsc.sh</code> (<a href="../PID-00031/index.html">PID-00031</a> H1); Dev kiểm bằng spec mục 2.5</td></tr>
 </tbody></table></div>
 
 <h2 id="s-5">5. Làm rõ</h2>
 <h3 id="phien-1">Phiên 04/12/2026 — PO trả lời trong phiên</h3>
-<p>Làm rõ sprint 1 PH-02 theo spec-clarify-skill, phiên do PO giao. PO Trịnh Quang Trung trả lời năm câu trong phiên ngày 04/12/2026. PID không có Output triển khai <code>values.yaml</code> nên không ghi câu chung về staging. Không còn vấn đề cần phiếu I, nên không có mục chốt theo ủy quyền (PC-08); hai câu cần OQ hoặc AQ chờ PO ở PC-08 (mục Còn mở), không đổi hành vi của image.</p>
+<p>Làm rõ sprint 1 PH-02 theo spec-clarify-skill, phiên do PO giao. PO Trịnh Quang Trung trả lời năm câu trong phiên ngày 04/12/2026. PID không có Output triển khai <code>values.yaml</code> nên không ghi câu chung về staging. Không còn vấn đề cần phiếu I, nên không có mục chốt theo ủy quyền (PC-08); hai câu cần OQ hoặc AQ đưa lên PC-08, PO chốt ngày 05/12/2026 (H6, H7 ở <a href="#pc-08">mục PC-08</a> dưới đây), không đổi hành vi của image.</p>
 <ul>
 <li><strong>H1</strong>: Image kiểm ở đâu, có bắt buộc lượt gVisor không, có vào <code>nx test</code> hay CI không? → Đ: A — script kiểm riêng đặt trong thư mục image, chạy tay trên Docker trong WSL; bắt buộc một lượt runc (không mạng, rootfs chỉ đọc, UID 65532) và một lượt runsc (cài bằng <code>apps/sandbox-runner/spikes/spk-06/setup-runsc.sh</code> có sẵn); bằng chứng ở <code>agent/execution/PID-00054/</code>; không vào <code>nx test</code> hay CI. Job CI build image và smoke là PID infra riêng làm sau. — PO Trịnh Quang Trung, 04/12/2026, trong phiên · Ảnh hưởng: P6, P8, N4; mọi AC; S01–S05; spec 2.5, 3 (O5), 5, 6; Phải sửa ở nguồn mục 1.</li>
 <li><strong>H2</strong>: Chromium dưới gVisor phải chạy <code>--no-sandbox</code>; có chấp nhận không? → Đ: A — chấp nhận; ranh giới cô lập là gVisor (ADR-11), cấu hình container và chặn request; Dev chạy một ca dưới runsc khi bỏ cờ để ghi lỗi làm bằng chứng. — PO Trịnh Quang Trung, 04/12/2026, trong phiên · Ảnh hưởng: P7, P8; EC14; S04, S05; Phải sửa ở nguồn mục 2.</li>
@@ -108,21 +108,31 @@
 <li>Spec 2.5, 5, 6 và ticket mục 8: bỏ <code>pnpm local:up</code>, <code>pnpm --filter @sires/sandbox-runner dev</code>, <code>pnpm nx run @sires/sandbox-runner:test</code>, “test đơn vị”, “Testcontainers” → script kiểm chạy tay dưới runc và runsc (H1); thêm <code>--base origin/develop</code> cho <code>check-tracks.mjs</code>.</li>
 <li>Spec 3: O1, O2 ghi rõ file tạo mới; thêm O3–O5. Spec 1, 4.4, 4.7, 7 sửa theo H1–H5.</li>
 </ul>
+<h3 id="pc-08">PO chốt ở phiếu chốt PC-08 (05/12/2026)</h3>
+<ul>
+<li><strong>H6</strong>: Khi hiển thị sơ đồ (preview, PDF bản thảo), giữ hay bỏ hyperlink ngoài (<code>click … href</code>) còn trong SVG, PDF đầu ra (QC PID-00032 G5)? → Đ: giữ link trong file; preview hiển thị SVG dạng ảnh nên link không bấm được; PDF bản thảo giữ link như hyperref; không đổi image. Không chặn; EC17 giữ hành vi hiện tại. Cần OQ, cấp và đóng theo câu trả lời này (H9) · Ảnh hưởng: EC17, N5; S04; spec 7; Phải sửa ở nguồn mục 6 — PO Trịnh Quang Trung chốt ở <a href="../../sign-offs/PC-08-sprint-01-clarify.html">PC-08</a> mục 00054.C1, 05/12/2026.</li>
+<li><strong>H7</strong>: Node pool sandbox có bật <code>--oci-seccomp</code> trên runsc không, khi kiến trúc 9.2 ghi “seccomp mặc định” mà runsc mặc định không áp hồ sơ seccomp của Docker, Kubernetes vào sandbox? → Đ: giữ mặc định gVisor, không bật <code>--oci-seccomp</code>; sửa câu ở kiến trúc 9.2: seccomp của gVisor cho Sentry, hồ sơ seccomp của pod không áp bên trong sandbox. Không chặn; S05 ghi cấu hình runtime thật vào bằng chứng như hiện tại (QC PID-00032 G2). Cần AQ, cấp và đóng theo câu trả lời này (H9) · Ảnh hưởng: P8, N2; S05; spec 7; PID-00112; Phải sửa ở nguồn mục 4 — PO Trịnh Quang Trung chốt ở <a href="../../sign-offs/PC-08-sprint-01-clarify.html">PC-08</a> mục 00054.C2, 05/12/2026.</li>
+<li><strong>H8</strong>: Mở DBQ cho các thay đổi DDL phát sinh khi làm rõ sprint 1 thế nào? → Đ: mỗi service có thay đổi DDL một DBQ (workspace, orchestration, research, manuscript; audit nếu cần), cấp từ DBQ-17 ở database 13.3; Tech lead trả lời mục chặn slice trước; DDL tham chiếu và migration sửa cùng PR của PID chủ. PID này không sửa DDL, không có slice chờ DBQ; CHECK <code>compiler</code> trong <code>manuscript.sql</code> (Phải sửa ở nguồn mục 3) là DDL của manuscript, migration qua PID luồng manuscript · Ảnh hưởng: Phải sửa ở nguồn mục 3 — PO Trịnh Quang Trung chốt ở <a href="../../sign-offs/PC-08-sprint-01-clarify.html">PC-08</a> mục CH.C1, 05/12/2026.</li>
+<li><strong>H9</strong>: Cấp mã OQ, AQ cho các câu cần mã của sprint 1 thế nào? → Đ: cấp OQ từ OQ-130 (AQ cho kiến trúc) cho từng câu khi PO chốt Phần I; câu PO đã trả lời cấp OQ và đóng ngay theo câu trả lời, rồi sửa nguồn ở Phần IV. Ở PID này: OQ cho H6, AQ cho H7, OQ cho bỏ <code>lualatex</code> (H5) — cả ba cấp và đóng ngay theo câu trả lời; phiên áp dụng PC-08 cấp mã và sửa nguồn, hồ sơ này chưa ghi số mã · Ảnh hưởng: Phải sửa ở nguồn mục 3, 4, 6 — PO Trịnh Quang Trung chốt ở <a href="../../sign-offs/PC-08-sprint-01-clarify.html">PC-08</a> mục CH.C2, 05/12/2026.</li>
+</ul>
+<p><strong>Sửa trong hồ sơ theo H6–H9:</strong> scope P8, N2, N5, EC17; S04 bước 5; S05 bước 4, 5; spec 1, 7; brief mục Quy tắc; ghi chú thiết kế; Phụ thuộc, Cổng sẵn sàng, Phải sửa ở nguồn mục 3, 4, 6, Còn mở của trang này. Không đổi AC, slice hay điều kiện chặn.</p>
 <h3 id="sua-o-nguon">Phải sửa ở nguồn</h3>
+<p>PO giữ danh sách này ở PC-08 mục 00054.D (05/12/2026). Phiên áp dụng PC-08 cấp mã OQ, AQ và sửa nguồn trong PR vào <code>develop</code>; hồ sơ này không ghi số mã.</p>
 <ol>
 <li>PID infra mới (H1): job CI build hai image sandbox và smoke dưới runc; thêm runsc vào <code>scripts/development/setup-wsl.sh</code>; tên image đầy đủ và registry — PO cấp mã và đăng ký. Không chặn.</li>
 <li>Kiến trúc 12 (TR-04) và <a href="../../../architecture/sections/09-sandbox-latex-and-diagrams.html#s-9-4">9.4</a> (H2): ghi Chromium chạy <code>--no-sandbox</code> dưới gVisor; ranh giới cô lập là gVisor, cấu hình container và chặn request. Đóng QC PID-00032 G1 theo H2. Không chặn.</li>
-<li>Hợp đồng <code>docs/api-design/components/schemas/manuscript.yaml#/Compiler</code> (enum có <code>lualatex</code>), CHECK <code>compiler</code> trong <code>docs/database/ddl/manuscript.sql</code>, database mục 8, PRD 18 (<code>Manuscript.compiler</code>) trái OQ-055 và H5: đề xuất bỏ <code>lualatex</code> tới khi LuaLaTeX vào phạm vi — cần OQ; sửa hợp đồng bằng contract-updating-skill; PID-00096 từ chối job <code>lualatex</code>. Không chặn (image tự từ chối, EC11).</li>
-<li><a href="../../../architecture/sections/09-sandbox-latex-and-diagrams.html#s-9-2">Kiến trúc 9.2</a> ghi “seccomp mặc định”, trong khi runsc mặc định không áp hồ sơ seccomp của Docker hay Kubernetes vào sandbox (<code>oci-seccomp</code> tắt) — cần AQ; ảnh hưởng PID-00112. S05 chỉ ghi cấu hình thật vào bằng chứng (QC PID-00032 G2). Chờ PO ở PC-08 mục 00054.C2. Không chặn.</li>
+<li>Hợp đồng <code>docs/api-design/components/schemas/manuscript.yaml#/Compiler</code> (enum có <code>lualatex</code>), CHECK <code>compiler</code> trong <code>docs/database/ddl/manuscript.sql</code>, database mục 8, PRD 18 (<code>Manuscript.compiler</code>) trái OQ-055 và H5: đề xuất bỏ <code>lualatex</code> tới khi LuaLaTeX vào phạm vi — cần OQ, cấp và đóng ngay theo H5 (H9); sửa hợp đồng bằng contract-updating-skill; CHECK là DDL của manuscript, migration qua PID luồng manuscript (H8); PID-00096 từ chối job <code>lualatex</code>. Chờ phiên áp dụng PC-08 cấp mã và sửa. Không chặn (image tự từ chối, EC11).</li>
+<li><a href="../../../architecture/sections/09-sandbox-latex-and-diagrams.html#s-9-2">Kiến trúc 9.2</a> ghi “seccomp mặc định”, trong khi runsc mặc định không áp hồ sơ seccomp của Docker hay Kubernetes vào sandbox (<code>oci-seccomp</code> tắt). PO chốt giữ mặc định gVisor (H7, PC-08 mục 00054.C2): sửa câu ở 9.2 thành seccomp của gVisor cho Sentry, hồ sơ seccomp của pod không áp bên trong sandbox; node pool không bật <code>--oci-seccomp</code> (PID-00112). Cần AQ, cấp và đóng theo H7 (H9); chờ phiên áp dụng PC-08 cấp mã và sửa. S05 chỉ ghi cấu hình thật vào bằng chứng (QC PID-00032 G2). Không chặn.</li>
 <li><a href="../../../architecture/sections/09-sandbox-latex-and-diagrams.html#s-9-4">Kiến trúc 9.4</a>: mục tiêu parse dưới 1 giây chưa đạt ở SPK-07 (1,6–4 giây khi khởi động nguội; cần tiến trình ấm ở PID-00080, PID-00107); chưa nói request bị chặn và lỗi môi trường parse ánh xạ sang <code>status</code> nào — ghi cho PID-00096. Không chặn.</li>
-<li>Hyperlink ngoài còn trong SVG, PDF sau render (QC PID-00032 G5): giữ hay bỏ khi hiển thị — cần OQ, cho PID-00107 và web. Chờ PO ở PC-08 mục 00054.C1. Không chặn.</li>
+<li>Hyperlink ngoài còn trong SVG, PDF sau render (QC PID-00032 G5). PO chốt giữ link (H6, PC-08 mục 00054.C1); ghi vào <a href="../../../architecture/sections/09-sandbox-latex-and-diagrams.html#s-9-4">kiến trúc 9.4</a> và PRD 17 (INT-DIAGRAM): link giữ trong file, preview hiển thị SVG dạng ảnh nên link không bấm được, PDF bản thảo giữ link như hyperref, image không đổi. Phần cho <a href="../PID-00107/index.html">PID-00107</a> (kiểm nguồn Mermaid): không lọc, không từ chối <code>click … href</code> ngoài; phần cho web: hiển thị SVG dạng ảnh, không nhúng SVG vào trang. Cần OQ, cấp và đóng theo H6 (H9); chờ phiên áp dụng PC-08 cấp mã, sửa nguồn và chuyển phần cho PID-00107, web (hồ sơ này không sửa PID khác). Không chặn.</li>
 <li><a href="../../../architecture/sections/12-decisions-risks-and-open-issues.html#s-12-2">Kiến trúc 12.2</a> còn ghi SPK-06, SPK-07 “Chưa chạy”; PRD 20 <a href="../../../overview/sections/20-assumptions-constraints-and-open-questions.html#asm-07">ASM-07</a>, <a href="../../../overview/sections/20-assumptions-constraints-and-open-questions.html#asm-08">ASM-08</a> chưa ghi kết quả spike — cập nhật theo báo cáo PID-00031, PID-00032. Không chặn.</li>
 <li>QC PID-00031 G10 (XeLaTeX thiếu kiểu nghiêng DejaVu Serif): đóng theo H3 ở hồ sơ PID-00031. Không chặn.</li>
 </ol>
 <h3 id="con-mo">Còn mở</h3>
 <ul>
 <li>Phiếu I: không có.</li>
-<li>Chờ PO chốt ở PC-08, không chặn slice nào: hyperlink ngoài trong sơ đồ (Phải sửa ở nguồn mục 6, PC-08 mục 00054.C1, cần OQ); seccomp trong gVisor (mục 4, PC-08 mục 00054.C2, cần AQ).</li>
+<li>Hai câu trước đây chờ PO đã chốt ở PC-08 ngày 05/12/2026: hyperlink ngoài trong sơ đồ (H6, mục 00054.C1); seccomp trong gVisor (H7, mục 00054.C2). Còn chờ phiên áp dụng PC-08 cấp OQ, AQ (H9) và sửa nguồn (Phải sửa ở nguồn mục 3, 4, 6); không chặn slice nào.</li>
+<li>PO xác nhận Sẵn sàng ngày 05/12/2026 (R-04).</li>
 <li>OQ, AQ, DBQ có mã đang chặn: không có.</li>
 </ul>
 

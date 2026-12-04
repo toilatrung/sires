@@ -29,10 +29,10 @@
 <tr><th scope="row">Output spec</th><td>O1, O9</td></tr>
 <tr><th scope="row">Bước spec</th><td>B8</td></tr>
 <tr><th scope="row">Edge case</th><td>EC19, EC37–EC41 (từ <a href="../scope.html#edge-case"><code>specs/scope.html</code></a>)</td></tr>
-<tr><th scope="row">Phụ thuộc</th><td>S01, S03; chặn bởi phiếu <a href="../../others/issues.html#i6">I6</a> (hàm đổi vị trí code point dùng chung, PC-07 C7; PC-08 mục 00052.C1)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01, S03; chặn bởi PID mới luồng contracts (hàm đổi vị trí code point dùng chung, PC-07 C7; chờ cấp mã ở phiên áp dụng PC-08) chưa merge — <a href="../../index.html#pc-08">H11</a> (phiếu <a href="../../others/issues.html#i6">I6</a>, PC-08 mục 00052.C1)</td></tr>
 </tbody></table></div>
 <h2 id="lam">Làm</h2>
-<ol><li>Trước khi bắt đầu: kiểm phiếu I6 như S07; chưa có → ghi “Bị chặn — phiếu I6” cho S08.</li>
+<ol><li>Trước khi bắt đầu: kiểm PID mới luồng contracts (H11) như S07; chưa có → ghi “Bị chặn — chờ PID hàm code point (H11)” cho S08.</li>
 <li><code>getEvidence</code>: evidence của project trong tài khoản (khác → 404), cả Active, Excluded, Stale kèm <code>statusReason</code>.</li>
 <li><code>before</code>, <code>after</code>: gọi <code>getChunks</code> cho <code>chunkId</code>; cắt văn bản chunk trước và sau quote theo code point (H5) bằng hàm dùng chung; có <code>location.charStart</code> thì dùng vị trí, không có thì tìm quote trong văn bản chunk; chunk không còn hoặc knowledge lỗi → bỏ hai trường.</li>
 <li><code>reference</code>: <code>lookupReferences</code> của library; lỗi hoặc <code>notFound</code> → bỏ trường. <code>linkedClaimIds</code> từ <code>claim_evidence_link</code>; <code>linkedArtifactVersions</code> (TypedRef <code>artifact_version</code> kèm <code>artifactId</code>) từ <code>provenance_input</code> có input là evidence này và từ <code>artifact_version_id</code> của claim liên kết; <code>manuscriptUsages</code> rỗng (PC-07 E2).</li>

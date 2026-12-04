@@ -39,7 +39,7 @@
 <p>Câu hỏi nghiệp vụ chỉ PO trả lời; phiếu chưa phải câu trả lời khi “Câu trả lời đã ghi” còn trống.</p>
 
 <div class="table-wrap"><table><thead><tr><th scope="col">Phiếu</th><th scope="col">Vấn đề</th><th scope="col">Chặn</th><th scope="col">Trạng thái</th></tr></thead><tbody>
-<tr><td><a href="#i1">I1</a></td><td><code>provider</code>, <code>model</code> của Agent Run trong Audit Event (CTX-AUDIT-001-AC02, CTX-AUDIT-002)</td><td>không</td><td>Mở · Cần OQ · PC-08 mục 00045.C1</td></tr>
+<tr><td><a href="#i1">I1</a></td><td><code>provider</code>, <code>model</code> của Agent Run trong Audit Event (CTX-AUDIT-001-AC02, CTX-AUDIT-002)</td><td>không</td><td>Đã chuyển vào hồ sơ (H9)</td></tr>
 <tr><td><a href="#i2">I2</a></td><td>Biên lọc <code>from</code>, <code>to</code> của hai operation đọc Audit Event</td><td>không</td><td>Đã chuyển vào hồ sơ (H8)</td></tr>
 </tbody></table></div>
 
@@ -50,8 +50,8 @@
 <tr><th scope="row">Vì sao quan trọng</th><td>PRD đòi Audit Event của agent có <code>provider</code>, <code>model</code> và file export có hai trường này, nhưng hợp đồng, DDL và thư viện phát Audit Event của platform đều không có; thêm thì phải sửa hợp đồng, DDL, migration của audit và mọi service phát.</td></tr>
 <tr><th scope="row">Nguồn</th><td><a href="../../../../overview/sections/14-shared-context-and-orchestration-architecture.html#req-ctx-audit-001">CTX-AUDIT-001</a>-AC02 (“event ghi actor Synthesis Agent kèm agentRunId, provider và model”); CTX-AUDIT-002 Main Flow (mỗi event gồm “agentRunId, provider, model”); <code>docs/api-design/components/schemas/orchestration.yaml#/AuditEvent</code> và <code>common.yaml#/ActorRef</code> (không có <code>provider</code>, <code>model</code>); <code>docs/database/ddl/audit.sql</code> (<code>app.audit_event</code> không có cột); <code>libs/ts/platform/src/audit/audit.ts</code> (<code>AuditInput</code> không có trường)</td></tr>
 <tr><th scope="row">Ảnh hưởng</th><td>CTX-AUDIT-001-AC02 (phần <code>provider</code>, <code>model</code>); N5; S01, S02 nếu chọn A; export ở <a href="../../PID-00117/index.html">PID-00117</a></td></tr>
-<tr><th scope="row">Chặn</th><td>không</td></tr>
-<tr><th scope="row">Trạng thái</th><td>Mở · Cần OQ</td></tr>
+<tr><th scope="row">Chặn</th><td>không (sau H9 vẫn không: hợp đồng, DBQ audit chưa có trước khi Dev làm thì PID này làm không có hai trường)</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H9)</td></tr>
 </tbody></table></div>
 <div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
 <tr><td>A</td><td>Thêm <code>provider</code>, <code>model</code> tùy chọn vào <code>AuditEvent</code>, <code>app.audit_event</code> và <code>AuditInput</code>; service phát điền khi actor là agent</td><td>Cần OQ và DBQ; sửa hợp đồng, DDL, platform ở nguồn; audit thêm migration, consumer lưu, API trả hai trường (PID hoặc slice sau); test AC02 đủ</td></tr>
@@ -69,8 +69,8 @@
 <label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
 <div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
 </form>
-<p>Đưa vào PC-08 Phần I, mục 00045.C1 — chờ PO chốt (cần OQ, có thể cần DBQ: không chốt theo ủy quyền).</p>
-<p><strong>Câu trả lời đã ghi:</strong> —</p>
+<p>Đưa vào PC-08 Phần I, mục 00045.C1 (cần OQ, có thể cần DBQ: không chốt theo ủy quyền) — PO chốt 05/12/2026.</p>
+<p><strong>Câu trả lời đã ghi:</strong> A — thêm <code>provider</code>, <code>model</code> tùy chọn vào <code>AuditEvent</code>, <code>app.audit_event</code>, <code>AuditInput</code>; service phát điền khi actor là agent (cần OQ, DBQ audit; mã chờ cấp). Hợp đồng và câu trả lời DBQ audit có trước khi Dev làm thì S01, S02 của PID này gồm hai trường, kèm DDL tham chiếu và migration trong PR của PID này; chưa có thì PID này làm không có hai trường (N5), thêm sau qua PID khác — PO Trịnh Quang Trung chốt ở <a href="../../../sign-offs/PC-08-sprint-01-clarify.html">PC-08</a> mục 00045.C1, 05/12/2026 → H9</p>
 </article>
 
 <article class="issue" id="i2" data-issue="I2">
