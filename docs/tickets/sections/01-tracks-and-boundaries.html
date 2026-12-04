@@ -19,8 +19,8 @@
 <header class="site-header"><a class="brand" href="../index.html"><img src="../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>0.1 · 03/11/2026</span></header>
 <main id="main-content">
 <p class="eyebrow">Delivery Plan · Section 1</p><h1>1. Tracks and Source Boundaries</h1>
-<p class="meta">Trạng thái: Đề xuất — chờ PO duyệt · Cơ sở: kiến trúc <a href="../../architecture/sections/03-system-context-and-containers.html">3</a> (3.2 service, 3.4 monorepo, 3.6 quy tắc), <a href="../../architecture/sections/11-deployment-and-operations.html">11</a>; <a href="../../api-design/README.md">api-design</a>; <a href="../../database/index.html">database</a> (DEC-57); <a href="../../ui-design/README.md">ui-design</a></p>
-<div class="note"><p>Mục này định nghĩa <strong>luồng</strong> (track): một phần mã nguồn có thư mục riêng, database riêng (nếu có) và hợp đồng riêng, để một nhóm code trong luồng của mình mà không sửa mã của luồng khác. Kế hoạch chưa gán người cho luồng nào; phân công làm sau, ngoài tài liệu này.</p></div>
+<p class="meta">Trạng thái: Đã duyệt (PO 04/12/2026, <a href="../sign-offs/PC-07-consolidated.html">PC-07</a> H2) · Cơ sở: kiến trúc <a href="../../architecture/sections/03-system-context-and-containers.html">3</a> (3.2 service, 3.4 monorepo, 3.6 quy tắc), <a href="../../architecture/sections/11-deployment-and-operations.html">11</a>; <a href="../../api-design/README.md">api-design</a>; <a href="../../database/index.html">database</a> (DEC-57); <a href="../../ui-design/README.md">ui-design</a></p>
+<div class="note"><p>Mục này định nghĩa <strong>luồng</strong> (track): một phần mã nguồn có thư mục riêng, database riêng (nếu có) và hợp đồng riêng, để một nhóm code trong luồng của mình mà không sửa mã của luồng khác. Người theo luồng do PO phân công ngày 17/11/2026 (DEC-58), ghi ở <a href="../index.html#next">Bước tiếp theo</a> của trang mục lục và cột assignee của taskboard, không ghi ở mục này.</p></div>
 <details class="local-toc"><summary>Nội dung trong mục</summary><ul>
 <li><a href="#s-1-1">1.1. Điểm bắt đầu</a></li>
 <li><a href="#s-1-2">1.2. Luồng service</a></li>
@@ -39,7 +39,7 @@
 <tr><td id="entry-tooling">Công cụ</td><td>pnpm workspace + Nx cho TypeScript, uv workspace cho Python (ADR-21); mỗi project có target <code>build</code>, <code>lint</code>, <code>typecheck</code>, <code>test</code> chạy được dù chưa có logic.</td></tr>
 <tr><td id="entry-services">Service khung</td><td>Mỗi service khởi động được, trả <code>GET /health</code>, có cổng cố định khi chạy cục bộ, README ghi phạm vi sở hữu.</td></tr>
 <tr><td id="entry-local">Môi trường local</td><td>Docker compose: PostgreSQL 16 + pgvector (11 database <code>sires_&lt;service&gt;</code> và vai trò theo database 3.2, PID-00159), RabbitMQ, MinIO (kiến trúc 11.1); OIDC mock thay eTroy OIDC ở <code>http://localhost:9400</code> (<a href="../issues/PID-00160/index.html">PID-00160</a>, <a href="../../overview/sections/20-assumptions-constraints-and-open-questions.html#dec-65">DEC-65</a>).</td></tr>
-<tr><td id="entry-ci">CI</td><td>Pull request chạy lint, typecheck, test, build cho phần bị ảnh hưởng (<code>nx affected</code>), ruff và pytest cho Python, kiểm tra PR chạm nhiều luồng (1.4.1). Từ <code>PID-00009</code> (PO 12/11/2026): kiểm thay đổi trước, pull request vào <code>develop</code> bỏ qua job không liên quan, pull request vào <code>main</code> và push vào <code>main</code> chạy toàn bộ.</td></tr>
+<tr><td id="entry-ci">CI</td><td>Pull request chạy lint, typecheck, test, build cho phần bị ảnh hưởng (<code>nx affected</code>), ruff và pytest cho Python, kiểm tra PR chạm nhiều luồng (1.4.1). Từ <code>PID-00009</code> (PO 12/11/2026): kiểm thay đổi trước, pull request vào <code>develop</code> bỏ qua job không liên quan, pull request vào <code>main</code> và push vào <code>main</code> chạy toàn bộ. Tại mốc DEC-59 (04/12/2026), luồng <code>infra</code> sửa <code>push</code>, <code>nx-set-shas</code> của <code>ci.yml</code> cho <code>develop</code> (bước 3 ở <a href="02-phases-and-gates.html#moc-dec-59">mục 2, PH-01</a>; chưa làm).</td></tr>
 <tr><td id="entry-contracts">Sinh type</td><td><code>libs/ts/contracts</code> sinh được type từ <code>docs/api-design</code> (OpenAPI công khai, nội bộ).</td></tr>
 </tbody></table></div>
 <p><strong>Chưa thuộc scaffold</strong> (là việc của kế hoạch): logic nghiệp vụ, thư viện platform (RLS, outbox, inbox, idempotency, audit-emit, service token), migration, sinh type từ AsyncAPI và client Python, hạ tầng staging và production.</p>
@@ -91,7 +91,7 @@
 <li id="rule-1-4-8"><strong>Cấu hình triển khai riêng</strong> của service ở <code>apps/&lt;service&gt;/deploy/values.yaml</code>; chart chung ở <code>infra/helm</code> thuộc luồng <code>infra</code>.</li>
 <li id="rule-1-4-9"><strong>web chia theo khu vực tính năng</strong> (1.5): mỗi khu vực có thư mục, route và namespace i18n riêng, nên hai khu vực không sửa chung file dịch.</li>
 <li id="rule-1-4-10"><strong>Service lớn chia module con</strong> (1.6) để nhiều người làm cùng service mà ít đụng file của nhau.</li>
-<li id="rule-1-4-11"><strong>Nhánh mang tên luồng:</strong> <code>&lt;luồng&gt;/&lt;mô-tả-ngắn&gt;</code>, ví dụ <code>library/bibtex-parser</code>; vào <code>main</code> qua pull request.</li>
+<li id="rule-1-4-11"><strong>Nhánh mang tên luồng:</strong> <code>&lt;luồng&gt;/&lt;mô-tả-ngắn&gt;</code>, ví dụ <code>library/bibtex-parser</code>; tạo từ <code>develop</code> mới nhất, vào <code>develop</code> qua pull request, kể cả pull request tài liệu; <code>main</code> chỉ nhận <code>develop</code> qua pull request khi phát hành. Áp dụng từ 04/12/2026, khi PO xác nhận cổng ra PH-01 đạt (<a href="../../overview/sections/20-assumptions-constraints-and-open-questions.html#dec-59">DEC-59</a>, PC-07 A1, A3; việc tại mốc ở <a href="02-phases-and-gates.html#moc-dec-59">mục 2, PH-01</a>). Trước mốc, pull request vào <code>main</code>, trừ pull request mã của PID PH-02 trở đi vào <code>develop</code> sau QC độc lập (<a href="../../overview/sections/20-assumptions-constraints-and-open-questions.html#dec-63">DEC-63</a>).</li>
 <li id="rule-1-4-12"><strong>CODEOWNERS theo thư mục luồng</strong> được điền khi PO phân công. Trước đó, kiểm tra 1.4.1 chỉ cảnh báo, không chặn merge.</li>
 <li id="rule-1-4-13"><strong>Đầu ra đúng spec</strong> (PO chốt 20/11/2026). Đường dẫn và tên file, thư mục ở Đầu ra của ticket và ở spec mục 3 (Output O…) là bắt buộc: tạo đúng tên ở đúng chỗ, không tự đổi tên, gộp hay tách. Cần khác thì dừng, ghi trong <code>report.md</code> và báo PO trước khi làm; PO sửa hồ sơ bằng <code>spec-clarify-skill</code>, Dev làm theo hồ sơ mới. QC độc lập (<code>spec-converge-skill</code>) ghi mọi lệch tên hay đường dẫn là <code>contradicts</code> mức HIGH, chặn merge tới khi sửa.</li>
 </ol>
@@ -125,7 +125,7 @@
 
 <nav class="section-nav" aria-label="Điều hướng section"><a href="../index.html">Mục lục kế hoạch</a><a rel="next" href="02-phases-and-gates.html">Mục 2 →</a></nav>
 </main>
-<footer>AI Research Assistant (SIRes) · Delivery Plan · 0.1 (đề xuất). · © 2026 eTroy · <a href="../../../LICENSES.md">Non-commercial license</a></footer>
+<footer>AI Research Assistant (SIRes) · Delivery Plan · 0.1 (đã duyệt 04/12/2026). · © 2026 eTroy · <a href="../../../LICENSES.md">Non-commercial license</a></footer>
 </div>
 </body>
 </html>

@@ -23,7 +23,7 @@
 <li><a href="#ngoai-pham-vi">Ngoài phạm vi</a></li>
 <li><a href="#edge-case">Edge case</a></li></ul></details>
 
-<p>Dev chỉ làm những gì nằm trong “Phạm vi”. Việc thuộc “Ngoài phạm vi” mà có người yêu cầu trong phiên → ghi mục “Yêu cầu thêm” của <code>report.md</code>, không tự làm. Mỗi dòng dẫn nguồn: mã, đường dẫn#anchor, hoặc H1–H20 ở <a href="../index.html#s-5">trang ticket mục 5</a> (chốt theo đề xuất, PO ủy quyền 26/11/2026). Mọi test nằm trong <code>apps/web/src/features/project/</code> và chạy với mock của PID-00013.</p>
+<p>Dev chỉ làm những gì nằm trong “Phạm vi”. Việc thuộc “Ngoài phạm vi” mà có người yêu cầu trong phiên → ghi mục “Yêu cầu thêm” của <code>report.md</code>, không tự làm. Mỗi dòng dẫn nguồn: mã, đường dẫn#anchor, hoặc H1–H21 ở <a href="../index.html#s-5">trang ticket mục 5</a> (H1–H20 chốt theo đề xuất, PO ủy quyền 26/11/2026; H21 PC-07 F1, PO chốt 04/12/2026). Mọi test nằm trong <code>apps/web/src/features/project/</code> và chạy với mock của PID-00013.</p>
 <h2 id="pham-vi">Phạm vi</h2>
 <div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Nội dung</th><th scope="col">Nguồn</th><th scope="col">Slice</th></tr></thead><tbody>
 <tr><td>P1</td><td>Route <code>/projects/:projectId/overview</code>, <code>/projects/:projectId/chat</code> qua hợp đồng <code>Feature</code>; namespace i18n <code>project</code> vi, en; đang tải, trống, lỗi bằng component của shell</td><td>ticket “Gồm”; <code>apps/web/README.md</code>; spec B1, B4, B5</td><td>S01</td></tr>
@@ -40,12 +40,13 @@
 <tr><td>P12</td><td>Lỗi provider trong Chat: agent, mã lỗi, tên Provider Connection, hành động</td><td>spec 4.7; UX-STATE-006; H15</td><td>S06</td></tr>
 <tr><td>P13</td><td>Archived trong Chat: ẩn ô nhập, nhãn chỉ đọc, prompt Expired chỉ đọc</td><td>spec 4.7; UX-OVERVIEW-003; H14</td><td>S03, S05</td></tr>
 <tr><td>P14</td><td>Khổ hẹp: không cuộn ngang; khung context xếp xuống dưới</td><td>design.md §5; H16</td><td>S01, S06</td></tr>
+<tr><td>P15</td><td>Overview: khối “Bước tiếp theo gợi ý” là pending action Open cũ nhất của project (loại, tiêu đề, nút mở <code>deepLink</code>); tiêu đề khối không có “· Orchestrator”, không có câu lý do (thêm 04/12/2026)</td><td>UX-OVERVIEW-001; H21 (PC-07 F1, PO chốt); I2</td><td>S02</td></tr>
 </tbody></table></div>
 <h2 id="ngoai-pham-vi">Ngoài phạm vi</h2>
 <div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Nội dung</th><th scope="col">Vì sao</th><th scope="col">Ai/ở đâu</th></tr></thead><tbody>
 <tr><td>N1</td><td>Hội tụ với backend thật trên staging (gateway <code>chat.delta</code>, conversation, prompt, project)</td><td>D-UI: lượt này “Xây với mock”; Hội tụ ở cổng PH-03 (H1)</td><td>PID này lần sau, khi backend PH-03 (PID-00061, PID-00063, PID-00065…) xong và Phải sửa ở nguồn mục 1, 2 đã sửa</td></tr>
 <tr><td>N2</td><td>Thẻ đề xuất thảo luận (nút Thảo luận, Bỏ qua, chi phí, các bên)</td><td>Ticket “Không gồm”</td><td>PID-00084; tới lúc đó prompt loại này hiện bằng thẻ chuẩn của shell (H3, H18)</td></tr>
-<tr><td>N3</td><td>Khối “Bước tiếp theo gợi ý” của Overview</td><td>Hợp đồng không có nguồn dữ liệu; chờ PO (I1)</td><td>PO trả lời I1; slice S02 thêm khi có câu trả lời</td></tr>
+<tr><td>N3</td><td>Khối “Bước tiếp theo gợi ý” của Overview — đã chuyển vào phạm vi P15 ngày 04/12/2026</td><td>PO trả lời I1 (PC-07 F1): lấy pending action Open cũ nhất, không đổi hợp đồng (H21). Còn ngoài phạm vi: gợi ý do Orchestrator tính (<code>summary.nextStep</code>, phương án A) tới khi Orchestrator có khả năng gợi ý</td><td>S02; phần gợi ý của Orchestrator: hợp đồng và PID backend khi PO quyết</td></tr>
 <tr><td>N4</td><td>Số trên TopBar, rail; ô Active task trên rail</td><td>Phần khung (PID-00012 H1, S07)</td><td>PID-00012</td></tr>
 <tr><td>N5</td><td>Thẻ prompt (component), khung điện thoại, MobilePrompt</td><td>Shell làm thẻ (PID-00012 H8); trả lời trên điện thoại ở khu vực global (PID-00060 H3, H9)</td><td>PID-00012, PID-00060</td></tr>
 <tr><td>N6</td><td>Lưu trữ, xóa project từ Overview</td><td>Thuộc màn Projects (PID-00037); Overview chỉ có “Mở lại project” trong banner Archived</td><td>PID-00037</td></tr>
@@ -86,6 +87,8 @@
 <tr><td>EC29</td><td>Khung context: chưa có Plan baseline, không có active task, không có Reference được chọn, công tắc lĩnh vực nghiên cứu tắt</td><td>Mỗi dòng ghi “Chưa có”; lĩnh vực nghiên cứu ghi “Không gửi (tắt trong Profile)” kèm liên kết <code>/settings/profile</code></td><td><code>Chat.dc.html</code>; <code>SharedContextView</code>; H11</td><td><code>apps/web/src/features/project/chat.spec.tsx › khung context</code></td><td>S06</td></tr>
 <tr><td>EC30</td><td>Khổ dưới 1280 px và 390 px</td><td>Khung context xếp xuống dưới luồng chat; không cuộn ngang; Overview các khối xếp một cột</td><td>design.md §5; UX-RESP-001; H16</td><td>Thao tác tay trên preview web 1440×900, 1024×768, 390×844</td><td>S01, S06</td></tr>
 <tr><td>EC31</td><td>Đổi VI/EN khi đang gõ; đang tải; tải lỗi</td><td>Nhãn đổi, nội dung ô nhập giữ; skeleton của shell; lỗi theo UX-STATE-003 kèm “Thử lại”</td><td>UX-I18N-002; UX-STATE-001, UX-STATE-003</td><td><code>apps/web/src/features/project/chat.spec.tsx › đổi ngôn ngữ, đang tải, lỗi</code></td><td>S01</td></tr>
+<tr><td>EC32</td><td>Project có pending action Open, gồm nhiều loại; có <code>nextCursor</code> (pending action cũ nhất nằm ở trang sau)</td><td>Khối “Bước tiếp theo gợi ý” hiện pending action có <code>createdAt</code> nhỏ nhất trong mọi pending action Open của project (đọc tiếp các trang khi còn <code>nextCursor</code>): loại theo <code>kind</code> (cùng nhãn với “Chờ bạn”), tiêu đề <code>title</code>, nút mở <code>deepLink</code>; tiêu đề khối không có “· Orchestrator”, không có câu lý do; khối dùng cùng dữ liệu với danh sách “Chờ bạn” nên đọc lại cùng lúc với danh sách đó</td><td>UX-OVERVIEW-001; H21</td><td><code>apps/web/src/features/project/overview.spec.tsx › bước tiếp theo gợi ý</code></td><td>S02</td></tr>
+<tr><td>EC33</td><td>Project không có pending action Open (đã xử lý hết; project Archived)</td><td>Tới khi PO trả lời I2: không hiện khối “Bước tiếp theo gợi ý”, không thêm chữ hay nút mới; các khối khác của Overview giữ nguyên</td><td>H21; I2 (phương án an toàn)</td><td><code>apps/web/src/features/project/overview.spec.tsx › bước tiếp theo gợi ý</code></td><td>S02</td></tr>
 </tbody></table></div>
 <nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00058</a><a href="../../index.html">Danh sách ticket</a></nav>
 </main>

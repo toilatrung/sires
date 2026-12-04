@@ -122,3 +122,17 @@ ProjectIdFilter:
   required: false
   description: Lọc theo project; bỏ trống để lấy mọi project của tài khoản (Global Workspace).
   schema: { $ref: schemas/common.yaml#/Id }
+AuditEventCategoryFilter:
+  name: category
+  in: query
+  required: false
+  description: |
+    Chỉ Audit Event thuộc các nhóm này (`AuditEvent.category`, bộ lọc “Loại sự kiện” của Activity and History); nhiều
+    giá trị cách nhau bằng dấu phẩy. Sự kiện chưa có `category` (action chưa có trong bảng action → category) không khớp
+    giá trị nào. Bỏ trống: mọi nhóm. Thêm 04/12/2026 (PO chốt PC-07 F3; PID-00059 I2).
+  style: form
+  explode: false
+  schema:
+    type: array
+    minItems: 1
+    items: { $ref: schemas/orchestration.yaml#/AuditEventCategory }

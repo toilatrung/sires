@@ -1,0 +1,52 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S07 của ticket PID-00059.">
+<title>S07 — Khối Usage tổng hợp ở ProjectActivity | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00059</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00059</p><h1>S07 — Khối Usage tổng hợp ở ProjectActivity</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây. Thêm khi làm rõ lại 04/12/2026 theo H21 (PC-07 F2, PO chốt). <strong>Chặn</strong> tới khi có hai điều: thiết kế khối Usage ở <code>docs/ui-design/source/ProjectActivity.dc.html</code> (phiên ui-design do PO giao) và hợp đồng <code>getUsageSummary</code> đã vào <code>develop</code>. Trước đó Dev làm S01–S06, không tự dựng khối này.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>NFR-USAGE-002-AC01 (phần theo project); hiển thị theo NFR-USAGE-003, NFR-USAGE-004 như H14</td></tr>
+<tr><th scope="row">Output spec</th><td>O1 (ProjectActivity, khối Usage), O2 (mock <code>getUsageSummary</code>), O3</td></tr>
+<tr><th scope="row">Bước spec</th><td>B2, B6, B7, B8; H14, H21</td></tr>
+<tr><th scope="row">Edge case</th><td>EC38 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S02; <b>chặn bởi</b> thiết kế khối Usage (chưa có ngày 04/12/2026) và hợp đồng <code>GET /usage</code> (<code>getUsageSummary</code>, <code>UsageSummary</code>, <code>UsageTotal</code>, <code>UsageGroup</code>, <code>UsageGroupBy</code>) trên <code>develop</code>; tổng do orchestration tính khi Hội tụ</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Mock <code>getUsageSummary</code> trong <code>apps/web/src/features/monitoring/__mocks__/</code> (khu vực này giữ mock theo H6): fixture <code>total</code> bằng tổng của chính 10 Agent Run mẫu của EC26 (token in, token out, số lời gọi, <code>agentRunCount</code>, <code>noDataAgentRunCount</code>, <code>cost</code>, <code>costAgentRunCount</code>); khi request có <code>groupBy</code> thì trả <code>groups</code> có tổng bằng <code>total</code>. Fixture theo type sinh từ hợp đồng, không viết tay kiểu dữ liệu.</li>
+<li>Khối Usage ở <code>/projects/:projectId/activity</code> theo màn tham chiếu khi có: gọi <code>getUsageSummary</code> với <code>projectId</code> của trang; hiện đúng <code>UsageSummary.total</code> do backend trả, không tự cộng từ Agent Run.</li>
+<li>Hiển thị theo H14 (EC38): token in, token out, số lời gọi; trường <code>null</code> → “—”; <code>noDataAgentRunCount</code> lớn hơn 0 → nêu số Agent Run không có dữ liệu, không ước tính; chi phí chỉ khi <code>cost</code> khác <code>null</code>, kèm <code>currency</code> và nhãn “ước tính”; không có chặn, cảnh báo hay giới hạn ngân sách.</li>
+<li>Bộ lọc Task, agent, Provider Connection, khoảng thời gian (<code>taskId</code>, <code>agent</code>, <code>providerConnectionId</code>, <code>from</code>, <code>to</code>) và chiều nhóm (<code>groupBy</code>) theo đúng những gì thiết kế khối có; thiết kế không có thì không làm. Nhóm hiện tên Task, agent, kết nối từ <code>listTasks</code>, <code>listAgents</code>, <code>listProviderConnections</code> đã dùng ở S02–S05; <code>taskId</code> <code>null</code> là nhóm không gắn Task.</li>
+<li>Trạng thái: đang tải; chưa có Agent Run (<code>agentRunCount</code> = 0) → trống có lý do (UX-STATE-002); lỗi → báo lỗi trong khối kèm “Thử lại” (UX-STATE-003), phần còn lại của ProjectActivity vẫn dùng được. Chuỗi vi/en trong namespace của khu vực.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/web:test</code> → đạt</li>
+<li><code>apps/web/src/features/monitoring/activity.spec.tsx › usage tổng hợp theo project</code> (NFR-USAGE-002-AC01 phần theo project, EC38): request mang <code>projectId</code> của trang; số trên khối bằng <code>total</code> của mock; có Agent Run <code>noData</code>; <code>cost</code> <code>null</code> không hiện chi phí; lỗi có “Thử lại”</li>
+<li><code>node agent/skills/qc/sires-ui-review/scripts/check-ui.mjs apps/web/src</code> → không có lỗi ở <code>apps/web/src/features/monitoring/</code></li>
+<li>Thao tác tay trên mock: ProjectActivity có khối Usage ở 1440×900, 1024×768, đổi VI/EN; so với màn tham chiếu của khối</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Khối Usage của ProjectActivity hiện tổng usage của project đúng số backend trả, theo thiết kế khối; NFR-USAGE-002-AC01 phần theo project đạt</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00059</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00059 · Slice S07 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

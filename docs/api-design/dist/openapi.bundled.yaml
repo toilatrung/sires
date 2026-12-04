@@ -84,7 +84,7 @@ tags:
   - name: Diagrams
     description: Diagram Agent, Mermaid — PRD 13.
   - name: Orchestration
-    description: Workflow, Agent Run, khôi phục — PRD 8.5, 14.6–14.7.
+    description: Workflow, Agent Run, khôi phục, usage tổng hợp — PRD 8.5, 14.6–14.7, NFR-USAGE-002.
   - name: Deliberation
     description: Phiên thảo luận giữa Orchestrator và Analysis Agent, Deliberation Board, Context Snapshot — PRD 8.7, 14.9 (DEC-47).
   - name: Shared Context
@@ -2700,7 +2700,19 @@ paths:
       summary: Nhập kết quả đã chọn thành Reference chờ duyệt (từng cái hoặc theo lô)
       description: |
         Tạo Reference ở Pending Approval (Reference Processing Agent chuẩn hóa metadata) và pending action
-        `reference_approval`. Kết quả trùng với reference đã có được đánh dấu cảnh báo, không tạo bản sao.
+        `reference_approval`. Kết quả trùng với reference đã có được đánh dấu cảnh báo, không tạo bản sao, trừ khi Researcher
+        chọn “Tạo reference riêng” (dưới đây).
+
+        Trùng DOI (PO chốt 04/12/2026, PC-07 C1, DEC-66; LIB-IMPORT-001-AC03, LIB-METADATA-001, PRD 18.5): mục có DOI trùng
+        Trusted Reference của tài khoản không tự tạo reference mới; mục ở `importState.status = duplicate` kèm đề xuất gộp,
+        tức dùng reference có sẵn `duplicateOfReferenceId` (trạng thái ở `duplicateOfReferenceStatus`). DOI trùng reference
+        chưa Trusted (Pending Approval, Rejected, Revoked) tạm xử lý như trùng Trusted Reference (Assumption, chờ PO: DEC-66
+        chỉ nêu Trusted Reference). Khi metadata nguồn sai, Researcher chọn “Tạo reference riêng”: gửi lại mục đó trong một
+        lô mới, có mã trong cả `discoveredResultIds` và `createSeparateIds`; System tạo Reference Pending Approval mới dù
+        trùng DOI, reference mới mang `duplicateWarnings` (`matchedOn = doi`) trỏ reference có sẵn và được duyệt riêng, không
+        đi chung lô (LIB-APPROVAL-001, `decideReferences`). DOI không phải ràng buộc duy nhất (PRD 18.5). Nghi trùng (tiêu đề
+        chuẩn hóa, năm, tác giả đầu) vẫn tạo reference kèm `duplicateWarnings` (`title_author_year`) để Researcher gộp hoặc
+        giữ riêng như trước.
 
         Trạng thái từng mục (LIB-IMPORT-001 bước 1): mỗi kết quả gửi đi có `importState` (`queued` khi nhận lô, rồi
         `processing`, `created`, `duplicate` hoặc `failed` kèm `error`). Client đọc bằng `listDiscoveredResults` với
@@ -2711,6 +2723,8 @@ paths:
         - LIB-IMPORT-001
         - LIB-METADATA-001
         - DATA-IDEMP-001
+      x-decisions:
+        - DEC-66
       x-priority: P0
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -2728,6 +2742,16 @@ paths:
                   type: array
                   minItems: 1
                   maxItems: 200
+                  items:
+                    $ref: '#/components/schemas/Id'
+                createSeparateIds:
+                  type: array
+                  maxItems: 200
+                  description: |
+                    Mục Researcher chọn “Tạo reference riêng” khi trùng DOI vì metadata nguồn sai (PC-07 C1, DEC-66): mỗi mã phải có
+                    trong `discoveredResultIds`, không thì `400 validation_failed`. Mục không trùng DOI xử lý như bình thường.
+                    Bỏ trống: mục trùng DOI không tạo reference (`importState.status = duplicate`). Thêm 04/12/2026 (PO chốt
+                    PC-07 C1).
                   items:
                     $ref: '#/components/schemas/Id'
       responses:
@@ -2814,10 +2838,21 @@ paths:
         hoặc nhiều DOI (`dois`, tối đa 50), nội dung BibTeX (`bibtex`) hoặc RIS (`ris`); mỗi mục thành công ở `items`, mỗi mục
         lỗi ở `errors` (`input` nêu mục). `422` chỉ khi gửi một `doi` không phân giải được (giữ như trước). Thêm `dois`, `ris`
         27/11/2026 (chốt theo đề xuất, PO ủy quyền 26/11/2026; PID-00098 mục 5).
+
+        Trùng DOI (PO chốt 04/12/2026, PC-07 C1, DEC-66; LIB-IMPORT-002 “xử lý như LIB-IMPORT-001-AC03”,
+        LIB-IMPORT-002-AC02): mục có DOI trùng reference có sẵn theo cùng quy tắc như `importDiscoveredResults` (Trusted
+        Reference; reference chưa Trusted tạm xử lý như vậy, Assumption chờ PO) không tạo reference mới, nằm ở `duplicates`
+        kèm đề xuất gộp (dùng reference `duplicateOfReferenceId`); lệnh vẫn trả `201`. Researcher chọn “Tạo reference riêng”
+        khi metadata nguồn sai: gửi lại riêng mục đó (DOI, hoặc `duplicates[].entry` của BibTeX, RIS) với
+        `createSeparate = true`; reference mới ở Pending Approval mang `duplicateWarnings` (`matchedOn = doi`) và được duyệt
+        riêng (LIB-APPROVAL-001). PDF (`importReferenceFromPdf`) chưa có cách báo mục trùng và tạo riêng, chờ PO.
       x-requirements:
         - LIB-IMPORT-002
+        - LIB-IMPORT-001
         - LIB-METADATA-001
         - INT-SCHOLAR-006
+      x-decisions:
+        - DEC-66
       x-priority: P0
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -2830,7 +2865,9 @@ paths:
               $ref: '#/components/schemas/ReferenceManualCreate'
       responses:
         '201':
-          description: Reference đã tạo (một hoặc nhiều với nhiều DOI, BibTeX hay RIS nhiều mục).
+          description: |
+            Reference đã tạo (một hoặc nhiều với nhiều DOI, BibTeX hay RIS nhiều mục); mục trùng DOI ở `duplicates`, mục lỗi ở
+            `errors`.
           content:
             application/json:
               schema:
@@ -2853,6 +2890,31 @@ paths:
                               description: |
                                 Mục lỗi: DOI, citation key của entry BibTeX hoặc thẻ `ID` của bản ghi RIS (khi có), không thì
                                 số thứ tự của mục tính từ 1. Thêm 27/11/2026 (PID-00098 mục 5).
+                  duplicates:
+                    type: array
+                    description: |
+                      Mục trùng DOI với reference có sẵn trong tài khoản, không tạo reference (PC-07 C1, DEC-66). Không có mục nào khi
+                      request có `createSeparate = true`. Thêm 04/12/2026 (PO chốt PC-07 C1).
+                    items:
+                      type: object
+                      required:
+                        - input
+                        - duplicateOfReferenceId
+                        - duplicateOfReferenceStatus
+                      properties:
+                        input:
+                          type: string
+                          description: Mục trùng, cùng cách ghi với `errors[].input`.
+                        entry:
+                          type: string
+                          description: |
+                            Nguyên văn entry BibTeX hoặc bản ghi RIS của mục (chỉ khi nhập `bibtex`, `ris`), để giao diện gửi
+                            lại riêng mục này với `createSeparate = true` mà không tự phân tích nội dung.
+                        duplicateOfReferenceId:
+                          $ref: '#/components/schemas/Id'
+                          description: Reference có sẵn cùng DOI; đề xuất gộp là dùng reference này.
+                        duplicateOfReferenceStatus:
+                          $ref: '#/components/schemas/ReferenceApprovalStatus'
         '400':
           $ref: '#/components/responses/BadRequest'
         '422':
@@ -4968,6 +5030,72 @@ paths:
                 $ref: '#/components/schemas/DebugTranscript'
         '404':
           $ref: '#/components/responses/NotFound'
+  /usage:
+    get:
+      tags:
+        - Orchestration
+      operationId: getUsageSummary
+      summary: Usage tổng hợp theo project, Task, agent, Provider Connection và khoảng thời gian
+      description: |
+        Usage tổng hợp của tài khoản (NFR-USAGE-002), do orchestration (sở hữu Agent Run và usage, kiến trúc 3) tính từ
+        `usage` của các Agent Run, không cộng ở trình duyệt. Tập Agent Run được cộng: mọi Agent Run của tài khoản đã kết
+        thúc (Succeeded, Failed, Cancelled; có `endedAt`), kể cả Agent Run `discarded` vì usage đã phát sinh ở provider,
+        khớp mọi bộ lọc gửi kèm; Agent Run còn Pending hay Running chưa được cộng. Thời gian lọc theo `endedAt`: `from` tính
+        cả mốc, `to` không tính mốc; bỏ trống `from` là từ đầu, bỏ trống `to` là tới hiện tại; `from` ≥ `to` trả
+        `400 validation_failed`. Mã lọc (`projectId`, `taskId`, `providerConnectionId`) không thuộc tài khoản cho kết quả
+        rỗng (tổng bằng 0), không trả `404`, như `listWorkflows`.
+
+        `groupBy` chia tập Agent Run theo một chiều (`UsageGroupBy`); cộng các nhóm bằng `total`, sai lệch 0
+        (NFR-USAGE-002-AC01). Quy tắc cộng như `UsageTotal`: không ước tính, `noData` của Agent Run không thành số 0 ước
+        lượng mà được đếm ở `noDataAgentRunCount` (NFR-USAGE-001). Chi phí ước tính theo bảng giá không có ở đây (NFR-USAGE-003).
+
+        Đặt ở `paths/14-…` cạnh Agent Run vì mục 16 (NFR) không có file `paths/` riêng và orchestration là service sở hữu;
+        gateway định tuyến theo tag `Orchestration`. Thêm 04/12/2026 (PO chốt PC-07 F2, phương án A; PID-00059 I1).
+      x-requirements:
+        - NFR-USAGE-002
+        - NFR-USAGE-001
+      x-priority: P1
+      parameters:
+        - $ref: '#/components/parameters/ProjectIdFilter'
+        - name: taskId
+          in: query
+          schema:
+            $ref: '#/components/schemas/Id'
+        - name: agent
+          in: query
+          description: Agent của Agent Run; `analysis` gồm cả hai instance A, B.
+          schema:
+            $ref: '#/components/schemas/AgentName'
+        - name: providerConnectionId
+          in: query
+          schema:
+            $ref: '#/components/schemas/Id'
+        - name: from
+          in: query
+          description: Mốc đầu (tính cả mốc) theo `AgentRun.endedAt`.
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          description: Mốc cuối (không tính mốc) theo `AgentRun.endedAt`.
+          schema:
+            type: string
+            format: date-time
+        - name: groupBy
+          in: query
+          description: Chiều nhóm; bỏ trống thì chỉ trả `total`.
+          schema:
+            $ref: '#/components/schemas/UsageGroupBy'
+      responses:
+        '200':
+          description: Tổng usage và các nhóm (khi có `groupBy`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UsageSummary'
+        '400':
+          $ref: '#/components/responses/BadRequest'
   /projects/{projectId}/shared-context:
     parameters:
       - $ref: '#/components/parameters/ProjectId'
@@ -5389,6 +5517,10 @@ paths:
         - Audit
       operationId: listProjectAuditEvents
       summary: Activity and History của project
+      description: |
+        Lọc theo đối tượng, loại actor, nhóm sự kiện (`category`: Phê duyệt, Thay đổi, Quyết định, Sự kiện agent) và thời
+        gian (CTX-AUDIT-001). Lọc `category` chạy ở server theo bảng action → category do PO duyệt, nên mọi nơi lọc cho cùng
+        kết quả. Thêm lọc `category` 04/12/2026 (PO chốt PC-07 F3; PID-00059 I2).
       x-requirements:
         - CTX-AUDIT-001
         - DATA-AUDIT-001
@@ -5410,6 +5542,7 @@ paths:
               - researcher
               - agent
               - system
+        - $ref: '#/components/parameters/AuditEventCategoryFilter'
         - name: from
           in: query
           schema:
@@ -5443,7 +5576,10 @@ paths:
         - Audit
       operationId: exportProjectAuditEvents
       summary: Export audit trail của một project (JSON hoặc CSV)
-      description: Chỉ event của project này, không gồm event cấp tài khoản; không chứa API key. Ghi AuditEvent cho thao tác export.
+      description: |
+        Chỉ event của project này, không gồm event cấp tài khoản; không chứa API key. Ghi AuditEvent cho thao tác export.
+        JSON và CSV cùng tập trường (CTX-AUDIT-002), kể cả `category` (cột rỗng khi sự kiện chưa có nhóm). Không lọc theo
+        `category`: export gồm mọi Audit Event của project (CTX-AUDIT-002). Thêm `category` 04/12/2026 (PO chốt PC-07 F3).
       x-requirements:
         - CTX-AUDIT-002
         - NFR-RET-008
@@ -5484,7 +5620,8 @@ paths:
         LIB-LIFECYCLE-001-AC04 “lịch sử trạng thái, người thực hiện và lý do”): `objectType = reference`, `objectId` = mã
         reference; mỗi Audit Event có người (`actor`), thời điểm (`at`), chuyển trạng thái (`fromState`, `toState`), phiên bản
         metadata (`objectVersion`), lý do (thu hồi, từ chối, duyệt lại) trong `summary`. Thêm lọc 27/11/2026 (chốt theo đề xuất,
-        PO ủy quyền 26/11/2026; PID-00098 mục 7).
+        PO ủy quyền 26/11/2026; PID-00098 mục 7). Lọc nhóm sự kiện `category` như `listProjectAuditEvents`, thêm 04/12/2026
+        (PO chốt PC-07 F3).
       x-requirements:
         - CTX-AUDIT-001
         - UX-REF-003
@@ -5510,6 +5647,7 @@ paths:
               - researcher
               - agent
               - system
+        - $ref: '#/components/parameters/AuditEventCategoryFilter'
         - name: from
           in: query
           schema:
@@ -6741,7 +6879,8 @@ components:
         ước tính: `inputTokens`, `outputTokens`, `calls` = tổng các giá trị khác `null`; `cost` = tổng `usage.extra.cost` do
         provider trả về, `null` khi không Agent Run nào có. `agentRunCount`, `noDataAgentRunCount`, `costAgentRunCount`
         cho phép đối chiếu với danh sách Agent Run (`GET /workflows/{workflowId}/agent-runs?deliberationId=`). Các trường
-        đếm là Assumption của biên soạn (PRD 18.1 ghi `usageTotal {inputTokens, outputTokens, cost}`).
+        đếm là Assumption của biên soạn (PRD 18.1 ghi `usageTotal {inputTokens, outputTokens, cost}`). Cùng quy tắc cộng cho
+        usage tổng hợp của tài khoản (`UsageSummary`, `getUsageSummary`; NFR-USAGE-002), thêm 04/12/2026 (PC-07 F2).
       required:
         - inputTokens
         - outputTokens
@@ -7548,7 +7687,11 @@ components:
                 DISC-SCHOLAR-003, DISC-SCHOLAR-004; PC-05 GS-A1, GS-A2, GS-A5). `limit` là hạn mức hiệu lực ghi khi bắt đầu
                 (`googleScholar` của request hoặc `Preferences.googleScholarDiscovery`; `0` khi không dùng Google Scholar);
                 `used` là số lượt đã dùng, một lượt là một trang kết quả SerpApi. Lượt chưa dùng không chuyển sang lần chạy
-                khác. Thêm 27/11/2026 (chốt theo đề xuất, PO ủy quyền 26/11/2026; PID-00098 mục 1).
+                khác. Thêm 27/11/2026 (chốt theo đề xuất, PO ủy quyền 26/11/2026; PID-00098 mục 1). Nguồn số liệu (PO chốt
+                04/12/2026, PC-07 E1): orchestration giữ `limit`, `used` và gửi phần còn lại kèm lệnh tìm nội bộ tới library;
+                library gọi SerpApi, đếm lượt (cả hạn mức tháng của tài khoản) và trả số lượt đã dùng; orchestration cộng vào
+                `used` và ghi `limitReached` khi nhận kết quả Agent Run (`internal/library.yaml` `searchSourcesTool`,
+                `internal/schemas.yaml` `ScholarSearchReport`).
               required:
                 - limit
                 - used
@@ -8661,7 +8804,10 @@ components:
             trả theo hợp đồng của đội, Researcher không nhập SerpApi API key (DISC-SCHOLAR-003; PC-05 GS-A6). `limit` là cấu
             hình hệ thống, Researcher không đặt (Assumption của DISC-SCHOLAR-003). Hết hạn mức tháng thì lần chạy không gọi
             Google Scholar và xử lý như hết hạn mức của lần chạy (`Workflow.scholarSearch.limitReached.reason =
-            monthly_limit`). Thêm 27/11/2026 (chốt theo đề xuất, PO ủy quyền 26/11/2026; PID-00098 mục 1).
+            monthly_limit`). Thêm 27/11/2026 (chốt theo đề xuất, PO ủy quyền 26/11/2026; PID-00098 mục 1). library đếm `used`
+            theo tài khoản, cùng đơn vị lượt với hạn mức của lần chạy (PO chốt 04/12/2026, PC-07 E1). `limit` mặc định 250 lượt
+            mỗi tháng mỗi tài khoản cho dev và staging, đổi bằng cấu hình không sửa mã; số cho production chốt khi chọn gói
+            SerpApi (PO chốt 04/12/2026, PC-07 B5).
           required:
             - limit
             - used
@@ -8942,9 +9088,12 @@ components:
                 đang xử lý, đã tạo reference, trùng lặp, lỗi kèm lý do). Không có khi kết quả chưa được gửi nhập. `queued`: lô
                 đã nhận, chưa xử lý mục này; `processing`: Reference Processing Agent đang xử lý; `created`: đã tạo reference
                 Pending Approval (`importedReferenceId`, `status = Imported`), kể cả reference tạo ra có `duplicateWarnings`;
-                `duplicate`: trùng reference có sẵn (`duplicateOfReferenceId`) và không tạo reference mới (mô tả
-                `importDiscoveredResults`); `failed`: lỗi, lý do ở `error`. Gửi lại mục `failed` trong lô mới ghi đè trạng thái
-                này. Trạng thái này không quyết định cách xử lý trùng DOI (PRD 10 LIB-METADATA-001 và 18.5 còn chờ PO). Thêm 27/11/2026 (chốt theo đề xuất, PO ủy quyền 26/11/2026; PID-00098 mục 4).
+                `duplicate`: trùng DOI với reference có sẵn (`duplicateOfReferenceId`), không tạo reference mới, kèm đề xuất gộp
+                (mô tả `importDiscoveredResults`); `failed`: lỗi, lý do ở `error`. Gửi lại mục `failed` trong lô mới ghi đè trạng
+                thái này; gửi lại mục `duplicate` trong `createSeparateIds` của lô mới (“Tạo reference riêng”) cho `created`.
+                Thêm 27/11/2026 (chốt theo đề xuất, PO ủy quyền 26/11/2026; PID-00098 mục 4). Cách xử lý trùng DOI theo PO chốt
+                04/12/2026 (PC-07 C1, DEC-66; PRD 10 LIB-IMPORT-001-AC03 và PRD 18.5 nay khớp nhau): không tự tạo reference mới,
+                mục ở `duplicate` kèm đề xuất gộp; Researcher vẫn chọn được “Tạo reference riêng” khi metadata nguồn sai.
               required:
                 - workflowId
                 - status
@@ -9054,7 +9203,14 @@ components:
             duplicateWarnings:
               type: array
               readOnly: true
-              description: DOI/metadata trùng trong tài khoản — cảnh báo và đề xuất gộp, không chặn cứng (18.5).
+              description: |
+                Cảnh báo trùng kèm đề xuất gộp trên reference đã tạo; DOI không phải ràng buộc duy nhất (PRD 18.5). Lúc nhập,
+                mục trùng DOI không tự tạo reference mới mà ở trạng thái trùng lặp kèm đề xuất gộp (PO chốt 04/12/2026, PC-07 C1,
+                DEC-66; LIB-IMPORT-001-AC03, PRD 18.5). Vì vậy `matchedOn = doi` có ở reference Researcher chọn “Tạo reference
+                riêng” khi metadata nguồn sai (`createSeparateIds` của `importDiscoveredResults`, `createSeparate` của
+                `createReferenceManually`) — reference đó ở Pending Approval và được duyệt riêng, không đi chung lô
+                (LIB-APPROVAL-001) — hoặc ở reference trùng DOI sau khi sửa metadata. `title_author_year`: nghi trùng,
+                Researcher gộp hoặc giữ riêng (LIB-METADATA-001).
               items:
                 type: object
                 properties:
@@ -9087,7 +9243,16 @@ components:
         Nhập thủ công DOI, BibTeX hoặc RIS (LIB-IMPORT-002, INT-SCHOLAR-006). Reference tạo ra ở Pending Approval. PDF dùng
         `/references/pdf-imports`. Mỗi DOI, entry BibTeX hoặc bản ghi RIS là một mục; tối đa 50 mục mỗi lệnh như lô nhập
         (LIB-IMPORT-002 “giới hạn 50 mục mỗi lô”), hơn 50 mục trả `400 validation_failed` và không tạo reference nào. Thêm `dois`, `ris` 27/11/2026 (chốt theo đề xuất, PO ủy quyền 26/11/2026;
-        PID-00098 mục 5); `doi`, `bibtex` giữ nguyên.
+        PID-00098 mục 5); `doi`, `bibtex` giữ nguyên. `createSeparate` đi kèm mọi cách nhập (04/12/2026, PC-07 C1, DEC-66).
+      type: object
+      properties:
+        createSeparate:
+          type: boolean
+          description: |
+            “Tạo reference riêng” (PO chốt 04/12/2026, PC-07 C1, DEC-66): `true` thì mục trùng DOI với reference có sẵn vẫn được tạo
+            thành Reference Pending Approval mới, mang `duplicateWarnings` (`matchedOn = doi`), dùng khi metadata nguồn sai.
+            Vắng hoặc `false` (mặc định; không khai `default` trong schema để type sinh ra giữ trường này tùy chọn): mục trùng DOI không tạo reference, nằm ở `duplicates` của phản hồi (LIB-IMPORT-001-AC03).
+            Giao diện gửi `true` chỉ kèm mục Researcher đã chọn tạo riêng.
       oneOf:
         - type: object
           title: Theo DOI
@@ -10429,6 +10594,72 @@ components:
           $ref: '#/components/schemas/Timestamp'
         expiresAt:
           $ref: '#/components/schemas/Timestamp'
+    UsageGroupBy:
+      type: string
+      description: |
+        Chiều nhóm của `getUsageSummary` theo NFR-USAGE-002 (“theo project, Task, agent, Provider Connection và khoảng thời
+        gian”): `project`, `task`, `agent`, `providerConnection`. Khoảng thời gian là bộ lọc `from`, `to`, không phải chiều
+        nhóm. Thêm 04/12/2026 (PO chốt PC-07 F2, phương án A; PID-00059 I1).
+      enum:
+        - project
+        - task
+        - agent
+        - providerConnection
+    UsageGroup:
+      type: object
+      readOnly: true
+      description: |
+        Một nhóm của `UsageSummary.groups`; chỉ có trường khóa của chiều nhóm: `projectId` (`project`; `null` gom Agent Run
+        không thuộc project, ví dụ của Global AI Assistant), `taskId` (`task`; `null` gom Agent Run không gắn Task), `agent`
+        (`agent`; Analysis Agent gộp hai instance A, B — usage theo instance trong phiên thảo luận ở `usageByParticipant`,
+        NFR-USAGE-005), `providerConnectionId` kèm `provider` (`providerConnection`; cả kết nối đã xóa). Thêm 04/12/2026
+        (PC-07 F2).
+      required:
+        - usage
+      properties:
+        projectId:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        taskId:
+          type:
+            - string
+            - 'null'
+          format: uuid
+        agent:
+          $ref: '#/components/schemas/AgentName'
+        providerConnectionId:
+          $ref: '#/components/schemas/Id'
+        provider:
+          $ref: '#/components/schemas/ProviderName'
+        usage:
+          $ref: '#/components/schemas/UsageTotal'
+    UsageSummary:
+      type: object
+      readOnly: true
+      description: |
+        Usage tổng hợp của tài khoản trong phạm vi lọc của `getUsageSummary` (NFR-USAGE-002). orchestration cộng từ
+        `AgentRun.usage` theo quy tắc của `UsageTotal`: không ước tính, không dùng bảng giá (chi phí ước tính chỉ tính khi
+        hiển thị và gắn nhãn “ước tính”, NFR-USAGE-003). Có `groupBy` thì mỗi Agent Run trong phạm vi thuộc đúng một nhóm,
+        nên cộng `usage` của các nhóm bằng `total` (sai lệch 0, NFR-USAGE-002-AC01). Thêm 04/12/2026 (PO chốt PC-07 F2,
+        phương án A; PID-00059 I1).
+      required:
+        - total
+      properties:
+        groupBy:
+          allOf:
+            - $ref: '#/components/schemas/UsageGroupBy'
+          description: Chiều nhóm của request; không có khi request không gửi `groupBy`.
+        total:
+          $ref: '#/components/schemas/UsageTotal'
+        groups:
+          type: array
+          description: |
+            Chỉ có khi request có `groupBy`. Chỉ nhóm có ít nhất một Agent Run; không phân trang (số nhóm giới hạn bởi số
+            project, Task, agent, Provider Connection của tài khoản).
+          items:
+            $ref: '#/components/schemas/UsageGroup'
     ContextItemKind:
       type: string
       enum:
@@ -10762,6 +10993,18 @@ components:
       properties:
         note:
           type: string
+    AuditEventCategory:
+      type: string
+      description: |
+        Nhóm của Audit Event cho bộ lọc “Loại sự kiện” ở Activity and History (CTX-AUDIT-001 “lọc theo actor, loại, Task,
+        thời gian”): `approval` Phê duyệt, `change` Thay đổi, `decision` Quyết định, `agent_event` Sự kiện agent. Mỗi `action`
+        thuộc đúng một nhóm theo bảng action → category do PO duyệt; audit giữ bảng và gán nhóm (`AuditEvent.category`).
+        Thêm 04/12/2026 (PO chốt PC-07 F3, phương án A; PID-00059 I2).
+      enum:
+        - approval
+        - change
+        - decision
+        - agent_event
     AuditEvent:
       type: object
       readOnly: true
@@ -10801,6 +11044,16 @@ components:
           type: string
         apr:
           $ref: '#/components/schemas/AprCode'
+        category:
+          allOf:
+            - $ref: '#/components/schemas/AuditEventCategory'
+          description: |
+            Nhóm “Loại sự kiện” của sự kiện. audit gán theo `action` bằng bảng action → category do PO duyệt; service nguồn
+            không gửi trường này trong `audit.recorded`, có gửi thì audit bỏ qua. DDL tham chiếu `audit_event` không có cột
+            nhóm (DEC-57), nên audit tính theo bảng hiện hành khi trả và khi lọc; sửa bảng áp dụng cho cả Audit Event cũ.
+            `action` chưa có trong bảng thì không có `category` và sự kiện chỉ hiện khi không lọc theo `category`. Không nằm
+            trong `required` vì schema này cũng là payload `audit.recorded` của mọi service phát và bảng chưa phủ mọi
+            `action`. Thêm 04/12/2026 (PO chốt PC-07 F3, phương án A; PID-00059 I2).
         summary:
           type: string
         correlationId:
@@ -11089,3 +11342,18 @@ components:
       required: true
       schema:
         $ref: '#/components/schemas/Id'
+    AuditEventCategoryFilter:
+      name: category
+      in: query
+      required: false
+      description: |
+        Chỉ Audit Event thuộc các nhóm này (`AuditEvent.category`, bộ lọc “Loại sự kiện” của Activity and History); nhiều
+        giá trị cách nhau bằng dấu phẩy. Sự kiện chưa có `category` (action chưa có trong bảng action → category) không khớp
+        giá trị nào. Bỏ trống: mọi nhóm. Thêm 04/12/2026 (PO chốt PC-07 F3; PID-00059 I2).
+      style: form
+      explode: false
+      schema:
+        type: array
+        minItems: 1
+        items:
+          $ref: '#/components/schemas/AuditEventCategory'

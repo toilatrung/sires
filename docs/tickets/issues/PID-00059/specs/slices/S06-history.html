@@ -23,24 +23,25 @@
 <li><a href="#kiem">Kiểm</a></li>
 <li><a href="#xong-khi">Xong khi</a></li></ul></details>
 
-<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây. Theo H16 (chốt theo đề xuất, PO ủy quyền 26/11/2026). Lọc “Thay đổi”, “Quyết định” chờ PO trả lời I2.</p>
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây. Theo H16 (chốt theo đề xuất, PO ủy quyền 26/11/2026) và H22 (PC-07 F3, PO chốt 04/12/2026): lọc Loại sự kiện đủ bốn nhóm theo <code>AuditEvent.category</code> trên server, thay cách lọc theo <code>apr</code>, actor trên mục đã tải. Lượt Dev kế tiếp sửa mục 3 và thêm EC39.</p>
 <div class="table-wrap"><table><tbody>
 <tr><th scope="row">AC</th><td>Không có AC riêng của ticket; phủ P10 History và CTX-AUDIT-001 (phần xem)</td></tr>
 <tr><th scope="row">Output spec</th><td>O1 (History), O7</td></tr>
-<tr><th scope="row">Bước spec</th><td>B4, B6, B8; H16</td></tr>
-<tr><th scope="row">Edge case</th><td>EC33, EC34, EC35 (từ <code>specs/scope.html</code>)</td></tr>
-<tr><th scope="row">Phụ thuộc</th><td>S01; <code>listTasks</code> của planning cho bộ lọc Task khi chạy dev</td></tr>
+<tr><th scope="row">Bước spec</th><td>B4, B6, B8; H16, H22</td></tr>
+<tr><th scope="row">Edge case</th><td>EC33, EC34, EC35, EC39 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01; <code>listTasks</code> của planning cho bộ lọc Task khi chạy dev; tham số <code>category</code> và trường <code>AuditEvent.category</code> của hợp đồng (PC-07 F3) có trên nhánh đích. Gán category cho từng action là việc của service audit theo bảng action → category PO duyệt; web chỉ gửi tham số và hiện giá trị trả về</td></tr>
 </tbody></table></div>
 <h2 id="lam">Làm</h2>
 <ol><li><code>/projects/:projectId/history</code> theo <code>History</code>: câu “Audit trail bất biến của mọi actor. Chỉ đọc.”; bảng Thời điểm, Actor (Researcher, tên agent, System), Loại, Sự kiện (<code>summary</code>, không có thì <code>action</code>), Đối tượng (<code>objectType</code> và liên kết khi có route); mới nhất trước; “Xem thêm” theo <code>nextCursor</code>; không có nút sửa, xóa; nội dung dạng chữ (EC35).</li>
 <li>Lọc Actor: Tất cả, Researcher (<code>actorType=researcher</code>), Orchestrator và Specialist Agent (<code>actorType=agent</code>, phân biệt theo <code>actor.agent</code> trên mục đã tải), System (EC33).</li>
-<li>Lọc Loại sự kiện: Tất cả, “Phê duyệt” (<code>apr</code> có giá trị), “Sự kiện agent” (<code>actor.type = agent</code>) trên mục đã tải; “Thay đổi”, “Quyết định” không hiện tới khi PO trả lời I2. Lọc Task: danh sách từ <code>listTasks</code>, gửi <code>objectType=task</code>, <code>objectId</code> (EC34).</li></ol>
+<li>Lọc Loại sự kiện (sửa 04/12/2026, H22): Tất cả (không gửi <code>category</code>), “Phê duyệt”, “Thay đổi”, “Quyết định”, “Sự kiện agent” gửi <code>category</code> = <code>approval</code>, <code>change</code>, <code>decision</code>, <code>agent_event</code> cho <code>listProjectAuditEvents</code>; chọn một nhóm mỗi lần; kết hợp được với lọc Actor và Task; đổi bộ lọc thì đọc lại từ trang đầu. Bỏ cách lọc theo <code>apr</code>, <code>actor.type</code> trên mục đã tải. Lọc Task: danh sách từ <code>listTasks</code>, gửi <code>objectType=task</code>, <code>objectId</code> (EC34).</li>
+<li>Cột Loại hiện nhóm theo <code>category</code>; sự kiện không có <code>category</code> ghi “—” và chỉ xuất hiện khi Loại sự kiện là Tất cả (EC39). Mock <code>listProjectAuditEvents</code> nhận tham số <code>category</code> và fixture có ít nhất một sự kiện mỗi nhóm cùng một sự kiện không có <code>category</code>.</li></ol>
 <h2 id="kiem">Kiểm</h2>
 <ul><li><code>pnpm nx run @sires/web:test</code> → đạt</li>
-<li><code>apps/web/src/features/monitoring/history.spec.tsx › lọc actor</code> (EC33); <code>› lọc loại và Task</code> (EC34); <code>› bảng chỉ đọc</code> (EC35)</li>
+<li><code>apps/web/src/features/monitoring/history.spec.tsx › lọc actor</code> (EC33); <code>› lọc loại và Task</code> (EC34, kiểm request mang <code>category</code> đúng nhóm); <code>› bảng chỉ đọc</code> (EC35); <code>› sự kiện chưa có nhóm</code> (EC39)</li>
 <li><code>node agent/skills/qc/sires-ui-review/scripts/check-ui.mjs apps/web/src</code> → không có lỗi ở <code>apps/web/src/features/monitoring/</code></li></ul>
 <h2 id="xong-khi">Xong khi</h2>
-<ul><li>History hiện audit trail chỉ đọc với các bộ lọc có nguồn</li></ul>
+<ul><li>History hiện audit trail chỉ đọc; lọc Loại sự kiện đủ bốn nhóm qua tham số <code>category</code>; sự kiện chưa có nhóm ghi “—”</li></ul>
 <nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00059</a><a href="../../../index.html">Danh sách ticket</a></nav>
 </main>
 <footer>SIRes · Ticket PID-00059 · Slice S06 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>

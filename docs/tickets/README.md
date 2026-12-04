@@ -2,7 +2,7 @@
 
 Kế hoạch chung để triển khai SIRes: bắt đầu khi monorepo đã có scaffold và cấu trúc đầy đủ, kết thúc khi deploy production. Kế hoạch chia theo luồng service để mỗi nhóm code trong thư mục của mình, không sửa mã nguồn của nhóm khác. PRD không còn kế hoạch theo milestone (DEC-49); đây là kế hoạch triển khai riêng đó.
 
-Trạng thái: **Đề xuất — chờ PO duyệt** (phiên bản 0.1, 03/11/2026). Việc đã chia thành PID (05/11/2026, đề xuất); chưa ước lượng, chưa gắn ngày, chưa phân công người.
+Trạng thái: **Đã duyệt** — PO duyệt 04/12/2026 phiên bản 0.1 (03/11/2026) kèm các sửa đã áp dụng tới ngày duyệt ([phiếu chốt PC-07](sign-offs/PC-07-consolidated.html) H2). Việc đã chia thành PID (05/11/2026); chưa ước lượng, chưa gắn ngày; người theo luồng đã phân công ở DEC-58 (17/11/2026).
 
 ## Cấu trúc thư mục
 
@@ -33,7 +33,7 @@ Stylesheet dùng chung `../overview/assets/styles.css` và logo `../overview/ass
 
 ## Theo dõi ticket
 
-**Đề xuất — chờ PO duyệt**, cùng trạng thái với kế hoạch này. Riêng nơi ghi trạng thái thực hiện đã chốt ở [OQ-107](sections/04-dependencies-risks-and-questions.html#oq-107) (PO 05/11/2026): `agent/execution/PID-NNNNN/report.md` trên nhánh của ticket, Dev commit và push khi đặt hoặc đổi trạng thái, [taskboard](../../agent/execution/taskboard.html) đọc từ đó.
+**Đã duyệt** cùng kế hoạch này (PO 04/12/2026, PC-07 H2). Riêng nơi ghi trạng thái thực hiện đã chốt ở [OQ-107](sections/04-dependencies-risks-and-questions.html#oq-107) (PO 05/11/2026): `agent/execution/PID-NNNNN/report.md` trên nhánh của ticket, Dev commit và push khi đặt hoặc đổi trạng thái, [taskboard](../../agent/execution/taskboard.html) đọc từ đó.
 
 FIG-301 là kế hoạch tĩnh: ô trên sơ đồ không đổi khi ticket xong. Tiến độ đọc theo ba mức:
 
@@ -43,7 +43,7 @@ FIG-301 là kế hoạch tĩnh: ô trên sơ đồ không đổi khi ticket xong
 | Ô trên FIG-301 | Mọi ticket cùng luồng và cùng `PH-NN` | Mọi ticket của ô đã xong hoặc đã hủy. Ô Duy trì có thể không có ticket |
 | Giai đoạn | Mọi ô trong cột `PH-NN` | Cổng ra đạt và PO xác nhận; kết quả ghi vào nhật ký [../docs_context.md](../docs_context.md) |
 
-Ô Xây kiểm với stub. Ô Hội tụ thêm giá trị deploy staging của luồng. Việc chạy chung trên staging và báo cáo cổng thuộc PID kiểm cổng của luồng `e2e`.
+Ô Xây kiểm với stub. Ô Hội tụ thêm giá trị deploy staging của luồng. Việc chạy chung trên staging và báo cáo cổng thuộc PID kiểm cổng của luồng `e2e`. Staging hoãn từ 04/12/2026 (DEC-70, PC-07 B1): cổng PH-02 chạy chung trên môi trường cục bộ (compose PID-00159, OIDC mock PID-00160); phần deploy staging và cổng sau còn ghi staging chờ PO mở lại staging ([quy tắc 2.9](sections/02-phases-and-gates.html#s-2-9)).
 
 | Trạng thái | Ghi ở | Nghĩa | Ai đặt |
 | --- | --- | --- | --- |
@@ -55,7 +55,7 @@ FIG-301 là kế hoạch tĩnh: ô trên sơ đồ không đổi khi ticket xong
 
 ## Xếp song song
 
-**Đề xuất — chờ PO duyệt.** Xếp theo chỉ đạo của PO ngày 05/11/2026: ưu tiên hoàn thành sớm, không phá vỡ sơ đồ làn.
+**Đã duyệt** (PO 04/12/2026, PC-07 H2). Xếp theo chỉ đạo của PO ngày 05/11/2026: ưu tiên hoàn thành sớm, không phá vỡ sơ đồ làn.
 
 - **Đợt** tính từ dòng “Phụ thuộc PID” của từng hồ sơ: đợt = 1 + đợt lớn nhất của các PID phụ thuộc. Các PID cùng đợt chạy song song được. Kết quả ở [danh sách PID](index.html#pids).
 - **Luồng gọi nhau không phải chờ nhau:** dùng stub hoặc mock theo hợp đồng (quy tắc 1.4.3, 1.4.4). Phụ thuộc chỉ ghi khi cần mã đã merge: thư viện nền, type sinh, kết quả spike, PID trước trong cùng luồng.
@@ -74,7 +74,7 @@ FIG-301 là kế hoạch tĩnh: ô trên sơ đồ không đổi khi ticket xong
 1. Mọi thay đổi theo R-01–R-07 ở [../README.md](../README.md): chỉ ghi khi PO yêu cầu hoặc duyệt.
 2. Đổi giai đoạn hoặc ranh giới luồng: sửa mục 1 hoặc 2 trước, rồi mục 3 và sơ đồ làn FIG-301 ở `index.html`.
 3. Khi PO xác nhận một cổng, ghi kết quả vào nhật ký [../docs_context.md](../docs_context.md).
-4. Chỉ đổi trạng thái sang “Đã duyệt” khi PO duyệt rõ ràng.
+4. Chỉ đổi trạng thái sang “Đã duyệt” khi PO duyệt rõ ràng. Kế hoạch đã đổi sang “Đã duyệt” ngày 04/12/2026 theo PC-07 H2; thay đổi sau đó vẫn theo mục 1–3.
 
 ---
 

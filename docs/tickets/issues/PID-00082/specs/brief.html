@@ -25,7 +25,7 @@
 <li><a href="#output-phai-tao">Output phải tạo</a></li>
 <li><a href="#thuat-ngu">Thuật ngữ</a></li></ul></details>
 
-<p>Bản tóm tắt theo spec-read-skill, <strong>đã gộp câu trả lời ở mục Làm rõ</strong> của <a href="../index.html#s-5">trang ticket</a> (H1–H20, chốt theo đề xuất, PO ủy quyền 26/11/2026). Mỗi dòng dẫn nguồn.</p>
+<p>Bản tóm tắt theo spec-read-skill, <strong>đã gộp câu trả lời ở mục Làm rõ</strong> của <a href="../index.html#s-5">trang ticket</a> (H1–H20, chốt theo đề xuất, PO ủy quyền 26/11/2026; H21–H23, PC-07 F4, F5, F6, PO chốt 04/12/2026). Mỗi dòng dẫn nguồn.</p>
 <h2 id="lam-gi">Làm gì</h2>
 <p>Tác nhân là Researcher. Ở Plan and Tasks của project (<code>/projects/:projectId/plan</code>), Researcher xem Plan Version, board Task theo trạng thái, đồ thị phụ thuộc có cảnh báo chu trình, chi tiết Task với kết quả readiness và nút Thực thi; duyệt hoặc từ chối Plan Version Proposed ở màn so sánh (<code>/projects/:projectId/plan/versions/:versionId</code>); nghiệm thu Task In Review ở TaskReview (<code>/projects/:projectId/tasks/:taskId</code>); xem Tasks &amp; Plan của mọi project ở GlobalTasks (<code>/tasks</code>, chỉ đọc). Chỉ thao tác của Researcher mới có hiệu lực. Lượt này dựng các màn trong <code>apps/web/src/features/planning/</code> trên mock của PID-00013 (“Xây với mock”); nối backend thật ở cổng PH-04 (H1).</p>
 <h2 id="quy-tac">Quy tắc</h2>
@@ -37,13 +37,14 @@
 <li>Readiness không đạt: từng lý do kèm nút hành động theo RC-01–RC-09 — UX-TASK-004; TASK-READINESS-001; ticket AC01; H11</li>
 <li>Thực thi chỉ khi Ready và readiness Đạt, luôn hỏi xác nhận, mỗi lần một Task — UX-TASK-005; APR-02; H12</li>
 <li>Task manual: không có nút giao cho agent, hiện “Bạn cần thực hiện” cùng yêu cầu và đầu ra bắt buộc; label có biểu tượng và chữ ở mọi nơi — UX-LABEL-001, UX-LABEL-002; H8, H12</li>
+<li>Kết quả manual lượt này gửi bằng chữ, khung đầu ra file ẩn; trạng thái Ready (“Bắt đầu thực hiện”, dialog) làm theo biến thể thiết kế khi có (S08) — H22, H23</li>
 <li>TaskReview: đầu ra cạnh acceptance criteria; Nghiệm thu chỉ khi mọi criterion đạt và đầu ra bắt buộc có version Accepted — UX-TASK-006; APR-03; H14</li>
 <li>Plan Version Proposed là “Cần bạn xử lý”, Draft là đề xuất “Chưa duyệt” — design.md §3 (bảng H4 của PID-00012, PR #120); H4</li>
 <li>Nhãn “qua thảo luận”, “không qua thảo luận” trên Plan Version theo <code>provenance.deliberation</code> — PLAN-GENERATE-001-AC02; ORCH-DELIB-001; H7</li>
 <li>Ô nhập (lý do từ chối, phản hồi khi trả lại, kết quả manual) đăng ký với kho nháp của shell — PID-00012 H7; H2</li>
 <li>Bất biến: agent đề xuất, System kiểm soát, Researcher quyết định; mọi lệnh ghi do Researcher bấm; version Approved, Superseded, Rejected chỉ đọc.</li></ul>
 <h2 id="input-da-kiem">Input đã kiểm</h2>
-<ul><li><code>docs/ui-design/source/Plan.dc.html</code> (board, graph, graph-cycle), <code>PlanCompare.dc.html</code>, <code>TaskReview.dc.html</code>, <code>GlobalTasks.dc.html</code> — có; chưa có thiết kế trình soạn Draft (PLAN-REVIEW-001), view checklist dạng cây và activity timeline (PLAN-VIEWS-001) (I1)</li>
+<ul><li><code>docs/ui-design/source/Plan.dc.html</code> (board, graph, graph-cycle), <code>PlanCompare.dc.html</code>, <code>TaskReview.dc.html</code>, <code>GlobalTasks.dc.html</code> — có; chưa có thiết kế trình soạn Draft (PLAN-REVIEW-001), view checklist dạng cây và activity timeline (PLAN-VIEWS-001) — tách PID mới, dự kiến PID-00162, sau khi có thiết kế (H21); chưa có biến thể màn Ready của Task manual (H23, chặn S08)</li>
 <li><code>docs/api-design/paths/09-research-plan-and-task-management.yaml</code>, <code>components/schemas/plan.yaml</code> — có; <code>Task.allowedActions</code> cho biết nút hợp lệ; <code>withdrawPlanVersion</code> là “Sửa thành bản Draft mới”</li>
 <li><code>apps/web/src/features/planning/index.tsx</code> (placeholder bốn route), <code>i18n/vi.json</code>, <code>en.json</code> — có</li>
 <li>Shell (PID-00012) và mock (PID-00013) — chưa có trên <code>main</code> ngày 27/11/2026; bảng nhãn trạng thái bổ sung ở PR #120</li>

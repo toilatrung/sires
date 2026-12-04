@@ -25,7 +25,7 @@
 <li><a href="#output-phai-tao">Output phải tạo</a></li>
 <li><a href="#thuat-ngu">Thuật ngữ</a></li></ul></details>
 
-<p>Bản tóm tắt theo spec-read-skill, <strong>đã gộp câu trả lời ở mục Làm rõ</strong> của <a href="../index.html#s-5">trang ticket</a> (H1–H20, chốt theo đề xuất, PO ủy quyền 26/11/2026). Mỗi dòng dẫn nguồn.</p>
+<p>Bản tóm tắt theo spec-read-skill, <strong>đã gộp câu trả lời ở mục Làm rõ</strong> của <a href="../index.html#s-5">trang ticket</a> (H1–H20, chốt theo đề xuất, PO ủy quyền 26/11/2026; H21, PC-07 F7, PO chốt 04/12/2026). Mỗi dòng dẫn nguồn.</p>
 <h2 id="lam-gi">Làm gì</h2>
 <p>Tác nhân là Researcher. Trước khi dùng agent, Researcher đăng nhập qua eTroy (SignIn) rồi cấu hình ở Settings: Profile, Provider Connections (key của chính mình, kiểm tra kết nối), Agent Models (kết nối và model cho từng agent, Embedding model) và Preferences (ngôn ngữ, Chế độ debug, Ngưỡng kiểm chứng). Lượt này dựng đủ năm màn trong <code>apps/web/src/features/settings/</code> trên mock của PID-00013 (“Xây với mock”); nối backend thật ở cổng PH-02 (H1).</p>
 <h2 id="quy-tac">Quy tắc</h2>
@@ -43,7 +43,7 @@
 <li>Mỗi view một nút lưu; cập nhật dùng <code>If-Match</code>; <code>412</code> đọc lại, giữ giá trị đang nhập, không tự gửi lại — design.md §5; H12</li>
 <li>Agent Models: Mặc định và ghi đè theo agent; Analysis Agent hai dòng A, B; chỉ kết nối Valid; model từ kết nối, nhập tay thì “chưa xác minh”; cảnh báo năng lực, cảnh báo cùng model không chặn lưu; không có tham số nâng cao — UX-SETTINGS-003; ORCH-DELIB-005; OQ-102; H13</li>
 <li>Embedding model: một cho cả tài khoản, chỉ kết nối OpenAI, Gemini; đổi model phải xác nhận, nêu số Reference phải index lại và việc tiêu thụ usage — UX-SETTINGS-003; OQ-051; EVID-INDEX-003; H14</li>
-<li>Preferences: ngôn ngữ giao diện áp dụng sau khi lưu; Chế độ debug mặc định tắt, bật lưu toàn văn 30 ngày — UX-SETTINGS-004; H15</li>
+<li>Preferences: ngôn ngữ giao diện áp dụng sau khi lưu; Chế độ debug mặc định tắt, bật lưu toàn văn 30 ngày — UX-SETTINGS-004; H15. Nhóm Google Scholar (UX-SETTINGS-006) chưa thuộc lượt này; lưu Preferences không gửi <code>googleScholarDiscovery</code> — H21; I1</li>
 <li>Ngưỡng kiểm chứng: ba ngưỡng 0–1 theo hợp đồng; giá trị mặc định không ghi cứng ở web; khôi phục mặc định có xác nhận; thay đổi áp dụng từ lần kiểm chứng sau — UX-SETTINGS-005; ASM-15; H15, H16</li>
 <li>Khu vực không sửa file chung của shell; cần gì thêm ở shell thì báo phiên điều phối — quy tắc 1.4.9</li>
 <li>Bất biến: Researcher là người duy nhất đổi cấu hình của tài khoản mình (APR-09); không agent nào đọc được Provider Connection (AGENT-SCOPE-001-AC03) — giao diện không đưa cấu hình kết nối vào bất kỳ nội dung nào gửi cho agent.</li></ul>

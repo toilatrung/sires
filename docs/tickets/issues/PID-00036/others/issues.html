@@ -1,0 +1,127 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Phiếu vấn đề chưa chốt của ticket PID-00036.">
+<title>PID-00036 — Vấn đề chưa chốt | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+<style>
+  .issue { border: 1px solid var(--line); padding: 4px 16px 16px; margin: 16px 0; }
+  .issue h2 { margin-top: 12px; }
+  .answer { background: var(--wash); padding: 12px; margin-top: 12px; }
+  .answer fieldset { border: 0; margin: 0; padding: 0; }
+  .answer legend { font-weight: 600; margin-bottom: 4px; }
+  .answer label { display: block; margin: 4px 0; }
+  .answer textarea, .answer input[type="text"] { width: 100%; max-width: 100%; font: inherit; padding: 6px; box-sizing: border-box; }
+  .answer .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin-top: 8px; }
+  #out { width: 100%; min-height: 8em; font: 13px/1.4 ui-monospace, monospace; box-sizing: border-box; }
+  @media print { .no-print { display: none; } }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00036</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00036</p><h1>PID-00036 — Vấn đề chưa chốt · Phiếu trả lời</h1>
+
+<p>spec-clarify-skill lập trang này khi còn vấn đề <strong>chưa chốt</strong>: PO chưa trả lời ngay trong phiên, cần hỏi thêm người khác (Tech lead với AQ, DBQ; đội eTroy OIDC với ETR), đã hết 5 lượt hỏi, hay cổng sẵn sàng chưa đạt. Hồ sơ vẫn được lập đủ; mỗi vấn đề là một phiếu <code>I&lt;n&gt;</code> (nhãn cục bộ của hồ sơ).</p>
+<ol><li>PO mở trang bằng trình duyệt, đánh dấu phương án, ghi điều kiện, người trả lời, ngày.</li>
+<li>Bấm <em>Sao chép câu trả lời</em> rồi dán vào phiên agent kèm lệnh <code>spec-clarify-skill PID-00036</code> (hoặc sửa thẳng dòng “Câu trả lời đã ghi” trong file).</li>
+<li>Agent chuyển mỗi câu trả lời thành <code>H&lt;n&gt;</code> ở mục 5 của trang ticket, cập nhật hồ sơ, đổi trạng thái phiếu thành “Đã chuyển vào hồ sơ (H<i>n</i>)”.</li></ol>
+<p>Câu hỏi nghiệp vụ chỉ PO trả lời; phiếu chưa phải câu trả lời khi “Câu trả lời đã ghi” còn trống.</p>
+
+<div class="table-wrap"><table><thead><tr><th scope="col">Phiếu</th><th scope="col">Vấn đề</th><th scope="col">Chặn</th><th scope="col">Trạng thái</th></tr></thead><tbody>
+<tr><td><a href="#i1">I1</a></td><td>Nhóm “Google Scholar trong discovery” (UX-SETTINGS-006) ở Preferences chưa có thiết kế và chưa PID nào nhận</td><td>không</td><td>Mở</td></tr>
+</tbody></table></div>
+
+<article class="issue" id="i1" data-issue="I1">
+<h2>I1 — Nhóm “Google Scholar trong discovery” ở Preferences do PID nào dựng, theo thiết kế nào?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Phạm vi, giao diện</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>PRD đặt nhóm Google Scholar trong Preferences (UX-SETTINGS-006 và AC01: mặc định không dùng, hạn mức 5, số nguyên 0–20, không có ô SerpApi API key; vị trí do PO chốt 04/12/2026, PC-07 G1, DEC-71). Hợp đồng đã có <code>Preferences.googleScholarDiscovery</code> và <code>updatePreferences</code> nhận trường này (#156, merge bằng #159). PID-00036 là chủ màn SettingsPreferences nhưng soạn và làm rõ trước khi có requirement này nên không phủ UX-SETTINGS-006; <code>SettingsPreferences.dc.html</code> chưa có nhóm; PID-00098 chỉ dùng giá trị này cho phần ghi đè ở Discover (EC47). Không chốt thì UX-SETTINGS-006-AC01 không có màn và không có test nào.</td></tr>
+<tr><th scope="row">Nguồn</th><td>PRD 15.12 UX-SETTINGS-006, UX-SETTINGS-006-AC01; DEC-71; <code>docs/api-design/components/schemas/account.yaml#/Preferences</code> (<code>googleScholarDiscovery</code>); <code>updatePreferences</code> (<code>docs/api-design/paths/15-settings-and-sign-in.yaml</code>); <code>docs/ui-design/source/SettingsPreferences.dc.html</code> (không có nhóm); PID-00098 EC47; H21</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>N10; S07 hoặc slice mới; acceptance (UX-SETTINGS-006-AC01); designs/notes; thiết kế SettingsPreferences; sổ task-registry nếu tách PID</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Mở</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Phiên ui-design do PO giao thêm nhóm Google Scholar vào <code>SettingsPreferences.dc.html</code>; sau đó làm rõ lại PID-00036, thêm một slice cho nhóm này</td><td>Chờ thiết kế; PID-00036 thêm một slice, UX-SETTINGS-006-AC01 vào <code>preferences.spec.tsx</code>; mock <code>updatePreferences</code> nhận <code>googleScholarDiscovery</code>, trả <code>400</code> khi hạn mức ngoài 0–20</td></tr>
+<tr><td>B</td><td>PID-00036 dựng ngay trong S07 theo PRD và mẫu form của design.md §4, không chờ màn tham chiếu</td><td>Không chờ thiết kế; có thể phải sửa lại khi thiết kế vẽ sau</td></tr>
+<tr><td>C</td><td>Tách PID mới cho nhóm này (luồng <code>web/settings</code>)</td><td>Thêm PID ở sổ task-registry; PID-00036 không đổi phạm vi</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — PID-00036 đã là chủ màn Preferences nên một màn giữ một chủ (quy tắc 1.4); cách “thiết kế trước, Dev sau” giống PC-07 F2 và F6. Hồ sơ hiện lập theo phương án an toàn (không dựng phần chưa có thiết kế và chưa được giao, dễ đổi sau): nhóm Google Scholar ngoài phạm vi (N10); <code>updatePreferences</code> của S07 chỉ gửi trường đã đổi (merge-patch) nên không ghi đè <code>googleScholarDiscovery</code>.</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I1" value="A"> A — Thiết kế thêm nhóm vào SettingsPreferences, rồi làm rõ lại PID-00036 thêm slice</label>
+<label><input type="radio" name="I1" value="B"> B — PID-00036 dựng ngay trong S07 theo PRD và design.md §4</label>
+<label><input type="radio" name="I1" value="C"> C — Tách PID mới cho nhóm này</label>
+<label><input type="radio" name="I1" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> — <!-- ghi: “A — <ghi chú> — <người>, dd/mm/yyyy → H<n>” --></p>
+</article>
+
+<section class="no-print">
+<h2 id="xuat">Sao chép câu trả lời</h2>
+<p><button type="button" id="copy">Sao chép câu trả lời</button> <button type="button" id="clear">Xoá phiếu đã điền</button></p>
+<textarea id="out" readonly aria-label="Câu trả lời để dán vào phiên agent"></textarea>
+</section>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00036</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00036 · Vấn đề chưa chốt · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+<script>
+// Gom phiếu đã điền thành văn bản để dán vào phiên agent. Lưu tạm trong trình duyệt của người điền.
+(function () {
+  var pkg = document.title.split(' ')[0];
+  var key = 'sires-issues-' + location.pathname;
+  var forms = Array.prototype.slice.call(document.querySelectorAll('article.issue form.answer'));
+  function state() {
+    return forms.map(function (f) {
+      var id = f.closest('article').getAttribute('data-issue');
+      var r = f.querySelector('input[type=radio]:checked');
+      return { id: id, choice: r ? r.value : '', label: r ? r.parentNode.textContent.trim() : '',
+        note: f.note.value.trim(), who: f.who.value.trim(), date: f.date.value.trim() };
+    });
+  }
+  function render() {
+    var lines = [pkg + ' — câu trả lời phiếu vấn đề'];
+    state().forEach(function (s) {
+      if (!s.choice && !s.note) return;
+      lines.push(s.id + ': ' + (s.label || 'Khác') + (s.note ? ' — ' + s.note : '') + ' — ' + (s.who || '(chưa ghi người trả lời)') + (s.date ? ', ' + s.date : ''));
+    });
+    document.getElementById('out').value = lines.length > 1 ? lines.join('\n') : '';
+  }
+  function save() { try { localStorage.setItem(key, JSON.stringify(state())); } catch (e) {} }
+  function load() {
+    var saved; try { saved = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { saved = []; }
+    (saved || []).forEach(function (s) {
+      var f = forms.filter(function (x) { return x.closest('article').getAttribute('data-issue') === s.id; })[0];
+      if (!f) return;
+      var r = f.querySelector('input[type=radio][value="' + s.choice + '"]'); if (r) r.checked = true;
+      f.note.value = s.note || ''; f.who.value = s.who || ''; f.date.value = s.date || '';
+    });
+  }
+  forms.forEach(function (f) { f.addEventListener('input', function () { save(); render(); }); f.addEventListener('change', function () { save(); render(); }); });
+  document.getElementById('copy').addEventListener('click', function () {
+    render(); var o = document.getElementById('out'); o.select();
+    try { navigator.clipboard.writeText(o.value); } catch (e) { document.execCommand('copy'); }
+  });
+  document.getElementById('clear').addEventListener('click', function () {
+    forms.forEach(function (f) { f.reset(); }); try { localStorage.removeItem(key); } catch (e) {} render();
+  });
+  load(); render();
+})();
+</script>
+</body>
+</html>

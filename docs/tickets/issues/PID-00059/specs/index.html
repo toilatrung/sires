@@ -53,6 +53,7 @@
 </tbody></table></div>
 <h3 id="s-2-3">2.3. Hợp đồng và dữ liệu</h3>
 <p>Làm rõ 27/11/2026 (H6, H20): 10 operation khai mock ở khu vực này (thêm <code>getAgentRunDebugTranscript</code>, H12); bỏ <code>getSharedContext</code>, <code>listContextItems</code> (Shared Context do PID-00058 dùng) và <code>listAccountAuditEvents</code> (không có màn); 7 operation dùng mock của khu vực khác khi chạy dev, override cục bộ trong test.</p>
+<p>Làm rõ lại 04/12/2026 (H21–H23, PC-07 F2, F3, F7, PO chốt): thêm <code>getUsageSummary</code> (mock ở khu vực này, S07) — nay 11 operation khai mock, 18 operation gọi; <code>listProjectAuditEvents</code> nhận tham số <code>category</code> (<code>approval</code>, <code>change</code>, <code>decision</code>, <code>agent_event</code>) và <code>AuditEvent</code> có <code>category</code> không bắt buộc (S06). Từ #156 (merge bằng #159): <code>Workflow.subject</code>, <code>Workflow.scholarSearch</code> có trong phản hồi workflow nhưng không hiện (N10); <code>listAccountAuditEvents</code> có thêm lọc nhưng vẫn không dùng (N6); <code>ProviderErrorCode</code> thêm <code>invalid_request</code> (DEC-62), hiện như các mã khác ở chi tiết Agent Run (H12). Hợp đồng của H21, H22 nằm trong thay đổi chưa vào nhánh đích; Dev pull khi đã vào <code>develop</code>.</p>
 <h4>Operation gọi (dùng mock tới khi hội tụ)</h4><div class="table-wrap"><table><thead><tr><th scope="col">Method</th><th scope="col">Path</th><th scope="col">operationId</th><th scope="col">File</th><th scope="col">Tóm tắt</th><th scope="col">Mock</th></tr></thead><tbody>
 <tr><td><code>GET</code></td><td><code>/workflows</code></td><td><code>listWorkflows</code></td><td><code>docs/api-design/paths/14-shared-context-and-orchestration-architecture.yaml</code></td><td>Danh sách workflow (Agent Activity)</td><td>Khu vực này</td></tr>
 <tr><td><code>GET</code></td><td><code>/workflows/{workflowId}</code></td><td><code>getWorkflow</code></td><td><code>docs/api-design/paths/14-shared-context-and-orchestration-architecture.yaml</code></td><td>Chi tiết workflow, các bước và checkpoint gần nhất</td><td>Khu vực này</td></tr>
@@ -63,7 +64,8 @@
 <tr><td><code>GET</code></td><td><code>/workflows/{workflowId}/agent-runs</code></td><td><code>listAgentRuns</code></td><td><code>docs/api-design/paths/14-shared-context-and-orchestration-architecture.yaml</code></td><td>Agent Run của workflow</td><td>Khu vực này</td></tr>
 <tr><td><code>GET</code></td><td><code>/agent-runs/{agentRunId}</code></td><td><code>getAgentRun</code></td><td><code>docs/api-design/paths/14-shared-context-and-orchestration-architecture.yaml</code></td><td>Chi tiết Agent Run — provider, model, usage, context manifest, đầu ra có cấu trúc</td><td>Khu vực này</td></tr>
 <tr><td><code>GET</code></td><td><code>/agent-runs/{agentRunId}/debug-transcript</code></td><td><code>getAgentRunDebugTranscript</code></td><td><code>docs/api-design/paths/14-shared-context-and-orchestration-architecture.yaml</code></td><td>Toàn văn prompt/phản hồi khi bật debug (H12); thêm khi làm rõ</td><td>Khu vực này</td></tr>
-<tr><td><code>GET</code></td><td><code>/projects/{projectId}/audit-events</code></td><td><code>listProjectAuditEvents</code></td><td><code>docs/api-design/paths/14-shared-context-and-orchestration-architecture.yaml</code></td><td>Activity and History của project</td><td>Khu vực này</td></tr>
+<tr><td><code>GET</code></td><td><code>/projects/{projectId}/audit-events</code></td><td><code>listProjectAuditEvents</code></td><td><code>docs/api-design/paths/14-shared-context-and-orchestration-architecture.yaml</code></td><td>Activity and History của project; lọc <code>category</code> (thêm 04/12/2026, H22)</td><td>Khu vực này</td></tr>
+<tr><td><code>GET</code></td><td><code>/usage</code></td><td><code>getUsageSummary</code></td><td><code>docs/api-design/paths/14-shared-context-and-orchestration-architecture.yaml</code></td><td>Usage tổng hợp theo project, Task, agent, Provider Connection, khoảng thời gian (<code>UsageSummary</code>); khối Usage ở ProjectActivity (H21, S07); thêm 04/12/2026</td><td>Khu vực này (S07)</td></tr>
 <tr><td><code>GET</code></td><td><code>/prompts/{promptId}</code></td><td><code>getPrompt</code></td><td><code>docs/api-design/paths/08-ai-assistant-and-multi-agent-orchestration.yaml</code></td><td>Prompt đang chờ của bước (H2); thêm khi làm rõ</td><td>PID-00060</td></tr>
 <tr><td><code>POST</code></td><td><code>/prompts/{promptId}/response</code></td><td><code>answerPrompt</code></td><td><code>docs/api-design/paths/08-ai-assistant-and-multi-agent-orchestration.yaml</code></td><td>Trả lời prompt (H2); thêm khi làm rõ</td><td>PID-00060</td></tr>
 <tr><td><code>GET</code></td><td><code>/projects</code></td><td><code>listProjects</code></td><td><code>docs/api-design/paths/07-workspace-and-project.yaml</code></td><td>Tên project ở GlobalActivity (H7); thêm khi làm rõ</td><td>PID-00037</td></tr>
@@ -86,7 +88,7 @@ pnpm --filter @sires/web dev</pre>
 <h2 id="s-3">3. Output</h2>
 <div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Loại</th><th scope="col">Đường dẫn</th><th scope="col">Mô tả</th><th scope="col">Kiểm bằng</th></tr></thead><tbody>
 <tr><td id="o1">O1</td><td>Màn hình</td><td><code>apps/web/src/features/monitoring/</code> (có sẵn)</td><td>Màn: GlobalActivity, ProjectActivity, Workflow, AgentList, AgentListPreview, History; i18n, trạng thái loading, empty, error</td><td>Test ở dòng dưới</td></tr>
-<tr><td id="o2">O2</td><td>Mock</td><td><code>apps/web/src/features/monitoring/__mocks__/</code> (tạo mới)</td><td>Override có trạng thái của 10 operation của khu vực trên mock sinh từ OpenAPI (H6)</td><td>Vitest</td></tr>
+<tr><td id="o2">O2</td><td>Mock</td><td><code>apps/web/src/features/monitoring/__mocks__/</code> (tạo mới)</td><td>Override có trạng thái của 11 operation của khu vực trên mock sinh từ OpenAPI (H6): 10 ở S01, <code>getUsageSummary</code> ở S07 (H21)</td><td>Vitest</td></tr>
 <tr><td id="o3">O3</td><td>Test</td><td><code>apps/web/src/features/monitoring/activity.spec.tsx</code> (tạo mới; đổi từ <code>activity.test.tsx</code>, H18)</td><td>Test theo Tiêu chí nghiệm thu</td><td>Lệnh ở mục 6</td></tr>
 <tr><td id="o4">O4</td><td>Test</td><td><code>apps/web/src/features/monitoring/workflow.spec.tsx</code> (tạo mới; đổi từ <code>workflow.test.tsx</code>, H18)</td><td>Test theo Tiêu chí nghiệm thu</td><td>Lệnh ở mục 6</td></tr>
 <tr><td id="o5">O5</td><td>Test</td><td><code>apps/web/src/features/monitoring/agent-run.spec.tsx</code> (tạo mới; thêm khi làm rõ, H18)</td><td>Agent Run, debug, usage (S04)</td><td>Lệnh ở mục 6</td></tr>
@@ -115,7 +117,7 @@ pnpm --filter @sires/web dev</pre>
 <tr><td>Workflow đã kết thúc</td><td>Chỉ còn xem</td></tr>
 <tr><td>Không có Agent Run</td><td>Hiện trạng thái trống có lý do</td></tr>
 </tbody></table></div>
-<p>Làm rõ 27/11/2026: edge case đầy đủ (EC01–EC37) ở <a href="scope.html#edge-case">scope.html</a>; quy tắc đã chốt H1–H20 ở <a href="../index.html#s-5">trang ticket mục 5</a>.</p>
+<p>Làm rõ 27/11/2026 và 04/12/2026: edge case đầy đủ (EC01–EC39) ở <a href="scope.html#edge-case">scope.html</a>; quy tắc đã chốt H1–H23 ở <a href="../index.html#s-5">trang ticket mục 5</a>.</p>
 
 <h2 id="s-5">5. Các bước thực hiện</h2>
 <ol>
@@ -144,7 +146,7 @@ node scripts/docs/add-license.mjs --check</pre>
 <h2 id="s-7">7. Giới hạn và điểm dừng</h2>
 <ul><li><strong>Không được sửa:</strong> thư mục ngoài luồng <code>web/monitoring</code>; <code>docs/</code>; file sinh tự động (<code>libs/ts/contracts/src/generated/</code>, <code>docs/ui-design/pages/</code>, <code>docs/api-design/dist/</code>); migration đã có.</li>
 <li><strong>Dừng và hỏi khi:</strong> hợp đồng hay DDL thiếu điều cần dùng; gặp hành vi spec không nói tới; cần sửa luồng khác (đề xuất PID riêng, quy tắc 1.4).</li>
-<li><strong>Câu hỏi đề xuất (chưa cấp mã):</strong> Không có. Làm rõ 27/11/2026 chốt H1–H20 theo đề xuất (PO ủy quyền 26/11/2026); phiếu còn mở ở <a href="../others/issues.html">others/issues.html</a>; mục sửa nguồn ở <a href="../index.html#sua-o-nguon">trang ticket</a>.</li></ul>
+<li><strong>Câu hỏi đề xuất (chưa cấp mã):</strong> Không có. Làm rõ 27/11/2026 chốt H1–H20 theo đề xuất (PO ủy quyền 26/11/2026); làm rõ lại 04/12/2026 chốt H21–H23 (PC-07 F2, F3, F7, PO chốt); S07 dừng tới khi có thiết kế khối Usage; phiếu (nay không còn phiếu mở) ở <a href="../others/issues.html">others/issues.html</a>; mục sửa nguồn ở <a href="../index.html#sua-o-nguon">trang ticket</a>.</li></ul>
 <nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← Ticket PID-00059</a><a href="../../../index.html#pids">Danh sách PID</a></nav>
 </main>
 <footer>SIRes · Spec kỹ thuật PID-00059 · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>

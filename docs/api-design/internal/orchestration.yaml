@@ -44,8 +44,11 @@ paths:
         Thành công: AgentRun → Running, bắt đầu theo dõi heartbeat, trả chi tiết công việc kèm token nội bộ có phạm vi agent.
         Message giao lại sau sự cố nhận `409` — agent-core ack và bỏ, không gọi provider (NFR-REC-002).
         Gọi lại `start` cho run đã Running bởi cùng `consumerId` trả lại cùng work order (idempotent).
+        Agent Run của Discovery Agent trong workflow `discovery`: work order có `scholarLimit` = hạn mức Google Scholar còn
+        lại của lần chạy (`Workflow.scholarSearch`), để agent-core gửi kèm lệnh tìm `searchSourcesTool` tới library
+        (PO chốt 04/12/2026, PC-07 E1).
       x-callers: [agent-core]
-      x-requirements: [CTX-CONSISTENCY-001, CTX-ROUTING-001, NFR-REC-002]
+      x-requirements: [CTX-CONSISTENCY-001, CTX-ROUTING-001, NFR-REC-002, DISC-SCHOLAR-003]
       parameters:
         - $ref: '#/components/parameters/AgentRunId'
       requestBody:
@@ -116,9 +119,11 @@ paths:
         Run không còn hiện hành: lưu AgentRun với `discarded = true` và trả `409`.
         Đầu ra `deliberation_entry` ghi vào board của chính orchestration; đầu ra chính thức tham chiếu entry chưa `final`
         bị loại với `draft_reference` (CTX-BOARD-003). Entry draft của run chuyển `final` khi run Succeeded.
+        `scholarSearch` (lượt Google Scholar library đã dùng): orchestration cộng vào `Workflow.scholarSearch.used` và ghi
+        `limitReached` trong cùng giao dịch lưu kết quả; gửi lại cùng run không cộng lần hai (PO chốt 04/12/2026, PC-07 E1).
       x-callers: [agent-core]
       x-requirements: [CTX-REGISTRY-001, CTX-REGISTRY-002, CTX-CONSISTENCY-002, NFR-USAGE-001, NFR-OBS-006, INT-PROVIDER-006,
-        CTX-BOARD-001, CTX-BOARD-003, NFR-USAGE-005]
+        CTX-BOARD-001, CTX-BOARD-003, NFR-USAGE-005, DISC-SCHOLAR-003]
       parameters:
         - $ref: '#/components/parameters/AgentRunId'
       requestBody:
@@ -141,9 +146,11 @@ paths:
       description: |
         AgentRun → Failed với mã chuẩn (8.6). orchestration quyết định tạo Agent Run mới (tối đa 2, chỉ lỗi tạm thời)
         hoặc chuyển bước/workflow Failed (ORCH-FAILURE-001). Lỗi `auth_failed`/`quota_exceeded` do agent-core báo riêng
-        cho identity (reportProviderIssue).
+        cho identity (reportProviderIssue). `scholarSearch`: lượt Google Scholar đã dùng trước khi lỗi vẫn cộng vào
+        `Workflow.scholarSearch.used` như với `submitAgentRunResult`; Agent Run thay thế nhận `scholarLimit` đã trừ (PO chốt
+        04/12/2026, PC-07 E1).
       x-callers: [agent-core]
-      x-requirements: [ORCH-FAILURE-001, INT-PROVIDER-003, INT-PROVIDER-004]
+      x-requirements: [ORCH-FAILURE-001, INT-PROVIDER-003, INT-PROVIDER-004, DISC-SCHOLAR-003]
       parameters:
         - $ref: '#/components/parameters/AgentRunId'
       requestBody:

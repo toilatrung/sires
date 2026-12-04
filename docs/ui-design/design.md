@@ -1,6 +1,6 @@
 # SIRes UI — hướng dẫn thiết kế
 
-Phiên bản 1.3, PO duyệt ngày 31/10/2026; bổ sung mục 2.4 Chuyển động (DEC-51) và 2.4.1 Tác vụ chạy lâu (DEC-52) ngày 01/11/2026; sửa theo rà soát ngày 01/11/2026 theo yêu cầu PO (bảng token đủ, dark mode, trạng thái agent, motion trong nguồn canvas, DEC-53). Đây là bộ quy tắc cho bất kỳ ai, người hay agent, khi xây dựng hoặc review giao diện SIRes. Màn hình tham chiếu đã render nằm ở [`pages/`](pages/) và duyệt được qua [`index.html`](index.html). Nếu file này và màn tham chiếu mâu thuẫn, hãy nêu ra, đừng tự đoán.
+Phiên bản 1.3, PO duyệt ngày 31/10/2026; bổ sung mục 2.4 Chuyển động (DEC-51) và 2.4.1 Tác vụ chạy lâu (DEC-52) ngày 01/11/2026; sửa theo rà soát ngày 01/11/2026 theo yêu cầu PO (bảng token đủ, dark mode, trạng thái agent, motion trong nguồn canvas, DEC-53); sửa ngày 04/12/2026 theo phiếu chốt PC-07 C4: ngoại lệ build LaTeX ở mục 2.4.1 (DEC-69). Đây là bộ quy tắc cho bất kỳ ai, người hay agent, khi xây dựng hoặc review giao diện SIRes. Màn hình tham chiếu đã render nằm ở [`pages/`](pages/) và duyệt được qua [`index.html`](index.html). Nếu file này và màn tham chiếu mâu thuẫn, hãy nêu ra, đừng tự đoán.
 
 Bối cảnh sản phẩm: SIRes (Super Intelligence Researcher) là ứng dụng web thuộc nền tảng eTroy cho người làm nghiên cứu (học viên cao học, NCS, giảng viên). Đây là công cụ làm việc hằng ngày trong phiên dài: Plan, Task, evidence, bản thảo LaTeX và nhiều AI agent làm việc dưới sự phê duyệt của con người. PRD ở [`../overview/`](../overview/index.html); hành vi màn hình nằm ở PRD mục 4 (kiến trúc thông tin) và mục 15 (yêu cầu UI/UX).
 
@@ -108,7 +108,7 @@ Chuyển động phải phục vụ một mục đích: phản hồi thao tác, 
 
 #### 2.4.1 Tác vụ chạy lâu
 
-Theo UX-STATE-001 (workflow, indexing, build, tìm kiếm). Chuyển động chỉ báo "đang làm"; chữ (bước, agent, thời gian đã chạy, hoạt động gần nhất) vẫn là thông tin chính.
+Theo UX-STATE-001 (workflow, indexing, build, tìm kiếm). Chuyển động chỉ báo "đang làm"; chữ (bước, agent, thời gian đã chạy, hoạt động gần nhất) vẫn là thông tin chính. Ngoại lệ build LaTeX (UX-STATE-001, DEC-69, PO chốt 04/12/2026 ở PC-07 C4): thẻ build chỉ hiện trạng thái, thời gian đã chạy và log khi build xong; không có dòng hoạt động gần nhất.
 
 | Tình huống | Hiển thị | Cách gắn trong mẫu (`motion.css`) |
 | --- | --- | --- |
@@ -117,7 +117,7 @@ Theo UX-STATE-001 (workflow, indexing, build, tìm kiếm). Chuyển động ch�
 | Thao tác chưa biết thời lượng (build, tìm kiếm) | Rãnh 4px với dải `brand` 30% chạy lặp tuyến tính 1.4s; luôn kèm thời gian đã chạy | `data-progress="indeterminate"` trên rãnh |
 | Tải danh sách ngắn (Library, Discover, bảng) | Skeleton theo đúng bố cục dòng thật: khối `control`, bo 4px, mờ dần lặp 1.6s, không shimmer; dòng chữ `role="status"` nêu đang tải gì; khối skeleton `aria-hidden` | `data-skeleton` trên từng khối |
 
-- Thao tác của agent hay System không dùng skeleton mà dùng thẻ thao tác dài (`States`): tên thao tác, ai làm, thời gian đã chạy, thanh tiến độ, hoạt động gần nhất, nút hủy khi hủy được, ghi rõ rời trang được.
+- Thao tác của agent hay System không dùng skeleton mà dùng thẻ thao tác dài (`States`): tên thao tác, ai làm, thời gian đã chạy, thanh tiến độ, hoạt động gần nhất, nút hủy khi hủy được, ghi rõ rời trang được. Thẻ build LaTeX (`Manuscript` biến thể building) theo ngoại lệ ở đầu mục: không có dòng hoạt động gần nhất.
 - Một màn chỉ có một thanh tiến độ cho mỗi thao tác; không đặt spinner xoay.
 - `prefers-reduced-motion: reduce`: chấm và skeleton đứng yên, phần tô hiện ngay giá trị, thanh không xác định hiện cả rãnh màu nhạt.
 - Màn tham chiếu: `States` (thẻ thao tác dài, thao tác chưa biết thời lượng, đang tải danh sách), `Library` biến thể loading, `Discover` biến thể searching, `Manuscript` biến thể building, `Workflow` (running, thảo luận đang chạy), `AgentList`.
@@ -180,7 +180,7 @@ Nguồn tham chiếu ở `source/`, bản render ở `pages/`.
 | Agent List | `AgentList`, `AgentListPreview` | Tiêu đề “Agents” + tóm tắt bằng chữ (“1 đang chạy, 2 chờ bạn, 1 lỗi, 6 đang rảnh”) + phạm vi (project, thời điểm); mỗi dòng: vòng tròn chữ viết tắt, tên, vai trò, chip trạng thái, liên kết Task và bước khi không rảnh. Đủ 10 dòng: Orchestrator, Discovery, Reference Processing, Evidence Retrieval, Synthesis, Writing, Verification, Diagram, Analysis Agent A, Analysis Agent B. Nhãn trạng thái theo ngoại lệ ở mục 3. Bind theo trạng thái workflow và các workflow khác của project. |
 | Banner | `Dashboard`, `Overview` | Khôi phục (viền 1.5px `warn`), nhắc thêm API key lần đầu (viền đứt brand), Archived chỉ đọc (viền 1.5px muted). Một câu nêu chuyện gì xảy ra, cái gì đã giữ lại, một hành động. |
 | Dialog | `SettingsAgents` (xác nhận đổi embedding) | Rộng 480px, nền `surface`, bo 8px, lớp phủ `rgba(28,27,24,.32)`; nêu hệ quả bằng con số trước nút xác nhận; nút hủy gọi tên phương án an toàn. |
-| Trống / lỗi / đang tải | `States` | Trống: lý do + hành động tiếp. Lỗi: chuyện gì xảy ra, cái gì đã lưu, làm gì tiếp, mã lỗi; không stack trace, không key. Thao tác dài: bước, agent, thời gian đã chạy, hoạt động gần nhất. |
+| Trống / lỗi / đang tải | `States` | Trống: lý do + hành động tiếp. Lỗi: chuyện gì xảy ra, cái gì đã lưu, làm gì tiếp, mã lỗi; không stack trace, không key. Thao tác dài: bước, agent, thời gian đã chạy, hoạt động gần nhất (build LaTeX: ngoại lệ ở mục 2.4.1). |
 
 ## 5. Bố cục
 
