@@ -6,9 +6,10 @@
 // Đồng bộ hai trang khi thêm hoặc xóa thư mục PID-NNNNN hay đăng ký task:
 //   docs/tickets/issues/index.html  file chỉ dẫn: file HTML và tiêu đề của từng PID (vùng PID-FILES);
 //       bảng ticket (vùng PID-LIST) do update-issues.mjs của spec-clarify-skill sinh.
-//   agent/execution/taskboard.html  task đã đăng ký, đang chạy (kèm tiến độ), chưa chạy (vùng TASKBOARD),
-//       từ sổ task-registry trong chính trang đó và agent/execution/PID-NNNNN/report.md, đọc từ bản checkout
-//       và mọi nhánh origin/* (chạy git fetch --prune origin trước; xem latestReports).
+//   agent/execution/taskboard.html  task đang triển khai (kèm tiến độ khi đang chạy), chưa đăng ký, đã xong
+//       chia theo nhánh đã merge (main, develop), đã hủy (vùng TASKBOARD), từ sổ task-registry trong chính trang
+//       đó và agent/execution/PID-NNNNN/report.md, đọc từ bản checkout và mọi nhánh origin/* (chạy
+//       git fetch --prune origin trước; xem latestReports, mergeTimes).
 //       Trang chuyển từ docs/tickets/issues/ sang agent/execution/ ngày 11/11/2026 theo yêu cầu PO.
 // update-index.mjs gọi file này; chạy riêng: node scripts/docs/update-tickets.mjs [--check] [--root <gốc kho>]
 //   --check: không ghi, thoát 1 khi thư mục PID hoặc sổ đăng ký lệch với trang. Không kiểm trạng thái
@@ -34,6 +35,9 @@ const REGISTRY_RE = /<script type="application\/json" id="task-registry">([\s\S]
 const REPORT_RE = new RegExp(`^agent/execution/((?!${TEMPLATE_DIR}/)PID-[A-Za-z0-9]+)/report\\.md$`);
 const DATE_RE = /^\d{2}\/\d{2}\/\d{4}$/;
 const FINISHED_RE = /^(Xong|Hủy|Huỷ)(?!\p{L})/u;
+const CANCELLED_RE = /^(Hủy|Huỷ)(?!\p{L})/u;
+// Nhánh nhận task đã xong, theo thứ tự xét: có ở main thì xếp nhóm main, chưa có thì xét develop.
+const MERGE_BRANCHES = ['main', 'develop'];
 
 const fail = (msg) => { console.error(msg); process.exit(2); };
 const norm = (s) => s.replace(/\r\n/g, '\n');
@@ -131,6 +135,44 @@ function reportTimes(root, ref) {
     else if (wanted.delete(line)) times.set(line.match(REPORT_RE)[1], time);
   }
   return times;
+}
+
+// Lần merge đưa report.md của từng PID vào một nhánh origin: commit first-parent cũ nhất trên nhánh có chạm
+// file, tức merge commit của pull request (hoặc commit squash). Trả về Map id → { date, pr }; nhánh chưa có trên
+// máy thì Map rỗng.
+const vnDate = (sec) => new Date(sec * 1000).toLocaleDateString('en-GB', { timeZone: 'Asia/Ho_Chi_Minh' });
+function mergeTimes(root, branch) {
+  const found = new Map();
+  let out;
+  try {
+    out = git(root, ['log', '--first-parent', '--diff-merges=first-parent', '--name-only', '--format=@%ct %s',
+      `refs/remotes/origin/${branch}`, '--', 'agent/execution']);
+  } catch {
+    return found;
+  }
+  let commit = null;
+  // git log đi từ mới tới cũ: ghi đè để giữ lần cũ nhất.
+  for (const line of lines(out)) {
+    if (line.startsWith('@')) {
+      const [time, ...subject] = line.slice(1).split(' ');
+      const s = subject.join(' ');
+      commit = { date: vnDate(Number(time)), pr: s.match(/^Merge pull request #(\d+)/)?.[1] ?? s.match(/\(#(\d+)\)\s*$/)?.[1] ?? '' };
+    } else {
+      const id = line.match(REPORT_RE)?.[1];
+      if (id && commit) found.set(id, commit);
+    }
+  }
+  return found;
+}
+
+function repoUrl(root) {
+  try {
+    const url = git(root, ['remote', 'get-url', 'origin']).trim();
+    const m = url.match(/github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?$/);
+    return m ? `https://github.com/${m[1]}` : '';
+  } catch {
+    return '';
+  }
 }
 
 const statusOf = (md) => {
@@ -252,16 +294,24 @@ function dossier(base, id) {
   return raw && !isDraft(raw) && !raw.includes('·') ? esc(raw) : 'Chưa sẵn sàng — đang lập';
 }
 
-function renderBoard(base, tasks, folders, reports) {
+function renderBoard(root, base, tasks, folders, reports) {
   const reported = [...reports.keys()];
   const registered = new Set(tasks.map((t) => t.id));
   const all = [...new Set([...registered, ...folders, ...reported])];
   const nextId = `PID-${String(Math.max(0, ...all.map((id) => Number(id.slice(4))).filter(Number.isFinite)) + 1).padStart(5, '0')}`;
 
   const views = tasks.map((t) => ({ ...t, run: runState(t, reports) }));
-  const running = views.filter((t) => t.run.kind === 'running');
-  const pending = views.filter((t) => t.run.kind === 'pending');
-  const ended = views.filter((t) => t.run.kind === 'ended');
+  const active = views.filter((t) => t.run.kind !== 'ended');
+  const running = active.filter((t) => t.run.kind === 'running');
+  const isCancelled = (t) => Boolean(t.cancelled) || CANCELLED_RE.test(reports.get(t.id)?.status.normalize('NFC') ?? '');
+  const cancelled = views.filter((t) => t.run.kind === 'ended' && isCancelled(t));
+  const merges = MERGE_BRANCHES.map((branch) => ({ branch, times: mergeTimes(root, branch) }));
+  const done = views.filter((t) => t.run.kind === 'ended' && !isCancelled(t)).map((t) => {
+    const hit = merges.find((m) => m.times.has(t.id));
+    return { ...t, merge: hit ? { branch: hit.branch, ...hit.times.get(t.id) } : null };
+  });
+  const repo = repoUrl(root);
+  const prCell = (pr) => (!pr ? '—' : repo ? `<a href="${repo}/pull/${pr}">#${pr}</a>` : `#${pr}`);
 
   const idCell = (id) => (read(join(base, id, 'index.html')).trim() ? `<a href="${ISSUES}/${id}/index.html">${id}</a>` : id);
   const common = (t) => `<td>${idCell(t.id)}</td><td>${esc(t.title)}</td><td><code>${esc(t.track)}</code></td><td>${t.phase}</td>`;
@@ -277,30 +327,46 @@ function renderBoard(base, tasks, folders, reports) {
     return `<tr><td>${id}</td><td>${found.join(', ')}</td><td>Đăng ký trước khi giao Dev, hoặc xóa thư mục nếu không dùng</td></tr>`;
   });
 
+  const progress = (t) => {
+    if (t.run.kind !== 'running') return '—';
+    const p = t.run.progress;
+    const parts = [t.run.link, `Slice ${esc(p.slices)}`];
+    if (p.branch) parts.push(`nhánh <code>${esc(p.branch)}</code>`);
+    parts.push(`PR ${p.pr}`, `cập nhật ${esc(p.updated)}`);
+    return parts.join(' · ');
+  };
+  const doneTable = (rows, empty) => table(['Mã', 'Task', 'Luồng', 'Giai đoạn', 'Giao cho', 'Ngày merge', 'PR merge', 'Trạng thái'],
+    rows.map((t) => `<tr data-pid="${t.id}">${common(t)}<td>${who(t)}</td><td>${t.merge.date}</td><td>${prCell(t.merge.pr)}</td><td>${t.run.label}</td></tr>`),
+    empty);
+  const onBranch = (branch) => done.filter((t) => t.merge?.branch === branch);
+  const unmerged = done.filter((t) => !t.merge);
+
   return [
     '<h2 id="summary">Tổng quan</h2>',
-    table(['<a href="#registered">Đã đăng ký</a>', '<a href="#running">Đang chạy</a>', '<a href="#not-started">Chưa chạy</a>', 'Xong hoặc hủy', 'Mã tiếp theo'],
-      [`<tr><td>${views.length}</td><td>${running.length}</td><td>${pending.length}</td><td>${ended.length}</td><td>${nextId}</td></tr>`]),
-    '<h2 id="registered">Task đã đăng ký</h2>',
-    '<p>Mọi task PO đã đăng ký, gồm cả task đã xong hoặc đã hủy.</p>',
-    table(['Mã', 'Task', 'Luồng', 'Giai đoạn', 'Ngày đăng ký', 'Giao cho', 'Tình trạng'],
-      views.map((t) => `<tr data-pid="${t.id}">${common(t)}<td>${esc(t.registered)}</td><td>${who(t)}</td><td>${t.run.label}</td></tr>`),
-      'Chưa có task nào được đăng ký.'),
-    '<h2 id="running">Task đang chạy</h2>',
-    '<p>Tiến độ lấy từ bản <code>report.md</code> mới nhất: dòng <code>Slice</code> ở mục 1; <code>Nhánh</code>, <code>PR</code>, <code>Cập nhật</code> ở đầu file. Chỗ Dev chưa điền ghi “—”.</p>',
-    table(['Mã', 'Task', 'Luồng', 'Giai đoạn', 'Giao cho', 'Trạng thái', 'Slice xong', 'Nhánh', 'PR', 'Cập nhật'],
-      running.map((t) => {
-        const p = t.run.progress;
-        const branch = p.branch ? `<code>${esc(p.branch)}</code>` : '—';
-        return `<tr>${common(t)}<td>${who(t)}</td><td>${t.run.link}</td><td>${esc(p.slices)}</td><td>${branch}</td><td>${p.pr}</td><td>${esc(p.updated)}</td></tr>`;
-      }),
-      'Không có task nào đang chạy.'),
-    '<h2 id="not-started">Task chưa chạy</h2>',
-    table(['Mã', 'Task', 'Luồng', 'Giai đoạn', 'Giao cho', 'Hồ sơ'],
-      pending.map((t) => `<tr>${common(t)}<td>${who(t)}</td><td>${dossier(base, t.id)}</td></tr>`),
-      'Không có task nào chưa chạy.'),
+    table(['Đã đăng ký', '<a href="#active">Đang triển khai</a>', 'Trong đó đang chạy', '<a href="#unregistered">Chưa đăng ký</a>', '<a href="#done">Đã xong</a>', '<a href="#cancelled">Đã hủy</a>', 'Mã tiếp theo'],
+      [`<tr><td>${views.length}</td><td>${active.length}</td><td>${running.length}</td><td>${stray.length}</td><td>${done.length}</td><td>${cancelled.length}</td><td>${nextId}</td></tr>`]),
+    '<h2 id="active">Task đang triển khai</h2>',
+    '<p>Task đã đăng ký, chưa xong và chưa hủy. <strong>Trạng thái</strong> là <code>Đang chạy</code> khi Dev đã có <code>report.md</code>, “—” khi chưa. <strong>Tiến độ</strong> lấy từ bản <code>report.md</code> mới nhất: trạng thái Dev ghi, dòng <code>Slice</code> ở mục 1; <code>Nhánh</code>, <code>PR</code>, <code>Cập nhật</code> ở đầu file. Chỗ Dev chưa điền ghi “—”.</p>',
+    table(['Mã', 'Task', 'Luồng', 'Giai đoạn', 'Giao cho', 'Đăng ký', 'Trạng thái', 'Tiến độ', 'Hồ sơ'],
+      active.map((t) => `<tr data-pid="${t.id}">${common(t)}<td>${who(t)}</td><td>${esc(t.registered)}</td><td>${t.run.kind === 'running' ? 'Đang chạy' : '—'}</td><td>${progress(t)}</td><td>${dossier(base, t.id)}</td></tr>`),
+      'Không có task nào đang triển khai.'),
     '<h2 id="unregistered">Chưa đăng ký — cần PO xử lý</h2>',
     table(['Mã', 'Đang có', 'Cần làm'], stray, 'Không có.'),
+    '<h2 id="done">Task đã xong</h2>',
+    `<p>Task có trạng thái trong <code>report.md</code> bắt đầu bằng <code>Xong</code>, chia theo nhánh đã nhận <code>report.md</code>: có ở <code>origin/main</code> thì vào nhóm main, chưa có thì xét <code>origin/develop</code>. <strong>Ngày merge</strong>, <strong>PR merge</strong> là lần merge đầu tiên đưa <code>report.md</code> vào nhánh đó (có thể là PR gộp nhiều task); PR của chính task ghi trong cột Trạng thái.</p>`,
+    `<h3 id="done-main">Đã merge vào main (${onBranch('main').length})</h3>`,
+    doneTable(onBranch('main'), 'Không có.'),
+    `<h3 id="done-develop">Đã merge vào develop (${onBranch('develop').length})</h3>`,
+    doneTable(onBranch('develop'), 'Không có.'),
+    `<h3 id="done-unmerged">Xong, chưa merge (${unmerged.length})</h3>`,
+    '<p>Dev đã xong, pull request chưa merge vào <code>develop</code> hay <code>main</code>.</p>',
+    table(['Mã', 'Task', 'Luồng', 'Giai đoạn', 'Giao cho', 'Trạng thái'],
+      unmerged.map((t) => `<tr data-pid="${t.id}">${common(t)}<td>${who(t)}</td><td>${t.run.label}</td></tr>`),
+      'Không có.'),
+    `<h2 id="cancelled">Task đã hủy (${cancelled.length})</h2>`,
+    table(['Mã', 'Task', 'Luồng', 'Giai đoạn', 'Giao cho', 'Trạng thái'],
+      cancelled.map((t) => `<tr data-pid="${t.id}">${common(t)}<td>${who(t)}</td><td>${t.run.label}</td></tr>`),
+      'Không có.'),
   ].join('\n');
 }
 
@@ -334,7 +400,8 @@ export function syncTickets({ root = REPO, check = false } = {}) {
       stale = true;
     }
     const shown = region(boardHtml, BOARD);
-    const shownIds = [...(shown ?? '').matchAll(/<tr data-pid="([^"]+)">/g)].map((m) => m[1]).join();
+    // Mỗi task đã đăng ký có đúng một dòng data-pid, ở một trong các bảng; thứ tự giữa các bảng không tính.
+    const shownIds = [...(shown ?? '').matchAll(/<tr data-pid="([^"]+)">/g)].map((m) => m[1]).sort(byId).join();
     if (shown === null || shownIds !== tasks.map((t) => t.id).join()) {
       console.log(`${BOARD_FILE}: bảng lệch với sổ đăng ký; chạy ${COMMAND}.`);
       stale = true;
@@ -362,7 +429,7 @@ export function syncTickets({ root = REPO, check = false } = {}) {
   logChanges(region(index, FILES), ids);
   if (nextIndex !== index) writeFileSync(indexPath, nextIndex);
 
-  const nextBoard = setRegion(boardHtml, BOARD, renderBoard(base, tasks, ids, latestReports(root)));
+  const nextBoard = setRegion(boardHtml, BOARD, renderBoard(root, base, tasks, ids, latestReports(root)));
   if (nextBoard === null) fail(`${BOARD_FILE}: thiếu dấu mốc ${BOARD.start} / ${BOARD.end}; không ghi đè.`);
   if (nextBoard !== boardHtml) writeFileSync(boardPath, nextBoard);
 
