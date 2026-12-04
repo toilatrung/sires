@@ -294,6 +294,16 @@ function dossier(base, id) {
   return raw && !isDraft(raw) && !raw.includes('·') ? esc(raw) : 'Chưa sẵn sàng — đang lập';
 }
 
+// Trạng thái hồ sơ tách hai phần: Sẵn sàng hay chưa (cột Trạng thái; chưa thì “—”) và phần sau dấu gạch
+// (cột Ghi chú). Hồ sơ không bắt đầu bằng Sẵn sàng, Chưa sẵn sàng (vd. “Chưa có hồ sơ”) tính là chưa sẵn sàng.
+const READY_RE = /^(Chưa sẵn sàng|Sẵn sàng)(?:\s*[—–-]\s*([\s\S]*))?$/u;
+function readiness(base, id) {
+  const raw = dossier(base, id);
+  const m = raw.normalize('NFC').match(READY_RE);
+  if (!m) return { ready: false, note: raw };
+  return { ready: m[1] === 'Sẵn sàng', note: m[2]?.trim() || '—' };
+}
+
 function renderBoard(root, base, tasks, folders, reports) {
   const reported = [...reports.keys()];
   const registered = new Set(tasks.map((t) => t.id));
@@ -301,7 +311,11 @@ function renderBoard(root, base, tasks, folders, reports) {
   const nextId = `PID-${String(Math.max(0, ...all.map((id) => Number(id.slice(4))).filter(Number.isFinite)) + 1).padStart(5, '0')}`;
 
   const views = tasks.map((t) => ({ ...t, run: runState(t, reports) }));
-  const active = views.filter((t) => t.run.kind !== 'ended');
+  // Task sẵn sàng xếp trước, rồi tới task chưa sẵn sàng; trong mỗi phần theo mã.
+  const active = views.filter((t) => t.run.kind !== 'ended')
+    .map((t) => ({ ...t, ready: readiness(base, t.id) }))
+    .sort((a, b) => (b.ready.ready - a.ready.ready) || byId(a.id, b.id));
+  const readyCount = active.filter((t) => t.ready.ready).length;
   const running = active.filter((t) => t.run.kind === 'running');
   const isCancelled = (t) => Boolean(t.cancelled) || CANCELLED_RE.test(reports.get(t.id)?.status.normalize('NFC') ?? '');
   const cancelled = views.filter((t) => t.run.kind === 'ended' && isCancelled(t));
@@ -343,12 +357,12 @@ function renderBoard(root, base, tasks, folders, reports) {
 
   return [
     '<h2 id="summary">Tổng quan</h2>',
-    table(['Đã đăng ký', '<a href="#active">Đang triển khai</a>', 'Trong đó đang chạy', '<a href="#unregistered">Chưa đăng ký</a>', '<a href="#done">Đã xong</a>', '<a href="#cancelled">Đã hủy</a>', 'Mã tiếp theo'],
-      [`<tr><td>${views.length}</td><td>${active.length}</td><td>${running.length}</td><td>${stray.length}</td><td>${done.length}</td><td>${cancelled.length}</td><td>${nextId}</td></tr>`]),
+    table(['Đã đăng ký', '<a href="#active">Đang triển khai</a>', 'Trong đó sẵn sàng', 'Trong đó chưa sẵn sàng', 'Trong đó đang chạy', '<a href="#unregistered">Chưa đăng ký</a>', '<a href="#done">Đã xong</a>', '<a href="#cancelled">Đã hủy</a>', 'Mã tiếp theo'],
+      [`<tr><td>${views.length}</td><td>${active.length}</td><td>${readyCount}</td><td>${active.length - readyCount}</td><td>${running.length}</td><td>${stray.length}</td><td>${done.length}</td><td>${cancelled.length}</td><td>${nextId}</td></tr>`]),
     '<h2 id="active">Task đang triển khai</h2>',
-    '<p>Task đã đăng ký, chưa xong và chưa hủy. <strong>Trạng thái</strong> là <code>Đang chạy</code> khi Dev đã có <code>report.md</code>, “—” khi chưa. <strong>Tiến độ</strong> lấy từ bản <code>report.md</code> mới nhất: trạng thái Dev ghi, dòng <code>Slice</code> ở mục 1; <code>Nhánh</code>, <code>PR</code>, <code>Cập nhật</code> ở đầu file. Chỗ Dev chưa điền ghi “—”.</p>',
-    table(['Mã', 'Task', 'Luồng', 'Giai đoạn', 'Giao cho', 'Đăng ký', 'Trạng thái', 'Tiến độ', 'Hồ sơ'],
-      active.map((t) => `<tr data-pid="${t.id}">${common(t)}<td>${who(t)}</td><td>${esc(t.registered)}</td><td>${t.run.kind === 'running' ? 'Đang chạy' : '—'}</td><td>${progress(t)}</td><td>${dossier(base, t.id)}</td></tr>`),
+    '<p>Task đã đăng ký, chưa xong và chưa hủy; task sẵn sàng xếp trước, task chưa sẵn sàng xếp sau. <strong>Trạng thái thực thi</strong> là <code>Đang chạy</code> khi Dev đã có <code>report.md</code>, “—” khi chưa. <strong>Trạng thái</strong>, <strong>Ghi chú</strong> tách từ dòng Trạng thái của hồ sơ ticket: <code>Sẵn sàng</code> hoặc “—” (chưa sẵn sàng), phần còn lại vào Ghi chú. <strong>Tiến độ</strong> lấy từ bản <code>report.md</code> mới nhất: trạng thái Dev ghi, dòng <code>Slice</code> ở mục 1; <code>Nhánh</code>, <code>PR</code>, <code>Cập nhật</code> ở đầu file. Chỗ Dev chưa điền ghi “—”.</p>',
+    table(['Mã', 'Task', 'Luồng', 'Giai đoạn', 'Giao cho', 'Đăng ký', 'Trạng thái thực thi', 'Tiến độ', 'Trạng thái', 'Ghi chú'],
+      active.map((t) => `<tr data-pid="${t.id}">${common(t)}<td>${who(t)}</td><td>${esc(t.registered)}</td><td>${t.run.kind === 'running' ? 'Đang chạy' : '—'}</td><td>${progress(t)}</td><td>${t.ready.ready ? 'Sẵn sàng' : '—'}</td><td>${t.ready.note}</td></tr>`),
       'Không có task nào đang triển khai.'),
     '<h2 id="unregistered">Chưa đăng ký — cần PO xử lý</h2>',
     table(['Mã', 'Đang có', 'Cần làm'], stray, 'Không có.'),
