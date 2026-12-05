@@ -1,5 +1,7 @@
 # API — SIRes (MVP)
 
+PC-09 E2: thống nhất ModelCapability và context window trong hợp đồng public, identity và agent-core; mock và nhãn Agent Models đồng bộ. PC-09 K5: ApprovalRecord.decision chỉ còn approved, rejected. Ràng buộc JSONB ở PR riêng PC-05 P12.
+
 Đặc tả OpenAPI 3.1 cho SIRes ở mức MVP, suy ra từ PRD v1.0 tại [../overview/index.html](../overview/index.html).
 Trạng thái: **Assumption — bản đề xuất của biên soạn**, chưa phải quyết định kiến trúc; technology stack chưa chọn (DEC-27, OQ-091).
 Kế hoạch triển khai lập riêng, ngoài PRD (DEC-49); spec không gắn milestone.

@@ -32,7 +32,7 @@
 <div class="table-wrap"><table><tbody>
 <tr><th scope="row">Mục đích</th><td>Mọi truy cập SIRes đi qua eTroy OIDC. Đây là luồng F-01.</td></tr>
 <tr><th scope="row">Luồng, giai đoạn</th><td><code>gateway</code> · PH-02</td></tr>
-<tr><th scope="row">Ô trên FIG-301</th><td>Hội tụ trên staging · F-01–F-03</td></tr>
+<tr><th scope="row">Ô trên FIG-301</th><td>Hội tụ cục bộ · F-01–F-03</td></tr>
 <tr><th scope="row">AC phủ trong spec</th><td>PID-00038-AC01, PID-00038-AC02, PID-00038-AC03</td></tr>
 <tr><th scope="row">Căn cứ</th><td><a href="../../../../architecture/sections/04-runtime-flows.html#f-01">F-01</a>, <a href="../../../../architecture/sections/12-decisions-risks-and-open-issues.html#adr-09">ADR-09</a>, <a href="../../../../architecture/sections/12-decisions-risks-and-open-issues.html#adr-27">ADR-27</a>, <a href="../../../../overview/sections/20-assumptions-constraints-and-open-questions.html#asm-13">ASM-13</a></td></tr>
 <tr><th scope="row">Không làm ở spec này</th><td>Client production (<a href="../../PID-00156/index.html">PID-00156</a>)</td></tr>
@@ -69,7 +69,7 @@
 <tr><td><a href="../../PID-00007/index.html">PID-00007</a> Sinh type TS từ AsyncAPI và client Python từ hợp đồng</td><td>Chưa làm</td><td>Có</td></tr>
 <tr><td><a href="../../PID-00014/index.html">PID-00014</a> Gateway: migration, phiên server-side, CSRF</td><td>Chưa làm</td><td>Có</td></tr>
 <tr><td><a href="../../PID-00015/index.html">PID-00015</a> SPK-02: luồng OIDC với openid-client trên stub, lập danh sách kiểm lại khi nối eTroy OIDC</td><td>Chưa làm</td><td>Có</td></tr>
-<tr><td><a href="../../../../architecture/sections/12-decisions-risks-and-open-issues.html#etr-07">ETR-07</a> Môi trường thử eTroy OIDC, đăng ký client SIRes, RP-initiated logout</td><td>Chờ eTroy One</td><td>Có với kiểm thử thật; test dùng FakeOidcProvider</td></tr>
+<tr><td><a href="../../../../architecture/sections/12-decisions-risks-and-open-issues.html#etr-07">ETR-07</a> Môi trường thử eTroy OIDC, đăng ký client SIRes, RP-initiated logout</td><td>Chờ eTroy One</td><td>Kiểm cục bộ với OIDC mock từ PID-00160 theo DEC-65 và PC-09 D1. Kiểm eTroy thật đặt ở lần nối trước PH-07</td></tr>
 <tr><td>Hợp đồng của <code>identity</code></td><td>Có sẵn trong <code>docs/api-design/internal/</code></td><td>Không; dùng stub</td></tr>
 </tbody></table></div>
 <h3 id="s-2-5">2.5. Môi trường và lệnh</h3>
@@ -82,7 +82,7 @@ pnpm --filter @sires/gateway dev</pre>
 <tr><td id="o1">O1</td><td>Module</td><td><code>apps/gateway/src/auth/</code> (tạo mới)</td><td>Hiện thực 4 operation theo hợp đồng</td><td>Test ở dòng dưới</td></tr>
 <tr><td id="o2">O2</td><td>Stub</td><td><code>apps/gateway/test/stubs/</code> (tạo mới)</td><td>Stub phía gọi cho identity, theo type sinh từ hợp đồng</td><td>Test tích hợp dùng stub</td></tr>
 <tr><td id="o3">O3</td><td>Test</td><td><code>apps/gateway/src/auth/auth.spec.ts</code> (tạo mới)</td><td>Test theo Tiêu chí nghiệm thu</td><td>Lệnh ở mục 6</td></tr>
-<tr><td id="o4">O4</td><td>Triển khai</td><td><code>apps/gateway/deploy/values.yaml</code> (có sẵn)</td><td>Giá trị deploy staging của luồng</td><td><code>helm template</code>, smoke trên staging</td></tr>
+<tr><td id="o4">O4</td><td>Triển khai</td><td><code>apps/gateway/deploy/values.yaml</code> (có sẵn)</td><td>Giá trị deploy staging của luồng</td><td><code>helm template</code>, smoke cục bộ</td></tr>
 </tbody></table></div>
 
 <h2 id="s-4">4. Thiết kế kỹ thuật</h2>
@@ -108,6 +108,7 @@ pnpm --filter @sires/gateway dev</pre>
 <tr><td><code>state</code> không khớp</td><td>Từ chối, không tạo phiên</td></tr>
 </tbody></table></div>
 
+<p><strong>PC-09 D1:</strong> Dev tiếp tục từ nhánh <code>gateway/pid-00038-etroy-integration</code> sau khi làm rõ theo DEC-65; mở PR và QC độc lập.</p>
 <h2 id="s-5">5. Các bước thực hiện</h2>
 <ol>
 <li id="b1"><strong>B1</strong> Authorization code + PKCE bằng openid-client — Kết quả: Quy tắc miền có test đơn vị — Kiểm tra: pnpm nx run @sires/gateway:test</li>

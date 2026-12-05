@@ -12,7 +12,7 @@ Cập nhật: 01/11/2026.
 | --- | --- |
 | R-01 Ai được ghi | Chỉ PO, hoặc người/agent biên soạn đang thực hiện một yêu cầu hay quyết định của PO. Không có ngoại lệ cho sửa nhỏ (lỗi chính tả, định dạng, liên kết). |
 | R-02 Căn cứ của mỗi thay đổi | Mỗi thay đổi nội dung phải truy về được một căn cứ PO: yêu cầu trực tiếp, phiếu chốt (ví dụ PC-01), mã quyết định `DEC-NN` ở PRD 20.1, hoặc một việc `BL-NN-MM` mà PO đã duyệt. |
-| R-03 Người không phải PO | Không sửa, thêm, xóa hay đổi tên file trong `docs/`. Gửi đề xuất cho PO (nêu file, nội dung, lý do). Đề xuất chỉ được ghi vào `docs/` sau khi PO đồng ý. |
+| R-03 Người không phải PO | Hoàng Công Minh có quyền theo mục Phiếu chốt bên dưới. Các trường hợp khác không sửa, thêm, xóa hay đổi tên file trong `docs/`. Gửi đề xuất cho PO (nêu file, nội dung, lý do). Đề xuất chỉ được ghi vào `docs/` sau khi PO đồng ý. |
 | R-04 Nội dung PO cho ghi trước khi duyệt chi tiết | Khi PO yêu cầu soạn trước để xem, nội dung phải gắn nhãn “Đề xuất — chờ PO duyệt” (hoặc trạng thái biên soạn “Chờ duyệt”) và có việc tương ứng trong [overview/back-log.html](overview/back-log.html). Chỉ đổi sang “Đã duyệt” hoặc “Confirmed” khi PO duyệt rõ ràng. |
 | R-05 Ghi vết | Sau mỗi thay đổi: cập nhật nhật ký trong [docs_context.md](docs_context.md); với PRD, cập nhật thêm backlog (trạng thái section, OQ, nhật ký) và, khi là quyết định mới, mục 20.1. |
 | R-06 File sinh tự động | Không sửa tay `ui-design/pages/`, `ui-design/index.html`, `api-design/dist/`. Sửa nguồn rồi chạy công cụ dựng lại; nguồn cũng thuộc R-01. |
@@ -52,7 +52,9 @@ Câu hỏi mới phát sinh được ghi thành Open Question (`OQ-NNN`, mã ti�
 
 ### `tickets/sign-offs/` — Phiếu chốt
 
-Phiếu chốt của PO (sign-off, mã `PC-NN`, PRD 1.6), mỗi phiếu một file `PC-NN-<chủ-đề>.html` (chủ đề tiếng Anh, kebab-case), cùng sổ phiếu [tickets/sign-offs/index.html](tickets/sign-offs/index.html): mã, chủ đề, ngày lập, trạng thái, số mục, phiếu gộp. Chuyển từ `overview/` ngày 01/12/2026 theo yêu cầu PO. Phiếu đang chờ PO: [PC-07](tickets/sign-offs/PC-07-consolidated.html), gộp mọi việc còn chờ PO và PC-04–PC-06.
+Phiếu chốt của PO (sign-off, mã `PC-NN`, PRD 1.6), mỗi phiếu một file `PC-NN-<chủ-đề>.html` (chủ đề tiếng Anh, kebab-case), cùng sổ phiếu [tickets/sign-offs/index.html](tickets/sign-offs/index.html): mã, chủ đề, ngày lập, trạng thái, số mục, phiếu gộp. Chuyển từ `overview/` ngày 01/12/2026 theo yêu cầu PO. Phiếu gần nhất đã chốt: [PC-09](tickets/sign-offs/PC-09-blocked-pids.html).
+
+PO cấp Hoàng Công Minh (GitHub @congminh1705) quyền ghi trong **docs/tickets/sign-offs/**. Mỗi phiếu PC có commit của Minh đi trong **một PR riêng vào develop**, chỉ chứa một phiếu và mục tương ứng trong sổ phiếu. PO duyệt PR và chốt nội dung.
 
 ### `api-design/`, `architecture/`, `database/`, `tickets/`, `ui-design/`
 

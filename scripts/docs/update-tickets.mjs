@@ -279,7 +279,10 @@ function readRegistry(root, boardHtml) {
 function runState(task, reports) {
   if (task.cancelled) return { kind: 'ended', label: `Đã hủy ${esc(task.cancelled)}` };
   const report = reports.get(task.id);
-  if (!report) return { kind: 'pending', label: 'Chưa chạy' };
+  const superseded = task.supersededReport;
+  if (!report || (superseded?.branch === report.branch && superseded?.status === report.status)) {
+    return { kind: 'pending', label: 'Chưa chạy' };
+  }
   const cell = reportCell(task.id, report, '');
   return FINISHED_RE.test(report.status.normalize('NFC'))
     ? { kind: 'ended', label: cell }

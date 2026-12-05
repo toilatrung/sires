@@ -43,20 +43,20 @@ export const OFFICIAL_BASE_URL: Record<ProviderName, string> = {
 /** Models a Valid test returns per provider, as on SettingsAgents (embedding models only for OpenAI and Gemini, OQ-051). */
 export const MODELS: Record<ProviderName, Schemas['ModelInfo'][]> = {
   anthropic: [
-    { id: 'claude-sonnet-5-5', capabilities: ['tool_use', 'structured_output', 'long_context', 'vision'], verified: true },
-    { id: 'claude-opus-5-5', capabilities: ['tool_use', 'structured_output', 'long_context', 'vision'], verified: true },
+    { id: 'claude-sonnet-5-5', capabilities: ['tool_use', 'structured_output', 'image_input'], verified: true },
+    { id: 'claude-opus-5-5', capabilities: ['tool_use', 'structured_output', 'image_input'], verified: true },
     { id: 'claude-haiku-5-5', capabilities: ['tool_use', 'structured_output'], verified: true },
-    { id: 'claude-sonnet-4-5', capabilities: ['tool_use', 'structured_output', 'long_context'], verified: true },
+    { id: 'claude-sonnet-4-5', capabilities: ['tool_use', 'structured_output'], verified: true },
   ],
   openai: [
-    { id: 'gpt-5', capabilities: ['tool_use', 'structured_output', 'long_context', 'vision'], verified: true },
-    { id: 'gpt-5-mini', capabilities: ['tool_use', 'structured_output', 'long_context'], verified: true },
+    { id: 'gpt-5', capabilities: ['tool_use', 'structured_output', 'image_input'], verified: true },
+    { id: 'gpt-5-mini', capabilities: ['tool_use', 'structured_output'], verified: true },
     { id: 'gpt-5-nano', capabilities: ['tool_use', 'structured_output'], verified: true },
     { id: 'text-embedding-3-small', capabilities: ['embedding'], verified: true },
     { id: 'text-embedding-3-large', capabilities: ['embedding'], verified: true },
   ],
   google: [
-    { id: 'gemini-2.5-pro', capabilities: ['tool_use', 'structured_output', 'long_context', 'vision'], verified: true },
+    { id: 'gemini-2.5-pro', capabilities: ['tool_use', 'structured_output', 'image_input'], verified: true },
     { id: 'gemini-2.5-flash', capabilities: ['tool_use', 'structured_output'], verified: true },
     { id: 'gemini-embedding-001', capabilities: ['embedding'], verified: true },
   ],
@@ -90,11 +90,11 @@ export const AGENTS: AgentDefinition[] = [
   { agent: 'orchestrator', displayName: 'Orchestrator', role: 'Điều phối, giao việc cho agent', requiredCapabilities: ['tool_use', 'structured_output'] },
   { agent: 'discovery', displayName: 'Discovery Agent', role: 'Tìm tài liệu học thuật', requiredCapabilities: ['tool_use'] },
   { agent: 'reference_processing', displayName: 'Reference Processing Agent', role: 'Chuẩn hóa metadata, chuẩn bị duyệt, indexing', requiredCapabilities: ['structured_output'] },
-  { agent: 'evidence_retrieval', displayName: 'Evidence Retrieval Agent', role: 'Truy xuất evidence từ nguồn đã duyệt', requiredCapabilities: ['long_context'] },
-  { agent: 'synthesis', displayName: 'Synthesis Agent', role: 'Tổng hợp, lập ma trận so sánh', requiredCapabilities: ['long_context', 'structured_output'] },
-  { agent: 'writing', displayName: 'Writing Agent', role: 'Soạn và sửa section LaTeX', requiredCapabilities: ['long_context'] },
+  { agent: 'evidence_retrieval', displayName: 'Evidence Retrieval Agent', role: 'Truy xuất evidence từ nguồn đã duyệt', requiredCapabilities: [] },
+  { agent: 'synthesis', displayName: 'Synthesis Agent', role: 'Tổng hợp, lập ma trận so sánh', requiredCapabilities: ['structured_output'] },
+  { agent: 'writing', displayName: 'Writing Agent', role: 'Soạn và sửa section LaTeX', requiredCapabilities: [] },
   { agent: 'verification', displayName: 'Verification Agent', role: 'Kiểm chứng claim và citation', requiredCapabilities: ['structured_output'] },
-  { agent: 'diagram', displayName: 'Diagram Agent', role: 'Vẽ sơ đồ và hình minh họa', requiredCapabilities: ['vision'] },
+  { agent: 'diagram', displayName: 'Diagram Agent', role: 'Vẽ sơ đồ và hình minh họa', requiredCapabilities: ['image_input'] },
   { agent: 'analysis', displayName: 'Analysis Agent', role: 'Đề xuất và phản biện trong phiên thảo luận', requiredCapabilities: ['structured_output'], instances: ['A', 'B'] },
 ];
 
@@ -297,7 +297,7 @@ export function setAssignment(agent: Assignment['agent'], instance: 'A' | 'B' | 
   if (listed.length && !listed.some((m) => m.id === body.model)) return 'model_not_available';
   const model = listed.find((m) => m.id === body.model);
   const needs = AGENTS.find((d) => d.agent === agent)?.requiredCapabilities ?? [];
-  const missing = model ? needs.filter((cap) => !(model.capabilities ?? []).includes(cap as never)) : [];
+  const missing = model ? needs.filter((cap) => !(model.capabilities ?? []).includes(cap)) : [];
   const row: Assignment = {
     id: newId(),
     accountId,

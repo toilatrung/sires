@@ -113,14 +113,14 @@ describe('Agent Models (S06)', () => {
       overrides: {
         listAgentModelAssignments: () => {
           initState({ accountId: ACCOUNT_ID });
-          const items = listAssignments().map((a) => (a.agent === 'diagram' ? { ...a, capabilityWarnings: [{ capability: 'vision' as const }] } : a));
+          const items = listAssignments().map((a) => (a.agent === 'diagram' ? { ...a, capabilityWarnings: [{ capability: 'image_input' as const }] } : a));
           return { status: 200, body: { items, nextCursor: null } };
         },
       },
     });
     await openAgents();
     const row = screen.getByRole('row', { name: /Diagram Agent/ });
-    expect(within(row).getByText('Model chưa khai báo khả năng vision mà agent cần.')).toBeTruthy();
+    expect(within(row).getByText('Model chưa khai báo khả năng Đầu vào hình ảnh mà agent cần.')).toBeTruthy();
   });
 
   it('cùng model A B (EC42)', async () => {

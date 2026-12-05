@@ -47,6 +47,7 @@
 <li><strong>Xóa</strong> (NFR-RET-003): chỉ khi không còn selection Active ở project nào; xóa <code>reference</code> và lịch sử metadata; outbox <code>reference.deleted</code>. Reference còn được provenance hay Audit Event tham chiếu thì không xóa vật lý mà giữ trạng thái Revoked (OWN-05) — kiểm qua API research/manuscript trước khi xóa. Hợp đồng nội bộ research, manuscript chưa có API kiểm này (ghi 05/12/2026, <a href="../../tickets/sign-offs/PC-08-sprint-01-clarify.html">PC-08</a>; PID-00052 Phải sửa ở nguồn mục 9): PO chọn thêm API nội bộ hay sửa câu này. Tới khi chốt, research nhận <code>reference.deleted</code> an toàn: giữ bản sao với trạng thái Deleted, Evidence Active → Stale, claim liên kết needs review (PID-00052 H6).</li>
 </ul>
 
+<p>Trước khi xóa vật lý Reference, library gọi API nội bộ của research và manuscript để kiểm Evidence, provenance và citation còn tham chiếu. Còn tham chiếu thì giữ Revoked. Hợp đồng API thuộc lần làm rõ PID-00076 (<a href="../../tickets/sign-offs/PC-09-blocked-pids.html#it-G4">PC-09 G4</a>).</p>
 <h2 id="s-7-3">7.3. Tìm kiếm Trusted Library</h2>
 <p>NFR-PERF-002: ≤ 2 giây với 5.000 reference (OQ-031: chỉ tiêu đề, tên, metadata). <code>search_tsv</code> có trọng số A tiêu đề, B tác giả, C venue/DOI/BibTeX key, cập nhật bằng trigger vì <code>unaccent</code> không IMMUTABLE nên không dùng cột sinh được (DBD-11).</p>
 <pre>SELECT id, title, ts_rank(search_tsv, q) AS rank

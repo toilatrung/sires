@@ -6452,6 +6452,14 @@ components:
         - network_error
         - interrupted
         - invalid_request
+    ModelCapability:
+      type: string
+      enum:
+        - tool_use
+        - structured_output
+        - image_input
+        - pdf_input
+        - embedding
     ModelInfo:
       type: object
       required:
@@ -6466,13 +6474,11 @@ components:
         capabilities:
           type: array
           items:
-            type: string
-            enum:
-              - tool_use
-              - structured_output
-              - long_context
-              - vision
-              - embedding
+            $ref: '#/components/schemas/ModelCapability'
+        contextWindow:
+          type: integer
+          minimum: 1
+          description: Độ dài context tính theo token; có thể vắng khi nhập model tay.
         verified:
           type: boolean
           description: false khi người dùng nhập tay vì không lấy được danh sách model.
@@ -6581,7 +6587,11 @@ components:
         requiredCapabilities:
           type: array
           items:
-            type: string
+            $ref: '#/components/schemas/ModelCapability'
+        recommendedContextWindow:
+          type: integer
+          minimum: 1
+          description: Độ dài context tính theo token được khuyến nghị cho agent.
         canRead:
           type: array
           items:
@@ -8567,7 +8577,6 @@ components:
           enum:
             - approved
             - rejected
-            - edited_and_approved
         objectType:
           type: string
         objectId:

@@ -8,8 +8,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Ticket PID-00160: OIDC mock server cho môi trường cục bộ và staging PH-02.">
-<title>PID-00160 — OIDC mock server cho môi trường cục bộ và staging PH-02 | SIRes Delivery Plan</title>
+<meta name="description" content="Ticket PID-00160: OIDC mock server cho PH-02 cục bộ và staging khi mở.">
+<title>PID-00160 — OIDC mock server cho PH-02 cục bộ và staging khi mở | SIRes Delivery Plan</title>
 <link rel="icon" href="../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../../overview/assets/styles.css?v=3">
 </head>
@@ -18,7 +18,7 @@
 <div class="document">
 <header class="site-header"><a class="brand" href="../../index.html"><img src="../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00160</span></header>
 <main id="main-content">
-<p class="eyebrow">Ticket · PID-00160</p><h1>PID-00160 — OIDC mock server cho môi trường cục bộ và staging PH-02</h1>
+<p class="eyebrow">Ticket · PID-00160</p><h1>PID-00160 — OIDC mock server cho PH-02 cục bộ và staging khi mở</h1>
 <p class="meta">Xác nhận: Confirmed 27/11/2026 — chốt theo đề xuất (PO ủy quyền 26/11/2026) · Soạn và làm rõ 27/11/2026 theo spec-docs-skill, spec-clarify-skill, căn cứ D-OIDC (PO chọn trong phiên 26/11/2026) · Dev thực thi theo spec-execution-skill</p>
 <details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#files">Tài liệu trong hồ sơ</a></li>
 <li><a href="#s-1">1. Ticket</a></li>
@@ -34,7 +34,7 @@
 <div class="table-wrap"><table><tbody>
 <tr><th scope="row">Luồng</th><td>infra</td></tr>
 <tr><th scope="row">Giai đoạn</th><td>PH-02</td></tr>
-<tr><th scope="row">Ô trên FIG-301</th><td>Hội tụ trên staging: OIDC mock cho cục bộ và staging</td></tr>
+<tr><th scope="row">Ô trên FIG-301</th><td>Hội tụ cục bộ: OIDC mock cho cục bộ và staging</td></tr>
 <tr><th scope="row">Đợt song song</th><td>Đ2</td></tr>
 <tr><th scope="row">Phụ thuộc PID</th><td><a href="../PID-00159/index.html">PID-00159</a></td></tr>
 <tr><th scope="row">Người làm (sổ đăng ký)</th><td>congminh1705; phiên do PO <code>toilatrung</code> giao làm thay assignee</td></tr>
@@ -58,7 +58,7 @@
 </tbody></table></div>
 
 <h2 id="s-1">1. Ticket</h2>
-<ul><li><strong>Mục đích:</strong> PH-02 cần đăng nhập và đăng xuất theo chuẩn OIDC để làm gateway (PID-00038) và kiểm cổng PH-02, nhưng eTroy_OIDC chưa đưa <code>nonce</code> vào ID token và chưa có <code>end_session</code> (SPK-02, K3, K4). Theo D-OIDC, cục bộ và staging PH-02 dùng một OIDC mock thay eTroy thật; nối eTroy thật để lại tới khi eTroy sửa xong. PID này dựng mock đó.</li>
+<ul><li><strong>Mục đích:</strong> PH-02 cần đăng nhập và đăng xuất theo chuẩn OIDC để làm gateway (PID-00038) và kiểm cổng PH-02, nhưng eTroy_OIDC chưa đưa <code>nonce</code> vào ID token và chưa có <code>end_session</code> (SPK-02, K3, K4). PH-02 dùng OIDC mock cục bộ. Cùng mock này được dùng khi mở staging sau PH-02; nối eTroy thật để lại tới khi eTroy sửa xong. PID này dựng mock đó.</li>
 <li><strong>Gồm:</strong> package <code>@sires/oidc-mock</code> ở <code>infra/local/oidc-mock/</code> (Node, <code>oidc-provider</code>); authorization code với PKCE S256 bắt buộc; <code>nonce</code> và claim theo scope trong ID token; discovery; JWKS; token với <code>client_secret_basic</code>; userinfo; refresh xoay vòng, dùng lại thì thu hồi family; <code>end_session_endpoint</code> theo RP-Initiated Logout 1.0 (<code>post_logout_redirect_uri</code> đã đăng ký, <code>state</code>); <code>/revoke</code>; client của gateway khai trong file cấu hình; tài khoản thử từ file seed (hai tài khoản A, B, claim như eTroy); chặn chạy ngoài <code>local</code>, <code>staging</code>; log không lộ bí mật; image Docker; service <code>oidc-mock</code> trong compose cục bộ; README (cách gateway trỏ issuer, chạy ở staging, khác biệt với eTroy).</li>
 <li><strong>Không gồm:</strong> mã đăng nhập, đăng xuất của gateway (<a href="../PID-00038/index.html">PID-00038</a>); chạy mock trên staging: image trong registry, Secret, tên riêng sau tunnel (<a href="../PID-00035/index.html">PID-00035</a>); FakeOidcProvider của test (luồng platform); back-channel logout; sửa eTroy_OIDC và nối eTroy thật; production.</li></ul>
 <p>Chi tiết phạm vi và edge case: <a href="specs/scope.html">specs/scope.html</a>.</p>
@@ -116,7 +116,7 @@
 <li>H9 (từ X1): Gateway gửi gì tới <code>end_session_endpoint</code>? → Đ: theo hợp đồng <code>logout</code>: <code>client_id</code> và <code>post_logout_redirect_uri</code>; không gửi <code>id_token_hint</code> (token OIDC không xuống trình duyệt, kiến trúc 10.2), không có <code>state</code>. Mock vẫn nhận <code>id_token_hint</code> và trả <code>state</code> khi có (RP-Initiated Logout 1.0). · Ảnh hưởng: spec 4.2; AC05 (ca chính là <code>client_id</code>), EC10; S03.</li>
 <li>Không đổi: H7 (tên biến gateway) — giá trị cục bộ của <code>OIDC_REDIRECT_URI</code>, <code>OIDC_POST_LOGOUT_REDIRECT_URI</code> đổi theo H8. Ghi thêm cho Dev (LOW của QC): ca hai refresh đồng thời ở AC04 thử sớm trong S03, không bảo đảm thì dừng theo spec mục 7; README nêu giới hạn issuer <code>localhost</code> khi gateway chạy trong container.</li></ul>
 <h3 id="ghi-chu-pc07">Ghi chú sau phiếu chốt <a href="../../sign-offs/PC-07-consolidated.html">PC-07</a> (B1, B2; PO chốt 04/12/2026)</h3>
-<ul><li>B1 (<a href="../../../overview/sections/20-assumptions-constraints-and-open-questions.html#dec-70">DEC-70</a>): staging hoãn; cổng PH-02 kiểm trên môi trường cục bộ, nên mock chạy ở <code>local</code> (compose <a href="../PID-00159/index.html">PID-00159</a>) là nơi đăng nhập của cổng PH-02 với hai tài khoản thử (<a href="../../sections/02-phases-and-gates.html#s-2-9">quy tắc 2.9</a>). N2 (chạy mock trên staging, thuộc <a href="../PID-00035/index.html">PID-00035</a>) hoãn theo, tới khi PO mở lại staging. Phạm vi, AC và slice của PID này không đổi: chế độ <code>staging</code> và file mẫu staging giữ nguyên.</li>
+<ul><li>B1 (<a href="../../../overview/sections/20-assumptions-constraints-and-open-questions.html#dec-70">DEC-70</a>): staging hoãn; cổng PH-02 kiểm trên môi trường cục bộ, nên mock chạy ở <code>local</code> (compose <a href="../PID-00159/index.html">PID-00159</a>) là nơi đăng nhập của cổng PH-02 với hai tài khoản thử (<a href="../../sections/02-phases-and-gates.html#s-2-9">quy tắc 2.9</a>). N2 (chạy mock trên staging, thuộc <a href="../PID-00035/index.html">PID-00035</a>) chuyển sang kế hoạch sau PH-02 cùng PID-00035, xét mở khi lập kế hoạch PH-03. Phạm vi, AC và slice của PID này không đổi: chế độ <code>staging</code> và file mẫu staging giữ nguyên.</li>
 <li>B2: chưa ưu tiên nối eTroy OIDC thật; nối thật sau, khi hoàn thiện (mốc muộn nhất vẫn trước cổng PH-07). Tới lúc đó mock là IdP duy nhất của SIRes; ASM-13 còn mở.</li></ul>
 <h3 id="sua-o-nguon">Phải sửa ở nguồn</h3>
 <ul><li>Kế hoạch <a href="../../sections/01-tracks-and-boundaries.html#entry-local">1.1 môi trường local</a>, cổng <a href="../../sections/02-phases-and-gates.html#ph-02">PH-02</a>, kiến trúc <a href="../../../architecture/sections/10-security-architecture.html#s-10-2">10.2</a>, <a href="../../../architecture/sections/11-deployment-and-operations.html#s-11-1">11.1</a> (staging dùng “eTroy OIDC môi trường thử”) và <a href="../../../architecture/sections/12-decisions-risks-and-open-issues.html#s-12-5">12.5</a> (yêu cầu <code>nonce</code>, <code>end_session</code> gửi eTroy): ghi OIDC mock theo D-OIDC. PO sửa cùng phiếu chốt PC-06 (PR #112); không chặn PID này.</li>

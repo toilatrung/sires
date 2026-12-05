@@ -34,7 +34,7 @@
 <div class="table-wrap"><table><tbody>
 <tr><th scope="row">Luồng</th><td>identity</td></tr>
 <tr><th scope="row">Giai đoạn</th><td>PH-02</td></tr>
-<tr><th scope="row">Ô trên FIG-301</th><td>Hội tụ trên staging: Settings</td></tr>
+<tr><th scope="row">Ô trên FIG-301</th><td>Hội tụ cục bộ: Settings</td></tr>
 <tr><th scope="row">Đợt song song</th><td>Đ3</td></tr>
 <tr><th scope="row">Phụ thuộc PID</th><td><a href="../PID-00002/index.html">PID-00002</a>, <a href="../PID-00003/index.html">PID-00003</a>, <a href="../PID-00004/index.html">PID-00004</a>, <a href="../PID-00007/index.html">PID-00007</a>, <a href="../PID-00016/index.html">PID-00016</a></td></tr>
 <tr><th scope="row">Căn cứ</th><td><a href="../../../overview/sections/08-ai-assistant-and-multi-agent-orchestration.html#agent-provider-003">AGENT-PROVIDER-003</a> (<a href="../../../overview/sections/20-assumptions-constraints-and-open-questions.html#oq-034">OQ-034</a>), <a href="../../../overview/sections/20-assumptions-constraints-and-open-questions.html#dec-47">DEC-47</a>, <a href="../../../overview/sections/20-assumptions-constraints-and-open-questions.html#dec-50">DEC-50</a>, APR-09 (<a href="../../../overview/sections/03-user-roles-and-permissions.html#s-3-3">PRD 3.3</a>), <a href="../../../architecture/sections/08-model-gateway-and-integrations.html#s-8-3">kiến trúc 8.3</a>; kế hoạch triển khai</td></tr>
@@ -60,7 +60,7 @@
 <h2 id="s-1">1. Ticket</h2>
 <ul><li><strong>Mục đích:</strong> Màn Settings › Agent Models cần API ngay ở lát 1 (hội tụ ở cổng PH-02). Lưu và kiểm gán model theo instance A, B của Analysis Agent làm ở đây theo hợp đồng (H1); cấu hình hiệu lực cho readiness (<code>getAgentSetup</code>) và cảnh báo cùng model của hai instance làm ở PH-04 (<a href="../PID-00085/index.html">PID-00085</a>).</li>
 <li><strong>Gồm:</strong> Danh sách agent từ <code>listAgentDefinitions</code> (<code>listAgents</code>); Gán, bỏ gán model cho agent, cho từng instance A, B của <code>analysis</code> (H1) và cho cấu hình <code>default</code>; danh sách chỉ dòng đã lưu, thừa kế <code>default</code> qua <code>effective</code> (H5); kiểm năng lực: thiếu năng lực bắt buộc thì chặn, thiếu năng lực khuyến nghị thì cảnh báo, năng lực lấy từ <code>availableModels</code> của kết nối (H2, H3); <code>default</code> và bỏ gán giữ cấu hình hiệu lực hợp lệ (H4); Audit Event APR-09.</li>
-<li><strong>Không gồm:</strong> <code>getAgentSetup</code>, <code>sameModelWarning</code> (<a href="../PID-00085/index.html">PID-00085</a>); model nhập tay khi kết nối không liệt kê được model (PID sau, H3); Provider Connection, kiểm tra kết nối, danh mục model (<a href="../PID-00042/index.html">PID-00042</a>); deploy và smoke trên staging (khi PO mở lại staging, H6).</li></ul>
+<li><strong>Không gồm:</strong> <code>getAgentSetup</code>, <code>sameModelWarning</code> (<a href="../PID-00085/index.html">PID-00085</a>); model nhập tay khi kết nối không liệt kê được model (PID sau, H3); Provider Connection, kiểm tra kết nối, danh mục model (<a href="../PID-00042/index.html">PID-00042</a>); deploy và smoke cục bộ (khi PO mở lại staging, H6).</li></ul>
 <p>Chi tiết phạm vi và edge case: <a href="specs/scope.html">specs/scope.html</a>.</p>
 <h3 id="dau-vao">Đầu vào</h3>
 <ul><li><strong>PID phải xong trước:</strong> <a href="../PID-00002/index.html">PID-00002</a>, <a href="../PID-00003/index.html">PID-00003</a>, <a href="../PID-00004/index.html">PID-00004</a>, <a href="../PID-00007/index.html">PID-00007</a>, <a href="../PID-00016/index.html">PID-00016</a> — đã merge vào <code>develop</code></li>
@@ -172,6 +172,7 @@
 <h2 id="s-8">8. Kiểm tra hoàn thành</h2>
 <ul><li>Lệnh (spec mục 6): <code>pnpm nx run @sires/identity:test</code>; <code>pnpm nx affected -t lint typecheck test build</code>; <code>node scripts/development/check-tracks.mjs --base origin/develop</code>; <code>node scripts/docs/add-license.mjs --check</code>; <code>helm template infra/helm/sires-service -f apps/identity/deploy/values.yaml</code>.</li>
 <li>Bảng AC → test: <a href="specs/acceptance.html">specs/acceptance.html</a>.</li></ul>
+<p id="pc-09"><strong>PC-09 E2:</strong> Hợp đồng thống nhất ModelCapability và context window. Xây có thể bắt đầu; hội tụ theo hợp đồng mới khi PID-00048 triển khai.</p>
 <nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← Danh sách ticket</a><a href="../../index.html#pids">Danh sách PID</a></nav>
 </main>
 <footer>SIRes · Ticket PID-00043 · © 2026 eTroy · <a href="../../../../LICENSES.md">Non-commercial license</a></footer>
