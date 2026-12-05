@@ -1,0 +1,52 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S07 của ticket PID-00053.">
+<title>S07 — Cấu hình build: file chính, compiler, If-Match | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00053</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00053</p><h1>S07 — Cấu hình build: file chính, compiler, If-Match</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Mục tiêu</th><td>Researcher đổi file chính và compiler của bản thảo, có kiểm phiên bản (DATA-CONC-001)</td></tr>
+<tr><th scope="row">AC</th><td>Không có AC riêng của ticket; quy tắc ở H7, H10</td></tr>
+<tr><th scope="row">Output spec</th><td>O1 (phần <code>updateManuscriptBuildConfig</code>), O2</td></tr>
+<tr><th scope="row">Bước spec</th><td>B7</td></tr>
+<tr><th scope="row">Edge case</th><td>EC03, EC18, EC19, EC20 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S04, S05</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li><code>updateManuscriptBuildConfig</code> (<code>PATCH /projects/{projectId}/manuscript</code>, <code>application/merge-patch+json</code>, <code>ManuscriptUpdate</code> có ít nhất một trường) trong <code>apps/manuscript/src/revisions/</code>: thiếu <code>If-Match</code> → <code>428 precondition_required</code>; <code>If-Match</code> khác <code>row_version</code> hiện hành → <code>412 precondition_failed</code> (EC18, EC19).</li>
+<li><code>compiler</code>: <code>pdflatex</code>, <code>xelatex</code> nhận; <code>lualatex</code> → <code>400 validation_failed</code> trường <code>compiler</code> (H7). <code>mainFile</code>: phải là đường dẫn của một file Active có fileType <code>tex</code> ở revision hiện hành, nếu không → <code>400 validation_failed</code> trường <code>mainFile</code> (H10).</li>
+<li>Một giao dịch vai trò <code>_app</code>: kiểm <code>replica.project_state</code> như S04 (Archived → <code>409 project_archived</code>, EC03); cập nhật <code>main_file</code>, <code>compiler</code>, <code>updated_at</code>, <code>updated_by</code> (trigger tăng <code>row_version</code>); <code>emitAudit</code>. Không tạo revision (cấu hình build không phải nội dung file). Phản hồi <code>200</code> <code>Manuscript</code> kèm <code>ETag</code> mới.</li>
+<li>Commit xóa hoặc đổi tên file đang là <code>mainFile</code> không đổi <code>main_file</code> (H10, EC20) — kiểm ở test của slice này vì S05 đã có.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/manuscript:test</code> → đạt (cần Docker)</li>
+<li><code>pnpm nx run @sires/manuscript:typecheck</code>, <code>pnpm nx run @sires/manuscript:lint</code> → đạt</li>
+<li>Test: <code>revisions.spec.ts › cấu hình build</code> (EC18: thiếu và lệch <code>If-Match</code>, <code>mainFile</code> sai, <code>lualatex</code>), <code>› ETag đổi sau commit</code> (EC19), <code>› xóa file chính không đổi cấu hình</code> (EC20), <code>› project lưu trữ chặn ghi</code> (EC03, phần PATCH)</li>
+<li><code>node scripts/development/check-tracks.mjs --base origin/develop</code> → chỉ luồng <code>manuscript</code></li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>PATCH đúng <code>ETag</code> đổi được <code>mainFile</code> sang file <code>.tex</code> Active và <code>compiler</code> sang <code>xelatex</code>; mọi trường hợp ở EC18, EC19 trả đúng mã mà không đổi dữ liệu; không có revision mới do PATCH.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00053</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00053 · Slice S07 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

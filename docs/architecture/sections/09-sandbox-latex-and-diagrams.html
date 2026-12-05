@@ -52,7 +52,7 @@
 <tr><td>Hệ thống file</td><td>Root filesystem chỉ đọc; chỉ thư mục job ghi được; <code>openin_any=p</code>, <code>openout_any=p</code> (TeX chỉ đọc/ghi trong thư mục hiện hành, không đường dẫn tuyệt đối hay <code>..</code>)</td><td><code>\input{/etc/passwd}</code> (NFR-SANDBOX-001-AC01)</td></tr>
 <tr><td>Thực thi lệnh</td><td><code>-no-shell-escape</code>, <code>shell_escape=f</code> trong texmf.cnf của image</td><td><code>\write18</code>, minted (INT-LATEX-002)</td></tr>
 <tr><td>Tài nguyên</td><td>Thời gian 120 s (bộ đếm của controller, kill cả nhóm tiến trình); bộ nhớ 2 GB (cgroup); CPU 1–2 core; giới hạn PID; quota đĩa thư mục job 500 MB</td><td>Vòng lặp vô hạn, bom bộ nhớ, bom file</td></tr>
-<tr><td>Quyền</td><td>User không root, drop mọi capability, seccomp mặc định, không privilege escalation</td><td>Leo thang quyền</td></tr>
+<tr><td>Quyền</td><td>User không root, drop mọi capability, không privilege escalation; seccomp: giữ mặc định của gVisor — gVisor tự lọc syscall của Sentry ra kernel máy chủ; node pool không bật <code>--oci-seccomp</code> trên <code>runsc</code>, nên hồ sơ seccomp của pod (Docker, Kubernetes) không áp bên trong sandbox (AQ-13, PC-08 mục 00054.C2, 05/12/2026)</td><td>Leo thang quyền</td></tr>
 </tbody></table></div>
 <p>Giới hạn 120 s / 2 GB là mặc định người vận hành cấu hình được (OQ-074); vượt giới hạn → Build Failed với mã <code>timeout</code> hoặc <code>memory_limit</code> và thông điệp rõ ràng.</p>
 
@@ -67,9 +67,10 @@
 
 <h2 id="s-9-4">9.4. Kiểm tra và render Mermaid</h2>
 <ul>
-<li><strong>Kiểm tra cú pháp</strong> (INT-DIAGRAM-001): chạy <code>mermaid.parse</code> trong một tiến trình Node trong sandbox; lỗi trả về kèm dòng. Đây là thao tác nhanh (&lt; 1 s), dùng làm tool của Diagram Agent trong vòng tool calling.</li>
-<li><strong>Render</strong> (INT-DIAGRAM-002): <code>mmdc</code> (mermaid-cli, Chromium headless) → SVG; cấu hình puppeteer chặn mọi request mạng; theme cố định phù hợp in ấn.</li>
-<li><strong>Phân loại lỗi</strong> (INT-DIAGRAM-004): lỗi ở <code>parse</code> = lỗi cú pháp; parse đạt nhưng render lỗi/hết giờ = lỗi render.</li>
+<li><strong>Kiểm tra cú pháp</strong> (INT-DIAGRAM-001): chạy <code>mermaid.parse</code> trong một tiến trình Node trong sandbox; lỗi trả về kèm dòng. Mục tiêu là thao tác nhanh (&lt; 1 s), dùng làm tool của Diagram Agent trong vòng tool calling. SPK-07 đo parse 1,6–4 s khi khởi động nguội (gồm khởi động Node, jsdom), nên mục tiêu dưới 1 s cần tiến trình ấm giữ sẵn (pool của PID-00080, kiểm nguồn của PID-00107) (PC-08, 05/12/2026; PID-00054 Phải sửa ở nguồn mục 5).</li>
+<li><strong>Render</strong> (INT-DIAGRAM-002): <code>mmdc</code> (mermaid-cli, Chromium headless) → SVG; cấu hình puppeteer chặn mọi request mạng trước khi tải; theme cố định phù hợp in ấn. Chromium dưới gVisor chạy <code>--no-sandbox</code> (sandbox trong của Chromium không dựng được dưới gVisor); ranh giới cô lập là gVisor (ADR-11), cấu hình container ở 9.2 và việc chặn request (PC-08, 05/12/2026; PID-00054 H2; TR-04).</li>
+<li><strong>Phân loại lỗi</strong> (INT-DIAGRAM-004): lỗi ở <code>parse</code> = lỗi cú pháp; parse đạt nhưng render lỗi/hết giờ = lỗi render. Ánh xạ sang <code>SandboxResult.status</code> cho sandbox-runner (PID-00096): lỗi cú pháp → <code>syntax_error</code>; request ra ngoài bị chặn làm render không xong và lỗi render khác → <code>render_error</code>; lỗi môi trường khi parse (tiến trình Node không chạy được, thiếu file của image), không phải lỗi của nguồn → <code>failed</code>; hết giờ → <code>timeout</code> (PC-08, 05/12/2026; PID-00054 Phải sửa ở nguồn mục 5).</li>
+<li><strong>Hyperlink ngoài</strong> (<code>click … href</code> tới URL ngoài): lúc render không có request nào (đã chặn), nhưng link vẫn nằm trong SVG, PDF đầu ra. Giữ link trong file, image không đổi; kiểm nguồn Mermaid (PID-00107) không lọc, không từ chối <code>click … href</code> ngoài; preview trên web hiển thị SVG dạng ảnh (không nhúng SVG vào trang), nên link không bấm được; PDF bản thảo giữ link như hyperref (OQ-133, PC-08 mục 00054.C1, 05/12/2026).</li>
 <li><strong>Xuất cho LaTeX</strong> (INT-DIAGRAM-003, OQ-060): SVG → PDF vector bằng <code>rsvg-convert</code>; lỗi thì PNG 300 dpi qua Chromium screenshot và ghi cảnh báo vào Change Proposal.</li>
 <li>Tool do Diagram Agent gọi trong Agent Run đi qua research, được gửi vào <code>sandbox.build</code> với độ ưu tiên cao (priority queue của RabbitMQ), chờ kết quả đồng bộ (timeout 30 s cho parse, 120 s cho render).</li>
 </ul>

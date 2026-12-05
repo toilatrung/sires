@@ -39,7 +39,8 @@
 <p>Câu hỏi nghiệp vụ chỉ PO trả lời; phiếu chưa phải câu trả lời khi “Câu trả lời đã ghi” còn trống.</p>
 
 <div class="table-wrap"><table><thead><tr><th scope="col">Phiếu</th><th scope="col">Vấn đề</th><th scope="col">Chặn</th><th scope="col">Trạng thái</th></tr></thead><tbody>
-<tr><td><a href="#i1">I1</a></td><td>Nguồn của khối “Bước tiếp theo gợi ý” ở Overview</td><td>không</td><td>Mở</td></tr>
+<tr><td><a href="#i1">I1</a></td><td>Nguồn của khối “Bước tiếp theo gợi ý” ở Overview</td><td>không</td><td>Đã chuyển vào hồ sơ (H21)</td></tr>
+<tr><td><a href="#i2">I2</a></td><td>Khối “Bước tiếp theo gợi ý” khi project không có pending action Open</td><td>không</td><td>Mở</td></tr>
 </tbody></table></div>
 
 <article class="issue" id="i1" data-issue="I1">
@@ -50,7 +51,7 @@
 <tr><th scope="row">Nguồn</th><td>PRD UX-OVERVIEW-001 (“bước tiếp theo gợi ý”); <code>docs/ui-design/source/Overview.dc.html</code> (“Bước tiếp theo gợi ý · Orchestrator — Trả lời prompt của T-2.3 để mở khóa T-2.5…”); <code>components/schemas/project.yaml#/ResearchProject</code> (<code>summary</code> chỉ có <code>taskCounts</code>, <code>openPendingActions</code>, <code>activeWorkflows</code>, <code>hasApprovedPlan</code>)</td></tr>
 <tr><th scope="row">Ảnh hưởng</th><td>S02 (khối này); N3</td></tr>
 <tr><th scope="row">Chặn</th><td>không</td></tr>
-<tr><th scope="row">Trạng thái</th><td>Mở</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H21)</td></tr>
 </tbody></table></div>
 <div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
 <tr><td>A</td><td>Hợp đồng thêm <code>summary.nextStep</code> (câu gợi ý, <code>deepLink</code>, nguồn) do Orchestrator hoặc System tính; Overview hiện nguyên văn</td><td>Sửa hợp đồng (contract-updating-skill), workspace hoặc orchestration tính; web thêm một khối</td></tr>
@@ -68,7 +69,34 @@
 <label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
 <div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
 </form>
-<p><strong>Câu trả lời đã ghi:</strong> — <!-- ghi: “B — <ghi chú> — <người>, dd/mm/yyyy → H<n>” --></p>
+<p><strong>Câu trả lời đã ghi:</strong> B — web lấy pending action Open cũ nhất của project làm bước tiếp theo (tiêu đề, nút mở <code>deepLink</code>), bỏ chữ “· Orchestrator”; cân nhắc A khi Orchestrator có khả năng gợi ý (phiếu chốt <a href="../../../sign-offs/PC-07-consolidated.html">PC-07</a> mục F1) — PO Trịnh Quang Trung, 04/12/2026 → H21</p>
+</article>
+
+<article class="issue" id="i2" data-issue="I2">
+<h2>I2 — Khối “Bước tiếp theo gợi ý” hiện gì khi project không có pending action Open nào?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Giao diện</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>H21 lấy bước tiếp theo từ pending action Open cũ nhất; project không có việc chờ (mọi việc đã xử lý, project Archived làm pending action Expired) thì không có nguồn. Màn tham chiếu và H21 không nói trường hợp này; ẩn khối hay hiện khối trống làm khác test và chuỗi i18n.</td></tr>
+<tr><th scope="row">Nguồn</th><td>H21 (PC-07 F1, PO chốt 04/12/2026); PRD UX-OVERVIEW-001 (Overview hiển thị “bước tiếp theo gợi ý”); UX-STATE-002 (“Màn hình trống nêu lý do và hành động tiếp theo”); <code>docs/ui-design/source/Overview.dc.html</code> (chỉ có trạng thái có gợi ý)</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>S02; EC33</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Mở</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Khối luôn có mặt; không có pending action Open thì khối nêu lý do (“Không có việc chờ bạn”) và một hành động tiếp theo “Mở Project AI Chat”</td><td>Thêm chuỗi vi/en và một nhánh test; thiết kế thêm trạng thái trống của khối</td></tr>
+<tr><td>B</td><td>Không có pending action Open thì không hiện khối</td><td>Không thêm chuỗi; test kiểm khối vắng mặt</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — UX-OVERVIEW-001 liệt kê khối này trong Overview, và UX-STATE-002 yêu cầu chỗ trống nêu lý do và hành động tiếp theo; “Mở Project AI Chat” cùng hành động với banner chưa có Plan. Hồ sơ hiện lập theo phương án an toàn (không thêm chữ hay nút chưa được chốt, dễ đổi sau): khối không hiện khi không có pending action Open (EC33).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I2" value="A"> A — Khối luôn có mặt; không có pending action Open thì nêu lý do và “Mở Project AI Chat”</label>
+<label><input type="radio" name="I2" value="B"> B — Không có pending action Open thì không hiện khối</label>
+<label><input type="radio" name="I2" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> — <!-- ghi: “A — <ghi chú> — <người>, dd/mm/yyyy → H<n>” --></p>
 </article>
 
 <section class="no-print">

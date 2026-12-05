@@ -52,7 +52,10 @@ paths:
                   researchContext: { $ref: ../components/schemas/project.yaml#/ResearchContextVersion }
                   missingEssentials:
                     type: array
-                    description: Trường thiết yếu còn thiếu để lập Plan (6.2) — planning dùng ở F-05.
+                    description: |
+                      Trường thiết yếu còn thiếu để lập Plan (6.2) — Orchestrator dùng trong workflow `plan_proposal`
+                      (kiến trúc F-05). planning không kiểm thông tin thiết yếu khi nhận `requestPlanProposal` (PC-08,
+                      PID-00049 H4, 05/12/2026).
                     items: { type: string }
                   bundle: { $ref: schemas.yaml#/ContextBundle }
         '401': { $ref: responses.yaml#/InvalidServiceToken }
@@ -164,8 +167,11 @@ paths:
     get:
       tags: [Search]
       operationId: searchWorkspace
-      summary: Tìm project và tin nhắn theo tiêu đề/metadata
-      description: gateway gọi song song các service rồi gộp (architecture 6.7); timeout phía gateway 1,5 s.
+      summary: Tìm project theo tiêu đề/metadata
+      description: |
+        gateway gọi song song các service rồi gộp (architecture 6.7); timeout phía gateway 1,5 s. workspace chỉ trả
+        project (`objectType = project`), không tìm tin nhắn (WS-SEARCH-001, OQ-031, kiến trúc 6.7; PC-08, PID-00044 H7,
+        05/12/2026).
       x-callers: [gateway]
       x-requirements: [WS-SEARCH-001, NFR-PERF-002]
       parameters:

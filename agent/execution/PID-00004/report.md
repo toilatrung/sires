@@ -1,6 +1,6 @@
 # PID-00004 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #20, #101 merge vào main 12/11–25/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00004](../../../docs/tickets/issues/PID-00004/index.html) · **Luồng:** `platform` · **Giai đoạn:** PH-01
 - **Nhánh:** `platform/ts-testing-fakes` (đã commit) · **PR:** chưa mở
@@ -51,6 +51,12 @@ Không có.
   - Image MinIO (đề xuất 1) chưa được PO chốt.
 - **Bước tiếp theo:** QC chạy `spec-converge-skill PID-00004`; người điều phối rà nhánh `platform/ts-testing-fakes` rồi mở PR.
 - **Tài liệu đi kèm:** không có.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#20](https://github.com/toilatrung/sires/pull/20) (12/11/2026), [#101](https://github.com/toilatrung/sires/pull/101) (25/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

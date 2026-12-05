@@ -1,6 +1,6 @@
 # PID-00160 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #130 merge vào develop 27/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00160](../../../docs/tickets/issues/PID-00160/index.html) · **Luồng:** `infra` · **Giai đoạn:** PH-02
 - **Người làm:** phiên do PO `toilatrung` giao, làm thay assignee `congminh1705`
@@ -73,6 +73,12 @@ Không có yêu cầu ngoài hồ sơ. Chi tiết kỹ thuật trong phạm vi, 
 - **Lý do:** QC độc lập Lần 1 ở `0a3877c` (QC chéo, chép vào [qc-report.md](qc-report.md)): CHƯA ĐẠT — G1 HIGH (`post_logout_redirect_uris` phải là `["http://localhost:5173/sign-in"]` theo spec 4.1, H8), G2, G3 MEDIUM, 7 LOW.
 - **Đã làm:** G1 client cục bộ chỉ đăng ký `/sign-in`, dựng lại image; G2 ca chính AC05 theo H9 (chỉ `client_id`, không `state`); G3, G4 README; G5 nhắc `--build` (không sửa dòng `local/` của `infra/README.md` để tránh xung đột với #125); G6 regex; G8 mục 5; G9 `.dockerignore` loại `.claude`.
 - **Kết quả:** 34/34 test; luồng thật vào container đăng xuất về `http://localhost:5173/sign-in` (`self-qc.md` Lần 4).
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `develop`: [#130](https://github.com/toilatrung/sires/pull/130) (27/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

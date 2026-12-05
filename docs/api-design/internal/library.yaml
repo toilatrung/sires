@@ -43,8 +43,21 @@ paths:
         Đi qua rate limiter của adapter (INT-SCHOLAR-005); không giải CAPTCHA, không vượt giới hạn (INT-SCHOLAR-002).
         Khi nguồn không trả kết quả, `unavailable` mang lý do để Discovery Agent và giao diện đề nghị nhập thủ công
         (INT-SCHOLAR-006). Kết quả đánh dấu `inTrustedLibrary` để tránh trùng.
+
+        Hạn mức Google Scholar (PO chốt 04/12/2026, PC-07 E1; DISC-SCHOLAR-003, DISC-SCHOLAR-004). Chia việc:
+        - orchestration giữ hạn mức của lần chạy (`Workflow.scholarSearch.limit`, `used`) và gửi phần còn lại cho Agent Run
+          qua `AgentRunWorkOrder.scholarLimit`; agent-core chuyển vào `scholarLimit` của lệnh tìm này (trừ dần theo
+          `scholarUsed` của các lần gọi trước trong cùng Agent Run).
+        - library gọi SerpApi qua connector Google Scholar, không quá `scholarLimit` lượt trong lần gọi và không quá hạn mức
+          tháng còn lại của tài khoản; library đếm hạn mức tháng theo tài khoản (`DiscoverySource.monthlyQuota.used`,
+          giữ chỗ trước mỗi lời gọi để các lần chạy song song không vượt `limit`) và trả số lượt đã dùng ở `scholarUsed`.
+        - orchestration cộng số lượt về `Workflow.scholarSearch.used` khi nhận kết quả Agent Run
+          (`AgentRunResult.scholarSearch`, `AgentRunFailure.scholarSearch`).
+        library không đọc `googleScholar` trong `search`, `authorSearch` của lệnh này (phần đó do model điền): chỉ
+        `scholarLimit` quyết định có gọi Google Scholar hay không.
       x-callers: [agent-core]
-      x-requirements: [DISC-SCHOLAR-001, DISC-AUTHOR-001, DISC-ADAPTER-001, INT-SCHOLAR-001, INT-SCHOLAR-004]
+      x-requirements: [DISC-SCHOLAR-001, DISC-AUTHOR-001, DISC-ADAPTER-001, INT-SCHOLAR-001, INT-SCHOLAR-004,
+        DISC-SCHOLAR-003, DISC-SCHOLAR-004]
       requestBody:
         required: true
         content:
@@ -56,6 +69,16 @@ paths:
                 projectId: { $ref: ../components/schemas/common.yaml#/Id }
                 search: { $ref: ../components/schemas/library.yaml#/DiscoverySearchRequest }
                 authorSearch: { $ref: ../components/schemas/library.yaml#/AuthorSearchRequest }
+                scholarLimit:
+                  type: integer
+                  minimum: 0
+                  maximum: 20
+                  description: |
+                    Số lượt Google Scholar tối đa library được dùng trong lần gọi này: phần còn lại của hạn mức lần chạy
+                    (`AgentRunWorkOrder.scholarLimit` trừ `scholarUsed` của các lần gọi trước trong cùng Agent Run), do
+                    agent-core điền từ work order, không lấy từ đầu ra của model. Không gửi hoặc `0`: library không gọi
+                    Google Scholar. Một lượt là một lần tìm SerpApi, tức một trang kết quả. Thêm 04/12/2026 (PO chốt
+                    PC-07 E1).
       responses:
         '200':
           description: Kết quả đã lưu, hoặc lý do nguồn không khả dụng.
@@ -83,6 +106,22 @@ paths:
                     properties:
                       code: { type: string, enum: [rate_limited, provider_unavailable, no_results, terms_restricted] }
                       retryAfterSeconds: { type: integer }
+                  scholarUsed:
+                    type: integer
+                    minimum: 0
+                    description: |
+                      Số lượt SerpApi library đã dùng trong lần gọi này và đã tính vào hạn mức tháng của tài khoản: mỗi lời
+                      gọi SerpApi được SerpApi tính lượt là một lượt, kể cả lời gọi trả lỗi mà SerpApi vẫn tính; lời gọi
+                      không tới SerpApi hoặc SerpApi không tính thì không đếm. library luôn trả khi `scholarLimit` > 0;
+                      không có nghĩa là `0`. Thêm 04/12/2026 (PO chốt PC-07 E1).
+                  limitReached:
+                    allOf:
+                      - $ref: schemas.yaml#/ScholarLimitReached
+                    description: |
+                      Có khi library dừng gọi Google Scholar vì hết `scholarLimit` (`run_limit`) hoặc hết hạn mức tháng của
+                      tài khoản (`monthly_limit`; hết cả hai thì `monthly_limit`) mà vẫn còn truy vấn trả 0 kết quả trên
+                      nguồn `primary` hoặc tài liệu nguồn `primary` không có (DISC-SCHOLAR-004 bước 5). Lệnh vẫn trả `200`
+                      với kết quả đã có. Thêm 04/12/2026 (PO chốt PC-07 E1).
         '401': { $ref: responses.yaml#/InvalidServiceToken }
         '403': { $ref: responses.yaml#/CallerNotAllowed }
 
@@ -94,8 +133,18 @@ paths:
       description: |
         Metadata chuẩn hóa theo schema 17.6, cảnh báo trùng gắn theo từng mục (DEC-21). Không bao giờ đặt Trusted —
         phê duyệt là APR-04 (prompt duyệt theo lô do library mở qua orchestration).
+
+        Trùng DOI (PO chốt 04/12/2026, PC-07 C1, DEC-66; LIB-IMPORT-001-AC03): library tự kiểm DOI của mỗi đề xuất với
+        Trusted Reference của tài khoản (reference Pending Approval, Rejected, Revoked tạm xử lý như vậy — Assumption, chờ
+        PO), không dựa vào `duplicateOf` của agent. Trùng DOI thì không tạo
+        reference: Discovered Result của mục nhận `importState.status = duplicate` và `duplicateOfReferenceId`, mục nằm
+        trong `rejected` với `code = duplicate_doi`. Ngoại lệ: Discovered Result được gửi trong `createSeparateIds` của
+        `importDiscoveredResults` (Researcher chọn “Tạo reference riêng”) thì tạo Reference Pending Approval kèm
+        `duplicateWarnings` (`matchedOn = doi`). `duplicateOf`, `duplicateReason` của agent (nghi trùng theo tiêu đề, năm,
+        tác giả đầu) vẫn thành `duplicateWarnings` (`title_author_year`) trên reference được tạo.
       x-callers: [orchestration]
-      x-requirements: [LIB-METADATA-001, LIB-APPROVAL-001, DATA-PROV-001]
+      x-requirements: [LIB-METADATA-001, LIB-APPROVAL-001, DATA-PROV-001, LIB-IMPORT-001]
+      x-decisions: [DEC-66]
       parameters:
         - $ref: ../components/parameters.yaml#/ProjectId
         - $ref: ../components/parameters.yaml#/IdempotencyKey

@@ -11,7 +11,7 @@ import type { Schemas } from '../types';
 export const ACCOUNT_ID = '5b0e7c2a-4f1d-4c8e-9a6b-2d3f8e1a7c90';
 
 const PREFIX = {
-  project: '1a', context: '1b', plan: '2a', planVersion: '2b', phase: '2c', task: '3a', reference: '4a', document: '4b',
+  project: '1a', context: '1b', plan: '2a', planVersion: '2b', phase: '2c', deliverable: '2d', milestone: '2e', task: '3a', reference: '4a', document: '4b',
   chunk: '4c', evidence: '5a', claim: '5b', artifact: '5c', artifactVersion: '5d', prompt: '6a', pendingAction: '6b',
   notification: '6c', conversation: '6d', message: '6e', workflow: '7a', step: '7b', agentRun: '7c', audit: '7d',
   connection: '8a', assignment: '8b', manuscript: '9a', revision: '9b', build: '9c',

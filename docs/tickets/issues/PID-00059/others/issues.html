@@ -39,8 +39,8 @@
 <p>Câu hỏi nghiệp vụ chỉ PO trả lời; phiếu chưa phải câu trả lời khi “Câu trả lời đã ghi” còn trống.</p>
 
 <div class="table-wrap"><table><thead><tr><th scope="col">Phiếu</th><th scope="col">Vấn đề</th><th scope="col">Chặn</th><th scope="col">Trạng thái</th></tr></thead><tbody>
-<tr><td><a href="#i1">I1</a></td><td>Tổng hợp usage theo project, Task, agent, kết nối, thời gian (NFR-USAGE-002)</td><td>không</td><td>Mở</td></tr>
-<tr><td><a href="#i2">I2</a></td><td>Nhóm “Loại sự kiện” của History (Phê duyệt, Thay đổi, Quyết định, Sự kiện agent)</td><td>không</td><td>Mở</td></tr>
+<tr><td><a href="#i1">I1</a></td><td>Tổng hợp usage theo project, Task, agent, kết nối, thời gian (NFR-USAGE-002)</td><td>không</td><td>Đã chuyển vào hồ sơ (H21)</td></tr>
+<tr><td><a href="#i2">I2</a></td><td>Nhóm “Loại sự kiện” của History (Phê duyệt, Thay đổi, Quyết định, Sự kiện agent)</td><td>không</td><td>Đã chuyển vào hồ sơ (H22)</td></tr>
 </tbody></table></div>
 
 <article class="issue" id="i1" data-issue="I1">
@@ -51,7 +51,7 @@
 <tr><th scope="row">Nguồn</th><td>PRD NFR-USAGE-002 (“Người dùng xem usage tổng hợp theo project, Task, agent, Provider Connection và khoảng thời gian”); <code>docs/api-design/paths/14-…</code> (chỉ <code>listAgentRuns</code> theo workflow, <code>getAgentRun</code>); <code>docs/ui-design/source/</code> (không màn nào có bảng usage tổng hợp)</td></tr>
 <tr><th scope="row">Ảnh hưởng</th><td>NFR-USAGE-002-AC01 (phần ngoài workflow); S04; N3</td></tr>
 <tr><th scope="row">Chặn</th><td>không</td></tr>
-<tr><th scope="row">Trạng thái</th><td>Mở</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H21)</td></tr>
 </tbody></table></div>
 <div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
 <tr><td>A</td><td>Hợp đồng thêm <code>GET /usage</code> (lọc <code>projectId</code>, <code>taskId</code>, <code>agent</code>, <code>providerConnectionId</code>, <code>from</code>, <code>to</code>; nhóm theo một chiều) và thiết kế thêm khối Usage ở ProjectActivity</td><td>Sửa hợp đồng, thiết kế; orchestration tính tổng; web thêm một khối và test</td></tr>
@@ -67,7 +67,7 @@
 <label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
 <div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
 </form>
-<p><strong>Câu trả lời đã ghi:</strong> — <!-- ghi: “B — <ghi chú> — <người>, dd/mm/yyyy → H<n>” --></p>
+<p><strong>Câu trả lời đã ghi:</strong> A — hợp đồng thêm <code>GET /usage</code> (<code>getUsageSummary</code>), thiết kế thêm khối Usage ở ProjectActivity (chưa có, phiên ui-design do PO giao), orchestration tính tổng (phiếu chốt <a href="../../../sign-offs/PC-07-consolidated.html">PC-07</a> mục F2) — PO Trịnh Quang Trung, 04/12/2026 → H21</p>
 </article>
 <article class="issue" id="i2" data-issue="I2">
 <h2>I2 — Bộ lọc “Loại sự kiện” của Activity and History phân nhóm Audit Event theo quy tắc nào, khi AuditEvent không có trường nhóm?</h2>
@@ -77,7 +77,7 @@
 <tr><th scope="row">Nguồn</th><td><code>docs/ui-design/source/History.dc.html</code> (Loại sự kiện: Phê duyệt, Thay đổi, Quyết định, Sự kiện agent); <code>components/schemas/orchestration.yaml#/AuditEvent</code>; <code>listProjectAuditEvents</code> (lọc <code>objectType</code>, <code>actorType</code>)</td></tr>
 <tr><th scope="row">Ảnh hưởng</th><td>S06; EC34; N4</td></tr>
 <tr><th scope="row">Chặn</th><td>không</td></tr>
-<tr><th scope="row">Trạng thái</th><td>Mở</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H22)</td></tr>
 </tbody></table></div>
 <div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
 <tr><td>A</td><td>Hợp đồng thêm <code>category</code> (approval, change, decision, agent_event) vào AuditEvent và tham số lọc; service ghi audit gán nhóm theo bảng action do PO duyệt</td><td>Sửa hợp đồng và luồng audit; web lọc phía server</td></tr>
@@ -95,7 +95,7 @@
 <label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
 <div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
 </form>
-<p><strong>Câu trả lời đã ghi:</strong> — <!-- ghi: “B — <ghi chú> — <người>, dd/mm/yyyy → H<n>” --></p>
+<p><strong>Câu trả lời đã ghi:</strong> A — hợp đồng thêm <code>AuditEvent.category</code> (<code>approval</code>, <code>change</code>, <code>decision</code>, <code>agent_event</code>) và tham số lọc <code>category</code>; service audit gán nhóm theo bảng action → category do PO duyệt (bảng chưa duyệt, còn chờ PO) (phiếu chốt <a href="../../../sign-offs/PC-07-consolidated.html">PC-07</a> mục F3) — PO Trịnh Quang Trung, 04/12/2026 → H22</p>
 </article>
 
 <section class="no-print">

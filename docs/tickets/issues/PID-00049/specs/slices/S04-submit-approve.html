@@ -1,0 +1,59 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S04 của ticket PID-00049.">
+<title>S04 — Trình duyệt, duyệt (gồm duyệt nhanh), từ chối, rút lại và tác động lên Task | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00049</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00049</p><h1>S04 — Trình duyệt, duyệt (gồm duyệt nhanh), từ chối, rút lại và tác động lên Task</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PID-00049-AC01, PID-00049-AC02, PID-00049-AC03, TASK-DEFINE-001-AC01 (đổi định nghĩa khi duyệt), TASK-DEPENDENCY-001-AC01, PLAN-GENERATE-001-AC01 (trình duyệt), PLAN-APPROVAL-001 AC01, AC02, AC03, AC05, AC06, DATA-STATE-001-AC02, DATA-VALID-001-AC01, DATA-PERSIST-001-AC01, CTX-CONSISTENCY-003 AC01 (phần từ chối), AC02</td></tr>
+<tr><th scope="row">Output spec</th><td>O1 (<code>submitPlanVersion</code>, <code>approvePlanVersion</code>, <code>rejectPlanVersion</code>, <code>withdrawPlanVersion</code>), O3 (<code>plan_version.status_changed</code>, <code>task.status_changed</code>), O4</td></tr>
+<tr><th scope="row">Bước spec</th><td>B4</td></tr>
+<tr><th scope="row">Edge case</th><td>EC04, EC08, EC09, EC10, EC11, EC12, EC13, EC14, EC15, EC18, EC24, EC28, EC30</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S03. Bước 5 (duyệt nhanh Draft) <strong>chặn bởi</strong> Phải sửa ở nguồn: hợp đồng <code>approvePlanVersion</code> chưa mô tả duyệt nhanh (H3) và chưa có <code>If-Match</code> (H9) — mục 3 <a href="../../index.html#sua-o-nguon">trên trang ticket</a>; dừng bước này tới khi hợp đồng sửa và type được sinh lại — hết chặn khi PR áp dụng PC-08 merge (05/12/2026). Phần kiểm deliverable, milestone khi trình duyệt (EC28) làm sau khi sửa hợp đồng <code>PlanContent</code> (mục 11). Các bước khác không chặn.</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Bốn operation theo hợp đồng, có <code>Idempotency-Key</code> (gửi lại trả kết quả đầu, khác body <code>422 idempotency_key_reused</code>, EC15). <code>approvePlanVersion</code>, <code>rejectPlanVersion</code> (<code>x-apr: APR-01</code>) gắn <code>@ApprovalEndpoint</code> để token actor agent nhận <code>401 invalid_service_token</code> trước controller (PID-00049-AC03, EC09). Mọi chuyển kiểm bằng <code>assertPlanVersionTransition</code>, <code>decideTaskTransition</code> của <code>apps/planning/src/task-state/</code> (có sẵn; không khai báo lại). Ngoại lệ duy nhất (H7): thêm cặp <code>{ from: 'Draft', to: 'Cancelled', code: 'T-18', actors: SYSTEM }</code> vào <code>task.machine.ts</code> (guard: không có workflow hoạt động); sinh dòng <code>app.state_transition</code> bằng <code>pnpm exec sires-state-transition-sql dist/task-state/index.js</code> vào một migration mới trong <code>apps/planning/migrations/</code> (không sửa <code>0001_state_transition.sql</code>); sửa số cặp 28 → 29 trong <code>task-state.spec.ts</code> (29 nhận, 71 từ chối) và bảng ở <code>apps/planning/README.md</code>.</li>
+<li>Mỗi chuyển trạng thái trong cùng giao dịch: cập nhật hàng, <code>emitAudit</code> (actor, <code>fromState</code>, <code>toState</code>, <code>apr</code> khi là APR-01), một dòng outbox <code>plan_version.status_changed</code> hoặc <code>task.status_changed</code> (kèm <code>transition</code>, ví dụ T-18). Lỗi ở bất kỳ bước nào → rollback hết (EC12).</li>
+<li><code>submitPlanVersion</code>: chỉ Draft (khác → <code>409 invalid_transition</code>); kiểm khi trình duyệt của S02 (chu trình → <code>422 dependency_cycle</code> nêu chuỗi; thiếu đầu ra <code>required</code> → 400 — EC04, EC08); kiểm deliverable có Task tạo ra, milestone gắn Phase hoặc Task (400, EC28 — sau khi sửa hợp đồng <code>PlanContent</code>); đặt <code>change_class</code> theo phân loại so với baseline hiện hành; Draft → Proposed. Trả version kèm <code>changeClass</code>. Pending action do workspace tạo từ sự kiện (N9).</li>
+<li><code>approvePlanVersion</code> trên Proposed: nếu body có <code>versionNumber</code> khác version → <code>400 validation_failed</code>, vắng thì không kiểm (H11, EC24); cùng giao dịch: baseline cũ Approved → Superseded <strong>trước</strong> (actor System), rồi Proposed → Approved với <code>approval</code> (ApprovalRecord <code>decision = approved</code>, APR-01, actor Researcher, <code>note</code>), <code>research_plan.baseline_version_id</code> = version mới (PID-00049-AC02, DATA-STATE-001-AC02). Hai lệnh duyệt đồng thời: partial unique “một Approved” chặn bản thứ hai, trả 409, không 500.</li>
+<li>(Chặn tới khi sửa hợp đồng, mục 3) <code>approvePlanVersion</code> trên Draft = duyệt nhanh (H3): bắt buộc <code>If-Match</code> khớp ETag của Draft — thiếu → <code>428 precondition_required</code>, lệch → <code>412 precondition_failed</code>, không đổi gì (H9, EC30); phân loại so với baseline; <code>material</code> (kể cả Draft đầu tiên) → <code>409 action_not_allowed_in_state</code>, không đổi gì (H10, PLAN-APPROVAL-001-AC06); <code>minor</code> → kiểm khi trình duyệt của S02 rồi trong một giao dịch Draft → Proposed → Approved (hai cặp có sẵn) như bước 3–4, mỗi chuyển một Audit Event và một sự kiện (PLAN-APPROVAL-001-AC05). Không đổi DDL.</li>
+<li>Tác động lên Task khi duyệt (H1), cùng giao dịch: Task có định nghĩa trong version mới → <code>current_definition_id</code> trỏ định nghĩa đó (TASK-DEFINE-001-AC01); Task có trong baseline cũ nhưng không có trong version mới: không có workflow hoạt động (<code>active_workflow_id</code> rỗng) và ở Blocked, Ready, Queued, In Review, Failed → T-18 Cancelled (actor System, <code>task.status_changed</code>, Audit Event); có workflow hoạt động → giữ trạng thái và định nghĩa cũ (cờ “không còn trong baseline” suy ra — PLAN-APPROVAL-001-AC02); Task còn Draft (đã thuộc baseline cũ) → Cancelled theo cặp Draft → Cancelled mới (T-18, actor System — H7); Completed, Cancelled giữ nguyên (EC18). Không tính T-01/T-02, không áp IMP-01/IMP-02 (N2, N3).</li>
+<li><code>rejectPlanVersion</code>: chỉ Proposed; <code>reason</code> bắt buộc, rỗng → 400 (PLAN-APPROVAL-001-AC03, EC11); Proposed → Rejected với <code>rejection_reason</code>, ApprovalRecord <code>decision = rejected</code>; Task chỉ có trong version này và chưa từng thuộc baseline → T-17 (EC14).</li>
+<li><code>withdrawPlanVersion</code>: chỉ Proposed; cùng giao dịch Proposed → Rejected (<code>rejection_reason = 'withdrawn'</code>, không ApprovalRecord) <strong>trước</strong>, rồi Draft mới sao chép nội dung (<code>basedOnVersionId</code> = bản rút lại, Task giữ <code>taskId</code> và <code>stable_key</code>, <code>contextVersionId</code> giữ như bản rút lại); không T-17; trả 201 (EC13).</li>
+<li>Duyệt hoặc từ chối bị từ chối vì trạng thái (bản không còn Proposed, ví dụ đã rút lại) → <code>409 invalid_transition</code> kèm <code>currentState</code> và một Audit Event của lần từ chối ghi trong giao dịch riêng (CTX-CONSISTENCY-003 luồng lỗi, AC02, EC10). Lần từ chối ở guard (token agent) không ghi Audit Event ở slice này (N10).</li>
+<li>Test tích hợp trong <code>apps/planning/src/plans/plans.spec.ts</code>; token Researcher và token agent tạo bằng <code>token.testkit</code> của <code>@sires/platform</code>; test rollback trong <code>apps/planning/src/plans/plans.rollback.spec.ts</code> (tạo mới) bằng cách gây lỗi sau khi ghi trạng thái.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/planning:test</code> → đạt (cần Docker)</li>
+<li><code>pnpm nx run @sires/planning:typecheck</code>, <code>pnpm nx run @sires/planning:lint</code> → đạt</li>
+<li>Test: <code>plans.spec.ts › trình duyệt Draft có chu trình bị chặn</code> (PID-00049-AC01, TASK-DEPENDENCY-001-AC01, DATA-VALID-001-AC01, PLAN-GENERATE-001-AC01), <code>› duyệt thay baseline trong một giao dịch</code> (PID-00049-AC02, PLAN-APPROVAL-001-AC01, DATA-STATE-001-AC02), <code>› duyệt đồng thời</code>, <code>› agent không duyệt được</code> (PID-00049-AC03, CTX-CONSISTENCY-003-AC01), <code>› Task giữ định danh qua version</code> (TASK-DEFINE-001-AC01)</li>
+<li>Test: <code>› duyệt loại Task đang chạy</code>, <code>› duyệt loại Task Ready</code>, <code>› duyệt loại Task còn Draft</code> (PLAN-APPROVAL-001-AC02, EC18), <code>task-state.spec.ts</code> với 29 cặp (H7), <code>› từ chối thiếu lý do</code> (PLAN-APPROVAL-001-AC03), sau khi gỡ chặn bước 5: <code>› duyệt nhanh Draft thay đổi nhỏ</code> (PLAN-APPROVAL-001-AC05), <code>› duyệt nhanh Draft có thay đổi lớn bị từ chối</code> (PLAN-APPROVAL-001-AC06), <code>› duyệt nhanh thiếu If-Match</code>, <code>› duyệt nhanh ETag lệch</code> (EC30), <code>› duyệt version đã bị thay thế</code> (CTX-CONSISTENCY-003-AC02), <code>› rút lại tạo Draft sao chép</code> (EC13), <code>› T-17 khi từ chối</code> (EC14), <code>› Idempotency-Key lặp</code> (EC15), <code>› versionNumber lệch</code> (EC24)</li>
+<li>Test: <code>plans.rollback.spec.ts › lỗi giữa giao dịch duyệt</code> (DATA-PERSIST-001-AC01, EC12)</li>
+<li><code>node scripts/development/check-tracks.mjs --base origin/develop</code> → chỉ luồng <code>planning</code></li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Bốn lệnh chuyển trạng thái đúng PRD 18.2 và H1, H3, H7, H9–H11 (bước duyệt nhanh làm sau khi hợp đồng được sửa): luôn đúng một baseline, Task theo baseline mới, mỗi chuyển có Audit Event và sự kiện trong cùng giao dịch, agent không duyệt được; mọi test ở dòng trên đạt.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00049</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00049 · Slice S04 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

@@ -1,6 +1,6 @@
 # PID-00034 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #59 merge vào main 22/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00034](../../../docs/tickets/issues/PID-00034/index.html) · **Luồng:** `e2e` · **Giai đoạn:** PH-01
 - **Nhánh:** `e2e/pid-00034-playwright-fixtures` · **PR:** [#59](https://github.com/toilatrung/sires/pull/59)
@@ -56,6 +56,12 @@ Không nạp thật lên staging hoặc production; đó là phần ngoài phạ
   Dev commit mã/PR khi được yêu cầu; PO QC độc lập trước nghiệm thu.
 - **Tài liệu đi kèm:** `linux-qc.sh` — chạy lại 14 test trong Linux/Docker bằng web build thật;
   `validation.md` — môi trường, lệnh và bằng chứng kiểm.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#59](https://github.com/toilatrung/sires/pull/59) (22/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 <!-- SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 -->
 SIRes — Copyright © 2026 The eTroy development team · eTroy One platform. Non-commercial use only; see [LICENSES.md](../../../LICENSES.md).

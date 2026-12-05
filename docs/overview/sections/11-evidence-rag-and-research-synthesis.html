@@ -18,7 +18,7 @@
 <div class="document">
 <header class="site-header"><a class="brand" href="../index.html"><img src="../assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / PRD</a><span>v1.0 · 31/10/2026</span></header>
 <main id="main-content">
-<p class="eyebrow">Product Requirements Document · Section 11</p><h1>11. Functional Requirements — Evidence, RAG and Research Synthesis</h1><p class="meta">Trạng thái biên soạn: Đã duyệt — bản cuối 31/10/2026 (phiếu chốt PC-01) · Cơ sở: outline đã chốt, mục 1–6, mục 20.1</p><div class="note"><p>Mục này đặc tả cách hệ thống biến Trusted Reference thành evidence truy xuất được, liên kết claim với evidence, kiểm chứng citation và tạo bản tổng hợp có căn cứ. Cơ chế giảm hallucination là <strong>Retrieval-Augmented Generation (RAG) trên vector database</strong> chứa Trusted Reference đã index (Confirmed — 20.1, PRB-03). Danh mục năng lực lấy từ outline (<strong>Confirmed</strong>); luồng, quy tắc và acceptance criteria do biên soạn đề xuất (<strong>Assumption</strong>), đã được PO duyệt nội dung trong phiếu chốt PC-01 (31/10/2026). Priority do biên soạn đề xuất theo tiêu chí 2.4 (OQ-011) và được PO duyệt ngày 31/10/2026 (DEC-44, bảng tổng hợp ở 2.4). Tên entity và trạng thái theo <a href="05-core-domain-model.html#s-5-6">5.6</a>; bước workflow theo <a href="06-end-to-end-product-workflow.html#wf-05">WF-05</a>.</p></div><details class="local-toc"><summary>Nội dung trong mục</summary><ul><li><a href="#s-11-0">Tổng quan pipeline</a></li>
+<p class="eyebrow">Product Requirements Document · Section 11</p><h1>11. Functional Requirements — Evidence, RAG and Research Synthesis</h1><p class="meta">Trạng thái biên soạn: Đã duyệt — bản cuối 31/10/2026 (phiếu chốt PC-01); sửa 04/12/2026 theo <a href="../../tickets/sign-offs/PC-07-consolidated.html">phiếu chốt PC-07</a> H4: ASM-15, ASM-16 PO đã xác nhận, đổi nhãn tại chỗ thành Confirmed · Cơ sở: outline đã chốt, mục 1–6, mục 20.1</p><div class="note"><p>Mục này đặc tả cách hệ thống biến Trusted Reference thành evidence truy xuất được, liên kết claim với evidence, kiểm chứng citation và tạo bản tổng hợp có căn cứ. Cơ chế giảm hallucination là <strong>Retrieval-Augmented Generation (RAG) trên vector database</strong> chứa Trusted Reference đã index (Confirmed — 20.1, PRB-03). Danh mục năng lực lấy từ outline (<strong>Confirmed</strong>); luồng, quy tắc và acceptance criteria do biên soạn đề xuất (<strong>Assumption</strong>), đã được PO duyệt nội dung trong phiếu chốt PC-01 (31/10/2026). Priority do biên soạn đề xuất theo tiêu chí 2.4 (OQ-011) và được PO duyệt ngày 31/10/2026 (DEC-44, bảng tổng hợp ở 2.4). Tên entity và trạng thái theo <a href="05-core-domain-model.html#s-5-6">5.6</a>; bước workflow theo <a href="06-end-to-end-product-workflow.html#wf-05">WF-05</a>.</p></div><details class="local-toc"><summary>Nội dung trong mục</summary><ul><li><a href="#s-11-0">Tổng quan pipeline</a></li>
 <li><a href="#s-11-1">11.1. Trusted Corpus Indexing</a></li>
 <li><a href="#s-11-2">11.2. Evidence Retrieval</a></li>
 <li><a href="#s-11-3">11.3. Evidence Inspector</a></li>
@@ -71,7 +71,7 @@ Task / câu hỏi ─► Evidence Retrieval Agent ─► Evidence (referenceId, 
 <li>System tạo Workflow loại <code>indexing</code>; trạng thái indexing → <code>Queued</code> → <code>Indexing</code>.</li>
 <li>Kiểm tra file: đúng định dạng PDF, có lớp văn bản, không vượt 50 MB.</li>
 <li>Trích xuất văn bản và cấu trúc (tiêu đề mục, số trang) từ Source Document.</li>
-<li>Chia văn bản thành đoạn (chunk); mỗi đoạn có <em>passageId</em> ổn định, vị trí (trang, mục, thứ tự đoạn) và văn bản gốc.</li>
+<li>Chia văn bản thành đoạn (chunk); mỗi đoạn có <em>passageId</em> ổn định, vị trí (trang, thứ tự đoạn, vị trí ký tự trong trang) và văn bản gốc; chunk không vượt ranh giới trang. Bỏ “mục” khỏi vị trí 05/12/2026 cho khớp 18.1 (Chunk) và DDL (<a href="../../tickets/sign-offs/PC-08-sprint-01-clarify.html">PC-08</a>, 05/12/2026; PID-00051 Phải sửa ở nguồn mục 7).</li>
 <li>Tạo embedding cho từng đoạn bằng embedding model của tài khoản, gọi qua Provider Connection của người dùng (OQ-051).</li>
 <li>Ghi vào vector database kèm metadata: accountId, referenceId, phiên bản nội dung, passageId, vị trí.</li>
 <li>Trạng thái → <code>Indexed</code>; ghi số đoạn, thời điểm, model embedding đã dùng.</li>
@@ -179,7 +179,7 @@ Task / câu hỏi ─► Evidence Retrieval Agent ─► Evidence (referenceId, 
 <tr><th scope="row">Preconditions</th><td>Evidence thuộc project đang mở.</td></tr>
 <tr><th scope="row">Trigger</th><td>Researcher chọn một evidence từ claim, artifact, citation hoặc danh sách evidence.</td></tr>
 <tr><th scope="row">Main Flow</th><td>Mở một Evidence (từ claim, artifact, citation hoặc danh sách) → hiển thị metadata Reference (tác giả, năm, tiêu đề, venue, DOI/liên kết), đoạn trích được tô sáng, đoạn trước và sau, vị trí (trang/mục), các claim đang dùng evidence này → điều hướng tới Reference trong Trusted Library (4.3).</td></tr>
-<tr><th scope="row">Alternative / Error Flows</th><td>Evidence <code>Stale</code>: hiển thị cảnh báo và lý do (reference bị thu hồi hoặc index lại). Researcher có thể loại evidence (<code>Excluded</code>).</td></tr>
+<tr><th scope="row">Alternative / Error Flows</th><td>Evidence <code>Stale</code>: hiển thị cảnh báo và lý do (reference bị thu hồi hoặc index lại). Evidence <code>Stale</code> không chuyển sang <code>Excluded</code> và không về <code>Active</code> (18.2); chỉ evidence <code>Active</code> mới loại được. Sửa 05/12/2026 cho khớp 18.2 (<a href="../../tickets/sign-offs/PC-08-sprint-01-clarify.html">PC-08</a>, 05/12/2026; PID-00052 Phải sửa ở nguồn mục 10).</td></tr>
 <tr><th scope="row">Business Rules</th><td>Ngữ cảnh xung quanh lấy từ Source Document đã index, không sinh lại bằng model.</td></tr>
 <tr><th scope="row">Data &amp; State Changes</th><td>Không (xem); khi loại evidence: Evidence → <code>Excluded</code>, Audit Event.</td></tr>
 <tr><th scope="row">Acceptance Criteria</th><td><ul>
@@ -213,7 +213,7 @@ Task / câu hỏi ─► Evidence Retrieval Agent ─► Evidence (referenceId, 
 </tbody></table></div>
 
 <h2 id="s-11-5">11.5. Claim Support Assessment</h2>
-<p class="status">Confirmed (outline): phân biệt supported, partially supported, unsupported và conflicting. Điều kiện của <code>Supported</code>: Confirmed — PO chốt 31/10/2026 (PC-01, OQ-052). Ngưỡng nghiệm thu mặc định 85% (mức hỗ trợ) và 95% (citation không khớp), người dùng chỉnh được trong Settings: Confirmed — PO chốt 31/10/2026 (PC-01, OQ-092); cách tổ chức nhóm “Ngưỡng kiểm chứng”: Assumption (ASM-15).</p>
+<p class="status">Confirmed (outline): phân biệt supported, partially supported, unsupported và conflicting. Điều kiện của <code>Supported</code>: Confirmed — PO chốt 31/10/2026 (PC-01, OQ-052). Ngưỡng nghiệm thu mặc định 85% (mức hỗ trợ) và 95% (citation không khớp), người dùng chỉnh được trong Settings: Confirmed — PO chốt 31/10/2026 (PC-01, OQ-092); cách tổ chức nhóm “Ngưỡng kiểm chứng”: Confirmed — PO xác nhận 04/12/2026 (PC-07 H4; trước là Assumption ASM-15).</p>
 
 <h3 id="req-claim-support-001">CLAIM-SUPPORT-001 — Đánh giá mức hỗ trợ của claim</h3>
 <div class="table-wrap"><table><tbody>
@@ -239,7 +239,7 @@ Task / câu hỏi ─► Evidence Retrieval Agent ─► Evidence (referenceId, 
 </tbody></table></div>
 
 <h2 id="s-11-6">11.6. Citation Verification</h2>
-<p class="status">Confirmed (outline): kiểm tra citation phân giải được và câu được trích khớp với nguồn. Ngưỡng phát hiện citation không khớp mặc định ≥ 95%, người dùng chỉnh được trong Settings: Confirmed — PO chốt 31/10/2026 (PC-01, OQ-092); diễn giải nhóm “Ngưỡng kiểm chứng”: Assumption (ASM-15).</p>
+<p class="status">Confirmed (outline): kiểm tra citation phân giải được và câu được trích khớp với nguồn. Ngưỡng phát hiện citation không khớp mặc định ≥ 95%, người dùng chỉnh được trong Settings: Confirmed — PO chốt 31/10/2026 (PC-01, OQ-092); diễn giải nhóm “Ngưỡng kiểm chứng”: Confirmed — PO xác nhận 04/12/2026 (PC-07 H4; trước là Assumption ASM-15).</p>
 
 <h3 id="req-claim-citation-001">CLAIM-CITATION-001 — Kiểm tra citation</h3>
 <div class="table-wrap"><table><tbody>

@@ -1,0 +1,37 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Bảng AC, test và slice của ticket PID-00054.">
+<title>PID-00054 — Tiêu chí nghiệm thu → test | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00054</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00054</p><h1>PID-00054 — Tiêu chí nghiệm thu → test</h1>
+
+<p>Mỗi AC ít nhất một test, gồm AC của ticket và AC của requirement được phủ. Test là ca trong hai script chạy tay <code>apps/sandbox-runner/sandbox/latex/test.sh</code> và <code>apps/sandbox-runner/sandbox/mermaid/test.sh</code> (H1): mỗi ca chạy một lượt <code>--runtime runc</code> (S01–S04) và một lượt <code>--runtime runsc</code> (S05), bằng chứng ở <code>agent/execution/PID-00054/evidence/</code>. Container kiểm chạy <code>--network=none --read-only --user 65532:65532 --cap-drop=ALL --security-opt=no-new-privileges</code>, tmpfs <code>/work</code>. Số liệu kiểm lấy từ ticket, PRD hoặc <code>H&lt;n&gt;</code>; không tự đặt số.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">AC</th><th scope="col">Given–When–Then (đã làm rõ)</th><th scope="col">Test (file › tên)</th><th scope="col">Slice</th><th scope="col">Nguồn số liệu</th></tr></thead><tbody>
+<tr><td>PID-00054-AC01</td><td>Given fixture Default theo cấu trúc MS-TEMPLATE-001 (BibTeX + natbib), When lệnh vào của image LaTeX build với <code>compiler = pdflatex</code>, Then mã thoát 0, có <code>main.pdf</code> bắt đầu bằng <code>%PDF-</code>, có <code>main.bbl</code>, log không có lỗi hay cảnh báo package thiếu.</td><td><code>apps/sandbox-runner/sandbox/latex/test.sh › default-pdflatex</code></td><td>S01, S05</td><td>ticket; <a href="../../../../overview/sections/12-latex-manuscript-workspace.html#req-ms-template-001">MS-TEMPLATE-001-AC01</a>; <a href="../../../../overview/sections/17-integrations-and-external-dependencies.html#req-int-latex-005">INT-LATEX-005-AC01</a>; H1</td></tr>
+<tr><td>PID-00054-AC02</td><td>Given tài liệu có <code>\immediate\write18{touch /work/SHELL_EXECUTED}</code>, When build bằng pdfLaTeX và bằng XeLaTeX, Then không có file <code>/work/SHELL_EXECUTED</code> và log ghi lệnh bị tắt (<code>runsystem(…)…disabled</code>).</td><td><code>apps/sandbox-runner/sandbox/latex/test.sh › write18</code></td><td>S02, S05</td><td>ticket; <a href="../../../../overview/sections/12-latex-manuscript-workspace.html#req-ms-buildenv-001">MS-BUILDENV-001-AC01</a>; H1</td></tr>
+<tr><td>INT-LATEX-001-AC01</td><td>Given fixture Default với <code>compiler = xelatex</code>, When build, Then latexmk chạy XeLaTeX và BibTeX (có <code>main.blg</code>, <code>main.bbl</code>), natbib được nạp (log có <code>natbib.sty</code>), có <code>main.pdf</code>. Phần “<code>references.bib</code> sinh lại từ thư viện” thuộc luồng manuscript (N8).</td><td><code>apps/sandbox-runner/sandbox/latex/test.sh › default-xelatex</code></td><td>S01, S05</td><td><a href="../../../../overview/sections/17-integrations-and-external-dependencies.html#req-int-latex-001">PRD 17</a>; H1</td></tr>
+<tr><td>INT-LATEX-002-AC01</td><td>Given tài liệu dùng <code>\write18</code>, When build, Then lệnh không được thực thi — cùng ca với PID-00054-AC02, thêm ca <code>texmf.cnf</code> khi TeX bị gọi thiếu cờ (EC06).</td><td><code>apps/sandbox-runner/sandbox/latex/test.sh › write18</code>, <code>› texmf-hardening</code></td><td>S02, S05</td><td><a href="../../../../overview/sections/17-integrations-and-external-dependencies.html#req-int-latex-002">PRD 17</a>; H1</td></tr>
+<tr><td>INT-DIAGRAM-002-AC01</td><td>Given mã sơ đồ có ảnh ở URL ngoài, When render trong container <code>--network=none</code>, Then không có request nào ra ngoài (Puppeteer chặn và ghi URL vào log), lệnh render thoát mã lỗi, không có SVG. Ánh xạ sang <code>status = render_error</code> thuộc PID-00096.</td><td><code>apps/sandbox-runner/sandbox/mermaid/test.sh › external-image</code></td><td>S04, S05</td><td><a href="../../../../overview/sections/17-integrations-and-external-dependencies.html#req-int-diagram-002">PRD 17</a>; H1; H2</td></tr>
+</tbody></table></div>
+<p>Kiểm thêm không có mã AC (vẫn phải đạt trước khi xong): flowchart → SVG và PDF (<code>mermaid/test.sh › flowchart</code>, P7, S04); luận văn XeLaTeX tiếng Việt và class tạp chí (<code>latex/test.sh › thesis-xelatex-vi</code>, <code>› journal-class</code>, H3, S03); các ca tấn công EC03–EC07, EC10, EC11, EC13, EC15–EC17; ca Chromium bỏ <code>--no-sandbox</code> dưới runsc (H2, EC14, S05); manifest trùng khi build lại (EC20); kích thước image (EC23).</p>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00054</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00054 · AC → test · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

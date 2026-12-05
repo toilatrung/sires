@@ -1,6 +1,6 @@
 # PID-00014 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC (Lần 11, 27/11/2026: G8 đóng theo PC-05 P32, chốt theo đề xuất do PO ủy quyền 26/11/2026)
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #63 merge vào main 27/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00014](../../../docs/tickets/issues/PID-00014/index.html) · **Luồng:** `gateway` · **Giai đoạn:** PH-01
 - **Nhánh:** `gateway/pid-00014-session` · **PR:** [#63](https://github.com/toilatrung/sires/pull/63) vào `main`
@@ -294,6 +294,12 @@ checkout chính.
 - `self-qc.md`: dòng Kết luận thành `Đạt` (G8 đóng, G11 LOW để sau) và thêm mục Lần 11 (PC-05 P37).
 - Kiểm: `check-pid.mjs PID-00014 --result` KẾT QUẢ ĐỦ (0 cảnh báo); `add-license --check` 0 thiếu;
   `update-index --check` khớp; `git diff --check` đạt. CI chạy lại trên đầu nhánh mới; kết quả ở QC độc lập Lần 4.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#63](https://github.com/toilatrung/sires/pull/63) (27/11/2026).
+- Trạng thái trước: `Xong — chờ QC (Lần 11, 27/11/2026: G8 đóng theo PC-05 P32, chốt theo đề xuất do PO ủy quyền 26/11/2026)`.
 
 <!-- SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 -->
 

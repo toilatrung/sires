@@ -1,0 +1,113 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Phạm vi, ngoài phạm vi và edge case của ticket PID-00052.">
+<title>PID-00052 — Phạm vi và edge case | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00052</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00052</p><h1>PID-00052 — Phạm vi và edge case</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#pham-vi">Phạm vi</a></li>
+<li><a href="#ngoai-pham-vi">Ngoài phạm vi</a></li>
+<li><a href="#edge-case">Edge case</a></li></ul></details>
+
+<p>Dev chỉ làm những gì nằm trong “Phạm vi”. Việc thuộc “Ngoài phạm vi” mà có người yêu cầu trong phiên → ghi mục “Yêu cầu thêm” của <code>report.md</code>, không tự làm. Mỗi dòng dẫn nguồn: mã, đường dẫn#anchor, hoặc <code>H&lt;n&gt;</code> ở <a href="../index.html#s-5">trang ticket mục 5</a>.</p>
+<h2 id="pham-vi">Phạm vi</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Nội dung</th><th scope="col">Nguồn</th><th scope="col">Slice</th></tr></thead><tbody>
+<tr><td>P1</td><td>Drizzle schema các bảng PID dùng; không sinh migration</td><td>PID-00029 H2; <code>docs/database/ddl/research.sql</code></td><td>S01</td></tr>
+<tr><td>P2</td><td>Quy tắc chuyển trạng thái theo <code>evidenceMachine</code>; chỉ evidence Active liên kết được</td><td>PRD 18.2; PRD 5.6; PID-00052-AC02</td><td>S01</td></tr>
+<tr><td>P3</td><td>Phát <code>research.object_status_changed</code> (evidence; claim needs review) và <code>audit.recorded</code> qua outbox cùng giao dịch</td><td>H1; AsyncAPI</td><td>S02</td></tr>
+<tr><td>P4</td><td>Client knowledge (<code>retrieveEvidence</code>, <code>getChunks</code>, <code>verifyQuotes</code>), library (<code>lookupReferences</code>) và stub trong luồng</td><td>Quy tắc 1.4; <code>internal/knowledge.yaml</code>, <code>internal/library.yaml</code></td><td>S03</td></tr>
+<tr><td>P5</td><td>Consumer <code>reference.status_changed</code>: cập nhật <code>replica.reference_state</code>; Revoked → evidence Active Stale, claim liên kết needs review</td><td>Database 8.3; LIB-LIFECYCLE-001; PID-00052-AC02</td><td>S04</td></tr>
+<tr><td>P6</td><td>Consumer <code>project_reference.changed</code> → <code>replica.project_reference_scope</code></td><td><code>apps/research/README.md</code></td><td>S04</td></tr>
+<tr><td>P7</td><td>Consumer <code>reference.deleted</code>: bản sao Deleted, evidence Active → Stale</td><td>H6</td><td>S04</td></tr>
+<tr><td>P8</td><td>Consumer <code>project.lifecycle_changed</code> → <code>replica.project_state</code></td><td>PC-06 D3 (PC-07)</td><td>S04</td></tr>
+<tr><td>P9</td><td><code>excludeEvidence</code>, <code>restoreEvidence</code>: claim needs review khi loại, Audit Event, sự kiện</td><td>EVID-INSPECTOR-001; H1; H2</td><td>S05</td></tr>
+<tr><td>P10</td><td><code>listEvidence</code> với lọc và phân trang</td><td><code>paths/11-evidence-rag-and-research-synthesis.yaml</code></td><td>S06</td></tr>
+<tr><td>P11</td><td><code>retrieveEvidence</code>: gọi knowledge, lọc lại theo bản sao, lưu khi <code>persist</code></td><td>EVID-RETRIEVAL-001; INT-VECTOR-002; H7; H8</td><td>S06</td></tr>
+<tr><td>P12</td><td><code>createEvidenceBatch</code>: idempotency, kiểm từng mục, quote nguyên văn và vị trí từ chunk, provenance</td><td><code>internal/research.yaml</code>; kiến trúc 7.5; H3; H9; H10</td><td>S07</td></tr>
+<tr><td>P13</td><td><code>getEvidence</code>: <code>before</code>, <code>after</code>, reference, claim và Artifact Version liên kết</td><td>EVID-INSPECTOR-001; UX-EVID-001; H5</td><td>S08</td></tr>
+<tr><td>P14</td><td><code>searchResearch</code>: tiêu đề artifact, cách ly tài khoản, lọc project, bỏ project xóa mềm</td><td>WS-SEARCH-001; H4</td><td>S09</td></tr>
+<tr><td>P15</td><td>Cập nhật <code>apps/research/README.md</code> (operation, consumer, sự kiện)</td><td>Spec O8</td><td>S09</td></tr>
+</tbody></table></div>
+<h2 id="ngoai-pham-vi">Ngoài phạm vi</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Nội dung</th><th scope="col">Vì sao</th><th scope="col">Ai/ở đâu</th></tr></thead><tbody>
+<tr><td>N1</td><td>Tạo claim, liên kết claim–evidence, tính lại mức hỗ trợ (phần sau của EVID-INSPECTOR-001-AC02)</td><td>Ticket “Không gồm”</td><td><a href="../../PID-00078/index.html">PID-00078</a></td></tr>
+<tr><td>N2</td><td>Phần artifact của <code>research.object_status_changed</code>; Artifact Version needs review khi thu hồi</td><td>H1; DDL chưa có cột needs review (<a href="../../../../database/sections/13-decisions-risks-and-open-issues.html#dbq-19">DBQ-19</a> của research, H12: DDL và migration ở PR của PID-00106)</td><td><a href="../../PID-00106/index.html">PID-00106</a></td></tr>
+<tr><td>N3</td><td><code>manuscriptUsages</code> của <code>getEvidence</code> (PID này trả mảng rỗng)</td><td>PC-07 E2</td><td><a href="../../PID-00079/index.html">PID-00079</a></td></tr>
+<tr><td>N4</td><td>Evidence Stale khi index lại làm chunk không còn</td><td>Chưa có sự kiện hay API cho research (<a href="../../../../overview/sections/20-assumptions-constraints-and-open-questions.html#oq-135">OQ-135</a>, còn mở, H13)</td><td>PO, trang ticket Phải sửa ở nguồn mục 7</td></tr>
+<tr><td>N5</td><td>Giao diện Evidence Inspector, thông báo “không tìm thấy” (EVID-RETRIEVAL-001-AC03, UX-EVID-001 phần hiển thị)</td><td>Luồng khác</td><td>Luồng web</td></tr>
+<tr><td>N6</td><td>CTX-ISOLATION-001-AC03 (Context Item theo Task)</td><td>Lắp ráp context không ở research</td><td>Luồng orchestration</td></tr>
+<tr><td>N7</td><td>WS-SEARCH-001-AC03; gộp kết quả nhiều service; tìm Project, Task, Reference</td><td>H4: research chỉ tìm tiêu đề artifact</td><td>Luồng gateway, web và service sở hữu từng đối tượng</td></tr>
+<tr><td>N8</td><td>Impact warning khi thu hồi reference (phần cảnh báo của LIB-LIFECYCLE-001-AC01)</td><td>Không thuộc research</td><td>Luồng library, web</td></tr>
+<tr><td>N9</td><td>Hàm đổi vị trí code point dùng chung trong <code>libs/ts/contracts</code></td><td>PC-07 C7; luồng contracts</td><td><a href="../../PID-00163/index.html">PID-00163</a> luồng contracts (phiếu <a href="../others/issues.html#i6">I6</a> → H11, PC-08 mục 00052.C1)</td></tr>
+<tr><td>N10</td><td>Sửa hợp đồng, AsyncAPI, PRD, database, hồ sơ PID khác</td><td>Chỉ PO quyết (R-01)</td><td>Trang ticket, Phải sửa ở nguồn</td></tr>
+<tr><td>N11</td><td>Xóa vĩnh viễn dữ liệu project (<code>project.purge_due</code>)</td><td>Không thuộc ticket</td><td>PID xóa vĩnh viễn của research (NFR-RET-002), chưa thuộc PID này</td></tr>
+</tbody></table></div>
+<h2 id="edge-case">Edge case</h2>
+<p>Quét theo nhóm: trạng thái và chuyển trạng thái; sự kiện (trùng, cũ, tới trước bản sao); phân quyền và cách ly tài khoản; idempotency; dữ liệu rỗng và biên (lô rỗng, quá 100, không kết quả); phụ thuộc lỗi; ký tự ngoài BMP.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Tình huống</th><th scope="col">Xử lý mong đợi</th><th scope="col">Nguồn</th><th scope="col">Test</th><th scope="col">Slice</th></tr></thead><tbody>
+<tr><td>EC01</td><td>Hỏi evidence Excluded hoặc Stale có liên kết mới được không</td><td>Không; chỉ Active</td><td>PRD 5.6; PID-00052-AC02</td><td><code>evidence.rules.spec.ts › only active evidence is linkable</code></td><td>S01</td></tr>
+<tr><td>EC02</td><td>Chuyển Stale → Active, Excluded → Stale, Stale → Excluded</td><td>Từ chối (<code>evidenceMachine</code>); trigger <code>state_transition</code> là lớp hai</td><td>PRD 18.2</td><td><code>evidence.rules.spec.ts › rejects transitions outside PRD 18.2</code></td><td>S01</td></tr>
+<tr><td>EC03</td><td>Payload sự kiện evidence và claim needs review</td><td>Khớp schema AsyncAPI; claim: <code>fromState = toState = approvalStatus</code>, <code>needsReview = true</code></td><td>H1; AsyncAPI <code>StateChange</code></td><td><code>evidence.events.spec.ts › payloads match asyncapi</code></td><td>S02</td></tr>
+<tr><td>EC04</td><td>Giao dịch nghiệp vụ rollback</td><td>Không có dòng outbox</td><td>H1 (outbox cùng giao dịch)</td><td><code>evidence.events.spec.ts › no outbox row on rollback</code></td><td>S02</td></tr>
+<tr><td>EC05</td><td>Sự kiện giao lại cùng id</td><td>Inbox bỏ; không đổi gì lần hai</td><td>Kiến trúc 5; thư viện nền inbox</td><td><code>replica.consumers.spec.ts › duplicate delivery is ignored</code></td><td>S04</td></tr>
+<tr><td>EC06</td><td>Sự kiện cũ tới sau (<code>aggregate.version</code> ≤ <code>source_version</code>)</td><td>Bỏ; bản sao giữ giá trị mới</td><td>DBQ-04; <code>applyReplica</code></td><td><code>replica.consumers.spec.ts › older version is dropped</code></td><td>S04</td></tr>
+<tr><td>EC07</td><td>Reference Revoked</td><td>Một giao dịch <code>_system</code>: bản sao Revoked; evidence Active → Stale (<code>reference_revoked</code>), Excluded giữ; claim liên kết needs review (<code>reference_revoked</code>); sự kiện cho mỗi evidence, mỗi claim</td><td>Database 8.3; PRD 18.2; H1</td><td><code>replica.consumers.spec.ts › revoked makes active evidence stale</code></td><td>S04</td></tr>
+<tr><td>EC08</td><td>Reference Revoked rồi Trusted lại</td><td>Bản sao Trusted; evidence Stale giữ Stale; evidence mới ghi được</td><td>PRD 18.2 (không Stale → Active)</td><td><code>replica.consumers.spec.ts › re-trusted keeps stale</code></td><td>S04</td></tr>
+<tr><td>EC09</td><td>Reference bị bỏ chọn khỏi project (<code>Removed</code>)</td><td>Scope Removed; evidence Active giữ Active; evidence mới cho cặp đó bị từ chối</td><td>PRD 18.2; <code>tg_evidence_scope</code></td><td><code>replica.consumers.spec.ts › removed selection blocks new evidence</code></td><td>S04</td></tr>
+<tr><td>EC10</td><td><code>reference.deleted</code> khi còn evidence</td><td>Bản sao <code>approval_status = Deleted</code> giữ <code>source_version</code>; scope Removed; evidence Active → Stale (<code>reference_deleted</code>); claim needs review (<code>evidence_stale</code>); sự kiện</td><td>H6</td><td><code>replica.consumers.spec.ts › deleted reference makes evidence stale</code></td><td>S04</td></tr>
+<tr><td>EC11</td><td><code>project.lifecycle_changed</code> created, archived, unarchived, deleted, restored</td><td>Upsert <code>replica.project_state</code> (status, <code>deleted_at</code>, <code>purge_after</code>, <code>source_version</code>)</td><td>PC-06 D3; <code>00-common.sql</code></td><td><code>replica.consumers.spec.ts › project lifecycle updates replica</code></td><td>S04</td></tr>
+<tr><td>EC12</td><td>Sự kiện tới khi chưa có dòng bản sao</td><td>Tạo dòng mới</td><td><code>applyReplica</code></td><td><code>replica.consumers.spec.ts › first event creates replica row</code></td><td>S04</td></tr>
+<tr><td>EC13</td><td>Loại evidence Active</td><td>200; Excluded, <code>statusReason</code> = lý do (nếu có); claim liên kết needs review (<code>evidence_excluded</code>); <code>audit.recorded</code> actor Researcher; sự kiện evidence và claim; một giao dịch</td><td>EVID-INSPECTOR-001-AC02; H1</td><td><code>evidence.status.spec.ts › exclude active evidence</code></td><td>S05</td></tr>
+<tr><td>EC14</td><td>Loại evidence Excluded hoặc Stale</td><td><code>409 invalid_transition</code>, không ghi</td><td>PRD 18.2 (lệch PRD 11.3, Phải sửa ở nguồn mục 10)</td><td><code>evidence.status.spec.ts › exclude rejects non-active</code></td><td>S05</td></tr>
+<tr><td>EC15</td><td>Khôi phục evidence Excluded khi reference Trusted</td><td>200; Active, <code>statusReason</code> null; Audit Event, sự kiện; needs review của claim không tự gỡ</td><td>PRD 18.2; H1</td><td><code>evidence.status.spec.ts › restore excluded evidence</code></td><td>S05</td></tr>
+<tr><td>EC16</td><td>Khôi phục evidence không ở Excluded</td><td><code>409 invalid_transition</code></td><td>PRD 18.2</td><td><code>evidence.status.spec.ts › restore rejects non-excluded</code></td><td>S05</td></tr>
+<tr><td>EC17</td><td>Khôi phục khi reference không Trusted (Revoked, Deleted, chưa có bản sao)</td><td><code>409 action_not_allowed_in_state</code>; không xét scope</td><td>H2</td><td><code>evidence.status.spec.ts › restore needs trusted reference</code></td><td>S05</td></tr>
+<tr><td>EC18</td><td>Loại, khôi phục, lưu <code>persist</code> khi project Archived; project xóa mềm</td><td>Archived → <code>409 project_archived</code>; xóa mềm → 404</td><td>PRD 18.2; PC-06 D3</td><td><code>evidence.status.spec.ts › archived project is read only</code>; <code>evidence.retrieval.spec.ts › persist on archived project</code></td><td>S05, S06</td></tr>
+<tr><td>EC19</td><td>Evidence của tài khoản khác hoặc project khác</td><td>404 <code>not_found</code>, không lộ tồn tại</td><td>README hợp đồng (Ownership); CTX-ISOLATION-001</td><td><code>evidence.status.spec.ts › other account is not found</code>; <code>evidence.context.spec.ts › other project is not found</code></td><td>S05, S06, S08</td></tr>
+<tr><td>EC20</td><td><code>listEvidence</code> lọc <code>referenceId</code>, <code>taskId</code>, <code>status</code>; <code>limit</code> ngoài 1–200, cursor sai</td><td>Lọc đúng; mặc định 50; tham số sai → <code>400 validation_failed</code></td><td><code>paths/11</code>; <code>parameters.yaml#/Limit</code></td><td><code>evidence.retrieval.spec.ts › list filters and pages</code></td><td>S06</td></tr>
+<tr><td>EC21</td><td>Truy xuất không có ứng viên (hoặc không reference Indexed)</td><td>200, <code>candidates</code> rỗng; không tạo evidence kể cả <code>persist = true</code></td><td>EVID-RETRIEVAL-001-AC03</td><td><code>evidence.retrieval.spec.ts › no candidates creates nothing</code></td><td>S06</td></tr>
+<tr><td>EC22</td><td>Ứng viên thuộc reference mà bản sao research thấy không Trusted hoặc không được chọn Active</td><td>Bỏ khỏi kết quả, không ghi</td><td>H8</td><td><code>evidence.retrieval.spec.ts › drops candidates outside replica scope</code></td><td>S06</td></tr>
+<tr><td>EC23</td><td><code>referenceIds</code> có reference ngoài selection Active</td><td>Chỉ thu hẹp phạm vi, không lỗi; chuyển nguyên cho knowledge</td><td><code>internal/knowledge.yaml</code></td><td><code>evidence.retrieval.spec.ts › reference ids only narrow</code></td><td>S06</td></tr>
+<tr><td>EC24</td><td><code>persist = true</code> có ứng viên</td><td>Mỗi ứng viên thành Evidence Active trong một giao dịch: actor Researcher, <code>provenance</code> null, <code>retrievalQuery</code>, <code>relevanceScore</code>, <code>taskId</code>; trả <code>evidenceId</code></td><td><code>components/schemas/evidence.yaml</code></td><td><code>evidence.retrieval.spec.ts › persist saves candidates</code></td><td>S06</td></tr>
+<tr><td>EC25</td><td>knowledge lỗi (5xx, hết giờ, 4xx bất ngờ) khi truy xuất hoặc ghi lô</td><td><code>500 internal_error</code>, không ghi, không lưu idempotency key</td><td>H7</td><td><code>evidence.retrieval.spec.ts › knowledge failure is 500</code>; <code>evidence.batch.spec.ts › knowledge failure keeps key free</code></td><td>S06, S07</td></tr>
+<tr><td>EC26</td><td><code>query</code> rỗng, <code>topK</code> ngoài 1–50</td><td><code>400 validation_failed</code>; không gửi <code>topK</code> thì dùng <code>top_k</code> của RetrievalConfig hiện hành (8 ở <code>rc-1</code>, kiến trúc 7.4; hợp đồng sửa 05/12/2026)</td><td><code>EvidenceRetrievalRequest</code></td><td><code>evidence.retrieval.spec.ts › validates request</code></td><td>S06</td></tr>
+<tr><td>EC27</td><td>Lô quá 100 mục; lô rỗng</td><td>Quá 100 → <code>400 validation_failed</code>; rỗng → 201, <code>refs</code> và <code>rejected</code> rỗng</td><td><code>internal/research.yaml</code> (maxItems 100)</td><td><code>evidence.batch.spec.ts › batch size limits</code></td><td>S07</td></tr>
+<tr><td>EC28</td><td>Thiếu <code>Idempotency-Key</code>; gửi lại cùng key cùng thân; cùng key khác thân</td><td>400; trả lại <code>WriteAck</code> cũ, không ghi thêm; <code>422 idempotency_key_reused</code></td><td>Thư viện nền idempotency; kiến trúc 5.8</td><td><code>evidence.batch.spec.ts › idempotent replay</code></td><td>S07</td></tr>
+<tr><td>EC29</td><td>Mục có reference không Trusted hoặc không được chọn Active</td><td><code>rejected</code> với <code>reference_not_trusted</code> và message</td><td>H3; PID-00052-AC01</td><td><code>evidence.batch.spec.ts › untrusted reference is rejected item</code></td><td>S07</td></tr>
+<tr><td>EC30</td><td>Mục có chunk không có, khác tài khoản, không thuộc <code>referenceId</code>; reference của tài khoản khác</td><td><code>rejected</code> với <code>not_found</code>; reference của tài khoản khác thêm <code>audit.recorded</code> (<code>evidence.cross_account_denied</code>)</td><td>H3; H1; CTX-ISOLATION-001-AC01</td><td><code>evidence.batch.spec.ts › cross account item is rejected and audited</code></td><td>S07</td></tr>
+<tr><td>EC31</td><td>Quote không khớp (<code>found = false</code>)</td><td><code>rejected</code> với <code>validation_failed</code></td><td>H3; kiến trúc 7.5</td><td><code>evidence.batch.spec.ts › unmatched quote is rejected item</code></td><td>S07</td></tr>
+<tr><td>EC32</td><td>Quote khớp mờ (≥ 0,95), văn bản chunk có ký tự ngoài BMP</td><td>Lưu đoạn nguyên văn cắt từ văn bản chunk theo vị trí code point của <code>verifyQuotes</code>; không dùng quote hay vị trí model viết</td><td>Kiến trúc 7.5; EVID-RETRIEVAL-001-AC02; PC-07 C7</td><td><code>evidence.batch.spec.ts › fuzzy quote stores verbatim chunk text</code></td><td>S07</td></tr>
+<tr><td>EC33</td><td>Gọi từ service không có trong <code>x-callers</code>; token sai</td><td><code>403 caller_not_allowed</code>; <code>401 invalid_service_token</code></td><td><code>internal/research.yaml</code></td><td><code>evidence.batch.spec.ts › only orchestration may call</code>; <code>search.spec.ts › only gateway may call</code></td><td>S07, S09</td></tr>
+<tr><td>EC34</td><td>Lô ghi khi project Archived; xóa mềm hoặc chưa có bản sao</td><td>Archived: 201, mọi mục <code>project_archived</code>, không ghi; còn lại 404</td><td>H9</td><td><code>evidence.batch.spec.ts › archived project rejects all items</code></td><td>S07</td></tr>
+<tr><td>EC35</td><td>Hai mục giống nhau trong lô, hoặc giống evidence đã có</td><td>Ghi từng mục, mỗi mục một ref</td><td>H10</td><td><code>evidence.batch.spec.ts › duplicates are written</code></td><td>S07</td></tr>
+<tr><td>EC36</td><td>Evidence do agent tạo</td><td><code>created_by</code> actor agent, <code>createdByAgentRunId</code>, <code>provenance</code> từ <code>meta</code> (provider, model), dòng <code>provenance_input</code></td><td>DATA-PROV-001; <code>AgentWriteMeta</code></td><td><code>evidence.batch.spec.ts › provenance is stored</code></td><td>S07</td></tr>
+<tr><td>EC37</td><td>knowledge hoặc library lỗi khi <code>getEvidence</code></td><td>200; thiếu <code>before</code>, <code>after</code> hoặc <code>reference</code></td><td>H5</td><td><code>evidence.context.spec.ts › dependency failure degrades</code></td><td>S08</td></tr>
+<tr><td>EC38</td><td>Chunk không còn (<code>notFound</code>)</td><td>200, không <code>before</code>, <code>after</code></td><td>H5</td><td><code>evidence.context.spec.ts › missing chunk degrades</code></td><td>S08</td></tr>
+<tr><td>EC39</td><td>Mở evidence Stale hoặc Excluded</td><td>Trả bình thường kèm <code>status</code>, <code>statusReason</code></td><td><code>Evidence</code> schema</td><td><code>evidence.context.spec.ts › stale evidence shows reason</code></td><td>S08</td></tr>
+<tr><td>EC40</td><td>Văn bản chunk có ký tự ngoài BMP trước quote</td><td><code>before</code>, <code>after</code> cắt đúng theo code point</td><td>H5; PC-07 C7</td><td><code>evidence.context.spec.ts › context cut by code point</code></td><td>S08</td></tr>
+<tr><td>EC41</td><td><code>manuscriptUsages</code></td><td>Luôn mảng rỗng tới PID-00079</td><td>PC-07 E2</td><td><code>evidence.context.spec.ts › manuscript usages empty</code></td><td>S08</td></tr>
+<tr><td>EC42</td><td><code>q</code> rỗng hoặc dài hơn 200</td><td><code>400 validation_failed</code></td><td><code>internal/research.yaml</code></td><td><code>search.spec.ts › validates q</code></td><td>S09</td></tr>
+<tr><td>EC43</td><td>Tìm với <code>projectId</code>; project Archived; project xóa mềm</td><td>Chỉ artifact của tài khoản trong token; lọc theo project; Archived vẫn trả; xóa mềm bị bỏ</td><td>WS-SEARCH-001; H4</td><td><code>search.spec.ts › account and project scope</code></td><td>S09</td></tr>
+<tr><td>EC44</td><td>Không có kết quả</td><td>200, <code>items</code> rỗng</td><td><code>SearchHits</code></td><td><code>search.spec.ts › empty result</code></td><td>S09</td></tr>
+<tr><td>EC45</td><td><code>q</code> có ký tự đặc biệt của tsquery (<code>&amp;</code>, <code>|</code>, <code>!</code>, <code>:</code>)</td><td>Không lỗi; tách từ như văn bản thường</td><td>H4 (<code>search_tsv</code>, cấu hình <code>app.sires_simple</code>)</td><td><code>search.spec.ts › special characters are plain text</code></td><td>S09</td></tr>
+</tbody></table></div>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00052</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00052 · Phạm vi và edge case · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

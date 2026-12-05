@@ -1,6 +1,6 @@
 # PID-00024 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #98 merge vào main 25/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00024](../../../docs/tickets/issues/PID-00024/index.html) · **Luồng:** `library` · **Giai đoạn:** PH-01
 - **Nhánh:** `library/pid-00024-migration-parsers` (đã commit, đã push) · **PR:** [#98](https://github.com/toilatrung/sires/pull/98)
@@ -89,6 +89,12 @@ Phiên được PO giao (“Pr nào còn dang dở thì hoàn thiện luôn đi,
   - **G4 (LOW):** gộp `origin/main` (#90, #101).
   - **G3 (LOW, tùy chọn):** chưa làm — chạy migration bằng vai trò migrator trong testkit; AC02 nêu bốn vai trò và QC đã probe đạt. PO quyết nếu cần.
 - `@sires/library` 46/46 trên checkout Windows; chi tiết ở `self-qc.md` Lần 3. Trạng thái giữ `Xong — chờ QC`.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#98](https://github.com/toilatrung/sires/pull/98) (25/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

@@ -36,7 +36,7 @@
         explode: false
         schema:
           type: array
-          items: { type: string, enum: [project, task, reference, artifact, claim, manuscript_file, message] }
+          items: { type: string, enum: [project, task, reference, artifact, claim, manuscript_file] }
       - $ref: ../components/parameters.yaml#/Limit
       - $ref: ../components/parameters.yaml#/Cursor
     responses:
@@ -195,6 +195,11 @@
     description: |
       Tạo project Active, Research Context v1, Research Plan rỗng và Shared Context (5.1).
       Global AI Assistant chỉ đề xuất form; project chỉ được tạo khi Researcher xác nhận (PROJ-CRUD-001-AC04).
+      workspace tạo nguyên tử trong một giao dịch: project, Research Context v1 và Conversation `scope = project` của project
+      (Project AI Chat; PID-00063 không tạo lại); phát `project.lifecycle_changed` (`change = created`) và
+      `research_context.versioned` cho v1 (`versionNumber = 1`, không có `changedFields`). Research Plan rỗng và Shared Context
+      do service sở hữu (planning, orchestration) tạo khi nghe `created`, không trong giao dịch này (chốt 04/12/2026, PID-00044 H3; PC-08 mục
+      00044.I2, 00044.D 3).
     x-requirements: [PROJ-CRUD-001, PROJ-CONTEXT-001, DATA-IDEMP-001]
     x-priority: P0
     parameters:
@@ -289,7 +294,9 @@
     tags: [Projects]
     operationId: archiveProject
     summary: Lưu trữ project (APR-08)
-    description: Project Archived chỉ đọc; prompt Open không chặn chuyển Expired. Bị chặn khi còn Workflow hoạt động.
+    description: |
+      Project Archived chỉ đọc; prompt Open không chặn chuyển Expired. Bị chặn khi còn Workflow hoạt động.
+      Project không có, thuộc tài khoản khác hoặc đã xóa mềm → `404` (NFR-ISOL-001; PC-08 mục 00044.D 9).
     x-requirements: [PROJ-CRUD-003]
     x-apr: APR-08
     x-priority: P0
@@ -303,6 +310,7 @@
           application/json:
             schema: { $ref: ../components/schemas/project.yaml#/ResearchProject }
       '400': { $ref: ../components/responses.yaml#/BadRequest }
+      '404': { $ref: ../components/responses.yaml#/NotFound }
       '409': { $ref: ../components/responses.yaml#/Conflict }
 
 /projects/{projectId}/unarchive:
@@ -312,6 +320,7 @@
     tags: [Projects]
     operationId: unarchiveProject
     summary: Mở lại project đã lưu trữ
+    description: Project không có, thuộc tài khoản khác hoặc đã xóa mềm → `404` (NFR-ISOL-001; PC-08 mục 00044.D 9).
     x-requirements: [PROJ-CRUD-003]
     x-priority: P0
     parameters:
@@ -322,6 +331,7 @@
         content:
           application/json:
             schema: { $ref: ../components/schemas/project.yaml#/ResearchProject }
+      '404': { $ref: ../components/responses.yaml#/NotFound }
       '409': { $ref: ../components/responses.yaml#/Conflict }
 
 /projects/{projectId}/restore:
@@ -352,6 +362,7 @@
     tags: [Projects]
     operationId: listContextVersions
     summary: Lịch sử Research Context
+    description: Project không có, thuộc tài khoản khác hoặc đã xóa mềm → `404` (NFR-ISOL-001; PC-08 mục 00044.D 9).
     x-requirements: [PROJ-CONTEXT-001]
     x-priority: P0
     responses:
@@ -365,6 +376,7 @@
                 items:
                   type: array
                   items: { $ref: ../components/schemas/project.yaml#/ResearchContextVersion }
+      '404': { $ref: ../components/responses.yaml#/NotFound }
   post:
     tags: [Projects]
     operationId: createContextVersion
@@ -372,6 +384,14 @@
     description: |
       Tạo version mới (bất biến) và trỏ project tới nó. Đề xuất của Orchestrator (PROJ-CONTEXT-002) đi qua prompt;
       endpoint này là thao tác của Researcher. Plan Version Approved giữ tham chiếu version cũ.
+      `basedOnVersionId` khác version hiện hành của project → `409 base_revision_mismatch`, không tạo version; thiếu
+      `basedOnVersionId` thì không kiểm (chốt theo đề xuất, PO ủy quyền 04/12/2026; PC-08 mục 00044.I3).
+      Ở PH-02 (PID-00044 H5; PC-08 mục 00044.D 5): chỉ nhận Researcher qua gateway, `sourceMessageId` để trống. Đường của
+      PROJ-CONTEXT-002-AC02 (Researcher duyệt prompt đề xuất, version mới có nguồn là prompt đó) chưa có trong hợp đồng: cần
+      trường nguồn là prompt và quy tắc nhận token actor Researcher do orchestration chuyển tiếp khi trả lời prompt (F-08,
+      `aud`, kiến trúc 10) — thêm khi PO giao PID nhận AC02; cột prompt nguồn của `research_context_version` chờ Tech lead
+      trả lời DBQ-17.
+      Project không có, thuộc tài khoản khác hoặc đã xóa mềm → `404` (NFR-ISOL-001; PC-08 mục 00044.D 9).
     x-requirements: [PROJ-CONTEXT-001, PROJ-CONTEXT-002]
     x-priority: P0
     parameters:
@@ -394,6 +414,7 @@
           application/json:
             schema: { $ref: ../components/schemas/project.yaml#/ResearchContextVersion }
       '400': { $ref: ../components/responses.yaml#/BadRequest }
+      '404': { $ref: ../components/responses.yaml#/NotFound }
       '409': { $ref: ../components/responses.yaml#/Conflict }
 
 /projects/{projectId}/context-versions/{contextVersionId}:

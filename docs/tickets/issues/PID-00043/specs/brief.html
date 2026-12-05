@@ -1,0 +1,69 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Tóm tắt nghiệp vụ đã làm rõ của ticket PID-00043.">
+<title>PID-00043 — Tóm tắt nghiệp vụ | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00043</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00043</p><h1>PID-00043 — Tóm tắt nghiệp vụ (đã làm rõ)</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam-gi">Làm gì</a></li>
+<li><a href="#quy-tac">Quy tắc</a></li>
+<li><a href="#input-da-kiem">Input đã kiểm</a></li>
+<li><a href="#output-phai-tao">Output phải tạo</a></li>
+<li><a href="#thuat-ngu">Thuật ngữ</a></li></ul></details>
+
+<p>Bản tóm tắt theo spec-read-skill (<code>references/brief-template.md</code>), <strong>đã gộp câu trả lời ở mục Làm rõ</strong> của <a href="../index.html#s-5">trang ticket</a>. Mỗi dòng dẫn nguồn: mã, đường dẫn#anchor, hoặc <code>H&lt;n&gt;</code>.</p>
+<h2 id="lam-gi">Làm gì</h2>
+<p>Researcher, ở màn Settings › Agent Models, xem danh sách agent và gán một Provider Connection cùng một model cho cấu hình <code>default</code>, cho từng agent, và cho từng instance A, B của Analysis Agent (APR-09). Service <code>identity</code> lưu gán theo tài khoản, kiểm năng lực của model so với năng lực agent cần: thiếu năng lực bắt buộc thì từ chối, thiếu năng lực khuyến nghị thì lưu kèm cảnh báo. Agent không có gán riêng dùng cấu hình <code>default</code>; mỗi lệnh ghi thành công để lại một Audit Event.</p>
+<h2 id="quy-tac">Quy tắc</h2>
+<ul><li>Danh sách agent lấy từ registry của agent-core (<code>listAgentDefinitions</code>, gồm <code>requiredCapabilities</code>, <code>recommendedCapabilities</code>); identity không tự giữ danh sách agent — <a href="../../../../overview/sections/08-ai-assistant-and-multi-agent-orchestration.html#agent-registry-001">AGENT-REGISTRY-001</a>, <code>docs/api-design/internal/agent-core.yaml</code></li>
+<li>Thiếu năng lực bắt buộc (tool calling với agent có công cụ, structured output với mọi agent) → chặn; thiếu năng lực khuyến nghị (độ dài context, đầu vào tệp) → cảnh báo — <a href="../../../../overview/sections/08-ai-assistant-and-multi-agent-orchestration.html#agent-provider-003">AGENT-PROVIDER-003</a>, <a href="../../../../overview/sections/20-assumptions-constraints-and-open-questions.html#oq-034">OQ-034</a></li>
+<li>Mã từ chối khi thiếu năng lực bắt buộc: <code>422 model_capability_missing</code> (mã mới của hợp đồng và <code>catalog.ts</code>, thêm ở PR áp dụng PC-08), <code>detail</code> nêu năng lực thiếu (và agent, khi gán <code>default</code>) — H2; S04 hết chặn khi PR áp dụng PC-08 merge (05/12/2026) (Phải sửa ở nguồn mục 1, 3)</li>
+<li>Năng lực của model chỉ lấy từ <code>availableModels</code> của kết nối (<code>app.provider_connection.available_models</code>); model không có trong danh sách → <code>422 model_not_available</code>; model chưa xác định năng lực (không có <code>capabilities</code> hoặc <code>verified = false</code>) coi là thiếu → chặn khi agent có năng lực bắt buộc — H3, <a href="../../../../architecture/sections/08-model-gateway-and-integrations.html#s-8-3">kiến trúc 8.3</a></li>
+<li><code>analysis</code> bắt buộc <code>instance</code> (A hoặc B): thiếu → <code>422 instance_required</code>; agent khác (kể cả <code>default</code>) có <code>instance</code> → <code>422 instance_not_allowed</code>; dòng A, B lưu riêng — H1, CHECK của <code>app.agent_model_assignment</code></li>
+<li>Mỗi (tài khoản, agent, instance) có đúng một dòng; gán lần hai cập nhật dòng đó — PID-00043-AC02, <code>agent_model_assignment_uq</code></li>
+<li>Cấu hình hiệu lực luôn hợp lệ: PUT <code>default</code> kiểm theo các agent đang thừa kế; DELETE gán riêng → <code>409 action_not_allowed_in_state</code> nếu chưa có <code>default</code> hoặc <code>default</code> thiếu năng lực bắt buộc của agent đó; DELETE <code>default</code> luôn 409 — H4</li>
+<li>Danh sách gán chỉ trả dòng đã lưu; <code>effective = true</code> trên dòng gán riêng và trên dòng <code>default</code> khi còn agent thừa kế; client tự suy thừa kế — H5</li>
+<li>Không tự đổi provider hay model khi kết nối lỗi hoặc danh sách model đổi — <a href="../../../../overview/sections/17-integrations-and-external-dependencies.html#req-int-provider-004">INT-PROVIDER-004</a>, <a href="../../../../overview/sections/20-assumptions-constraints-and-open-questions.html#dec-47">DEC-47</a></li>
+<li>Gán và bỏ gán là quyền phê duyệt APR-09 của Researcher: route có <code>x-apr</code> chỉ nhận token nội bộ <code>act=researcher</code> do gateway ký; mỗi lệnh ghi thành công phát một Audit Event (<code>apr = APR-09</code>) trong cùng giao dịch — <a href="../../../../overview/sections/03-user-roles-and-permissions.html#s-3-3">PRD 3.3</a>, <a href="../../PID-00003/index.html#phien-1">PID-00003</a> H1, H2, H4</li>
+<li>Bất biến: agent đề xuất, System kiểm soát, Researcher quyết định — ở đây Researcher chọn model, System chỉ kiểm và cảnh báo, không tự chọn thay; cách ly theo tài khoản bằng RLS (<code>withAccountTransaction</code>). Không có project, task hay artifact; không có chuyển trạng thái theo PRD 18.2.</li></ul>
+<h2 id="input-da-kiem">Input đã kiểm</h2>
+<ul><li><code>docs/api-design/paths/08-ai-assistant-and-multi-agent-orchestration.yaml</code> — có: <code>listAgents</code>, <code>listAgentModelAssignments</code>, <code>setAgentModelAssignment</code>, <code>clearAgentModelAssignment</code>; mã <code>422 model_capability_missing</code> và lý do <code>409 action_not_allowed_in_state</code> của DELETE có sau PR áp dụng PC-08 (Phải sửa ở nguồn mục 1, 2)</li>
+<li><code>docs/api-design/internal/agent-core.yaml</code> <code>listAgentDefinitions</code> — có; agent-core thật chưa làm (<a href="../../PID-00048/index.html">PID-00048</a>), dùng stub</li>
+<li><code>docs/database/ddl/identity.sql</code> bảng <code>app.agent_model_assignment</code>, <code>app.provider_connection</code> — có, đã nằm trong <code>apps/identity/migrations/0000_init.sql</code> (<a href="../../PID-00016/index.html">PID-00016</a>)</li>
+<li><code>libs/ts/platform</code>: <code>emitAudit</code>, <code>ServiceAuthModule</code>, <code>ApprovalEndpoint</code>, <code>ServiceTokenClient</code>, <code>withAccountTransaction</code>, <code>ProblemException</code>, <code>ZodProblemValidationPipe</code> — có (PID-00002, PID-00003 đã merge)</li>
+<li><code>libs/ts/testing</code> <code>startPostgres</code>; <code>apps/identity/src/db/database.testkit.ts</code> — có (PID-00004, PID-00016)</li>
+<li><code>@sires/contracts</code> type <code>PublicApi</code>, <code>AgentCoreInternal</code> — có (PID-00007), sinh lúc build</li>
+<li>Kết nối database lúc chạy của identity — thiếu (envelope nhận <code>tx</code> của bên gọi); PID này tạo (O9)</li>
+<li>Màn <code>apps/web/src/features/settings/Agents.tsx</code> (<a href="../../PID-00036/index.html">PID-00036</a>) — có, chỉ đọc để khớp cách dùng danh sách (H5)</li></ul>
+<h2 id="output-phai-tao">Output phải tạo</h2>
+<ul><li>O5 schema Drizzle, O9 kết nối database, phần lưu của O1 → S01</li>
+<li>O2 stub agent-core, O7 cấu hình TypeScript, client registry và <code>GET /agents</code> của O1 → S02</li>
+<li>Ba operation gán của O1, O6 gắn module → S03</li>
+<li>Quy tắc năng lực, <code>default</code>, 409 của O1 → S04</li>
+<li>O3 test đủ AC, O4 giá trị deploy, O8 README → S05 (test của từng slice viết trong slice đó)</li></ul>
+<h2 id="thuat-ngu">Thuật ngữ</h2>
+<ul><li><code>agent</code> = Agent (Orchestrator hoặc Specialist Agent), khóa theo <code>AgentName</code>; <code>default</code> = cấu hình model dùng chung của tài khoản</li>
+<li><code>instance</code> = phiên bản A hoặc B của Analysis Agent</li>
+<li><code>providerConnectionId</code> = Provider Connection; <code>availableModels</code> = danh sách model của kết nối</li>
+<li><code>requiredCapabilities</code> = năng lực bắt buộc; <code>recommendedCapabilities</code> = năng lực khuyến nghị; <code>capabilityWarnings</code> = cảnh báo năng lực</li>
+<li><code>effective</code> = cấu hình đang có hiệu lực (H5)</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00043</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00043 · Tóm tắt nghiệp vụ · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

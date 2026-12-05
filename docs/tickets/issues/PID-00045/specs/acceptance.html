@@ -1,0 +1,40 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Bảng AC, test và slice của ticket PID-00045.">
+<title>PID-00045 — Tiêu chí nghiệm thu → test | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00045</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00045</p><h1>PID-00045 — Tiêu chí nghiệm thu → test</h1>
+
+<p>Mỗi AC ít nhất một test, gồm AC của ticket và phần AC requirement thuộc luồng <code>audit</code>. Ở audit, “Researcher làm X” nghĩa là service nguồn đã phát <code>audit.recorded</code> tương ứng; test tự đăng sự kiện đó lên broker thử (<code>@sires/testing</code>), không gọi service nguồn. Số liệu kiểm lấy từ ticket, PRD hoặc câu trả lời <code>H&lt;n&gt;</code> ở <a href="../index.html#s-5">trang ticket mục 5</a>. Tên test là tên trong <code>apps/audit/src/events/events.spec.ts</code> (tạo mới).</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">AC</th><th scope="col">Given–When–Then (đã làm rõ)</th><th scope="col">Test (file › tên)</th><th scope="col">Slice</th><th scope="col">Nguồn số liệu</th></tr></thead><tbody>
+<tr><td>PID-00045-AC01</td><td>Given sự kiện <code>audit.recorded</code> có cùng <code>id</code> được giao hai lần (lần hai sau khi lần đầu đã commit; và hai bản giao gần như cùng lúc), When consumer của audit nhận, Then <code>app.audit_event</code> có đúng một dòng với <code>id</code> đó và <code>app.inbox</code> có một dòng <code>(audit, id)</code>.</td><td><code>apps/audit/src/events/events.spec.ts › nhận › trùng id chỉ một dòng</code></td><td>S01</td><td>ticket; database 9.1, 9.3</td></tr>
+<tr><td>PID-00045-AC02</td><td>Given Audit Event đã ghi, When gửi <code>PUT</code>, <code>PATCH</code>, <code>POST</code> hoặc <code>DELETE</code> tới <code>/projects/{projectId}/audit-events</code> hoặc <code>/me/audit-events</code> với token hợp lệ của gateway, Then nhận 405 problem+json <code>method_not_allowed</code> và dòng trong <code>app.audit_event</code> không đổi.</td><td><code>apps/audit/src/events/events.spec.ts › api › không sửa xóa qua API</code></td><td>S02</td><td>ticket; <code>responses.yaml#/MethodNotAllowed</code></td></tr>
+<tr><td>CTX-AUDIT-001-AC01</td><td>Given đã nhận <code>audit.recorded</code> của việc Researcher duyệt một reference: actor <code>researcher</code> có <code>accountId</code>, <code>apr</code> = <code>APR-04</code>, <code>objectType</code> = <code>reference</code>, <code>objectId</code> = id reference, không có <code>projectId</code>, When gọi <code>GET /me/audit-events</code> của tài khoản đó, Then có mục với actor Researcher, <code>apr</code> <code>APR-04</code>, <code>objectId</code> = id reference và <code>at</code> đúng thời điểm của sự kiện.</td><td><code>apps/audit/src/events/events.spec.ts › api › /me trả sự kiện duyệt reference</code></td><td>S02</td><td>PRD 14 (CTX-AUDIT-001); H2</td></tr>
+<tr><td>CTX-AUDIT-001-AC02</td><td>Phần thuộc luồng: actor agent và <code>agentRunId</code>. Given đã nhận <code>audit.recorded</code> của project P với actor <code>{type: agent, agent: synthesis, agentRunId}</code>, When gọi <code>GET /projects/P/audit-events</code>, Then mục trả về có actor agent <code>synthesis</code> kèm đúng <code>agentRunId</code>. <code>provider</code>, <code>model</code> theo H9: khi hợp đồng và câu trả lời <a href="../../../../database/sections/13-decisions-risks-and-open-issues.html#dbq-21">DBQ-21</a> có trước khi Dev làm (O10), sự kiện mang <code>provider</code>, <code>model</code> của Agent Run và Then thêm: mục trả về có đúng hai giá trị đó (test cùng tên); chưa có thì không thuộc PID này (phiếu <a href="../others/issues.html#i1">I1</a>, N5).</td><td><code>apps/audit/src/events/events.spec.ts › api › actor agent kèm agentRunId</code></td><td>S01, S02</td><td>PRD 14; <code>ActorRef</code>; H9</td></tr>
+<tr><td>CTX-AUDIT-001-AC03</td><td>Given đã nhận <code>audit.recorded</code> của việc Researcher đổi API key (<code>objectType</code> = <code>provider_connection</code>, không có <code>projectId</code>) và <code>data</code> có thêm một trường ngoài <code>AuditEvent</code> mang chuỗi thử dạng key, When gọi <code>GET /me/audit-events</code>, Then có mục thay đổi Provider Connection; phản hồi chỉ có trường của <code>AuditEvent</code> và không chứa chuỗi thử; log của audit khi nhận không chứa chuỗi thử.</td><td><code>apps/audit/src/events/events.spec.ts › nhận › bỏ category và trường lạ của nguồn</code>; <code>› nhận › không log payload</code>; <code>› api › sự kiện Provider Connection không chứa key</code></td><td>S01, S02</td><td>PRD 14; NFR-OBS-002; H2</td></tr>
+<tr><td>CTX-AUDIT-001-AC04</td><td>Given Audit Event đã ghi, When Researcher qua gateway gửi yêu cầu sửa hoặc xóa (<code>PUT</code>, <code>PATCH</code>, <code>DELETE</code>), Then bị từ chối 405 và dòng không đổi; mã audit không có câu lệnh UPDATE hay DELETE trên <code>app.audit_event</code> (database chặn bằng trigger và quyền, đã kiểm ở <a href="../../PID-00018/index.html">PID-00018</a>).</td><td><code>apps/audit/src/events/events.spec.ts › api › không sửa xóa qua API</code></td><td>S02</td><td>PRD 14; PID-00018</td></tr>
+<tr><td>CTX-AUDIT-001-AC05</td><td>Given project P có Audit Event với <code>at</code> cách đây 2 năm (test ghi thẳng bằng vai trò <code>_system</code>) và Audit Event mới, When đọc hết các trang của <code>GET /projects/P/audit-events</code>, Then Audit Event cũ nhất vẫn có ở trang cuối.</td><td><code>apps/audit/src/events/events.spec.ts › api › sự kiện 2 năm vẫn còn</code></td><td>S02</td><td>PRD 14; NFR-RET-008</td></tr>
+<tr><td>DATA-AUDIT-001-AC01</td><td>Given đã nhận <code>audit.recorded</code> của việc Researcher thu hồi một Reference: actor <code>researcher</code>, <code>objectType</code> = <code>reference</code>, <code>fromState</code> = <code>Trusted</code>, <code>toState</code> = <code>Revoked</code>, lý do trong <code>summary</code>, không có <code>projectId</code>, When gọi <code>GET /me/audit-events</code> lọc <code>objectType=reference</code> và <code>objectId</code> = id reference (nguồn của Activity and History và lịch sử Reference), Then có mục với actor Researcher, <code>Trusted</code> → <code>Revoked</code> và <code>summary</code> mang lý do.</td><td><code>apps/audit/src/events/events.spec.ts › api › thu hồi Reference có Trusted → Revoked và lý do</code></td><td>S02</td><td>PRD 18 (DATA-AUDIT-001); H2</td></tr>
+</tbody></table></div>
+<p>Cơ chế <code>category</code> (S03) và bảng action → category theo H10 (S05) không có AC riêng ở ticket; kiểm bằng EC23–EC26 ở <a href="scope.html#edge-case">phạm vi</a>.</p>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00045</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00045 · AC → test · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

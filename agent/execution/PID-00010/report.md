@@ -1,6 +1,6 @@
 ﻿# PID-00010 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #42 merge vào main 21/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00010](../../../docs/tickets/issues/PID-00010/index.html) · **Luồng:** infra · **Giai đoạn:** PH-01
 - **Người thực hiện:** congminh1705 · **Nhánh:** `infra/pid-00010-docker-helm` · **PR:** chưa mở
@@ -36,6 +36,12 @@ Không có.
 ## 6. Cần PO và tài liệu đi kèm
 
 Không có.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#42](https://github.com/toilatrung/sires/pull/42) (21/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

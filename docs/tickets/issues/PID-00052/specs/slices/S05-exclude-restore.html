@@ -1,0 +1,50 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S05 của ticket PID-00052.">
+<title>S05 — Loại và khôi phục evidence | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00052</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00052</p><h1>S05 — Loại và khôi phục evidence</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>EVID-INSPECTOR-001-AC02</td></tr>
+<tr><th scope="row">Output spec</th><td>O1, O9</td></tr>
+<tr><th scope="row">Bước spec</th><td>B5</td></tr>
+<tr><th scope="row">Edge case</th><td>EC13–EC19 (từ <a href="../scope.html#edge-case"><code>specs/scope.html</code></a>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01, S02; bản sao của S04 (test nạp thẳng dòng bản sao được)</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Controller công khai <code>excludeEvidence</code>, <code>restoreEvidence</code> trong <code>apps/research/src/evidence/</code>, chạy <code>withAccountTransaction</code> vai trò <code>_app</code>; evidence không thuộc tài khoản, project → 404.</li>
+<li>Kiểm <code>replica.project_state</code>: Archived → <code>409 project_archived</code>; xóa mềm hoặc không có → 404 (PRD 18.2, PC-06 D3).</li>
+<li>Loại: chỉ từ Active (khác → <code>409 invalid_transition</code>); đặt Excluded, <code>status_reason</code> = <code>reason</code> nếu có; claim liên kết → needs review (<code>evidence_excluded</code>); Audit Event <code>evidence.excluded</code>; sự kiện evidence và từng claim — một giao dịch (H1).</li>
+<li>Khôi phục: chỉ từ Excluded (khác → <code>409 invalid_transition</code>); bản sao reference không Trusted hoặc không có → <code>409 action_not_allowed_in_state</code>, không xét scope (H2); đặt Active, <code>status_reason</code> null; Audit Event <code>evidence.restored</code>; sự kiện; không gỡ needs review của claim.</li>
+<li>Trả <code>Evidence</code> theo hợp đồng; test <code>apps/research/src/evidence/evidence.status.spec.ts</code>.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/research:test</code>, <code>pnpm nx run @sires/research:lint</code>, <code>pnpm nx run @sires/research:typecheck</code> → đạt</li>
+<li>Test: <code>evidence.status.spec.ts › exclude active evidence</code> (EVID-INSPECTOR-001-AC02, EC13), <code>› exclude rejects non-active</code> (EC14), <code>› restore excluded evidence</code> (EC15), <code>› restore rejects non-excluded</code> (EC16), <code>› restore needs trusted reference</code> (EC17), <code>› archived project is read only</code> (EC18), <code>› other account is not found</code> (EC19)</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Loại và khôi phục chỉ đi đúng chuyển trạng thái cho phép, ghi needs review, Audit Event, sự kiện trong một giao dịch, và trả đúng mã lỗi của hợp đồng.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00052</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00052 · Slice S05 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

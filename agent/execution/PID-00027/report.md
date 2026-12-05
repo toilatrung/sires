@@ -1,6 +1,6 @@
 # PID-00027 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC (Lần 2)
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #48 merge vào main 21/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00027](../../../docs/tickets/issues/PID-00027/index.html) · **Luồng:** `knowledge` · **Giai đoạn:** PH-01
 - **Nhánh:** `knowledge/spk-04-pgvector` (mã và kết quả đã commit, có chữ ký; đã merge `main` `8c95931`, 21/11/2026) · **PR:** [#48](https://github.com/toilatrung/sires/pull/48) vào `main`
@@ -311,6 +311,12 @@ Không đổi `pyproject.toml`, `uv.lock`.
 - **G3, đề xuất cho luồng infra (quy tắc 1.4, không làm ở PID này):** `infra/docker/python/Dockerfile` chép cả `apps/knowledge` nên image mang theo `spikes/`, `tests/`. Đề xuất `.dockerignore` hoặc COPY có chọn lọc. Spike không chạy được trong image (không có `numpy`), nên việc này không chặn PID này.
 - **Còn mở:** không có.
 - **Bước tiếp theo:** PO hoặc QC độc lập xem Lần 2 rồi nghiệm thu. Dev commit mã và mở PR khi được yêu cầu.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#48](https://github.com/toilatrung/sires/pull/48) (21/11/2026).
+- Trạng thái trước: `Xong — chờ QC (Lần 2)`.
 
 ---
 

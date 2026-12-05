@@ -1,0 +1,55 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S01 của ticket PID-00054.">
+<title>S01 — Image LaTeX cố định, build Default | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00054</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00054</p><h1>S01 — Image LaTeX cố định, build Default</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PID-00054-AC01, INT-LATEX-001-AC01 (lượt runc)</td></tr>
+<tr><th scope="row">Output spec</th><td>O1, O3</td></tr>
+<tr><th scope="row">Bước spec</th><td>B1, B2, B4</td></tr>
+<tr><th scope="row">Edge case</th><td>EC01, EC10, EC11, EC18–EC22 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>— (PID-00031, PID-00032, PID-00010 đã merge vào <code>develop</code>)</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li><code>packages.txt</code> theo H3, H5: danh sách SPK-06 cộng <code>texlive-publishers</code>, <code>texlive-bibtex-extra</code>, font tiếng Việt đủ bốn kiểu (ví dụ <code>fonts-dejavu-extra</code>); không <code>texlive-luatex</code> — file: <code>apps/sandbox-runner/sandbox/latex/packages.txt</code> (tạo mới).</li>
+<li>Dockerfile: base <code>debian:bookworm-slim</code> ghim digest như <code>apps/sandbox-runner/spikes/spk-06/Dockerfile</code>, nguồn apt snapshot <code>20261119T000000Z</code>, cài theo <code>packages.txt</code> với <code>--no-install-recommends</code>; tạo người dùng 65532; dựng sẵn format TeX và cache font; sinh manifest phiên bản package; file phiên bản và nhãn OCI có năm TeX Live (H4); không <code>COPY</code> từ <code>spikes/</code> (EC22) — file: <code>apps/sandbox-runner/sandbox/latex/Dockerfile</code> (tạo mới), <code>.dockerignore</code> cùng thư mục (tạo mới).</li>
+<li>Lệnh vào <code>latex_build</code>: nhận <code>compiler</code>, <code>mainFile</code>; <code>pdflatex</code> → <code>latexmk -pdf</code>, <code>xelatex</code> → <code>latexmk -xelatex</code>, luôn kèm <code>-norc -no-shell-escape -interaction=nonstopmode -halt-on-error -file-line-error</code>; giá trị khác → thoát mã lỗi, thông báo compiler không hỗ trợ (EC11); in phiên bản image vào đầu log — file trong <code>apps/sandbox-runner/sandbox/latex/</code> (tạo mới, tên Dev chọn, ghi README).</li>
+<li>Fixture <code>default/</code> theo cấu trúc MS-TEMPLATE-001 (chép từ <code>spikes/spk-06/fixtures/default/</code> được) và <code>missing-package/</code>; script <code>test.sh</code> nhận <code>--runtime runc|runsc</code>, build image nếu chưa có, chạy từng ca trong container với cờ ở <a href="../scope.html#pham-vi">P6</a>, in đạt hoặc lỗi từng ca, thoát khác 0 khi có ca lỗi — file: <code>apps/sandbox-runner/sandbox/latex/fixtures/</code>, <code>apps/sandbox-runner/sandbox/latex/test.sh</code> (tạo mới).</li>
+<li><code>.gitattributes</code>: LF cho <code>*.sh</code>, <code>*.tex</code>, <code>*.bib</code>, <code>*.mmd</code>, <code>*.cnf</code>, <code>*.txt</code>, <code>*.mjs</code>, <code>*.json</code>; PDF, PNG nhị phân — file: <code>apps/sandbox-runner/sandbox/.gitattributes</code> (tạo mới).</li>
+<li>README image: cách build, chạy <code>test.sh</code>, tag và phiên bản, manifest, PDF không trùng byte (EC21) — file: <code>apps/sandbox-runner/sandbox/latex/README.md</code> (có sẵn).</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>bash apps/sandbox-runner/sandbox/latex/test.sh --runtime runc</code> → các ca <code>default-pdflatex</code>, <code>default-xelatex</code>, <code>missing-package</code>, <code>readonly-nonroot</code>, <code>unsupported-compiler</code> đạt.</li>
+<li>Test: <code>latex/test.sh › default-pdflatex</code> (PID-00054-AC01), <code>latex/test.sh › default-xelatex</code> (INT-LATEX-001-AC01).</li>
+<li>Build lại image không dùng cache, so manifest với lần trước bằng <code>diff</code> (EC20); checkout lại trên Windows rồi chạy <code>test.sh</code> trong WSL (EC19).</li>
+<li><code>node scripts/docs/add-license.mjs --check</code> → file mới có khối giấy phép (cả <code>.tex</code>, <code>.bib</code>).</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Image build được từ repo sạch trong WSL, không đọc gì ở <code>spikes/</code>.</li>
+<li>Default ra PDF với pdfLaTeX và XeLaTeX dưới runc; <code>lualatex</code> bị từ chối; container chạy UID 65532 với rootfs chỉ đọc.</li>
+<li>Tag, nhãn OCI và file phiên bản có năm TeX Live; manifest trùng khi build lại.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00054</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00054 · Slice S01 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

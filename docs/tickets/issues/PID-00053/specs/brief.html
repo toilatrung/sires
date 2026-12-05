@@ -1,0 +1,80 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Tóm tắt nghiệp vụ đã làm rõ của ticket PID-00053.">
+<title>PID-00053 — Tóm tắt nghiệp vụ | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00053</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00053</p><h1>PID-00053 — Tóm tắt nghiệp vụ (đã làm rõ)</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam-gi">Làm gì</a></li>
+<li><a href="#quy-tac">Quy tắc</a></li>
+<li><a href="#input-da-kiem">Input đã kiểm</a></li>
+<li><a href="#output-phai-tao">Output phải tạo</a></li>
+<li><a href="#thuat-ngu">Thuật ngữ</a></li></ul></details>
+
+<p>Bản tóm tắt theo spec-read-skill (<code>references/brief-template.md</code>), <strong>đã gộp câu trả lời ở mục Làm rõ</strong> của <a href="../index.html#s-5">trang ticket</a>. Mỗi dòng dẫn nguồn: mã, đường dẫn#anchor, hoặc <code>H&lt;n&gt;</code>.</p>
+<h2 id="lam-gi">Làm gì</h2>
+<p>Researcher khởi tạo bản thảo LaTeX của project theo mẫu Default hoặc Blank, rồi sửa file trực tiếp; mỗi lần lưu là một Manuscript Revision bất biến mang bản chụp cả cây file (DEC-57, DBD-09). Lịch sử revision chỉ tiến: khôi phục về revision cũ là một revision mới. Khi Researcher nộp kết quả Task Manual có file bản thảo, planning gọi manuscript tạo một revision nguồn <code>manual_submission</code> cho cả lần nộp (DEC-68, H1, H2). Writing Agent đọc bản thảo ở revision hiện hành qua <code>getManuscriptContextBundle</code>. PID này xây với stub ở PH-02; hội tụ với web, planning, research, agent-core ở PH-06.</p>
+<h2 id="quy-tac">Quy tắc</h2>
+<ul><li>Một Manuscript mỗi project; khởi tạo lần hai bị từ chối <code>409 action_not_allowed_in_state</code> — MS-INIT-001-AC03, UQ <code>manuscript_project_uq</code>, H11.</li>
+<li>Default: <code>main.tex</code>, <code>bibliography/references.bib</code>, <code>figures/.gitkeep</code> (file rỗng, fileType <code>other</code>), <code>sections/introduction.tex</code>, <code>related-work.tex</code>, <code>method.tex</code>, <code>results.tex</code>, <code>conclusion.tex</code>; lớp <code>article</code>, tiếng Anh, UTF-8, gói đồ họa, toán, <code>hyperref</code>, <code>natbib</code>, <code>\bibliographystyle{plainnat}</code>; mẫu cố định, không đổi theo Research Context — MS-TEMPLATE-001 (PRD 12.2), OQ-056, H4, H5.</li>
+<li>Blank: chỉ <code>main.tex</code> rỗng, <code>mainFile = main.tex</code> — MS-INIT-001-AC02.</li>
+<li>Revision 1 của lần khởi tạo có <code>source = init</code>, actor Researcher — MS-INIT-001.</li>
+<li>Mỗi thay đổi file (thêm, sửa, xóa mềm, đổi tên, khôi phục) tạo đúng một revision; cha luôn là revision hiện hành; <code>baseRevisionId</code> khác revision hiện hành → <code>409 base_revision_mismatch</code>, không ghi — DATA-CONC-001, MS-REVISION-001, database 8.5, PID-00053-AC02.</li>
+<li>Khôi phục là revision mới với <code>restoreFromRevisionId</code>; các revision sau revision đích vẫn còn — MS-REVISION-001-AC01; hợp đồng <code>FileChange</code>.</li>
+<li>Đường dẫn file không bắt đầu bằng <code>/</code>, không chứa <code>..</code>, tối đa 300 ký tự — MS-EDITOR-001-AC03, CHECK của <code>manuscript_file.path</code>.</li>
+<li><code>bibliography/references.bib</code> không sửa tay, không khôi phục: System sinh lại từ Bibliography Entry — MS-EDITOR-001, MS-BIB-001, mô tả <code>FileChange.restoreFromRevisionId</code>.</li>
+<li>Xóa file là xóa mềm (APR-08); nội dung cũ vẫn đọc được qua revision cũ — MS-EDITOR-001, hợp đồng <code>RevisionCreate</code>.</li>
+<li>Nội dung file lưu theo địa chỉ nội dung (SHA-256) ở object storage, prefix <code>manuscript/acct/&lt;accountId&gt;/blobs/&lt;sha256&gt;</code> — DATA-STORE-001, kiến trúc 6.6.</li>
+<li>Revision <code>manual_submission</code>: mọi file của một lần nộp vào một revision, cha là revision hiện hành lúc ghi; đường dẫn đã có file thì <code>modify</code>, chưa có thì <code>add</code>; <code>beforeHash</code> lệch, hoặc thiếu khi đường dẫn đã có file → <code>409 base_revision_mismatch</code>, cả lần nộp không ghi; project chưa có Manuscript → <code>409 action_not_allowed_in_state</code>; revision có <code>taskId</code>, actor là Researcher đã nộp — H1, H2, DEC-68, hợp đồng <code>createRevisionFromManualSubmission</code>.</li>
+<li>Nội dung từ <code>fileUploadId</code> lấy qua operation nội bộ của research (presigned URL ngắn hạn), manuscript chép vào blob của mình — H3; phần này chờ hợp đồng research (Phải sửa ở nguồn).</li>
+<li>Compiler nhận <code>pdflatex</code>, <code>xelatex</code>; <code>lualatex</code> bị từ chối <code>400 validation_failed</code> — OQ-055, H7; <a href="../../../../overview/sections/20-assumptions-constraints-and-open-questions.html#oq-134">OQ-134</a> (đã đóng): hợp đồng <code>Compiler</code>, PRD 18.1 ghi không nhận <code>lualatex</code> (PR áp dụng PC-08).</li>
+<li>Cấu hình build sửa bằng <code>If-Match</code> theo <code>rowVersion</code>; <code>mainFile</code> phải là file <code>.tex</code> đang Active — DATA-CONC-001, H10.</li>
+<li>Project Archived: lệnh ghi → <code>409 project_archived</code>, đọc vẫn được; project đã xóa mềm hoặc manuscript chưa nhận bản sao vòng đời → <code>404 not_found</code> — <code>tg_project_writable</code>, PC-06 D3, H8.</li>
+<li>Giới hạn dung lượng file đọc từ cấu hình; vượt → <code>413 payload_too_large</code>, không ghi — PRD 18.5, H9; giá trị 50 MiB (52.428.800 byte) mỗi file đặt ở cấu hình (H13).</li>
+<li>Mỗi lệnh ghi thành công: Audit Event (<code>audit.recorded</code>) và sự kiện <code>manuscript.object_status_changed</code> cho revision mới (<code>objectType = revision</code>, <code>toState = Created</code>) ghi vào outbox trong cùng giao dịch — kiến trúc 6.4, database 8.5, H12.</li>
+<li>Trạng thái: <code>manuscript_file</code> Active → Deleted (bảng chuyển trạng thái của PID-00030 S02); Manuscript Revision bất biến (trigger <code>manuscript_revision_immutable</code>) — PRD 18.2, DDL <code>manuscript.sql</code>.</li>
+<li>Bất biến: agent đề xuất, System kiểm soát, Researcher quyết định — PID này không có đường để agent sửa thẳng file (Change Proposal ở PID-00079, MS-AIWRITE-001-AC01); bảo toàn provenance (actor, <code>taskId</code>, <code>artifactVersionIds</code> trên revision); cách ly context theo project và tài khoản (RLS, bundle chỉ của project được hỏi).</li></ul>
+<h2 id="input-da-kiem">Input đã kiểm</h2>
+<ul><li><code>docs/api-design/paths/12-latex-manuscript-workspace.yaml</code> — có 8 operation công khai (<code>getManuscript</code>, <code>initManuscript</code>, <code>updateManuscriptBuildConfig</code>, <code>listManuscriptFiles</code>, <code>getManuscriptFileContent</code>, <code>listManuscriptRevisions</code>, <code>commitManuscriptChanges</code>, <code>getManuscriptRevision</code>); thiếu vài mã lỗi (Phải sửa ở nguồn).</li>
+<li><code>docs/api-design/internal/manuscript.yaml</code> — có <code>getManuscriptContextBundle</code>; <code>createRevisionFromManualSubmission</code> có trong nhánh làm rõ này (H6), có ở <code>develop</code> khi nhánh merge.</li>
+<li><code>docs/api-design/components/schemas/manuscript.yaml</code> — có; <code>ManuscriptRevision.source</code> có <code>manual_submission</code> trong nhánh làm rõ (H6).</li>
+<li><code>docs/api-design/events/asyncapi.yaml</code> — có <code>manuscript.object_status_changed</code>, <code>audit.recorded</code>, <code>project.lifecycle_changed</code>; chưa ghi <code>objectType</code> của revision (H12, Phải sửa ở nguồn).</li>
+<li>DDL <code>docs/database/ddl/manuscript.sql</code> — có 7 bảng; thiếu <code>manual_submission</code> trong CHECK <code>source</code> (S01 sửa cùng migration, H6) và cột <code>message</code> (<a href="../../../../database/sections/13-decisions-risks-and-open-issues.html#dbq-20">DBQ-20</a>, còn mở).</li>
+<li>Operation nội bộ đọc upload của research — <strong>thiếu</strong> (H3; Phải sửa ở nguồn, S10 chặn).</li>
+<li>Mã: <code>apps/manuscript/</code> có migration <code>0000_init</code>, <code>0001_state_transition</code>, testkit database, khai báo state machine, khung <code>RevisionsModule</code> rỗng, <code>src/db/schema.ts</code> rỗng; chưa có kết nối database lúc chạy, chưa có client object storage — có.</li>
+<li>PID phụ thuộc PID-00002, PID-00003, PID-00004, PID-00007, PID-00030 — đã merge vào <code>develop</code> (cổng PH-01 đạt 04/12/2026).</li>
+<li>Fixture Default đã build thành công ở SPK-06: <code>apps/sandbox-runner/spikes/spk-06/fixtures/default/</code> — có, dùng làm mẫu cấu trúc và gói.</li></ul>
+<h2 id="output-phai-tao">Output phải tạo</h2>
+<ul><li>O1 module <code>apps/manuscript/src/revisions/</code> (khởi tạo, commit, khôi phục, đọc file và revision, cấu hình build, context bundle, revision <code>manual_submission</code>) → S04–S10.</li>
+<li>O2 test <code>apps/manuscript/src/revisions/revisions.spec.ts</code> và các file test cùng thư mục → mọi slice.</li>
+<li>O3 migration <code>apps/manuscript/migrations/0002_*.sql</code>, DDL tham chiếu, database 8.4, <code>MIGRATION_TAGS</code> → S01.</li>
+<li>O4 schema Drizzle <code>apps/manuscript/src/db/schema.ts</code>, kết nối database lúc chạy <code>apps/manuscript/src/db/database.module.ts</code> → S01.</li>
+<li>O5 consumer <code>project.lifecycle_changed</code> → S02.</li>
+<li>O6 kho blob object storage → S03.</li>
+<li>O7 nội dung mẫu Default, Blank → S04.</li>
+<li>O8 <code>apps/manuscript/README.md</code>, <code>apps/manuscript/package.json</code> → S02, S03, S04.</li></ul>
+<h2 id="thuat-ngu">Thuật ngữ</h2>
+<ul><li><code>Manuscript</code> = Manuscript (bản thảo LaTeX của project); <code>ManuscriptRevision</code> = Manuscript Revision; <code>ManuscriptFile</code> = file bản thảo.</li>
+<li><code>tree</code> = bản chụp <code>{path: sha256}</code> của cả cây file tại một revision (“revision dạng cây”, DBD-09) — không phải nhánh rẽ.</li>
+<li><code>source</code>: <code>init</code> (khởi tạo), <code>direct_edit</code> (Researcher sửa, kể cả khôi phục), <code>change_proposal</code> (chấp nhận proposal, PID-00079), <code>manual_submission</code> (nộp Task Manual, DEC-68).</li>
+<li><code>mainFile</code>, <code>compiler</code> = cấu hình build (Build Config); <code>blob</code> = object nội dung theo SHA-256.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00053</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00053 · Tóm tắt nghiệp vụ · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

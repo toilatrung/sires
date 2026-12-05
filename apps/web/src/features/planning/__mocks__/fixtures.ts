@@ -139,8 +139,11 @@ function content(version: string, changes: Changes = {}, goals?: string[]): Cont
   return {
     goals: goals ?? ['Đánh giá mức độ RAG giảm trích dẫn sai trong tổng quan tài liệu y sinh.', 'Đề xuất quy trình kiểm chứng trích dẫn cho NCS.'],
     methods: ['Tổng quan hệ thống theo PRISMA 2020', 'Phân tích định lượng tỉ lệ trích dẫn sai'],
-    milestones: ['Xong tổng quan tài liệu (Phase 2)'],
-    deliverables: ['Chương 2 luận án', 'Bảng so sánh phương pháp'],
+    milestones: [{ id: id('milestone', 1), text: 'Xong tổng quan tài liệu (Phase 2)', phaseId: id('phase', 2) }],
+    deliverables: [
+      { id: id('deliverable', 1), text: 'Chương 2 luận án', producedByTaskIds: [T['3.1']] },
+      { id: id('deliverable', 2), text: 'Bảng so sánh phương pháp', producedByTaskIds: [T['2.3']] },
+    ],
     risks: ['Thiếu nghiên cứu tiếng Việt'],
     assumptions: ['Có đủ 30 nghiên cứu đạt tiêu chí'],
     phases: PHASES,

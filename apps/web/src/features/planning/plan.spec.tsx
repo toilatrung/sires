@@ -190,28 +190,11 @@ describe('Chưa có Plan (PID-00082 S02, EC01)', () => {
     unmountAll();
   });
 
-  it('đang đề xuất: thẻ thao tác dài theo Workflow của 202 (EC01, design.md §2.4.1)', async () => {
-    const workflowId = id('workflow', 90);
+  it('đang đề xuất: thẻ thao tác dài sau 202 {requestId} (EC01, design.md §2.4.1; PC-08, PID-00049 H4)', async () => {
     mock.use({
       overrides: {
-        // The Orchestrator is still working: 202 with its Workflow, no Plan yet.
-        requestPlanProposal: ({ params }) => ({
-          status: 202,
-          body: {
-            id: workflowId,
-            accountId: planningState().tasks[0]!.accountId,
-            projectId: params.projectId,
-            createdAt: new Date(Date.now() - 65_000).toISOString(),
-            createdBy: { type: 'researcher' },
-            rowVersion: 1,
-            idempotencyKey: 'k',
-            type: 'plan_proposal',
-            triggeredBy: { type: 'researcher' },
-            status: 'Running',
-            startedAt: new Date(Date.now() - 65_000).toISOString(),
-            steps: [],
-          },
-        }),
+        // The Orchestrator is still working: 202 with the request id, no Plan yet.
+        requestPlanProposal: () => ({ status: 202, body: { requestId: id('workflow', 90) } }),
       },
     });
     const { user, unmountAll } = renderPlanning(planPath());
@@ -220,7 +203,8 @@ describe('Chưa có Plan (PID-00082 S02, EC01)', () => {
     expect(textOf(status)).toContain('Orchestrator đang đề xuất Plan từ Research Context');
     expect(textOf(status)).toMatch(/Orchestrator · đã chạy \d/);
     expect(screen.getByText('Rời trang được; kết quả báo qua notification.')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Xem workflow' }).getAttribute('href')).toBe(`/projects/${PROJECT_ID}/activity/workflows/${workflowId}`);
+    // The Workflow is created later by orchestration: the link opens the project's Activity list.
+    expect(screen.getByRole('link', { name: 'Xem workflow' }).getAttribute('href')).toBe(`/projects/${PROJECT_ID}/activity`);
     expect(screen.queryByRole('button', { name: 'Yêu cầu Orchestrator đề xuất Plan' })).toBeNull();
     unmountAll();
   });

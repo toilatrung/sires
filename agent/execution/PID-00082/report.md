@@ -1,6 +1,6 @@
 # PID-00082 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #145 merge vào develop 27/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00082](../../../docs/tickets/issues/PID-00082/index.html) · **Luồng:** `web/planning` · **Giai đoạn:** PH-02 (Xây với mock)
 - **Nhánh:** `web/planning-pid-00082` (tạo từ `origin/preview/ui-ph02` `a9bcc0e`, nhánh tích hợp đã có #120, #138, #131; đã commit có chữ ký và push) · **PR:** [toilatrung/sires#145](https://github.com/toilatrung/sires/pull/145) vào `develop`
@@ -99,6 +99,12 @@ Sửa theo [qc-report.md](qc-report.md) Lần 1 (spec-converge ĐẠT tại `103
 LOW (G5–G11, G13, B3) chưa sửa ở lượt này; G12 (1024×768) đã kiểm bằng ảnh 11, 12. Đề xuất cho PO ở mục 6 giữ nguyên; QC đồng ý ba đề xuất đó.
 
 Kết quả: 26 file, 196 test đạt; planning 47 test; typecheck, lint đạt; check-ui 0 lỗi, 0 cảnh báo (self-qc.md Lần 2). Trạng thái giữ “Xong — chờ QC”.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `develop`: [#145](https://github.com/toilatrung/sires/pull/145) (27/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

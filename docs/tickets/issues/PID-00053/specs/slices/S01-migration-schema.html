@@ -1,0 +1,68 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S01 của ticket PID-00053.">
+<title>S01 — Migration nguồn manual_submission, DDL tham chiếu, schema Drizzle, kết nối database | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00053</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00053</p><h1>S01 — Migration nguồn manual_submission, DDL tham chiếu, schema Drizzle, kết nối database</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Mục tiêu</th><td>Database của manuscript nhận revision <code>manual_submission</code> (DEC-68) và DDL tham chiếu khớp migration trong cùng PR; service có schema Drizzle và kết nối database lúc chạy cho các slice sau</td></tr>
+<tr><th scope="row">AC</th><td>Nền cho PID-00053-AC03 (ràng buộc dữ liệu); không có AC riêng</td></tr>
+<tr><th scope="row">Output spec</th><td>O3, O4, O5 (spec mục 3)</td></tr>
+<tr><th scope="row">Bước spec</th><td>B1</td></tr>
+<tr><th scope="row">Edge case</th><td>— (ràng buộc dùng ở EC25–EC27 của S09)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>— (<a href="../../../PID-00030/index.html">PID-00030</a>, <a href="../../../PID-00002/index.html">PID-00002</a>, <a href="../../../PID-00004/index.html">PID-00004</a> đã merge vào <code>develop</code>). PO cho phép sửa DDL tham chiếu và database 8.4 ở PR của slice này (H6)</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Tạo custom migration SQL thứ ba bằng drizzle-kit trong <code>apps/manuscript/migrations/</code> (có sẵn): file <code>0002_&lt;tên&gt;.sql</code> và mục journal <code>meta/_journal.json</code> (tên do drizzle-kit hoặc Dev đặt, ví dụ <code>0002_manual_submission_source</code>; ghi tên vào <code>implement.md</code>). Không sửa <code>0000_init.sql</code>, <code>0001_state_transition.sql</code> (chỉ tiến, PID-00030 H2). Nội dung, giữ header giấy phép như hai file trước:
+<pre>ALTER TABLE app.manuscript_revision DROP CONSTRAINT manuscript_revision_source_check;
+ALTER TABLE app.manuscript_revision ADD CONSTRAINT manuscript_revision_source_check
+  CHECK (source IN ('direct_edit','change_proposal','init','manual_submission'));
+ALTER TABLE app.manuscript_revision ADD CONSTRAINT manuscript_revision_manual_ck
+  CHECK (source &lt;&gt; 'manual_submission' OR task_id IS NOT NULL);</pre>
+(<code>manuscript_revision_source_check</code> là tên PostgreSQL tự đặt cho CHECK viết trong dòng cột ở <code>0000_init.sql</code> dòng 404; kiểm bằng <code>\d app.manuscript_revision</code> trước khi viết.)</li>
+<li>Sửa DDL tham chiếu <code>docs/database/ddl/manuscript.sql</code> (có sẵn) cùng PR, đúng hai chỗ trong <code>CREATE TABLE app.manuscript_revision</code>:
+<pre>  source                text NOT NULL CHECK (source IN ('direct_edit','change_proposal','init','manual_submission')),
+…
+  CONSTRAINT manuscript_revision_source_ck CHECK ((source = 'change_proposal') = (change_proposal_id IS NOT NULL)),
+  CONSTRAINT manuscript_revision_manual_ck CHECK (source &lt;&gt; 'manual_submission' OR task_id IS NOT NULL),</pre>
+Không thêm cột <code>message</code> (ngoài C3, <a href="../../../../../database/sections/13-decisions-risks-and-open-issues.html#dbq-20">DBQ-20</a> — trang ticket mục Phải sửa ở nguồn).</li>
+<li>Sửa <code>docs/database/sections/08-research-and-manuscript.html</code> mục 8.4 (có sẵn), dòng <code>manuscript_revision</code>: <code>source</code> thêm <code>manual_submission</code> (nộp Task Manual có file bản thảo, DEC-68), <code>task_id</code> bắt buộc khi <code>source = manual_submission</code>. Chỉ sửa dòng đó; không sửa phần khác của <code>docs/</code>.</li>
+<li>Sửa <code>MIGRATION_TAGS</code> trong <code>apps/manuscript/src/db/migration.spec.ts</code> (có sẵn, dòng 51) thành ba tag theo thứ tự journal. Test so pg_dump của database dựng bằng migration với database dựng bằng DDL tham chiếu phải đạt mà không sửa logic so sánh.</li>
+<li>Thêm test hành vi ràng buộc mới vào <code>apps/manuscript/src/db/migration.spec.ts</code> (hoặc file test mới cạnh nó): chèn revision <code>manual_submission</code> có <code>task_id</code> → được; không có <code>task_id</code> → <code>check_violation</code>; <code>source</code> lạ → <code>check_violation</code>. Dùng <code>startManuscriptPostgres</code>, <code>seedProject</code>, <code>seedManuscript</code> của <code>apps/manuscript/src/db/database.testkit.ts</code> (có sẵn).</li>
+<li>Viết schema Drizzle bằng TypeScript cho các bảng PID này dùng — <code>manuscript</code>, <code>manuscript_file</code>, <code>manuscript_revision</code> (schema <code>app</code>), <code>replica.project_state</code>; <code>app.bibliography_entry</code>, <code>replica.reference_state</code> chỉ các cột S08 đọc — đúng tên cột và kiểu của DDL, vào <code>apps/manuscript/src/db/schema.ts</code> (có sẵn, đang rỗng). Không chạy <code>drizzle-kit generate</code> sinh migration từ schema này.</li>
+<li>Kết nối database lúc chạy: <code>apps/manuscript/src/db/database.module.ts</code> (tạo mới) và cấu hình <code>apps/manuscript/src/config/database.config.ts</code> (tạo mới) theo mẫu <code>apps/planning/src/db/database.module.ts</code>, <code>apps/planning/src/config/database.config.ts</code>: hai pool cho vai trò <code>sires_manuscript_app</code> (<code>DATABASE_APP_URL</code>) và <code>sires_manuscript_system</code> (<code>DATABASE_SYSTEM_URL</code>, dùng cho consumer S02); thiếu biến thì service không khởi động, thông báo nêu tên biến, không nêu giá trị; đóng pool khi dừng. Gắn vào <code>apps/manuscript/src/app.module.ts</code> (có sẵn).</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/manuscript:test</code> → đạt (cần Docker); <code>migration.spec.ts</code> so schema đạt với ba migration</li>
+<li><code>pnpm nx run @sires/manuscript:typecheck</code>, <code>pnpm nx run @sires/manuscript:lint</code> → đạt</li>
+<li>Test: <code>apps/manuscript/src/db/migration.spec.ts › schema khớp DDL</code> (có sẵn, chạy lại), <code>› manual_submission cần task_id</code> (mới)</li>
+<li>Test: <code>apps/manuscript/src/db/database.module.spec.ts › thiếu DATABASE_APP_URL thì không khởi động</code> (tạo mới)</li>
+<li><code>node scripts/development/check-tracks.mjs --base origin/develop</code> → luồng <code>manuscript</code>; thay đổi ở <code>docs/database/</code> là phần PO cho phép (H6), ghi vào <code>report.md</code></li>
+<li><code>node scripts/docs/add-license.mjs --check</code> → đạt (file mới có header)</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Database rỗng chạy ba migration có schema giống hệt database dựng từ DDL tham chiếu đã sửa; revision <code>manual_submission</code> thiếu <code>task_id</code> bị CHECK từ chối; database 8.4 ghi nguồn mới; service khởi động được với hai DSN và báo rõ khi thiếu.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00053</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00053 · Slice S01 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

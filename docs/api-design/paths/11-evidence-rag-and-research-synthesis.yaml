@@ -80,6 +80,8 @@
                     items:
                       type: array
                       items: { $ref: ../components/schemas/evidence.yaml#/Evidence }
+      '400': { $ref: ../components/responses.yaml#/BadRequest }
+      '404': { $ref: ../components/responses.yaml#/NotFound }
 
 /projects/{projectId}/evidence/retrievals:
   parameters:
@@ -90,7 +92,9 @@
     summary: Truy xuất evidence bằng RAG
     description: |
       Truy vấn vector database, luôn lọc theo Project Reference Selection Active và reference Indexed (OQ-024).
-      Không có reference Indexed: trả danh sách rỗng kèm `suggestedAction` (RC-05).
+      Không có reference Indexed: trả danh sách rỗng kèm `suggestedAction` (RC-05). Project không thuộc tài khoản, không tồn
+      tại hoặc đã xóa mềm trả 404 (NFR-ISOL-001); 404 của listEvidence, retrieveEvidence, excludeEvidence, restoreEvidence và
+      400 của listEvidence khai 05/12/2026 (PC-08, 05/12/2026; PID-00052 Phải sửa ở nguồn mục 5).
     x-requirements: [EVID-RETRIEVAL-001, INT-VECTOR-002, CTX-ISOLATION-001]
     x-priority: P0
     parameters:
@@ -107,6 +111,7 @@
           application/json:
             schema: { $ref: ../components/schemas/evidence.yaml#/EvidenceRetrievalResult }
       '400': { $ref: ../components/responses.yaml#/BadRequest }
+      '404': { $ref: ../components/responses.yaml#/NotFound }
       '409': { $ref: ../components/responses.yaml#/Conflict }
 
 /projects/{projectId}/evidence/{evidenceId}:
@@ -153,6 +158,7 @@
         content:
           application/json:
             schema: { $ref: ../components/schemas/evidence.yaml#/Evidence }
+      '404': { $ref: ../components/responses.yaml#/NotFound }
       '409': { $ref: ../components/responses.yaml#/Conflict }
 
 /projects/{projectId}/evidence/{evidenceId}/restore:
@@ -173,6 +179,7 @@
         content:
           application/json:
             schema: { $ref: ../components/schemas/evidence.yaml#/Evidence }
+      '404': { $ref: ../components/responses.yaml#/NotFound }
       '409': { $ref: ../components/responses.yaml#/Conflict }
 
 /projects/{projectId}/claims:

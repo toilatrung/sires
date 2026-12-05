@@ -1,6 +1,6 @@
 # PID-00001 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #30 merge vào main 18/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00001](../../../docs/tickets/issues/PID-00001/index.html) · **Luồng:** `platform` · **Giai đoạn:** PH-01
 - **Nhánh:** `platform/ts-core-tenancy-logging` (đã commit, đã push) · **PR:** [#30](https://github.com/toilatrung/sires/pull/30)
@@ -118,6 +118,12 @@ Người làm: Dev T1xNTH, theo `qc-report.md` Lần 1 (“Việc còn lại” 
 Theo quyết định của PO trong `qc-report.md`: G3 (428/412), G6 (I-A–I-D theo bản TS), G8 (Fastify) không đổi mã; G7 chuyển sang PID-00006; G9 ghi nhận.
 
 **Cần PO:** ghi các quyết định G3, G4, G6, G8, G9 vào hồ sơ PID-00001 (QC đã đề xuất); yêu cầu hợp đồng mã 415, 429; phần Python của I-A, I-B, I-D và so khớp hậu tố G5 cho `sires_common` (PID-00005) để hai bản che log giống nhau. **Bước tiếp theo:** QC Lần 2 (`spec-converge-skill PID-00001`) trên PR #30.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#30](https://github.com/toilatrung/sires/pull/30) (18/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

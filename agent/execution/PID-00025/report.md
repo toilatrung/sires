@@ -1,6 +1,6 @@
 # PID-00025 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #38 merge vào main 27/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00025](../../../docs/tickets/issues/PID-00025/index.html) · **Luồng:** `library` · **Giai đoạn:** PH-01
 - **Nhánh:** `library/pid-00025-sources-parsers` (Lần 7 chưa commit; đã gộp `origin/main` ở `657a363`) · **PR:** [#38](https://github.com/toilatrung/sires/pull/38) — mở, không còn nháp; CI xanh ở đầu nhánh đã push `84e1032`; chưa có QC độc lập
@@ -537,9 +537,9 @@ ba key; evidence không lưu email/account ID của tài khoản SerpApi.
 | DEC-60 (22/11/2026, sửa DEC-19): OpenAlex là nguồn mặc định; Google Scholar qua SerpApi sau connector; bỏ hẳn Semantic Scholar | PRD 20.1 (`docs/overview/sections/20-assumptions-constraints-and-open-questions.html#dec-60`); [báo cáo khảo sát](../../../docs/overview/bao-cao-khao-sat-nguon-hoc-thuat.html) | Chốt theo quyết định DEC-60 (H3): đóng việc còn mở “thiếu mẫu Semantic Scholar” (G3) mà không đo thêm; gỡ Semantic Scholar khỏi mã đo; EC02 bỏ. Bằng chứng Semantic Scholar 19–21/11 giữ nguyên làm lịch sử |
 | H3 của hồ sơ (22/11/2026) | `docs/tickets/issues/PID-00025/index.html` mục 5 | AC01, P1, S01, B2 chỉ còn OpenAlex (“Xong khi: Có số đo cho OpenAlex”); “Dev không đo thêm mẫu Semantic Scholar”; kết luận ASM-01, ASM-14 do PO ghi ở PRD 20.2, không do báo cáo của Dev (mục AC04 dưới) |
 | DEC-61 (22/11/2026, trả lời OQ-114, OQ-115) | PRD 20.1 `#dec-61` | Không đổi phạm vi spike. Ghi số đo liên quan cho PID-00050: tài liệu cụ thể có trên OpenAlex hay không (known-item), chi phí SerpApi theo trang |
-| PC-05 nhóm II, GS-A1 … GS-C1 | `docs/overview/phieu-chot-cuoi-ph01.html` trên `main` (bản đề nghị); đánh dấu “chốt theo đề xuất” ngày 27/11/2026 theo ủy quyền PO 26/11/2026 ở PR #124 (mở, chưa merge); PRD áp dụng ở PR #132 (mở, chưa merge: PRD 2, 10, 15, 17, 18, 20, 21, backlog) | Không mục nào đổi Phạm vi, AC hay Đầu ra của PID-00025: các mục thuộc PRD, hợp đồng library, PID-00050 và PID connector. Số đo liên quan: GS-A4 (“OpenAlex không có” theo truy vấn 0 kết quả hoặc theo DOI, tiêu đề) — known-item dưới; GS-A2, GS-B3 (mỗi trang SerpApi là một lượt) — Lần 6 có usage tăng đúng 7 cho 7 request, gồm 2 trang hồ sơ; GS-B2 (20 bài mỗi trang) — khớp Lần 6. P31 điều kiện 5: SPK-03 hoàn tất theo nhóm II, merge, có QC độc lập |
-| PC-04 A10 (25/11/2026): PID-00024 dùng Citation.js 0.9.0 tạm thời sau adapter, đổi được khi SPK-03 kết luận khác | `docs/overview/phieu-chot-ph01.html` | SPK-03 giữ kết luận Citation.js 0.9.0, không có lý do đổi. Spike đọc BibTeX bằng mapping biblatex như adapter PID-00024 |
-| PC-04 B9 (25/11/2026): PO chọn “Chờ PO chốt PC-03; PR #38 giữ mở” | `docs/overview/phieu-chot-ph01.html` | PC-03 ([phiếu Google Scholar](../../../docs/overview/phieu-chot-google-scholar.html)) “Đã gộp 25/11/2026” vào PC-05 nhóm II; nhóm II đã chốt theo đề xuất (PR #124) nên điều kiện chờ của B9 được đáp ứng khi #124 vào `main` |
+| PC-05 nhóm II, GS-A1 … GS-C1 | `docs/tickets/sign-offs/PC-05-ph01-final.html` trên `main` (bản đề nghị); đánh dấu “chốt theo đề xuất” ngày 27/11/2026 theo ủy quyền PO 26/11/2026 ở PR #124 (mở, chưa merge); PRD áp dụng ở PR #132 (mở, chưa merge: PRD 2, 10, 15, 17, 18, 20, 21, backlog) | Không mục nào đổi Phạm vi, AC hay Đầu ra của PID-00025: các mục thuộc PRD, hợp đồng library, PID-00050 và PID connector. Số đo liên quan: GS-A4 (“OpenAlex không có” theo truy vấn 0 kết quả hoặc theo DOI, tiêu đề) — known-item dưới; GS-A2, GS-B3 (mỗi trang SerpApi là một lượt) — Lần 6 có usage tăng đúng 7 cho 7 request, gồm 2 trang hồ sơ; GS-B2 (20 bài mỗi trang) — khớp Lần 6. P31 điều kiện 5: SPK-03 hoàn tất theo nhóm II, merge, có QC độc lập |
+| PC-04 A10 (25/11/2026): PID-00024 dùng Citation.js 0.9.0 tạm thời sau adapter, đổi được khi SPK-03 kết luận khác | `docs/tickets/sign-offs/PC-04-ph01-completion.html` | SPK-03 giữ kết luận Citation.js 0.9.0, không có lý do đổi. Spike đọc BibTeX bằng mapping biblatex như adapter PID-00024 |
+| PC-04 B9 (25/11/2026): PO chọn “Chờ PO chốt PC-03; PR #38 giữ mở” | `docs/tickets/sign-offs/PC-04-ph01-completion.html` | PC-03 ([phiếu Google Scholar](../../../docs/tickets/sign-offs/PC-03-google-scholar.html)) “Đã gộp 25/11/2026” vào PC-05 nhóm II; nhóm II đã chốt theo đề xuất (PR #124) nên điều kiện chờ của B9 được đáp ứng khi #124 vào `main` |
 
 ### Đối chiếu AC, EC
 
@@ -669,6 +669,12 @@ tài liệu SerpApi làm fixture vì không có test hay AC nào cần.
 
 Kết quả lệnh ghi ở [self-qc.md](self-qc.md) Lần 7. Không còn điều chặn; trạng thái
 `Xong — chờ QC`.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#38](https://github.com/toilatrung/sires/pull/38) (27/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 <!-- SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 -->
 SIRes — Copyright © 2026 The eTroy development team · eTroy One platform. Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited. See [LICENSES.md](../../../LICENSES.md).

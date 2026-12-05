@@ -257,9 +257,10 @@ a{color:#025FAC}a:hover{color:#1C1B18}
           </section>
           <div style="flex: 2 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
             <section aria-labelledby="nx" style="background: #FCF9F5; border: 1.5px dashed #0277DD; border-radius: 8px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px">
-              <h2 id="nx" style="margin: 0; font-size: 14px; font-weight: 600; color: #025FAC">Bước tiếp theo gợi ý · Orchestrator</h2>
-              <span style="font-size: 14px; line-height: 1.5">Trả lời prompt của T-2.3 để mở khóa T-2.5 Ma trận so sánh phương pháp.</span>
-              <a href="Chat.dc.html" style="font-size: 14px; font-weight: 600">Mở prompt</a>
+              <h2 id="nx" style="margin: 0; font-size: 14px; font-weight: 600; color: #025FAC">Bước tiếp theo gợi ý</h2>
+              <span style="font-size: 12px; font-weight: 600; color: #025FAC">{{next.kind}}</span>
+              <span style="font-size: 14px; line-height: 1.5">{{next.title}}</span>
+              <a href="{{next.href}}" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border: 1px solid #0277DD; border-radius: 6px; color: #025FAC; text-decoration: none; font-size: 14px; font-weight: 600">{{next.cta}}</a>
             </section>
             <section aria-labelledby="pp" style="background: #FCF9F5; border: 1px solid #DBD3C7; border-radius: 8px">
               <h2 id="pp" style="margin: 0; padding: 12px 18px; border-bottom: 1px solid #DBD3C7; font-size: 15px; font-weight: 600">Chờ bạn · 6</h2>
@@ -312,6 +313,10 @@ class Component extends DCLogic {
         { kind: 'Interactive Agent Prompt', title: 'Chọn phạm vi năm cho T-2.3 · 09:42', href: 'Chat.dc.html' },
         { kind: 'Interactive Agent Prompt', title: 'Kiểm tra metadata reference · 09:44', href: 'Chat.dc.html' }
       ].map((p, i) => ({ ...p, div: div(i) })),
+      // “Bước tiếp theo gợi ý” (UX-OVERVIEW-001; PID-00058 H21, PC-07 F1): the oldest Open pending action of the project,
+      // i.e. the first row of “Chờ bạn”: its kind, title and a button to its deepLink. No reason line, not from the Orchestrator.
+      // With no Open pending action the block is not shown until the PO answers PID-00058 I2.
+      next: { kind: 'Plan approval request', title: 'Duyệt Plan Version v4 — thêm 2 Task, đổi 1 dependency so với baseline v3', cta: 'Mở để duyệt', href: 'PlanCompare.dc.html' },
       active: [t('T-2.3', 'So sánh phương pháp đo', 'Discovery Agent đang chờ', 'Waiting for User', 'need'), t('T-2.2', 'Tìm nghiên cứu 2019–2026', 'Evidence Retrieval Agent', 'In Progress', 'run'), t('T-2.1', 'Tổng hợp định nghĩa khái niệm', 'Synthesis Agent · xong', 'In Review', 'need')].map((x, i) => ({ ...x, div: div(i) }))
     };
   }

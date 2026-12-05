@@ -1,6 +1,6 @@
 # PID-00006 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #62, #86, #108, #116 merge vào main 22/11–27/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00006](../../../docs/tickets/issues/PID-00006/index.html) · **Luồng:** `platform` · **Giai đoạn:** PH-01
 - **Nhánh:** `platform/pid-00006-sample-service` · **PR:** [#62](https://github.com/toilatrung/sires/pull/62) · đã merge; sửa sau rà 24/11: [#86](https://github.com/toilatrung/sires/pull/86)
@@ -178,6 +178,12 @@ sách đã báo, không chứng nhận phạm vi chỉ một affected project ho
 phụ thuộc, kết thúc thành công; platform 167 test đạt, sample-service 13 test đạt. Không bỏ qua
 test để lấy thời gian. Các thay đổi báo cáo/bằng chứng sau phép đo không nằm trong năm attempt;
 không trộn thời gian kiểm commit hồ sơ cuối với bộ đo chính.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#62](https://github.com/toilatrung/sires/pull/62) (22/11/2026), [#86](https://github.com/toilatrung/sires/pull/86) (24/11/2026), [#108](https://github.com/toilatrung/sires/pull/108) (25/11/2026), [#116](https://github.com/toilatrung/sires/pull/116) (27/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

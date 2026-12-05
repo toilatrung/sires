@@ -25,6 +25,8 @@ tags:
     description: File bản thảo và bibliography cho Writing Agent.
   - name: Agent outputs
     description: Ghi Change Proposal do Writing Agent tạo.
+  - name: Manual submissions
+    description: Revision từ bản nộp kết quả Task Manual có file bản thảo (DEC-68).
   - name: Builds
     description: Kết quả build từ sandbox-runner.
   - name: KPI
@@ -36,6 +38,13 @@ paths:
       tags: [Manuscript context]
       operationId: getManuscriptContextBundle
       summary: Nội dung file ở revision hiện hành và danh sách citation key hợp lệ
+      description: |
+        `fileTree` (đường dẫn mọi file Active ở revision hiện hành) luôn trả, cả khi gửi `paths`. Mỗi đường dẫn trong `paths`
+        có file là một mục `bundle.entries` với `ref.type = manuscript_file`, `ref.id` là id file, `ref.version` là số
+        revision hiện hành (`ManuscriptRevision.revisionNumber`); đường dẫn không có file thì không có mục nào, kể cả trong
+        `bundle.omitted` (mục `omitted` cần `TypedRef` có `id`). Bỏ trống `paths` thì `entries` chỉ có file chính; đường dẫn
+        thoát thư mục bản thảo trả `400 validation_failed`.
+        Ghi rõ 05/12/2026 (PC-08, 05/12/2026; PID-00053 Phải sửa ở nguồn mục 6).
       x-callers: [agent-core]
       x-requirements: [MS-AIWRITE-001, CTX-ASSEMBLY-001]
       parameters:
@@ -63,6 +72,7 @@ paths:
                   revisionId: { $ref: ../components/schemas/common.yaml#/Id }
                   fileTree:
                     type: array
+                    description: Đường dẫn mọi file Active ở revision `revisionId`; luôn trả.
                     items: { type: string }
                   bundle: { $ref: schemas.yaml#/ContextBundle }
                   citationKeys:
@@ -73,6 +83,7 @@ paths:
                       properties:
                         key: { type: string }
                         referenceId: { $ref: ../components/schemas/common.yaml#/Id }
+        '400': { $ref: responses.yaml#/BadRequest }
         '401': { $ref: responses.yaml#/InvalidServiceToken }
         '403': { $ref: responses.yaml#/CallerNotAllowed }
         '404': { $ref: responses.yaml#/NotFound }
@@ -134,6 +145,74 @@ paths:
         '401': { $ref: responses.yaml#/InvalidServiceToken }
         '403': { $ref: responses.yaml#/CallerNotAllowed }
         '404': { $ref: responses.yaml#/NotFound }
+
+  /internal/projects/{projectId}/manuscript/manual-submission-revisions:
+    post:
+      tags: [Manual submissions]
+      operationId: createRevisionFromManualSubmission
+      summary: Tạo revision `manual_submission` từ bản nộp kết quả Task Manual có file bản thảo
+      description: |
+        planning gọi trong `submitManualWork` (WF-03), trước khi ghi T-11, khi bản nộp có đầu ra mang `manuscriptPath`
+        (DEC-68). Mọi file của một lần nộp vào một Manuscript Revision `source = manual_submission`, `taskId` là Task được
+        nộp, `createdBy` là `submittedBy`; cha là revision hiện hành lúc ghi. Đường dẫn đã có file thì `modify`, chưa có thì
+        `add`. File có `beforeHash` khác hash của file đó ở revision hiện hành, hoặc đường dẫn đã có file mà thiếu
+        `beforeHash`, trả `409 base_revision_mismatch` và không ghi gì: cả lần nộp bị từ chối, Task giữ In Progress
+        (DATA-CONC-001). Project chưa khởi tạo Manuscript trả `409 action_not_allowed_in_state`. Mỗi file gửi đúng một
+        nguồn nội dung (`content` hoặc `fileUploadId`); `bibliography/references.bib` do System sinh lại từ Bibliography
+        Entry (MS-BIB-001) nên trả `400 validation_failed`. File vượt giới hạn dung lượng cấu hình (PRD 18.5) trả `413
+        payload_too_large`. Gửi lại cùng `Idempotency-Key` trả revision đã tạo.
+      x-callers: [planning]
+      x-requirements: [MS-REVISION-001, DATA-CONC-001, DATA-IDEMP-001]
+      parameters:
+        - $ref: ../components/parameters.yaml#/ProjectId
+        - $ref: ../components/parameters.yaml#/IdempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [taskId, submittedBy, files]
+              properties:
+                taskId: { $ref: ../components/schemas/common.yaml#/Id }
+                submittedBy:
+                  $ref: ../components/schemas/common.yaml#/ActorRef
+                  description: Researcher nộp kết quả (actor của `submitManualWork`); planning ký token của mình nên actor đi trong thân.
+                artifactVersionIds:
+                  type: array
+                  description: Artifact Version `manual_submission` của lần nộp, ghi vào revision để truy vết.
+                  items: { $ref: ../components/schemas/common.yaml#/Id }
+                files:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [path]
+                    properties:
+                      path:
+                        type: string
+                        description: Đường dẫn file trong bản thảo (`ManualSubmission.outputs[].manuscriptPath`).
+                      content:
+                        type: string
+                        description: Nội dung văn bản của file.
+                      fileUploadId:
+                        $ref: ../components/schemas/common.yaml#/Id
+                        description: File đã tải lên; manuscript lấy nội dung từ upload của research.
+                      beforeHash:
+                        type: string
+                        description: Hash của file ở revision Researcher đã dựa vào; vắng khi file mới.
+      responses:
+        '201':
+          description: Đã tạo revision `manual_submission`; trả lại cùng revision khi gửi lại cùng `Idempotency-Key`.
+          content:
+            application/json:
+              schema: { $ref: ../components/schemas/manuscript.yaml#/ManuscriptRevision }
+        '400': { $ref: responses.yaml#/BadRequest }
+        '401': { $ref: responses.yaml#/InvalidServiceToken }
+        '403': { $ref: responses.yaml#/CallerNotAllowed }
+        '404': { $ref: responses.yaml#/NotFound }
+        '409': { $ref: responses.yaml#/Conflict }
+        '413': { $ref: ../components/responses.yaml#/PayloadTooLarge }
 
   /internal/builds/{buildId}/result:
     post:

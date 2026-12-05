@@ -12,6 +12,9 @@ info:
     InteractiveAgentPrompt, ContextItem, Deliberation, DeliberationEntry, ContextSnapshot (DEC-47).
     agent-core nhận lệnh `agent.run` qua RabbitMQ (events/asyncapi.yaml) rồi gọi
     các endpoint dưới đây theo thứ tự: `start` → `heartbeat` (mỗi 30 s) → `result` hoặc `failure`.
+    Engine chỉ tạo Agent Run và phát `agent.run` khi `getAgentSetup` (identity) trả `ready = true`; `ready = false` thì không
+    tạo Agent Run, bước và workflow Failed với `Workflow.lastError.code = agent_not_ready` (PO chốt 05/12/2026, PC-08 mục
+    00047.C1; OQ-132).
     API công khai của workflow, prompt và Shared Context ở `paths/08-…` và `paths/14-…`.
   contact:
     name: eTroy — đội SWE, GEN AI, AIE và PO
@@ -44,8 +47,13 @@ paths:
         Thành công: AgentRun → Running, bắt đầu theo dõi heartbeat, trả chi tiết công việc kèm token nội bộ có phạm vi agent.
         Message giao lại sau sự cố nhận `409` — agent-core ack và bỏ, không gọi provider (NFR-REC-002).
         Gọi lại `start` cho run đã Running bởi cùng `consumerId` trả lại cùng work order (idempotent).
+        Agent Run của Discovery Agent trong workflow `discovery`: work order có `scholarLimit` = hạn mức Google Scholar còn
+        lại của lần chạy (`Workflow.scholarSearch`), để agent-core gửi kèm lệnh tìm `searchSourcesTool` tới library
+        (PO chốt 04/12/2026, PC-07 E1).
+        `agentScope.taskIds`: chưa có API để orchestration đọc phụ thuộc giữa Task từ planning, nên hiện chỉ có Task của
+        workflow; Task phụ thuộc trực tiếp chờ OQ-137 (PC-08 mục 00047.D 10).
       x-callers: [agent-core]
-      x-requirements: [CTX-CONSISTENCY-001, CTX-ROUTING-001, NFR-REC-002]
+      x-requirements: [CTX-CONSISTENCY-001, CTX-ROUTING-001, NFR-REC-002, DISC-SCHOLAR-003]
       parameters:
         - $ref: '#/components/parameters/AgentRunId'
       requestBody:
@@ -76,8 +84,14 @@ paths:
       description: |
         Cập nhật `workflow.heartbeatAt`. Không có heartbeat trong 110 s → sweeper chuyển Interrupted (CTX-RECOVERY-001).
         Phản hồi mang `cancelRequested` khi Researcher hủy workflow, và `serviceToken` mới để agent-core thay token Agent Run
-        sắp hết hạn (hạn ≤ 5 phút, PO 11/11/2026). `409` nghĩa là run đã bị coi là gián đoạn hoặc hủy — agent-core dừng
-        ngay, không gửi kết quả.
+        sắp hết hạn (hạn ≤ 5 phút, PO 11/11/2026).
+        Run bị hủy cùng workflow (architecture 5.5): `200` với `cancelRequested = true`, không có `serviceToken` mới —
+        agent-core hủy lời gọi provider đang chờ, không gửi kết quả (chốt theo đề xuất, PO ủy quyền 04/12/2026; PC-08 mục
+        00047.I1). `409` khi run chưa `start` (Pending), đã Failed với `interrupted` (sweeper chuyển Interrupted), hoặc không
+        còn là run hiện hành của bước — agent-core dừng ngay, không gửi kết quả. `404` khi không có Agent Run `agentRunId`;
+        thân yêu cầu sai schema (ví dụ `phase` ngoài enum) trả `400 validation_failed`.
+        Heartbeat có `phase` phát một `agent_run.status_changed` kèm `phase` (không lưu); heartbeat không thân không phát
+        (PC-08 mục 00047.I4).
       x-callers: [agent-core]
       x-requirements: [CTX-RECOVERY-001, NFR-REC-001, ORCH-FAILURE-001]
       parameters:
@@ -96,12 +110,14 @@ paths:
                 toolName: { type: string }
       responses:
         '200':
-          description: Tiếp tục chạy.
+          description: Tiếp tục chạy, hoặc dừng khi `cancelRequested = true` (run bị hủy cùng workflow).
           content:
             application/json:
               schema: { $ref: schemas.yaml#/AgentRunControl }
+        '400': { $ref: responses.yaml#/BadRequest }
         '401': { $ref: responses.yaml#/InvalidServiceToken }
         '403': { $ref: responses.yaml#/CallerNotAllowed }
+        '404': { $ref: responses.yaml#/NotFound }
         '409': { $ref: responses.yaml#/StaleAgentRun }
 
   /internal/agent-runs/{agentRunId}/result:
@@ -116,9 +132,13 @@ paths:
         Run không còn hiện hành: lưu AgentRun với `discarded = true` và trả `409`.
         Đầu ra `deliberation_entry` ghi vào board của chính orchestration; đầu ra chính thức tham chiếu entry chưa `final`
         bị loại với `draft_reference` (CTX-BOARD-003). Entry draft của run chuyển `final` khi run Succeeded.
+        `scholarSearch` (lượt Google Scholar library đã dùng): orchestration cộng vào `Workflow.scholarSearch.used` và ghi
+        `limitReached` trong cùng giao dịch lưu kết quả; gửi lại cùng run không cộng lần hai (PO chốt 04/12/2026, PC-07 E1).
+        `404` khi không có Agent Run `agentRunId`; thân yêu cầu sai schema `AgentRunResult` trả `400 validation_failed`,
+        không lưu gì (PC-08, 05/12/2026).
       x-callers: [agent-core]
       x-requirements: [CTX-REGISTRY-001, CTX-REGISTRY-002, CTX-CONSISTENCY-002, NFR-USAGE-001, NFR-OBS-006, INT-PROVIDER-006,
-        CTX-BOARD-001, CTX-BOARD-003, NFR-USAGE-005]
+        CTX-BOARD-001, CTX-BOARD-003, NFR-USAGE-005, DISC-SCHOLAR-003]
       parameters:
         - $ref: '#/components/parameters/AgentRunId'
       requestBody:
@@ -129,8 +149,10 @@ paths:
       responses:
         '202':
           description: Đã nhận; đầu ra được áp dụng bất đồng bộ, theo dõi qua sự kiện `agent_run.status_changed`.
+        '400': { $ref: responses.yaml#/BadRequest }
         '401': { $ref: responses.yaml#/InvalidServiceToken }
         '403': { $ref: responses.yaml#/CallerNotAllowed }
+        '404': { $ref: responses.yaml#/NotFound }
         '409': { $ref: responses.yaml#/StaleAgentRun }
 
   /internal/agent-runs/{agentRunId}/failure:
@@ -141,9 +163,15 @@ paths:
       description: |
         AgentRun → Failed với mã chuẩn (8.6). orchestration quyết định tạo Agent Run mới (tối đa 2, chỉ lỗi tạm thời)
         hoặc chuyển bước/workflow Failed (ORCH-FAILURE-001). Lỗi `auth_failed`/`quota_exceeded` do agent-core báo riêng
-        cho identity (reportProviderIssue).
+        cho identity (reportProviderIssue). `scholarSearch`: lượt Google Scholar đã dùng trước khi lỗi vẫn cộng vào
+        `Workflow.scholarSearch.used` như với `submitAgentRunResult`; Agent Run thay thế nhận `scholarLimit` đã trừ (PO chốt
+        04/12/2026, PC-07 E1).
+        Thất bại đến muộn (run không còn hiện hành, đã kết thúc, hoặc workflow không còn Running): `409`, không đổi gì, không
+        đặt `discarded` — `discarded` chỉ dùng cho kết quả thành công đến muộn (chốt theo đề xuất, PO ủy quyền 04/12/2026;
+        PC-08 mục 00047.I5). `404` khi không có Agent Run `agentRunId`; thân yêu cầu sai schema `AgentRunFailure` trả
+        `400 validation_failed`.
       x-callers: [agent-core]
-      x-requirements: [ORCH-FAILURE-001, INT-PROVIDER-003, INT-PROVIDER-004]
+      x-requirements: [ORCH-FAILURE-001, INT-PROVIDER-003, INT-PROVIDER-004, DISC-SCHOLAR-003]
       parameters:
         - $ref: '#/components/parameters/AgentRunId'
       requestBody:
@@ -154,8 +182,10 @@ paths:
       responses:
         '202':
           description: Đã ghi nhận.
+        '400': { $ref: responses.yaml#/BadRequest }
         '401': { $ref: responses.yaml#/InvalidServiceToken }
         '403': { $ref: responses.yaml#/CallerNotAllowed }
+        '404': { $ref: responses.yaml#/NotFound }
         '409': { $ref: responses.yaml#/StaleAgentRun }
 
   /internal/projects/{projectId}/context-items:

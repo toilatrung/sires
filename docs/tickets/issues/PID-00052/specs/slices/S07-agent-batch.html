@@ -1,0 +1,51 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S07 của ticket PID-00052.">
+<title>S07 — Ghi evidence theo lô từ agent | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00052</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00052</p><h1>S07 — Ghi evidence theo lô từ agent</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PID-00052-AC01; EVID-RETRIEVAL-001-AC02; CTX-ISOLATION-001-AC01; DATA-PROV-001-AC01</td></tr>
+<tr><th scope="row">Output spec</th><td>O1, O9</td></tr>
+<tr><th scope="row">Bước spec</th><td>B7</td></tr>
+<tr><th scope="row">Edge case</th><td>EC25 (phần lô), EC27–EC36 (từ <a href="../scope.html#edge-case"><code>specs/scope.html</code></a>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01, S02, S03; bản sao của S04; còn chặn bởi <a href="../../../PID-00163/index.html">PID-00163</a> luồng contracts (hàm đổi vị trí code point dùng chung, PC-07 C7) chưa merge — <a href="../../index.html#pc-08">H11</a> (phiếu <a href="../../others/issues.html#i6">I6</a>, PC-08 mục 00052.C1)</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Trước khi bắt đầu: kiểm PID-00163 (hàm code point dùng chung, H11) đã merge và hàm đã có trên <code>develop</code>. Chưa có → ghi “Bị chặn — chờ PID-00163 (H11)” trong <code>report.md</code>, không tự viết hàm cắt chuỗi theo code point.</li>
+<li>Controller nội bộ <code>createEvidenceBatch</code>: <code>ServiceAuthGuard</code>, <code>InternalCallers</code> [orchestration]; <code>Idempotency-Key</code> bắt buộc qua <code>Idempotent</code>/<code>idempotentTransaction</code> của thư viện nền; thân theo hợp đồng (tối đa 100 mục; rỗng → 201 rỗng).</li>
+<li>Project: xóa mềm hoặc không có bản sao → 404; Archived → 201, mọi mục <code>rejected</code> với <code>project_archived</code>, không ghi (H9).</li>
+<li>Từng mục, theo thứ tự: reference của tài khoản khác (tồn tại trong <code>replica.reference_state</code> với <code>account_id</code> khác, đọc bằng <code>_system</code>) → <code>not_found</code> và Audit Event <code>evidence.cross_account_denied</code>; reference không Trusted hoặc không được chọn Active → <code>reference_not_trusted</code>; gọi knowledge <code>getChunks</code> và <code>verifyQuotes</code> một lần cho cả lô: chunk không có, khác tài khoản hoặc khác <code>referenceId</code> → <code>not_found</code>; <code>found = false</code> → <code>validation_failed</code> (H3; message nêu chi tiết, không chứa quote).</li>
+<li>Mục đạt: <code>quote</code> = văn bản chunk cắt theo vị trí code point của <code>verifyQuotes</code> bằng hàm dùng chung (PC-07 C7); <code>location</code> = <code>{page, paragraph, charStart, charEnd}</code> từ <code>verifyQuotes</code>; <code>created_by</code> actor agent, <code>created_by_agent_run_id</code>, <code>provenance</code> từ <code>meta</code>, dòng <code>provenance_input</code>; không khử trùng (H10). Ghi mọi mục đạt trong một giao dịch, <code>refs</code> theo thứ tự mục đạt.</li>
+<li>knowledge lỗi → <code>500 internal_error</code>, không ghi, không lưu key (H7). Test <code>apps/research/src/evidence/evidence.batch.spec.ts</code> với stub.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/research:test</code>, <code>pnpm nx run @sires/research:lint</code>, <code>pnpm nx run @sires/research:typecheck</code> → đạt</li>
+<li>Test: <code>evidence.batch.spec.ts › untrusted reference is rejected item</code> (PID-00052-AC01, EC29), <code>› fuzzy quote stores verbatim chunk text</code> (EVID-RETRIEVAL-001-AC02, EC32), <code>› cross account item is rejected and audited</code> (CTX-ISOLATION-001-AC01, EC30), <code>› provenance is stored</code> (DATA-PROV-001-AC01, EC36), <code>› batch size limits</code> (EC27), <code>› idempotent replay</code> (EC28), <code>› unmatched quote is rejected item</code> (EC31), <code>› only orchestration may call</code> (EC33), <code>› archived project rejects all items</code> (EC34), <code>› duplicates are written</code> (EC35), <code>› knowledge failure keeps key free</code> (EC25)</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Orchestration ghi được lô evidence một lần duy nhất theo key, mỗi mục không đạt có mã đúng H3, H9, evidence đạt có quote nguyên văn cắt theo code point và provenance đủ.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00052</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00052 · Slice S07 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

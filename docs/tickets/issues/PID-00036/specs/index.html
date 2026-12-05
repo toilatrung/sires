@@ -53,12 +53,13 @@
 </tbody></table></div>
 <h3 id="s-2-3">2.3. Hợp đồng và dữ liệu</h3>
 <p>Làm rõ 27/11/2026 (H10): gọi thêm <code>updateProviderConnection</code>, <code>getEmbeddingSettings</code>, <code>setEmbeddingSettings</code> (19 operation). Mock của khu vực khai 16 operation: không khai <code>startLogin</code> (điều hướng trình duyệt), <code>getSession</code>, <code>getMe</code> (mock dùng chung của shell, PID-00013 S02).</p>
+<p>Làm rõ lại 04/12/2026 (H21, PC-07 F7, PO chốt): cập nhật theo hợp đồng mới của #156 (merge bằng #159), không thêm operation. <code>getMe</code>, <code>updatePreferences</code> có thêm <code>Preferences.googleScholarDiscovery</code> (<code>enabled</code> mặc định <code>false</code>; <code>searchLimitPerRun</code> 0–20, mặc định 5); lượt này không dựng nhóm Google Scholar (I1, N10), S07 chỉ gửi trường đã đổi nên không ghi đè trường này; fixture theo type sinh mới. <code>ProviderErrorCode</code> thêm <code>invalid_request</code> (DEC-62), hiện theo “mã khác” của H6 (EC20). Operation ở paths 08, 11 không đổi.</p>
 <h4>Operation gọi (dùng mock tới khi hội tụ)</h4><div class="table-wrap"><table><thead><tr><th scope="col">Method</th><th scope="col">Path</th><th scope="col">operationId</th><th scope="col">File</th><th scope="col">Tóm tắt</th></tr></thead><tbody>
 <tr><td><code>GET</code></td><td><code>/auth/login</code></td><td><code>startLogin</code></td><td><code>docs/api-design/paths/15-settings-and-sign-in.yaml</code></td><td>Bắt đầu đăng nhập qua eTroy OIDC</td></tr>
 <tr><td><code>GET</code></td><td><code>/auth/session</code></td><td><code>getSession</code></td><td><code>docs/api-design/paths/15-settings-and-sign-in.yaml</code></td><td>Trạng thái phiên hiện tại</td></tr>
-<tr><td><code>GET</code></td><td><code>/me</code></td><td><code>getMe</code></td><td><code>docs/api-design/paths/15-settings-and-sign-in.yaml</code></td><td>Tài khoản, Profile và Preferences</td></tr>
+<tr><td><code>GET</code></td><td><code>/me</code></td><td><code>getMe</code></td><td><code>docs/api-design/paths/15-settings-and-sign-in.yaml</code></td><td>Tài khoản, Profile và Preferences (Preferences có <code>googleScholarDiscovery</code> từ #156, H21)</td></tr>
 <tr><td><code>PATCH</code></td><td><code>/me/profile</code></td><td><code>updateProfile</code></td><td><code>docs/api-design/paths/15-settings-and-sign-in.yaml</code></td><td>Sửa thông tin cá nhân (APR-09)</td></tr>
-<tr><td><code>PATCH</code></td><td><code>/me/preferences</code></td><td><code>updatePreferences</code></td><td><code>docs/api-design/paths/15-settings-and-sign-in.yaml</code></td><td>Sửa ngôn ngữ, công tắc đưa lĩnh vực nghiên cứu vào context, chế độ debug</td></tr>
+<tr><td><code>PATCH</code></td><td><code>/me/preferences</code></td><td><code>updatePreferences</code></td><td><code>docs/api-design/paths/15-settings-and-sign-in.yaml</code></td><td>Sửa ngôn ngữ, công tắc đưa lĩnh vực nghiên cứu vào context, chế độ debug, Google Scholar trong discovery (merge-patch; lượt này không gửi <code>googleScholarDiscovery</code>, H21, I1)</td></tr>
 <tr><td><code>GET</code></td><td><code>/me/verification-thresholds</code></td><td><code>getVerificationThresholds</code></td><td><code>docs/api-design/paths/15-settings-and-sign-in.yaml</code></td><td>Xem Ngưỡng kiểm chứng</td></tr>
 <tr><td><code>PUT</code></td><td><code>/me/verification-thresholds</code></td><td><code>updateVerificationThresholds</code></td><td><code>docs/api-design/paths/15-settings-and-sign-in.yaml</code></td><td>Sửa Ngưỡng kiểm chứng (APR-09)</td></tr>
 <tr><td><code>POST</code></td><td><code>/me/verification-thresholds/reset</code></td><td><code>resetVerificationThresholds</code></td><td><code>docs/api-design/paths/15-settings-and-sign-in.yaml</code></td><td>Khôi phục Ngưỡng kiểm chứng mặc định</td></tr>
@@ -117,7 +118,7 @@ pnpm --filter @sires/web dev</pre>
 <tr><td>URL hồ sơ Scholar sai định dạng</td><td>Hiện trạng thái invalid-url</td></tr>
 <tr><td>Đổi embedding model</td><td>Hiện xác nhận state-confirm-embedding</td></tr>
 </tbody></table></div>
-<p>Làm rõ 27/11/2026: edge case đầy đủ (EC01–EC54) ở <a href="scope.html#edge-case">scope.html</a>; quy tắc đã chốt H1–H20 ở <a href="../index.html#s-5">trang ticket mục 5</a>.</p>
+<p>Làm rõ 27/11/2026 và 04/12/2026: edge case đầy đủ (EC01–EC54) ở <a href="scope.html#edge-case">scope.html</a>; quy tắc đã chốt H1–H21 ở <a href="../index.html#s-5">trang ticket mục 5</a>.</p>
 
 <h2 id="s-5">5. Các bước thực hiện</h2>
 <ol>
@@ -146,7 +147,7 @@ node scripts/docs/add-license.mjs --check</pre>
 <h2 id="s-7">7. Giới hạn và điểm dừng</h2>
 <ul><li><strong>Không được sửa:</strong> thư mục ngoài luồng <code>web/settings</code>; <code>docs/</code>; file sinh tự động (<code>libs/ts/contracts/src/generated/</code>, <code>docs/ui-design/pages/</code>, <code>docs/api-design/dist/</code>); migration đã có.</li>
 <li><strong>Dừng và hỏi khi:</strong> hợp đồng hay DDL thiếu điều cần dùng; gặp hành vi spec không nói tới; cần sửa luồng khác (đề xuất PID riêng, quy tắc 1.4).</li>
-<li><strong>Câu hỏi đề xuất (chưa cấp mã):</strong> Không có. Làm rõ 27/11/2026 chốt H1–H20 theo đề xuất (PO ủy quyền 26/11/2026); mục sửa nguồn ở <a href="../index.html#sua-o-nguon">trang ticket</a>.</li></ul>
+<li><strong>Câu hỏi đề xuất (chưa cấp mã):</strong> Không có. Làm rõ 27/11/2026 chốt H1–H20 theo đề xuất (PO ủy quyền 26/11/2026); làm rõ lại 04/12/2026 chốt H21 (PC-07 F7, PO chốt); phiếu mở I1 ở <a href="../others/issues.html">others/issues.html</a> (không chặn); mục sửa nguồn ở <a href="../index.html#sua-o-nguon">trang ticket</a>.</li></ul>
 <nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← Ticket PID-00036</a><a href="../../../index.html#pids">Danh sách PID</a></nav>
 </main>
 <footer>SIRes · Spec kỹ thuật PID-00036 · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>

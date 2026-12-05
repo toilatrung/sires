@@ -1,0 +1,51 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S05 của ticket PID-00044: ba operation nội bộ cho agent-core, planning, gateway.">
+<title>S05 — Context bundle, danh bạ project, tìm kiếm | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00044</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00044</p><h1>S05 — Context bundle, danh bạ project, tìm kiếm</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây. Slice này hiện thực ba operation nội bộ của <code>docs/api-design/internal/workspace.yaml</code>: <code>getProjectContextBundle</code>, <code>getProjectDirectory</code>, <code>searchWorkspace</code>.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>CTX-ISOLATION-001-AC01, CTX-ISOLATION-001-AC02, CTX-ASSEMBLY-001-AC01, WS-CHAT-001-AC01, WS-SEARCH-001-AC01, WS-SEARCH-001-AC02 (phần workspace của từng AC), PROJ-CRUD-003-AC05 (phần tìm kiếm, danh bạ)</td></tr>
+<tr><th scope="row">Output spec</th><td>O1, O5</td></tr>
+<tr><th scope="row">Bước spec</th><td>B5</td></tr>
+<tr><th scope="row">Edge case</th><td>EC04, EC12, EC13, EC14, EC15, EC23 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S02; S03 (cho test project đã xóa mềm)</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Controller nội bộ trong <code>apps/workspace/src/projects/</code>; guard có sẵn kiểm chữ ký, <code>aud</code> và <code>x-callers</code> của từng operation (sai → 401 <code>invalid_service_token</code> hoặc 403 <code>caller_not_allowed</code>).</li>
+<li><code>getProjectContextBundle</code> (<code>x-callers</code>: agent-core, planning): token Agent Run phải có <code>projectId</code> bằng <code>projectId</code> trong đường dẫn và <code>agentScope.read</code> chứa <code>research_context</code>; sai, hoặc project khác tài khoản → 404 và ghi Audit Event từ chối (EC13, <a href="../../../../../architecture/sections/10-security-architecture.html#s-10-4">kiến trúc 10.4</a>). Project Archived → 200; đã xóa mềm → 404 (EC04). Trả <code>project</code>, <code>researchContext</code> (bản hiện hành), <code>missingEssentials</code> theo H12 (EC23), <code>bundle.entries</code> lớp 6 (<a href="../../../../../overview/sections/14-shared-context-and-orchestration-architecture.html#s-14-2">PRD 14.2</a>): mỗi entry có <code>ref</code> có phiên bản — Research Context với <code>type</code> <code>research_context_version</code>, <code>version</code> = <code>versionNumber</code>; tóm tắt project (tên, mô tả ngắn, trạng thái) với <code>version</code> = <code>rowVersion</code>.</li>
+<li><code>getProjectDirectory</code> (<code>x-callers</code>: agent-core): mỗi item chỉ có <code>projectId</code>, <code>name</code>, <code>status</code>, <code>lastActivityAt</code> (OQ-007); bỏ project đã xóa mềm, giữ Archived; <code>accountId</code> trong đường dẫn khác tài khoản của token → theo H11: 200 với <code>items</code> rỗng và Audit Event (EC14).</li>
+<li><code>searchWorkspace</code> (<code>x-callers</code>: gateway): chỉ tìm project (H7) bằng <code>search_tsv @@ websearch_to_tsquery('app.sires_simple', :q)</code> (<a href="../../../../../architecture/sections/06-data-architecture.html#s-6-7">kiến trúc 6.7</a>, <a href="../../../../../database/sections/04-identity-gateway-workspace.html#s-4-3">database 4.3</a>); bỏ project đã xóa mềm, giữ Archived; <code>projectId</code> → chỉ project đó; <code>q</code>, <code>limit</code> theo hợp đồng, sai → 400; mỗi kết quả <code>objectType</code> = <code>project</code>, <code>objectId</code>, <code>projectId</code>, <code>title</code> = tên, kèm <code>score</code> (EC15).</li>
+<li>Test trong <code>apps/workspace/src/projects/internal.spec.ts</code> (tạo mới); token tạo bằng <code>issueServiceToken</code> của <code>@sires/platform</code> như test có sẵn ở <code>apps/workspace/src/auth/service-auth.spec.ts</code>.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/workspace:test</code> → đạt</li>
+<li>Test: <code>apps/workspace/src/projects/internal.spec.ts › bundle chỉ của project trong token</code> (CTX-ISOLATION-001-AC02, EC13), <code>› bundle project tài khoản khác</code> (CTX-ISOLATION-001-AC01, EC12), <code>› entry có tham chiếu có phiên bản</code> (CTX-ASSEMBLY-001-AC01), <code>› missingEssentials</code> (EC23), <code>› directory không có nội dung</code> (WS-CHAT-001-AC01, EC14), <code>› directory accountId khác token</code> (EC14), <code>› tìm theo tài khoản</code> (WS-SEARCH-001-AC01), <code>› tìm trong project</code> (WS-SEARCH-001-AC02), <code>› tìm không dấu</code> (EC15), <code>› project đã xóa không hiện</code> (PROJ-CRUD-003-AC05, EC04)</li>
+<li><code>pnpm nx run @sires/workspace:typecheck</code>, <code>pnpm nx run @sires/workspace:lint</code> → đạt</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Ba operation trả đúng hình dạng của hợp đồng nội bộ; không trả dữ liệu ngoài tài khoản và project của token; project đã xóa mềm không xuất hiện ở cả ba.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00044</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00044 · Slice S05 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

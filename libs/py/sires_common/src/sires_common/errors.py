@@ -61,6 +61,7 @@ ErrorCode = Literal[
     "reference_not_trusted",
     "pdf_without_text_layer",
     "model_not_available",
+    "model_capability_missing",
     "instance_required",
     "instance_not_allowed",
     "schema_invalid",

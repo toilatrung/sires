@@ -1,0 +1,53 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S01 của ticket PID-00049.">
+<title>S01 — Khung module plans, consumer vòng đời project và Research Plan | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00049</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00049</p><h1>S01 — Khung module plans, consumer vòng đời project và Research Plan</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>Không có AC riêng; nền cho mọi lệnh ghi (trigger <code>tg_project_writable</code> đòi dòng <code>replica.project_state</code> Active)</td></tr>
+<tr><th scope="row">Output spec</th><td>O1 (khung module), O5, O6 (dòng “Bản sao chỉ đọc”)</td></tr>
+<tr><th scope="row">Bước spec</th><td>B1</td></tr>
+<tr><th scope="row">Edge case</th><td>EC16 (phần bản sao), EC17 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td><a href="../../../PID-00002/index.html">PID-00002</a> (inbox, <code>applyReplica</code>), <a href="../../../PID-00007/index.html">PID-00007</a> (type sinh từ AsyncAPI), <a href="../../../PID-00023/index.html">PID-00023</a> (migration) — đã merge vào <code>develop</code>. Không chặn.</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Tạo thư mục <code>apps/planning/src/plans/</code> (tạo mới) với module Nest của tính năng, gắn vào <code>apps/planning/src/app.module.ts</code> (có sẵn). Schema Drizzle bằng TypeScript cho các bảng PID này dùng (<code>research_plan</code>, <code>plan_version</code>, <code>phase</code>, <code>task</code>, <code>task_definition</code>, <code>task_dependency</code>, <code>replica.project_state</code>) viết vào <code>apps/planning/src/db/schema.ts</code> (có sẵn, đang rỗng) đúng theo DDL; không thêm hay sửa migration.</li>
+<li>Consumer <code>project.lifecycle_changed</code> (tạo mới trong <code>apps/planning/src/plans/</code>) bằng inbox của <code>@sires/platform</code>, bind <code>project.lifecycle_changed.*</code> trên exchange <code>sires.events</code>, chạy bằng vai trò <code>_system</code> (PC-06 D3: consumer thuộc PID này, không thuộc PID-00074).</li>
+<li>Mỗi sự kiện ghi <code>replica.project_state</code> bằng <code>applyReplica</code> (khóa <code>project_id</code>; <code>account_id</code>, <code>status</code> = <code>data.status</code>; <code>purge_after</code> = <code>data.purgeAfter</code>; <code>deleted_at</code> đặt theo thời điểm của envelope khi <code>change = deleted</code>, về rỗng khi <code>restored</code>); <code>source_version</code> = <code>aggregate.version</code>, bản cũ đến sau bị bỏ (EC17).</li>
+<li>Khi <code>change = created</code>: cùng giao dịch, tạo <code>research_plan</code> (actor System, <code>baseline_version_id</code> rỗng) nếu project chưa có; sự kiện lặp không tạo bản thứ hai (UQ <code>research_plan_project_uq</code>).</li>
+<li>Sửa <code>apps/planning/README.md</code> (có sẵn): dòng “Bản sao chỉ đọc” ghi consumer có ở <code>src/plans/</code> (PID-00049), bỏ câu “thuộc PID tính năng (PID-00074), chưa có”.</li>
+<li>Test <code>apps/planning/src/plans/project-lifecycle.consumer.spec.ts</code> (tạo mới) với <code>startPostgres</code> và broker giả của <code>@sires/testing</code>.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/planning:test</code> → đạt (cần Docker)</li>
+<li><code>pnpm nx run @sires/planning:typecheck</code>, <code>pnpm nx run @sires/planning:lint</code> → đạt</li>
+<li>Test: <code>project-lifecycle.consumer.spec.ts › created tạo bản sao và Research Plan</code>, <code>› archived chặn ghi của _app</code> (EC16), <code>› trùng và lệch thứ tự</code> (EC17), <code>› deleted rồi restored</code></li>
+<li><code>node scripts/development/check-tracks.mjs --base origin/develop</code> → chỉ luồng <code>planning</code></li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Sự kiện <code>created</code>, <code>archived</code>, <code>unarchived</code>, <code>deleted</code>, <code>restored</code> cập nhật đúng <code>replica.project_state</code>, bản trùng và bản cũ bị bỏ, mỗi project có đúng một Research Plan, và README không còn ghi consumer thuộc PID-00074.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00049</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00049 · Slice S01 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

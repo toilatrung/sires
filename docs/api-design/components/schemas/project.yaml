@@ -20,8 +20,15 @@ ResearchProject:
         agentResponseLanguage: { $ref: common.yaml#/Language }
         activeTaskId:
           $ref: common.yaml#/Id
-          description: Active task của Project AI Chat (PROJ-CHAT-002).
-        lastActivityAt: { $ref: common.yaml#/Timestamp }
+          description: |
+            Active task của Project AI Chat (PROJ-CHAT-002). `research_project` của DDL chưa có cột tương ứng — chờ Tech lead
+            trả lời DBQ-17; DDL và migration ở PR của PID-00063 (PC-08 mục 00044.D 10).
+        lastActivityAt:
+          allOf:
+            - $ref: common.yaml#/Timestamp
+          description: |
+            Cập nhật ở mọi lệnh ghi thành công trên project (tạo, sửa, lưu trữ, mở lại, xóa, khôi phục, Research Context mới);
+            đọc và lệnh lỗi không cập nhật (chốt theo đề xuất, PO ủy quyền 04/12/2026; PC-08 mục 00044.I1).
         archivedAt: { $ref: common.yaml#/Timestamp }
         purgeAfter:
           $ref: common.yaml#/Timestamp
@@ -30,7 +37,12 @@ ResearchProject:
         summary:
           type: object
           readOnly: true
-          description: Số liệu cho Overview (UX-OVERVIEW).
+          description: |
+            Số liệu cho Overview (UX-OVERVIEW). Nguồn (chốt 04/12/2026, PID-00044 H2; PC-08): `openPendingActions` đếm từ
+            bảng `pending_action` của workspace; `activeWorkflows` từ bản sao trạng thái workflow do workspace giữ khi nghe
+            `workflow.status_changed`; `taskCounts`, `hasApprovedPlan` từ bảng chiếu của workspace, làm ở PID-00064. Bảng bản
+            sao và bảng chiếu chưa có trong DDL `workspace.sql` — chờ Tech lead trả lời DBQ-17; tới đó trường chưa có số liệu
+            thì vắng.
           properties:
             taskCounts:
               type: object
@@ -74,7 +86,9 @@ ResearchContextVersion:
         versionNumber: { type: integer, minimum: 1, readOnly: true }
         sourceMessageId:
           $ref: common.yaml#/Id
-          description: Tin nhắn mà Orchestrator dùng để đề xuất cập nhật (PROJ-CONTEXT-002).
+          description: |
+            Tin nhắn mà Orchestrator dùng để đề xuất cập nhật (PROJ-CONTEXT-002). PH-02 để trống (PID-00044 H5); nguồn là
+            prompt (PROJ-CONTEXT-002-AC02) chưa có trường, chờ DBQ-17 và PID nhận AC02 (PC-08 mục 00044.D 5).
         confirmedBy: { $ref: common.yaml#/ActorRef }
 
 ProjectCreate:
@@ -235,7 +249,7 @@ SearchResult:
   properties:
     objectType:
       type: string
-      enum: [project, task, reference, artifact, claim, manuscript_file, message]
+      enum: [project, task, reference, artifact, claim, manuscript_file]
     objectId: { $ref: common.yaml#/Id }
     projectId: { $ref: common.yaml#/Id }
     title: { type: string }

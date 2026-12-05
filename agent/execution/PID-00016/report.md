@@ -1,6 +1,6 @@
 # PID-00016 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC (Lần 3, 25/11/2026: PR #107 đã merge; QC độc lập Lần 1 “có thể nghiệm thu”, còn G1, G2 LOW chờ PC-05 P40)
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #107, #113 merge vào main 25/11–27/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00016](../../../docs/tickets/issues/PID-00016/index.html) · **Luồng:** `identity` · **Giai đoạn:** PH-01
 - **Nhánh:** `identity/pid-00016-migration-kms-dbd14` (từ `origin/main` `a367f0b`) · **PR:** #107, đã merge 25/11/2026 vào `main` (`a53e3c9`). Nhánh cũ `identity/pid-00016-migration-kms` không dùng nữa. Lần 3 (chỉ sửa hồ sơ): nhánh `identity/pid-00016-report`
@@ -76,6 +76,12 @@ Lần chạy sau cập nhật trạng thái ở trên và thêm mục `Lần N �
 - **G1:** `src/migration.spec.ts › thiếu vai trò thì migration lỗi (EC07)` tách hai ca: thiếu mọi vai trò (lỗi nêu `sires_identity_owner`, câu `CREATE POLICY owner_lookup`) và ca EC07 của scope — có owner, thiếu `_app`, `_system`, `_purge` (lỗi nêu `sires_identity_app`, SQLSTATE 42704, mã 1, rollback, migration không tạo vai trò). Chú thích đầu `migrations/0000_init.sql` không sửa: migration đã merge, đã áp trên database cục bộ, file ghi “không sửa file này sau khi merge”; danh sách vai trò phải có (cả owner) đã ở README mục “Database và migration”.
 - **G2:** describe AC02 chạy lệnh migrate và DDL tham chiếu bằng `sires_identity_migrator` (`enableMigratorLogin`; `applyReferenceDdl(database, connectionString)` ở `src/db/database.testkit.ts`), kiểm `app.account` thuộc owner, chạy lại bằng migrator không áp thêm. Không còn test nào migrate bằng superuser trừ ca EC07.
 - **Kết quả:** `pnpm nx run @sires/identity:test`: 3 file, 21/21 test đạt (thêm một ca EC07). Trên compose của PID-00159 (`pnpm local:migrate`, volume mới): `identity migrate: áp 2 migration mới, đã ghi sổ 2`, 25 đối tượng trong `app` thuộc `sires_identity_owner` (`agent/execution/PID-00159/self-qc.md`).
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#107](https://github.com/toilatrung/sires/pull/107) (25/11/2026), [#113](https://github.com/toilatrung/sires/pull/113) (27/11/2026).
+- Trạng thái trước: `Xong — chờ QC (Lần 3, 25/11/2026: PR #107 đã merge; QC độc lập Lần 1 “có thể nghiệm thu”, còn G1, G2 LOW chờ PC-05 P40)`.
 
 ---
 

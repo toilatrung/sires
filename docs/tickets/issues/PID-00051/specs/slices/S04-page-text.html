@@ -1,0 +1,54 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S04 của ticket PID-00051.">
+<title>S04 — Văn bản trang bằng pypdfium2: tách cột, làm sạch, khối đoạn | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00051</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00051</p><h1>S04 — Văn bản trang bằng pypdfium2: tách cột, làm sạch, khối đoạn</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>— (đầu vào của PID-00051-AC02: văn bản trang và khối đoạn)</td></tr>
+<tr><th scope="row">Output spec</th><td>O1 (văn bản trang, khối đoạn, <code>extractor_version</code>), O3, O5 (bố cục)</td></tr>
+<tr><th scope="row">Bước spec</th><td>B3</td></tr>
+<tr><th scope="row">Edge case</th><td>EC10–EC13, EC17 (phần khối đoạn), EC22 (phần văn bản), EC23, EC24 (từ <a href="../scope.html#edge-case"><code>specs/scope.html</code></a>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01, S02; Phải sửa ở nguồn mục 2 (ADR-15, kiến trúc 7.2/7.8) đã áp dụng 05/12/2026, <code>extractor</code> = <code>pdfium@1</code> — <a href="../../index.html#sua-o-nguon">trang ticket, Phải sửa ở nguồn mục 2</a> (H3)</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Trước khi bắt đầu: kiểm ADR-15, kiến trúc 7.2 và 7.8 trên <code>develop</code> đã ghi “chỉ pypdfium2” và giá trị mới của <code>RetrievalConfig.extractor</code>. Chưa sửa → ghi S04, S05 “Bị chặn — Phải sửa ở nguồn (ADR-15, kiến trúc 7.2/7.8)” trong <code>report.md</code> và dừng ở S03.</li>
+<li>Trích văn bản trang trong cùng tiến trình con có timeout của cổng kiểm (S01), sau khi cổng đạt, dùng lại văn bản trang thô và trang đã nạp (không mở PDF lần hai). Chỉ dùng pypdfium2 (H3): văn bản trang và hộp ký tự <code>get_charbox(loose=True)</code> để dựng dòng và tách cột (một hoặc hai cột; cột trái rồi cột phải, kể cả khi PDFium trả cột phải trước). Mã chép từ <code>apps/knowledge/spikes/spk_05/layout.py</code> rồi sửa, không import <code>spikes/</code> (SPK-05 3.4, 3.5, 3.9).</li>
+<li>Làm sạch (kiến trúc 7.2): NFC; nối từ ngắt dòng có gạch nối (PDFium trả U+FFFE); bỏ dòng lặp cùng vị trí trên ≥ 50 % số trang (header, footer, số trang); bỏ chữ xoay ở lề và nhãn trục xoay. Ký tự không ánh xạ Unicode khác giữ nguyên (EC22). Không dùng API form hay script của PDFium (EC23).</li>
+<li>Cắt văn bản trang đã làm sạch thành khối đoạn (kiểu của S02), tiêu chí cắt (khoảng cách dòng, thụt lề) do Dev chọn, ghi <code>implement.md</code>; vị trí tính trên văn bản trang đã làm sạch; đoạn vắt trang là hai khối đoạn (H4). Rồi gán vùng bằng nhận diện của S02.</li>
+<li>PDFium lỗi khi trích một trang → <code>corrupt</code>, không trả kết quả một phần (EC24).</li>
+<li>Thêm hằng số <code>extractor_version</code> trong <code>extraction</code> bằng đúng giá trị <code>RetrievalConfig.extractor</code> PO ghi ở kiến trúc 7.8 (H3); không tự đặt giá trị.</li>
+<li>Thêm bố cục vào <code>apps/knowledge/tests/pdfgen.py</code> (S01 đã tạo): hai cột (cả thứ tự nội dung cột phải trước), header/footer lặp, số trang, gạch nối cuối dòng, chữ xoay ở lề, ký tự không ánh xạ; viết test trong <code>apps/knowledge/tests/test_extraction.py</code>.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run knowledge:test</code>, <code>pnpm nx run knowledge:lint</code>, <code>pnpm nx run knowledge:typecheck</code> → đạt (chạy trên Linux như S01)</li>
+<li>Test: <code>test_extraction.py › test_two_column_order</code> (EC10), <code>› test_repeated_lines_removed</code> (EC11), <code>› test_hyphenation_joined</code> (EC12), <code>› test_rotated_text_dropped</code> (EC13), <code>› test_unmapped_characters_kept</code> (EC22), <code>› test_extraction_failure_is_corrupt</code> (EC24); khối đoạn của đoạn vắt trang (EC17) kiểm trong <code>test_chunking.py › test_end_to_end_layouts</code> (S05)</li>
+<li>Thao tác tay (EC23): rà mã không gọi API form hay script của PDFium, ghi <code>self-qc.md</code></li>
+<li>Đọc lại: <code>extractor_version</code> trùng chữ với <code>RetrievalConfig.extractor</code> ở kiến trúc 7.8; <code>pyproject.toml</code> không có pdfplumber trong phụ thuộc chạy</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Với mọi PDF bố cục sinh trong test, văn bản trang đúng thứ tự cột, không còn header, footer, chữ xoay, từ gạch nối đã nối, mọi khối đoạn có văn bản bằng đúng đoạn <code>[char_start, char_end)</code> của văn bản trang, và <code>extractor_version</code> bằng giá trị PO đã ghi ở kiến trúc 7.8.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00051</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00051 · Slice S04 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Bảng AC, test và slice của ticket PID-00053.">
+<title>PID-00053 — Tiêu chí nghiệm thu → test | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00053</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00053</p><h1>PID-00053 — Tiêu chí nghiệm thu → test</h1>
+
+<p>Mỗi AC ít nhất một test, gồm AC của ticket và AC của requirement được phủ. Số liệu kiểm lấy từ ticket, spec hoặc câu trả lời <code>H&lt;n&gt;</code>; không tự đặt số khi OQ chưa chốt. Test ở <code>apps/manuscript/src/revisions/</code> trừ khi ghi khác; chạy bằng <code>pnpm nx run @sires/manuscript:test</code> (cần Docker cho PostgreSQL và MinIO của <code>@sires/testing</code>). Phần AC thuộc luồng khác ghi ở <a href="scope.html#ngoai-pham-vi">N2, N13, N14</a> (build, điều hướng, cổng citation, Context Assembler); INT-LATEX-005-AC01 thuộc N2.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">AC</th><th scope="col">Given–When–Then (đã làm rõ)</th><th scope="col">Test (file › tên)</th><th scope="col">Slice</th><th scope="col">Nguồn số liệu</th></tr></thead><tbody>
+<tr><td>PID-00053-AC01</td><td>Given project Active chưa có Manuscript, When khởi tạo Default rồi liệt kê file ở revision hiện hành, Then có đúng 8 file Active: <code>main.tex</code>, <code>bibliography/references.bib</code>, <code>figures/.gitkeep</code> (rỗng, <code>other</code>), <code>sections/introduction.tex</code>, <code>sections/related-work.tex</code>, <code>sections/method.tex</code>, <code>sections/results.tex</code>, <code>sections/conclusion.tex</code>; revision 1 có <code>source = init</code>, actor Researcher, <code>tree</code> đủ 8 đường dẫn</td><td><code>revisions.spec.ts › AC01 Default tạo cấu trúc mẫu</code></td><td>S04</td><td>ticket; MS-TEMPLATE-001; H4, H5</td></tr>
+<tr><td>PID-00053-AC02</td><td>Given revision hiện hành là revision 2, When gửi commit với <code>baseRevisionId</code> là revision 1, Then <code>409 base_revision_mismatch</code>, không có revision 3, nội dung file không đổi</td><td><code>revisions.spec.ts › AC02 commit trên revision cũ bị từ chối</code></td><td>S05</td><td>ticket; DATA-CONC-001</td></tr>
+<tr><td>PID-00053-AC03</td><td>Given project có Manuscript ở revision n và Task Manual của project, When planning gọi <code>createRevisionFromManualSubmission</code> với hai file (một file đã có kèm <code>beforeHash</code> đúng, một file mới), Then có đúng một revision n+1 với <code>source = manual_submission</code>, <code>taskId</code> của Task, <code>createdBy</code> = <code>submittedBy</code>, cha là revision n, một thay đổi <code>modify</code> và một <code>add</code>; When <code>beforeHash</code> của một file lệch, Then <code>409 base_revision_mismatch</code> và không file nào đổi</td><td><code>manual-submission.spec.ts › AC03 một revision cho cả lần nộp</code>, <code>› beforeHash lệch từ chối cả lần nộp</code></td><td>S09</td><td>DEC-68; H1, H2 (AC thêm khi làm rõ, PO xác nhận khi chốt PC-08, 05/12/2026)</td></tr>
+<tr><td>MS-INIT-001-AC01</td><td>Phần thuộc luồng: Given project chưa có Manuscript, When chọn Default, Then cấu trúc ở PRD 12.2 được tạo (như PID-00053-AC01) và cấu hình build trỏ <code>main.tex</code>, <code>pdflatex</code>, <code>bibtex</code>, <code>plainnat</code>. Phần “Build đầu tiên thành công” thuộc N2</td><td><code>revisions.spec.ts › AC01 Default tạo cấu trúc mẫu</code></td><td>S04</td><td>PRD</td></tr>
+<tr><td>MS-INIT-001-AC02</td><td>Given chọn Blank, When tạo xong, Then chỉ có <code>main.tex</code> rỗng (<code>sizeBytes = 0</code>) và <code>mainFile = main.tex</code></td><td><code>revisions.spec.ts › MS-INIT-001-AC02 Blank chỉ có main.tex rỗng</code></td><td>S04</td><td>PRD</td></tr>
+<tr><td>MS-INIT-001-AC03</td><td>Given project đã có Manuscript, When khởi tạo lại (khóa idempotency khác), Then <code>409 action_not_allowed_in_state</code>, không ghi gì</td><td><code>revisions.spec.ts › khởi tạo lần hai bị từ chối</code></td><td>S04</td><td>PRD; H11</td></tr>
+<tr><td>MS-TEMPLATE-001-AC01</td><td>Phần thuộc luồng: Given Manuscript Default mới, When đọc nội dung, Then <code>main.tex</code> dùng lớp <code>article</code>, UTF-8, chỉ các gói của fixture SPK-06 (<code>inputenc</code>, <code>fontenc</code>, <code>lmodern</code>, <code>amsmath</code>, <code>amssymb</code>, <code>graphicx</code>, <code>natbib</code>, <code>hyperref</code>), <code>\input</code> năm file section theo thứ tự, <code>\bibliographystyle{plainnat}</code>, <code>\bibliography{bibliography/references}</code>; mỗi file section có một <code>\section</code> và chú thích hướng dẫn ngắn; <code>references.bib</code> chỉ có chú thích đầu file “do not edit by hand”. Phần compile thuộc N2</td><td><code>templates.spec.ts › nội dung Default</code></td><td>S04</td><td>PRD 12.2; H4; fixture SPK-06</td></tr>
+<tr><td>MS-EDITOR-001-AC02</td><td>Given Researcher lưu thay đổi, When mở lịch sử, Then có revision mới (mới nhất đứng đầu <code>listManuscriptRevisions</code>) với <code>source = direct_edit</code>, actor Researcher</td><td><code>revisions.spec.ts › MS-EDITOR-001-AC02 lưu tạo revision của Researcher</code></td><td>S05</td><td>PRD</td></tr>
+<tr><td>MS-EDITOR-001-AC03</td><td>Given đường dẫn chứa <code>../</code>, When tạo file, Then <code>400 validation_failed</code>, không ghi</td><td><code>revisions.spec.ts › đường dẫn thoát workspace bị từ chối</code></td><td>S05</td><td>PRD</td></tr>
+<tr><td>MS-REVISION-001-AC01</td><td>Given <code>main.tex</code> có các revision 1..n (n ≥ 4), When Researcher khôi phục <code>main.tex</code> về revision 3, Then có revision n+1 với hash <code>main.tex</code> bằng hash ở revision 3, <code>source = direct_edit</code>, và revision 4..n vẫn đọc được</td><td><code>revisions.spec.ts › MS-REVISION-001-AC01 khôi phục là revision mới</code></td><td>S05</td><td>PRD</td></tr>
+<tr><td>MS-AIWRITE-001-AC01</td><td>Phần thuộc luồng: Given Writing Agent đọc bản thảo qua <code>getManuscriptContextBundle</code>, When gọi xong, Then không có revision mới và nội dung file không đổi (manuscript không có operation nào cho agent ghi thẳng file)</td><td><code>context-bundle.spec.ts › bundle không đổi bản thảo</code></td><td>S08</td><td>PRD</td></tr>
+<tr><td>CTX-ASSEMBLY-001-AC01</td><td>Phần thuộc luồng: Given Manuscript ở revision n, When agent-core gọi bundle, Then phản hồi có <code>revisionId</code> của revision n và mỗi mục <code>bundle.entries</code> có <code>ref</code> mang phiên bản (revision) để ghi vào context manifest</td><td><code>context-bundle.spec.ts › CTX-ASSEMBLY-001-AC01 tham chiếu có phiên bản</code></td><td>S08</td><td>PRD; hợp đồng <code>ContextEntry</code></td></tr>
+</tbody></table></div>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00053</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00053 · AC → test · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

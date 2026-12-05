@@ -195,7 +195,7 @@ Không có G mới, không có CRITICAL, HIGH, MEDIUM. Các điểm của Lần 
 
 ## Lần 5 — 25/11/2026
 
-Sửa theo PC-05 P25, P36 (`docs/overview/phieu-chot-cuoi-ph01.html`, phương án đề xuất 1), mục self-QC theo PC-05 P37. Nhánh `platform/consumer-stop-start` tạo từ `origin/main` `c9e745b`.
+Sửa theo PC-05 P25, P36 (`docs/tickets/sign-offs/PC-05-ph01-final.html`, phương án đề xuất 1), mục self-QC theo PC-05 P37. Nhánh `platform/consumer-stop-start` tạo từ `origin/main` `c9e745b`.
 
 Người chạy: Dev T1xNTH. Môi trường: Linux (Ubuntu, kernel 6.8), Node 22.23.3, pnpm 10.34.9, Docker (Testcontainers PostgreSQL 16 + pgvector, RabbitMQ).
 

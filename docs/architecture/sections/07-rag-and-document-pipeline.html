@@ -36,7 +36,8 @@
 <pre><code>library: Reference Trusted (APR-04) ──evt:reference.trusted──► knowledge ──► queue knowledge.index
   1 Thu nhận   : PDF người dùng tải lên, hoặc tải nội dung truy cập mở hợp lệ từ liên kết nguồn
                   (không có → indexingStatus Unavailable)
-  2 Kiểm tra   : magic bytes PDF, ≤ 50 MB, ≤ 500 trang, có lớp văn bản (≥ N ký tự/trang trên ≥ 80% trang)
+  2 Kiểm tra   : magic bytes %PDF- trong 1 KiB đầu, ≤ 50 MB (52.428.800 byte), ≤ 500 trang, có lớp văn bản
+                  (≥ N = 200 ký tự hợp lệ/trang trên ≥ 80% số trang; ký tự hợp lệ theo SPK-05, dưới hình)
                   (không đạt → Failed với mã: no_text_layer | too_large | too_many_pages | corrupt)
   3 Idempotency: khóa (referenceId, sha256, embeddingModel) đã Indexed → kết thúc, không tạo vector trùng
   4 Trích xuất : văn bản theo trang, khối đoạn, bố cục cột → object storage text/
@@ -45,16 +46,17 @@
   7 Embedding  : theo lô, model của tài khoản, qua Model Gateway
   8 Ghi [TX]   : SourceDocument, Chunk (+ văn bản, tsvector), vector trong DB knowledge; evt:reference.indexed
                   → library cập nhật Reference.indexingStatus = Indexed</code></pre>
+<p>Bước 2 (PC-08, 05/12/2026; PID-00051 H2; SPK-05 report 3.7): ký tự hợp lệ đếm trên văn bản trang do <code>pypdfium2</code> trả, sau chuẩn hóa NFC, bỏ khoảng trắng, U+FFFD và ký tự thuộc nhóm Unicode Cc, Cf, Cs, Co, Cn; N = 200. PDF ảnh quét đã có lớp OCR ẩn được coi là có lớp văn bản khi đạt quy tắc này: không dùng tín hiệu “giống ảnh quét”, không đánh dấu hạn chế, không từ chối. File không phải PDF, có mật khẩu hoặc 0 trang → <code>corrupt</code>.</p>
 <p class="status">FIG-107 — Pipeline indexing và truy xuất. Nguồn: <a href="../figures/FIG-107-rag-pipeline.mmd">figures/FIG-107-rag-pipeline.mmd</a>. Bổ sung cho FIG-031 của PRD.</p>
 <p>Source Document thuộc cấp tài khoản, index một lần và dùng lại ở mọi project (OQ-024). Job indexing được tự chạy lại tối đa 3 lần vì idempotent; lỗi cuối cùng hiển thị ở Trusted Library với lý do cụ thể (INT-DOC-002).</p>
 
 <h2 id="s-7-2">7.2. Trích xuất và chia chunk</h2>
 <ul>
-<li><strong>Công cụ:</strong> <code>pypdfium2</code> cho văn bản theo trang và phát hiện lớp văn bản; <code>pdfplumber</code> cho tọa độ từ để tách cột và khối đoạn (ADR-15). Spike SPK-05 đo trên mẫu đa ngành (ASM-06).</li>
-<li><strong>Làm sạch:</strong> loại header/footer lặp (dòng xuất hiện ở cùng vị trí trên ≥ 50% trang), nối từ bị ngắt dòng có gạch nối, chuẩn hóa Unicode NFC.</li>
+<li><strong>Công cụ:</strong> chỉ <code>pypdfium2</code>: văn bản theo trang, phát hiện lớp văn bản và hộp ký tự <code>loose</code> để tách cột và khối đoạn (ADR-15; PC-08, 05/12/2026, PID-00051 H3); <code>pdfplumber</code> không vào phụ thuộc chạy. Phiên bản bộ trích xuất là <code>pdfium@1</code> (giá trị <code>extractor</code> ở 7.8, ghi vào <code>extractor_version</code>). Spike SPK-05 đo trên mẫu đa ngành (ASM-06).</li>
+<li><strong>Làm sạch:</strong> loại header/footer lặp (dòng xuất hiện ở cùng vị trí trên ≥ 50% trang), nối từ bị ngắt dòng có gạch nối (gồm dấu gạch nối U+FFFE mà PDFium trả ở cuối dòng), bỏ chữ xoay ở lề trang (SPK-05 report 3.9), chuẩn hóa Unicode NFC.</li>
 <li><strong>Nhận diện vùng:</strong> đánh dấu chunk thuộc mục References/Bibliography và phụ lục; vùng References bị loại khỏi truy xuất evidence mặc định (tránh “evidence” là một dòng tài liệu tham khảo).</li>
-<li><strong>Chia chunk:</strong> gom đoạn liên tiếp tới khoảng 500–800 token, không cắt giữa đoạn; chồng lấn một đoạn với chunk trước. Đoạn quá dài cắt theo câu.</li>
-<li><strong>Vị trí:</strong> mỗi chunk lưu <code>page</code>, <code>paragraph</code>, <code>char_start</code>, <code>char_end</code> trên văn bản trang đã chuẩn hóa; <code>chunk_key = sha256(sourceDocumentId | page | paragraph | char_start)</code> — ổn định khi index lại cùng file và cùng phiên bản trích xuất.</li>
+<li><strong>Chia chunk:</strong> gom đoạn liên tiếp tới khoảng 500–800 token, không cắt giữa đoạn; chồng lấn một đoạn với chunk trước, chỉ trong cùng trang. Chunk không bao giờ trải qua hai trang: đoạn vắt trang là hai khối đoạn, mỗi trang một khối (PC-08, 05/12/2026; PID-00051 H4). Đoạn quá dài cắt theo câu.</li>
+<li><strong>Vị trí:</strong> mỗi chunk lưu <code>page</code>, <code>paragraph</code>, <code>char_start</code>, <code>char_end</code> trên văn bản một trang đã chuẩn hóa; <code>char_start</code>, <code>char_end</code> đếm theo code point Unicode, gốc là văn bản trang, cùng gốc với vị trí của Evidence (PC-07 C7; PID-00051 H9); <code>chunk_key = sha256(sourceDocumentId | page | paragraph | char_start)</code> — ổn định khi index lại cùng file và cùng phiên bản trích xuất.</li>
 <li>Văn bản chunk lưu trong PostgreSQL (bảng <code>chunk_text</code>, có <code>tsvector</code>) để truy xuất lai và kiểm tra trích dẫn không cần đọc object storage.</li>
 </ul>
 
@@ -111,10 +113,10 @@
 <h2 id="s-7-8">7.8. Cấu hình retrieval có phiên bản</h2>
 <p>NFR-OBS-006 và NFR-EVAL-004 yêu cầu ghi “phiên bản cấu hình retrieval”. Định nghĩa một <code>RetrievalConfig</code> trong mã, có mã phiên bản:</p>
 <pre><code>RetrievalConfig(version="rc-1",
-  extractor="pdfium+plumber@1", chunk_tokens=(500, 800), overlap="1 paragraph",
+  extractor="pdfium@1", chunk_tokens=(500, 800), overlap="1 paragraph",
   vector_top=50, keyword_top=50, fusion="rrf:60", per_reference_cap=3, top_k=8,
   exclude_regions=["references", "appendix"], rerank=None)</code></pre>
-<p>Agent Run ghi <code>retrievalConfigVersion</code> và <code>embeddingModel</code>. Mọi thay đổi tham số tạo phiên bản mới và phải qua cổng hồi quy của eval harness trước khi phát hành.</p>
+<p><code>extractor</code> đổi từ <code>pdfium+plumber@1</code> sang <code>pdfium@1</code> ngày 05/12/2026 khi bỏ <code>pdfplumber</code> (ADR-15; PC-08, 05/12/2026; PID-00051 H3); giá trị này là <code>extractor_version</code> ghi cho Source Document. Agent Run ghi <code>retrievalConfigVersion</code> và <code>embeddingModel</code>. Mọi thay đổi tham số tạo phiên bản mới và phải qua cổng hồi quy của eval harness trước khi phát hành.</p>
 
 <nav class="section-nav" aria-label="Điều hướng section"><a rel="prev" href="06-data-architecture.html">← Mục 6</a><a href="../index.html">Mục lục kiến trúc</a><a rel="next" href="08-model-gateway-and-integrations.html">Mục 8 →</a></nav>
 </main>

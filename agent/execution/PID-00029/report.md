@@ -1,6 +1,6 @@
 # PID-00029 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #82 merge vào main 25/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00029](../../../docs/tickets/issues/PID-00029/index.html) · **Luồng:** `research` · **Giai đoạn:** PH-01
 - **Người làm:** `toilatrung` (PO giao lại 24/11/2026); Lần 4 do phiên do PO `toilatrung` giao, làm thay assignee cũ `Vietanhhhhhh2003` (Lần 1–3)
@@ -149,6 +149,12 @@ Còn mở và cần PO quyết (không chặn PID này, lấy từ “Đề xu�
   mảng `["type","id","version"]`; `is_actor_ref` nhận researcher có `accountId: null`.
 - FORCE RLS áp cả owner: migration dữ liệu sau này chạy bằng migrator sẽ không thấy dòng tenant nếu không xử lý riêng.
 - Helm chưa chạy cục bộ (không có Helm); dựa vào CI job `helm`.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `main`: [#82](https://github.com/toilatrung/sires/pull/82) (25/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

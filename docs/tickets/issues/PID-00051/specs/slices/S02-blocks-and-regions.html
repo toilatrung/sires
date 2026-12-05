@@ -1,0 +1,48 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S02 của ticket PID-00051.">
+<title>S02 — Khối đoạn và vùng References, phụ lục | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00051</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00051</p><h1>S02 — Khối đoạn và vùng References, phụ lục</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>— (phần <code>region</code> của PID-00051-AC02; kiểm trên khối đoạn dựng tay, không cần PDF)</td></tr>
+<tr><th scope="row">Output spec</th><td>O1 (kiểu khối đoạn, nhận diện vùng), O3</td></tr>
+<tr><th scope="row">Bước spec</th><td>B4</td></tr>
+<tr><th scope="row">Edge case</th><td>EC15, EC16 (từ <a href="../scope.html#edge-case"><code>specs/scope.html</code></a>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Định nghĩa kiểu văn bản trang và khối đoạn trong <code>apps/knowledge/src/knowledge/extraction/</code> (có sẵn khung): trang (từ 1), văn bản trang, và mỗi khối đoạn có thứ tự trong trang (từ 0), <code>char_start</code>, <code>char_end</code> tính theo code point (H9) trên văn bản trang, văn bản bằng đúng đoạn <code>[char_start, char_end)</code> của văn bản trang. Hình dạng theo <a href="../../designs/notes.html#du-lieu">designs/notes.html</a>; tên kiểu do Dev chọn. Khối đoạn không bao giờ vượt trang (H4): đoạn văn vắt trang là hai khối đoạn.</li>
+<li>Viết nhận diện vùng trên dãy khối đoạn của cả tài liệu (theo thứ tự trang rồi thứ tự trong trang), chép từ <code>apps/knowledge/spikes/spk_05/layout.py</code> rồi sửa, không import <code>spikes/</code> (SPK-05 3.6, kiến trúc 7.2): khối đoạn là tiêu đề danh mục tham khảo trên dòng riêng (References, Bibliography, Literature cited, Tài liệu tham khảo và các biến thể Dev rút từ bộ mẫu SPK-05) hoặc mở đầu một danh mục “[1] …”, “[2] …” không tiêu đề → từ đó là <code>references</code>; khối đoạn là tiêu đề phụ lục (Appendix, Phụ lục và biến thể) → từ đó là <code>appendix</code>; trước vùng nhận ra đầu tiên là <code>body</code>. Không nhận ra gì → mọi khối đoạn là <code>body</code> (không đoán). Danh sách tiêu đề và quy tắc danh mục đánh số ghi <code>implement.md</code>.</li>
+<li>Viết test trong <code>apps/knowledge/tests/test_extraction.py</code> (S01 đã tạo) trên dãy khối đoạn dựng tay: có tiêu đề References; có “Tài liệu tham khảo”; danh mục “[1] …” không tiêu đề; References rồi Appendix; Appendix trước References; không có vùng nào; chữ “references” xuất hiện giữa câu của thân bài (không phải tiêu đề).</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run knowledge:test</code>, <code>pnpm nx run knowledge:lint</code>, <code>pnpm nx run knowledge:typecheck</code> → đạt (chạy trên Linux như S01)</li>
+<li>Test: <code>test_extraction.py › test_regions</code> (EC15, EC16)</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Mọi dãy khối đoạn dựng tay ở mục Làm bước 3 được gán vùng <code>body</code>, <code>references</code>, <code>appendix</code> đúng như mong đợi, giá trị vùng chỉ thuộc tập của DDL <code>app.chunk.region</code>, và kiểu khối đoạn giữ đúng điều kiện văn bản bằng đoạn <code>[char_start, char_end)</code> của văn bản trang.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00051</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00051 · Slice S02 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

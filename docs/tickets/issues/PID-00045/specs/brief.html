@@ -1,0 +1,67 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Tóm tắt nghiệp vụ đã làm rõ của ticket PID-00045.">
+<title>PID-00045 — Tóm tắt nghiệp vụ | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00045</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00045</p><h1>PID-00045 — Tóm tắt nghiệp vụ (đã làm rõ)</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam-gi">Làm gì</a></li>
+<li><a href="#quy-tac">Quy tắc</a></li>
+<li><a href="#input-da-kiem">Input đã kiểm</a></li>
+<li><a href="#output-phai-tao">Output phải tạo</a></li>
+<li><a href="#thuat-ngu">Thuật ngữ</a></li></ul></details>
+
+<p>Bản tóm tắt theo spec-read-skill (<code>references/brief-template.md</code>), <strong>đã gộp câu trả lời ở mục Làm rõ</strong> của <a href="../index.html#s-5">trang ticket</a> (H1–H7, PO trả lời trong phiên 04/12/2026; H8 chốt theo đề xuất theo ủy quyền; H9–H12 PO chốt ở PC-08 ngày 05/12/2026). Mỗi dòng dẫn nguồn: mã, đường dẫn#anchor, hoặc <code>H&lt;n&gt;</code>.</p>
+<h2 id="lam-gi">Làm gì</h2>
+<p>Tác nhân là System. Mỗi service có entity ghi Audit Event trong giao dịch của chính nó rồi phát <code>audit.recorded</code> qua outbox (ADR-23). Service <code>audit</code> nhận sự kiện qua inbox và lưu vào kho chỉ ghi thêm, đúng một dòng mỗi Audit Event. Researcher (qua gateway) đọc Audit Event của một project hoặc của tài nguyên cấp tài khoản, lọc theo đối tượng, loại actor, nhóm sự kiện và thời gian. Không ai sửa hay xóa được Audit Event qua API.</p>
+<h2 id="quy-tac">Quy tắc</h2>
+<ul><li>Actor bắt buộc: Researcher (<code>accountId</code>), agent (tên agent + <code>agentRunId</code>; <code>analysis</code> có <code>instance</code>), System (thành phần). Sự kiện sai luật không được lưu, vào dead-letter để điều tra — <a href="../../../../overview/sections/14-shared-context-and-orchestration-architecture.html#req-ctx-audit-001">CTX-AUDIT-001</a> Business Rules; DDL <code>app.is_actor_ref</code>; spec 4.7.</li>
+<li>Chỉ ghi thêm, idempotent theo <code>id</code> (= id sự kiện = id dòng outbox ở nguồn); không so phiên bản — <a href="../../../../database/sections/09-audit-and-platform.html#s-9-1">database 9.1</a>; AsyncAPI <code>auditRecorded</code>; PID-00002 H1, H3.</li>
+<li>Không sửa, không xóa Audit Event qua giao diện hay API sản phẩm; database chặn UPDATE bằng trigger và quyền, chỉ vai trò purge được DELETE — CTX-AUDIT-001; <code>audit.sql</code>; PID-00018.</li>
+<li><code>summary</code> dài hơn 2.000 ký tự: audit lưu 2.000 ký tự đầu, không bỏ sự kiện — H4.</li>
+<li>Audit Event cấp tài khoản là Audit Event không có <code>projectId</code>; <code>/me/audit-events</code> chỉ trả loại này — H2; CTX-AUDIT-001 Main Flow; CTX-AUDIT-002 Business Rules.</li>
+<li><code>/projects/{projectId}/audit-events</code> chỉ trả Audit Event của project đó trong tài khoản của phiên; project không thuộc tài khoản hay không tồn tại trả trang rỗng; project xóa mềm vẫn trả tới khi purge — H3.</li>
+<li>Nhóm sự kiện <code>category</code> không lưu; audit gán khi trả và khi lọc theo bảng action → category là bảng nháp OQ-124 PO duyệt: <code>apr</code> APR-01–APR-09 là <code>approval</code> (xét trước), nhóm khác theo <code>action</code> kèm loại actor khi cần; không khớp bảng thì không có nhóm, không có nhóm mặc định; mọi sự kiện chưa có nhóm cho tới S05 — hợp đồng <code>AuditEvent.category</code>; PC-07 F3; H6; H10.</li>
+<li><code>provider</code>, <code>model</code> của Agent Run trong Audit Event do agent tạo: trường tùy chọn; audit lưu và trả khi hợp đồng và câu trả lời <a href="../../../../database/sections/13-decisions-risks-and-open-issues.html#dbq-21">DBQ-21</a> có trước khi Dev làm (migration cùng DDL tham chiếu trong PR này), không thì để PID khác — H9; H11.</li>
+<li><code>account.created</code> không thuộc audit — H1.</li>
+<li>Lọc thời gian: <code>from</code> tính cả mốc, <code>to</code> không tính mốc; <code>from</code> ≥ <code>to</code> trả 400 <code>validation_failed</code> — H8 (như <code>getUsageSummary</code>).</li>
+<li>Audit Event không chứa API key, nội dung tài liệu, toàn văn prompt; audit không log payload — NFR-OBS-002; AsyncAPI <code>auditRecorded</code>.</li>
+<li>Trạng thái và chuyển trạng thái: không có (audit không có state machine ở PID này).</li>
+<li>Bất biến: agent đề xuất, System kiểm soát, Researcher quyết định; bảo toàn provenance (actor của mọi thay đổi); cách ly theo tài khoản (RLS).</li></ul>
+<h2 id="input-da-kiem">Input đã kiểm</h2>
+<ul><li>Hợp đồng: <code>listProjectAuditEvents</code>, <code>listAccountAuditEvents</code> trong <code>docs/api-design/paths/14-shared-context-and-orchestration-architecture.yaml</code>; <code>AuditEvent</code>, <code>AuditEventCategory</code> trong <code>components/schemas/orchestration.yaml</code>; <code>AuditEventCategoryFilter</code>, <code>Limit</code>, <code>Cursor</code> trong <code>components/parameters.yaml</code> — có.</li>
+<li>Sự kiện: <code>audit.recorded</code> trong <code>docs/api-design/events/asyncapi.yaml</code> (<code>x-consumers</code> [audit]) — có.</li>
+<li>Bảng: <code>app.audit_event</code> (<code>docs/database/ddl/audit.sql</code>), <code>app.inbox</code> (<code>00-common.sql</code>) — có, đã có trong <code>apps/audit/migrations/0000_init.sql</code>. Không có cột nhóm: không cần (H6, H10). Không có cột <code>provider</code>, <code>model</code>: chờ DBQ-21 (H9, H11).</li>
+<li>Mã: <code>apps/audit/src/app.module.ts</code>, <code>apps/audit/src/db/database.module.ts</code>, <code>apps/audit/src/config/database.ts</code>, <code>libs/ts/platform/src/inbox/consumer.ts</code>, <code>libs/ts/platform/src/service-auth/guard.ts</code> — có.</li>
+<li>Ticket phụ thuộc: PID-00002, PID-00003, PID-00004, PID-00007, PID-00018 — đã merge vào <code>develop</code>.</li>
+<li>Thiếu, không chặn: <code>provider</code>, <code>model</code> trong <code>AuditEvent</code>, DDL, <code>AuditInput</code> (H9, <a href="../../../../overview/sections/20-assumptions-constraints-and-open-questions.html#oq-131">OQ-131</a> đã đóng: hợp đồng có hai trường sau PR áp dụng PC-08; DDL chờ Tech lead trả lời DBQ-21); OQ-124 PO đã trả lời (H10), đóng ở PRD và đồng bộ mô tả <code>AuditEvent.category</code> ở PR áp dụng PC-08 (05/12/2026).</li></ul>
+<h2 id="output-phai-tao">Output phải tạo</h2>
+<ul><li>O2, O5, O6, phần consumer của O7: consumer <code>audit.recorded</code>, schema Drizzle, cấu hình AMQP → S01; O10 migration <code>provider</code>, <code>model</code> khi H9 áp dụng → S01.</li>
+<li>O1 (hai operation), phần service auth của O7 → S02; O1 (cơ chế <code>category</code>) → S03; bảng action → category → S05.</li>
+<li>O3 test → S01, S02, S03, S05.</li>
+<li>O4 <code>values.yaml</code>, O8 README, O9 <code>package.json</code> khi cần → S04 (O9 có thể ở slice cần phụ thuộc).</li></ul>
+<h2 id="thuat-ngu">Thuật ngữ</h2>
+<ul><li><code>AuditEvent</code>, <code>audit_event</code> = Audit Event (PRD 5.11, 18.1).</li>
+<li><code>actor</code> = Actor (<code>ActorRef</code>): Researcher, agent, System.</li>
+<li><code>category</code> = nhóm “Loại sự kiện” của Activity and History: <code>approval</code> Phê duyệt, <code>change</code> Thay đổi, <code>decision</code> Quyết định, <code>agent_event</code> Sự kiện agent.</li>
+<li>Cấp tài khoản = Audit Event không có <code>projectId</code> (H2); cấp project = có <code>projectId</code>.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00045</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00045 · Tóm tắt nghiệp vụ · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

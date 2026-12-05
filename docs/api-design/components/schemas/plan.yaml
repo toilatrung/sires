@@ -52,7 +52,11 @@ Phase:
   type: object
   required: [id, order, name]
   properties:
-    id: { $ref: common.yaml#/Id }
+    id:
+      $ref: common.yaml#/Id
+      description: |
+        Định danh Phase. Phase mới thêm vào Draft mang UUID tạm do client sinh; server cấp id thật và ánh xạ mọi tham
+        chiếu tới khóa tạm trong cùng body (như `TaskDefinition.taskId`; PC-08, PID-00049 H8).
     order: { type: integer }
     name: { type: string }
     objective: { type: string }
@@ -69,7 +73,11 @@ TaskDefinition:
       description: Plan Version sở hữu bản định nghĩa này (PRD 18.1); System đặt, client không gửi.
     taskId:
       $ref: common.yaml#/Id
-      description: Định danh Task ổn định qua các Plan Version. Bỏ trống khi thêm Task mới vào Draft.
+      description: |
+        Định danh Task ổn định qua các Plan Version, bắt buộc (thiếu → 400). Task mới thêm vào Draft mang UUID tạm do
+        client sinh: server coi `taskId` không thuộc Plan (hoặc của Task đã T-17) là khóa tạm, cấp id thật và ánh xạ mọi
+        tham chiếu tới khóa tạm trong cùng body (`dependsOn`, `phaseId`, `PlanDeliverable.producedByTaskIds`,
+        `PlanMilestone.taskId`, `PlanMilestone.phaseId`), rồi trả id thật trong response (PC-08, PID-00049 H8, 05/12/2026).
     stableKey:
       type: string
       readOnly: true
@@ -123,6 +131,42 @@ TaskDefinition:
       description: taskId các Task tiên quyết trong cùng Plan Version; đồ thị không có chu trình (TASK-DEPENDENCY-001).
       items: { $ref: common.yaml#/Id }
 
+PlanDeliverable:
+  type: object
+  description: |
+    Deliverable của Plan Version, gắn với Task tạo ra (PLAN-GENERATE-001; PC-08, PID-00049 H6, 05/12/2026). Mỗi
+    deliverable có ít nhất một Task tạo ra: kiểm khi trình duyệt (`submitPlanVersion`, 18.5), Draft thiếu vẫn lưu được.
+  required: [id, text]
+  properties:
+    id:
+      $ref: common.yaml#/Id
+      description: Do client sinh (UUID) khi thêm; ổn định trong Plan Version và khi sao chép sang Draft mới.
+    text: { type: string, minLength: 1 }
+    producedByTaskIds:
+      type: array
+      description: |
+        `taskId` các Task tạo ra deliverable, thuộc cùng Plan Version. Phần tử trỏ Task không có trong version → 400 khi
+        lưu; mảng rỗng → 400 khi trình duyệt.
+      items: { $ref: common.yaml#/Id }
+
+PlanMilestone:
+  type: object
+  description: |
+    Milestone của Plan Version, gắn với một Phase hoặc một Task (PLAN-GENERATE-001; PC-08, PID-00049 H6, 05/12/2026).
+    Milestone không gắn Phase hay Task → 400 khi trình duyệt (18.5); Draft thiếu vẫn lưu được.
+  required: [id, text]
+  properties:
+    id:
+      $ref: common.yaml#/Id
+      description: Do client sinh (UUID) khi thêm; ổn định trong Plan Version và khi sao chép sang Draft mới.
+    text: { type: string, minLength: 1 }
+    phaseId:
+      $ref: common.yaml#/Id
+      description: Phase gắn với, thuộc cùng Plan Version (trỏ Phase không có → 400 khi lưu).
+    taskId:
+      $ref: common.yaml#/Id
+      description: Task gắn với, thuộc cùng Plan Version (trỏ Task không có → 400 khi lưu).
+
 PlanContent:
   type: object
   properties:
@@ -134,16 +178,22 @@ PlanContent:
       items: { type: string }
     deliverables:
       type: array
-      items: { type: string }
+      description: Deliverable gắn với Task tạo ra (PC-08, PID-00049 H6; trước 05/12/2026 là mảng chuỗi).
+      items: { $ref: '#/PlanDeliverable' }
     milestones:
       type: array
-      items: { type: string }
+      description: Milestone gắn với Phase hoặc Task (PC-08, PID-00049 H6; trước 05/12/2026 là mảng chuỗi).
+      items: { $ref: '#/PlanMilestone' }
     risks:
       type: array
       items: { type: string }
     assumptions:
       type: array
-      items: { type: string }
+      description: |
+        Id các Context Item `kind = assumption` trong Shared Context của project mà Plan dựa vào (PLAN-GENERATE-001 “giả
+        định liên kết Context Item assumption”; cột `assumption_item_ids uuid[]`). PC-08, PID-00049 H6, 05/12/2026; trước
+        đó là mảng chuỗi.
+      items: { $ref: common.yaml#/Id }
     phases:
       type: array
       items: { $ref: '#/Phase' }
@@ -314,7 +364,10 @@ ChecklistItemState:
 
 ManualSubmission:
   type: object
-  description: Kết quả manual cho Task Manual editor requirement (WF-03); tạo Artifact Version loại manual_submission.
+  description: |
+    Kết quả manual cho Task Manual editor requirement (WF-03); tạo Artifact Version loại manual_submission. Đầu ra có
+    `manuscriptPath` là file bản thảo: mọi file như vậy của một lần nộp vào một Manuscript Revision `manual_submission`
+    (DEC-68, `createRevisionFromManualSubmission` của manuscript).
   required: [outputs]
   properties:
     note: { type: string }
@@ -334,6 +387,16 @@ ManualSubmission:
           fileUploadId:
             $ref: common.yaml#/Id
             description: File đã tải lên trước (nếu đầu ra là file).
+          manuscriptPath:
+            type: string
+            description: |
+              Đường dẫn trong bản thảo khi đầu ra là file bản thảo (DEC-68); nội dung lấy từ `content` hoặc `fileUploadId`.
+              Bỏ trống khi đầu ra không phải file bản thảo.
+          beforeHash:
+            type: string
+            description: |
+              Hash của file ở revision Researcher đã dựa vào, chỉ dùng cùng `manuscriptPath`; vắng khi file mới. Khác revision
+              hiện hành thì cả lần nộp trả `409 base_revision_mismatch`.
 
 TaskReviewCreate:
   type: object

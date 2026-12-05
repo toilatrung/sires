@@ -1,0 +1,52 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S07 của ticket PID-00049.">
+<title>S07 — API nội bộ: getPlanBaselineInternal và createPlanVersionFromAgent | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00049</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00049</p><h1>S07 — API nội bộ: getPlanBaselineInternal và createPlanVersionFromAgent</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PLAN-REVIEW-001-AC03, PLAN-GENERATE-001-AC02 (bản do agent tạo)</td></tr>
+<tr><th scope="row">Output spec</th><td>O1 (<code>getPlanBaselineInternal</code>, <code>createPlanVersionFromAgent</code>), O4</td></tr>
+<tr><th scope="row">Bước spec</th><td>B7</td></tr>
+<tr><th scope="row">Edge case</th><td>EC02, EC09 (403), EC15, EC21, EC27, EC28, EC29</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S02, S03. Bước 1–2 (<code>getPlanBaselineInternal</code>) không chặn. Bước 3–5 (<code>createPlanVersionFromAgent</code>) <strong>chặn bởi</strong> Phải sửa ở nguồn (<a href="../../index.html#sua-o-nguon">trang ticket</a>): body của hợp đồng chỉ có <code>PlanVersionCreate</code> (<code>basedOnVersionId</code>, <code>changeSummary</code>), thiếu nội dung Plan và <code>contextVersionId</code>. Dừng phần này tới khi PO sửa hợp đồng và type được sinh lại (hết chặn khi PR áp dụng PC-08 merge (05/12/2026)); khi sửa, nội dung Plan theo <code>PlanContent</code> đã sửa (deliverables, milestones đối tượng, assumptions là id — H6, mục 11).</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li><code>getPlanBaselineInternal</code> theo <code>docs/api-design/internal/planning.yaml</code>: controller nội bộ có <code>ServiceAuthGuard</code> và <code>@InternalCallers('agent-core')</code> (service khác → <code>403 caller_not_allowed</code>, token sai → 401 — EC09); tenancy lấy từ token. Trả <code>baseline</code> (vắng khi chưa có) và <code>openDraft</code> (bản Draft hoặc Proposed đang mở, nếu có); project chưa có Research Plan → 404 (EC27).</li>
+<li>Test <code>apps/planning/src/plans/internal.spec.ts</code> (tạo mới): <code>› chưa có baseline</code>, <code>› có baseline và Draft mở</code>, <code>› caller không được phép</code>.</li>
+<li>(Chặn tới khi sửa hợp đồng) <code>createPlanVersionFromAgent</code>: <code>@InternalCallers('orchestration')</code>; <code>Idempotency-Key</code> = <code>agentRunId</code> (F-05; gửi lại trả lại đúng <code>WriteAck</code> cũ, EC15); kiểm project Active và không có version mở (→ <code>409 open_plan_version_exists</code>, PLAN-REVIEW-001-AC03, EC02).</li>
+<li>Kiểm khi lưu của S02 (400 nêu Task); <strong>chu trình vẫn được lưu</strong>, bị chặn khi Researcher trình duyệt (H2). Ghi Draft với <code>created_by</code> actor agent (<code>agentRunId</code>), <code>provenance</code> từ <code>meta.provenance</code> (gồm <code>deliberation</code>), <code>created_by_workflow_id</code>, <code>contextVersionId</code> theo body đã sửa; thiếu provenance → 400 (EC21). Task mới mang khóa tạm như S03 (H8): server cấp id, <code>stable_key</code> <code>T-NNN</code>, ánh xạ <code>dependsOn</code>, <code>phaseId</code> trong cùng body (EC29); liên kết deliverable, milestone kiểm như S02 (EC28). Không bao giờ tạo bản Approved.</li>
+<li>Trả 201 <code>WriteAck</code> (<code>refs</code> gồm Plan Version đã tạo); Audit Event tạo Draft với actor agent cùng giao dịch. Test trong <code>internal.spec.ts</code>: <code>› agent không tạo Draft thứ hai</code>, <code>› Plan của agent có provenance</code>, <code>› Draft của agent có chu trình vẫn lưu</code>, <code>› gửi lại cùng agentRunId</code>.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/planning:test</code> → đạt (cần Docker)</li>
+<li><code>pnpm nx run @sires/planning:typecheck</code>, <code>pnpm nx run @sires/planning:lint</code> → đạt</li>
+<li>Test: <code>internal.spec.ts › chưa có baseline</code> (EC27), <code>› caller không được phép</code> (EC09); sau khi gỡ chặn: <code>› agent không tạo Draft thứ hai</code> (PLAN-REVIEW-001-AC03), <code>› Plan của agent có provenance</code> (PLAN-GENERATE-001-AC02, EC21), <code>› agent tạo Task mới bằng khóa tạm</code> (EC29)</li>
+<li><code>node scripts/development/check-tracks.mjs --base origin/develop</code> → chỉ luồng <code>planning</code></li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li><code>getPlanBaselineInternal</code> chạy đúng hợp đồng; <code>createPlanVersionFromAgent</code> làm xong sau khi hợp đồng có nội dung Plan, ghi Draft có provenance và chặn bản mở thứ hai. Phần còn chặn ghi rõ trong <code>report.md</code>.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00049</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00049 · Slice S07 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

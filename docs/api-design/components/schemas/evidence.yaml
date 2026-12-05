@@ -77,14 +77,29 @@ EvidenceRetrievalRequest:
       type: array
       description: Giới hạn trong các reference này (phải thuộc selection Active).
       items: { $ref: common.yaml#/Id }
-    topK: { type: integer, minimum: 1, maximum: 50, default: 10 }
-    persist: { type: boolean, default: false }
+    topK:
+      type: integer
+      minimum: 1
+      maximum: 50
+      description: |
+        Số ứng viên tối đa. Không gửi thì dùng `top_k` của RetrievalConfig hiện hành (8 ở `rc-1`, kiến trúc 7.4, 7.8), cùng
+        giá trị với truy xuất của agent. Mặc định ghi trong mô tả, không khai `default:` (openapi-typescript sinh trường có
+        `default` thành bắt buộc, #172). Sửa 05/12/2026 (PC-08, 05/12/2026; PID-00052 Phải sửa ở nguồn mục 5): trước là 10.
+    persist:
+      type: boolean
+      description: Lưu ứng viên thành Evidence Active. Không gửi thì `false` (không khai `default:`, #172; PC-08, 05/12/2026).
 
 EvidenceRetrievalResult:
   type: object
   properties:
     query: { type: string }
     embeddingModel: { type: string }
+    suggestedAction:
+      type: string
+      description: |
+        Chỉ có khi `candidates` rỗng vì project chưa có reference được chọn Active ở trạng thái Indexed (RC-05): việc gợi ý cho
+        Researcher, ví dụ chọn reference từ Trusted Library hoặc thử lại indexing. Không có khi có ứng viên, hoặc khi có
+        reference Indexed nhưng không ứng viên nào đạt. Thêm 05/12/2026 (PC-08, 05/12/2026; PID-00052 Phải sửa ở nguồn mục 5).
     candidates:
       type: array
       items:

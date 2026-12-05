@@ -1,0 +1,54 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S02 của ticket PID-00044: tạo, xem, sửa project.">
+<title>S02 — Tạo, xem, sửa project | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00044</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00044</p><h1>S02 — Tạo, xem, sửa project</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây. Slice này hiện thực <code>listProjects</code>, <code>createProject</code>, <code>getProject</code>, <code>updateProject</code>; sự kiện được ghi vào outbox ở đây, relay tới RabbitMQ làm ở S06.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PROJ-CRUD-001-AC01, PROJ-CRUD-001-AC02, PROJ-CRUD-001-AC03, PROJ-CRUD-001-AC04, PROJ-CRUD-002-AC01, PROJ-CRUD-002-AC02, PID-00044-AC01 (phần sửa project), NFR-ISOL-001-AC01, DATA-IDEMP-001-AC01 (phần workspace)</td></tr>
+<tr><th scope="row">Output spec</th><td>O1, O2, O3, O7</td></tr>
+<tr><th scope="row">Bước spec</th><td>B2</td></tr>
+<tr><th scope="row">Edge case</th><td>EC01, EC02, EC04, EC07, EC09, EC10, EC11, EC12, EC16, EC17, EC21, EC22 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Controller và service của bốn operation trong <code>apps/workspace/src/projects/</code> (tạo mới); gắn module vào <code>apps/workspace/src/app.module.ts</code> (có sẵn) cùng <code>IdempotencyModule</code> của <code>@sires/platform</code>. Kiểu request và response lấy từ <code>@sires/contracts</code>. Guard token nội bộ đã có (<code>WorkspaceAuthModule</code>); mọi truy vấn chạy qua <code>APP_DB</code> trong phiên tenancy của tài khoản trong token (RLS, EC12).</li>
+<li><code>createProject</code> trong một giao dịch (H3): dòng <code>research_project</code> Active, <code>research_context_version</code> v1 (<code>confirmed_by</code> = actor Researcher của token), <code>conversation</code> <code>scope = project</code>; khóa ngoại <code>current_context_version_id</code> là <code>DEFERRABLE INITIALLY DEFERRED</code> nên chèn cả hai bảng trong cùng giao dịch. Cùng giao dịch: <code>writeEvent</code> <code>project.lifecycle_changed</code> change <code>created</code>, <code>research_context.versioned</code> cho v1 theo H9 (EC22), <code>emitAudit</code> (EC16, EC17). Trả 201 kèm <code>Location</code>, <code>ETag</code> = <code>rowVersion</code>. Plan rỗng và Shared Context do service khác tạo khi nghe <code>created</code> (N7).</li>
+<li><code>createProject</code> chỉ nhận token Researcher do gateway ký; token <code>act.type = agent</code> hay <code>system</code> → 403 <code>caller_not_allowed</code>, không ghi gì (EC11, PROJ-CRUD-001-AC04). <code>Idempotency-Key</code> bắt buộc (EC07). Trường sai → 400 <code>validation_failed</code> có <code>errors[].field</code>, giao dịch rollback (EC09). Tên trùng project Active khác vẫn tạo (EC10).</li>
+<li><code>listProjects</code>: không có <code>status</code> → project chưa xóa (Active và Archived); <code>status=Active</code> hay <code>Archived</code> → lọc thêm; <code>status=deleted</code> làm ở S03. <code>sort</code> theo hợp đồng, mặc định <code>lastActivityAt</code> mới nhất trước (index <code>research_project_list_idx</code>); <code>limit</code> 1–200, mặc định 50; <code>cursor</code> → <code>nextCursor</code>. Chiều sắp của <code>name</code>, <code>createdAt</code> Dev chọn và ghi ở <code>implement.md</code>.</li>
+<li><code>getProject</code>: 404 <code>not_found</code> khi không có, khác tài khoản hay đã xóa mềm (EC04, EC12); <code>ETag</code>. <code>summary.openPendingActions</code> = số <code>pending_action</code> Open của project (bằng 0 tới khi PID-00064 tạo dòng); <code>summary.activeWorkflows</code> lấy từ cổng của S01 (số thật sau S07); không trả <code>taskCounts</code>, <code>hasApprovedPlan</code> (H2, N3).</li>
+<li><code>updateProject</code> (merge-patch <code>name</code>, <code>shortDescription</code>, <code>agentResponseLanguage</code>): thiếu <code>If-Match</code> → 400, lệch <code>rowVersion</code> → 412 <code>precondition_failed</code> (EC01); project Archived → 409 <code>project_archived</code> (EC02); thành công tăng <code>row_version</code>, ghi Audit Event có tên cũ và tên mới trong <code>summary</code> khi đổi tên (EC17). Hợp đồng không có sự kiện cho lệnh sửa.</li>
+<li>Cập nhật <code>last_activity_at</code> theo H8 (EC21).</li>
+<li>Test tích hợp trong <code>apps/workspace/src/projects/projects.spec.ts</code> (tạo mới) bằng <code>startWorkspacePostgres</code> của <code>apps/workspace/src/db/database.testkit.ts</code> (có sẵn), chạy bằng vai trò thật của service, không bằng superuser.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/workspace:test</code> → đạt</li>
+<li>Test: <code>apps/workspace/src/projects/projects.spec.ts › tạo project</code> (PROJ-CRUD-001-AC01, EC22), <code>› thiếu câu hỏi nghiên cứu</code> (PROJ-CRUD-001-AC02, EC09), <code>› đọc lại sau khi tạo</code> (PROJ-CRUD-001-AC03), <code>› token agent không tạo được project</code> (PROJ-CRUD-001-AC04, EC11), <code>› đổi tên ghi audit</code> (PROJ-CRUD-002-AC01, EC17), <code>› sửa project Archived</code> (PROJ-CRUD-002-AC02, PID-00044-AC01, EC02), <code>› project của tài khoản khác</code> (NFR-ISOL-001-AC01, EC12), <code>› Idempotency-Key lặp</code> (DATA-IDEMP-001-AC01, EC07), <code>› If-Match lệch</code> (EC01), <code>› tên trùng</code> (EC10), <code>› rollback khi lỗi</code> (EC09, EC16), <code>› lastActivityAt sau lệnh ghi</code> (EC21)</li>
+<li><code>pnpm nx run @sires/workspace:typecheck</code>, <code>pnpm nx run @sires/workspace:lint</code> → đạt</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Bốn operation trả đúng mã và header của hợp đồng; tạo project để lại đúng 1 project, 1 Research Context v1, 1 Conversation <code>project</code>, các dòng outbox và Audit Event trong cùng giao dịch; lỗi giữa chừng không để lại dòng nào.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00044</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00044 · Slice S02 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

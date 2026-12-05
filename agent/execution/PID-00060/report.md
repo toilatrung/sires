@@ -1,6 +1,6 @@
 # PID-00060 — Báo cáo thực thi
 
-**Trạng thái:** Xong — chờ QC
+**Trạng thái:** Xong — đã nghiệm thu (QC đạt; PR #142 merge vào develop 27/11/2026; PO xác nhận 05/12/2026)
 
 - **Ticket:** [PID-00060](../../../docs/tickets/issues/PID-00060/index.html) · **Luồng:** `web/global` · **Giai đoạn:** PH-02 (Xây với mock, D-UI); Hội tụ ở cổng PH-03
 - **Nhánh:** `web/global-pid-00060` (xếp chồng trên `web/global-pid-00037`, PR #141; đã commit) · **PR:** [#142](https://github.com/toilatrung/sires/pull/142)
@@ -86,6 +86,12 @@ Không có.
 - Merge nhánh PID-00037 (#141, head `49ab71c`, đã có #138).
 - Kiểm: `pnpm nx run-many -t lint typecheck test build -p @sires/web` đạt — 27 file test, 206 test (gồm 44 test của PID-00060).
 - Trạng thái: Xong — chờ QC.
+
+## Nghiệm thu — 05/12/2026
+
+- PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
+- PR đã merge vào `develop`: [#142](https://github.com/toilatrung/sires/pull/142) (27/11/2026).
+- Trạng thái trước: `Xong — chờ QC`.
 
 ---
 

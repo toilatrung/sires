@@ -76,8 +76,10 @@
 
 <h2 id="s-5">5. Làm rõ</h2>
 <p>Chưa làm rõ. PO chạy <code>spec-clarify-skill PID-00061</code> khi chuẩn bị giao Dev.</p>
+<h3 id="ghi-chu-pc07">Ghi chú cho lần làm rõ (<a href="../../sign-offs/PC-07-consolidated.html">PC-07</a> C9, PO chốt 04/12/2026)</h3>
+<ul><li>C9: thêm <code>projectId</code> vào payload <code>chatDelta</code> để <code>GET /events?projectId=…</code> lọc được <code>chat.delta</code>; <code>chat.delta</code> không phát lại: <code>Event.id</code> được vắng với loại này, nên nối lại bằng <code>Last-Event-ID</code> không nhận lại các đoạn đã qua, client nối lại thì lấy nội dung đã ghi qua API tin nhắn; thêm loại workflow <code>chat_turn</code> cho F-04 (<a href="../PID-00068/index.html">PID-00068</a>).</li></ul>
 <h3 id="sua-o-nguon">Phải sửa ở nguồn</h3>
-<ul><li>Không có.</li></ul>
+<ul><li>C9: PO sửa hợp đồng bằng <code>contract-updating-skill</code> khi làm rõ PID này: <code>docs/api-design/events/asyncapi.yaml</code> (<code>chatDelta</code> thêm <code>projectId</code>), <code>components/schemas/orchestration.yaml#/Event</code> (<code>id</code> được vắng với <code>chat.delta</code>), <code>orchestration.yaml#/WorkflowType</code> (thêm <code>chat_turn</code>).</li></ul>
 <h3 id="con-mo">Còn mở</h3>
 <ul><li>Không có.</li></ul>
 

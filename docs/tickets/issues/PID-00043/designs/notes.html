@@ -1,0 +1,50 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Điều thiết kế đã chốt khi làm rõ ticket PID-00043.">
+<title>PID-00043 — Ghi chú thiết kế | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00043</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00043</p><h1>PID-00043 — Ghi chú thiết kế</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#du-lieu">Dữ liệu</a></li>
+<li><a href="#api-va-su-kien">API và sự kiện</a></li>
+<li><a href="#giao-dien">Giao diện</a></li>
+<li><a href="#agent-va-model">Agent và model</a></li></ul></details>
+
+<p>Chỉ ghi điều spec mục 4 chưa nói và đã chốt khi làm rõ (<code>H&lt;n&gt;</code>). Mục không có gì thì ghi “Không có”. Quyết định kỹ thuật mới cần ADR → ghi “Phải sửa ở nguồn” trên trang ticket. Chi tiết hiện thực Dev tự quyết ghi ở <code>implement.md</code>, không ghi ở đây.</p>
+<h2 id="du-lieu">Dữ liệu</h2>
+<ul><li>Không bảng, không migration mới: dùng <code>app.agent_model_assignment</code>, <code>app.provider_connection</code>, <code>app.outbox</code> đã có. Dòng <code>analysis</code> A, B lưu riêng (H1); khóa <code>agent_model_assignment_uq</code> là căn cứ ghi đè (PID-00043-AC02).</li>
+<li>Năng lực của model chỉ đọc từ <code>app.provider_connection.available_models</code> (<code>[{id, capabilities[]}]</code>); không có bảng hay nguồn năng lực khác (H3).</li>
+<li><code>capability_warnings</code> lưu lúc ghi; với dòng <code>default</code> tính lại khi tập agent thừa kế đổi (H11).</li>
+<li>Identity có kết nối database lúc chạy lần đầu ở PID này (vai trò <code>sires_identity_app</code>, <code>DATABASE_APP_URL</code>); PID-00042 dùng lại, không tạo thêm (Phải sửa ở nguồn mục 9).</li></ul>
+<h2 id="api-va-su-kien">API và sự kiện</h2>
+<ul><li><code>422 model_capability_missing</code> khi thiếu năng lực bắt buộc, năng lực thiếu nêu trong <code>detail</code> (H2); mã thêm vào hợp đồng ở PR áp dụng PC-08.</li>
+<li>DELETE: 409 khi bỏ gán riêng làm agent thừa kế <code>default</code> không có hoặc thiếu năng lực bắt buộc; DELETE <code>default</code> luôn 409 (H4); mã 409 là <code>action_not_allowed_in_state</code> (hợp đồng sau PR áp dụng PC-08).</li>
+<li>List chỉ trả dòng đã lưu; <code>effective</code> theo H5; không trả <code>sameModelWarning</code> (PID-00085).</li>
+<li>Kết nối không thuộc tài khoản → <code>400 validation_failed</code> (H7); kết nối không Valid → <code>422 model_not_available</code> (H8); agent-core lỗi → <code>500 internal_error</code> (H9); DELETE khi chưa gán → 204 (H10) — phiếu I1–I4 chốt theo đề xuất theo ủy quyền của PO (PC-08), chờ PO xem lại.</li>
+<li>Sự kiện: chỉ <code>audit.recorded</code> qua outbox; không phát sự kiện đổi gán model — planning tính readiness RC-08 mỗi lần kiểm readiness qua <code>getAgentSetup</code> (H14, <a href="../../../../overview/sections/20-assumptions-constraints-and-open-questions.html#oq-130">OQ-130</a>, PO chốt ở PC-08; Phải sửa ở nguồn mục 10).</li></ul>
+<h2 id="giao-dien">Giao diện</h2>
+<ul><li>Không có (màn Settings › Agent Models thuộc web, <a href="../../PID-00036/index.html">PID-00036</a>; màn đã dùng danh sách chỉ dòng đã lưu, khớp H5).</li></ul>
+<h2 id="agent-va-model">Agent và model</h2>
+<ul><li>Năng lực agent cần lấy từ <code>requiredCapabilities</code>, <code>recommendedCapabilities</code> của registry (<code>listAgentDefinitions</code>); identity không tự suy từ <code>tools</code> và không giữ danh sách năng lực riêng.</li>
+<li>Model chưa xác định năng lực coi là thiếu (H3, kiến trúc 8.3); tên năng lực ngoài enum <code>ModelInfo.capabilities</code> coi là thiếu (EC23) tới khi hợp đồng có enum dùng chung (Phải sửa ở nguồn mục 6).</li>
+<li>Không gọi model, không qua Model Gateway; không tự đổi provider hay model (INT-PROVIDER-004).</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00043</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00043 · Ghi chú thiết kế · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

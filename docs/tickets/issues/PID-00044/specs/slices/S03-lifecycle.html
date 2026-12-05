@@ -1,0 +1,54 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S03 của ticket PID-00044: lưu trữ, mở lại, xóa mềm, khôi phục.">
+<title>S03 — Lưu trữ, mở lại, xóa mềm, khôi phục | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00044</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00044</p><h1>S03 — Lưu trữ, mở lại, xóa mềm, khôi phục</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây. Slice này hiện thực <code>archiveProject</code>, <code>unarchiveProject</code>, <code>deleteProject</code>, <code>restoreProject</code> và <code>listProjects?status=deleted</code>. Kiểm Workflow hoạt động gọi cổng của S01; ở slice này test dùng bản giả, bản sao thật nối ở S07. Purge sau hạn không làm ở đây (<a href="../../../PID-00138/index.html">PID-00138</a>, H4).</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PID-00044-AC01 (phần mở lại), PID-00044-AC02, DATA-STATE-001-AC03, PROJ-CRUD-003-AC05 (phần xem, danh sách, sự kiện), PROJ-CRUD-003-AC06, NFR-RET-002-AC01 (phần workspace)</td></tr>
+<tr><th scope="row">Output spec</th><td>O1, O2, O3</td></tr>
+<tr><th scope="row">Bước spec</th><td>B3</td></tr>
+<tr><th scope="row">Edge case</th><td>EC03, EC04, EC05, EC06, EC07, EC08, EC11, EC12, EC16, EC17, EC19 (phần cổng, bản giả), EC21 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01, S02</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Bốn operation trong <code>apps/workspace/src/projects/</code>. <code>archiveProject</code>, <code>deleteProject</code> có <code>x-apr: APR-08</code>: chỉ nhận token <code>act.type = researcher</code> do gateway ký (guard của <code>@sires/platform</code>), sai → 403 <code>caller_not_allowed</code> (EC11); <code>Idempotency-Key</code> bắt buộc (EC07). <code>unarchiveProject</code>, <code>restoreProject</code> không có <code>Idempotency-Key</code> trong hợp đồng: gọi lặp trả 409 <code>invalid_transition</code>, không có sự kiện thứ hai (EC08).</li>
+<li>Trước lưu trữ và xóa: hỏi cổng Workflow hoạt động của S01; lớn hơn 0 → 409 <code>active_workflow_exists</code>, không đổi, không sự kiện (EC19, bản giả trong test).</li>
+<li>Áp quy tắc của S01 (EC03, EC05, EC06). Thời điểm hiện tại lấy từ nguồn thời gian tiêm được của service và truyền vào cả lệnh ghi lẫn truy vấn danh sách (không dùng <code>now()</code> của database), để đồng hồ giả áp cho <code>restoreProject</code> và <code>listProjects?status=deleted</code> (H4).</li>
+<li>Mỗi lệnh thành công, trong một giao dịch: cập nhật dòng (<code>row_version</code> + 1), <code>writeEvent</code> <code>project.lifecycle_changed</code> với <code>data.change</code> = <code>archived</code>, <code>unarchived</code>, <code>deleted</code> hoặc <code>restored</code>, <code>data.status</code>, và <code>data.purgeAfter</code> khi <code>deleted</code>; routing key <code>project.lifecycle_changed.&lt;change&gt;</code>; aggregate <code>research_project</code> với version = <code>row_version</code> sau thay đổi (EC16). Audit Event: lưu trữ (APR-08) và mở lại theo project; xóa và khôi phục là Audit Event cấp tài khoản, actor Researcher (EC17).</li>
+<li>Hook nội bộ khi vòng đời project đổi (H3): một điểm gọi trong workspace, chạy trong cùng giao dịch với (project, change), để <a href="../../../PID-00064/index.html">PID-00064</a> gắn việc chuyển Pending Action Open sang Expired và phát <code>pending_action.changed</code>. PID này chỉ tạo điểm gọi và test rằng nó được gọi đúng một lần mỗi lệnh thành công, không gọi khi lệnh lỗi (N2).</li>
+<li>Project đã xóa mềm: <code>getProject</code>, <code>updateProject</code>, <code>archiveProject</code>, <code>unarchiveProject</code>, <code>deleteProject</code> → 404 <code>not_found</code>; <code>listProjects</code> không có <code>status</code> bỏ qua project đó; <code>listProjects?status=deleted</code> chỉ trả project có <code>purge_after</code> &gt; thời điểm hiện tại, kèm <code>deletedAt</code>, <code>purgeAfter</code>, <code>statusBeforeDeletion</code> (EC04, <a href="../../../../../database/sections/04-identity-gateway-workspace.html#s-4-3">database 4.3</a>).</li>
+<li><code>restoreProject</code>: đã xóa và còn hạn → về <code>status_before_deletion</code>, xóa <code>deleted_at</code>, <code>purge_after</code>, <code>status_before_deletion</code>, phát <code>restored</code>; hết hạn → 409 <code>restore_window_expired</code>, không đổi, không sự kiện (EC05); chưa xóa → 409 <code>invalid_transition</code> (EC03); không có hay khác tài khoản → 404 (EC12). Trạng thái “chờ purge” là suy ra (hết hạn mà chưa purge), không có cột (H4).</li>
+<li>Cập nhật <code>last_activity_at</code> theo H8 (EC21). Test trong <code>apps/workspace/src/projects/projects.spec.ts</code>.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/workspace:test</code> → đạt</li>
+<li>Test: <code>apps/workspace/src/projects/projects.spec.ts › mở lại project Archived</code> (PID-00044-AC01), <code>› khôi phục quá hạn và trong hạn</code> (PID-00044-AC02, DATA-STATE-001-AC03, EC05, EC06), <code>› xóa mềm ẩn project</code> (PROJ-CRUD-003-AC05, EC04), <code>› khôi phục sau 10 ngày</code> (PROJ-CRUD-003-AC06), <code>› khôi phục ngay sau khi xóa</code> (NFR-RET-002-AC01), <code>› chuyển sai trạng thái</code> (EC03), <code>› token không phải Researcher qua gateway</code> (EC11), <code>› lặp mở lại và khôi phục</code> (EC08), <code>› audit xóa và khôi phục cấp tài khoản</code> (EC17), <code>› hook vòng đời được gọi</code> (H3), <code>› còn workflow hoạt động (bản giả)</code> (EC19)</li>
+<li><code>pnpm nx run @sires/workspace:typecheck</code>, <code>pnpm nx run @sires/workspace:lint</code> → đạt</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Bốn lệnh đúng hợp đồng; mỗi lệnh thành công có đúng một dòng outbox với <code>change</code> đúng, lệnh lỗi không có dòng nào; test khôi phục chạy bằng đồng hồ giả qua cả hai mốc (t0 + 5 ngày, t0 + 31 ngày).</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00044</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00044 · Slice S03 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

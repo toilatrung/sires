@@ -253,6 +253,60 @@
             schema: { $ref: ../components/schemas/orchestration.yaml#/DebugTranscript }
       '404': { $ref: ../components/responses.yaml#/NotFound }
 
+/usage:
+  get:
+    tags: [Orchestration]
+    operationId: getUsageSummary
+    summary: Usage tổng hợp theo project, Task, agent, Provider Connection và khoảng thời gian
+    description: |
+      Usage tổng hợp của tài khoản (NFR-USAGE-002), do orchestration (sở hữu Agent Run và usage, kiến trúc 3) tính từ
+      `usage` của các Agent Run, không cộng ở trình duyệt. Tập Agent Run được cộng: mọi Agent Run của tài khoản đã kết
+      thúc (Succeeded, Failed, Cancelled; có `endedAt`), kể cả Agent Run `discarded` vì usage đã phát sinh ở provider,
+      khớp mọi bộ lọc gửi kèm; Agent Run còn Pending hay Running chưa được cộng. Thời gian lọc theo `endedAt`: `from` tính
+      cả mốc, `to` không tính mốc; bỏ trống `from` là từ đầu, bỏ trống `to` là tới hiện tại; `from` ≥ `to` trả
+      `400 validation_failed`. Mã lọc (`projectId`, `taskId`, `providerConnectionId`) không thuộc tài khoản cho kết quả
+      rỗng (tổng bằng 0), không trả `404`, như `listWorkflows`.
+
+      `groupBy` chia tập Agent Run theo một chiều (`UsageGroupBy`); cộng các nhóm bằng `total`, sai lệch 0
+      (NFR-USAGE-002-AC01). Quy tắc cộng như `UsageTotal`: không ước tính, `noData` của Agent Run không thành số 0 ước
+      lượng mà được đếm ở `noDataAgentRunCount` (NFR-USAGE-001). Chi phí ước tính theo bảng giá không có ở đây (NFR-USAGE-003).
+
+      Đặt ở `paths/14-…` cạnh Agent Run vì mục 16 (NFR) không có file `paths/` riêng và orchestration là service sở hữu;
+      gateway định tuyến theo tag `Orchestration`. Thêm 04/12/2026 (PO chốt PC-07 F2, phương án A; PID-00059 I1).
+    x-requirements: [NFR-USAGE-002, NFR-USAGE-001]
+    x-priority: P1
+    parameters:
+      - $ref: ../components/parameters.yaml#/ProjectIdFilter
+      - name: taskId
+        in: query
+        schema: { $ref: ../components/schemas/common.yaml#/Id }
+      - name: agent
+        in: query
+        description: Agent của Agent Run; `analysis` gồm cả hai instance A, B.
+        schema: { $ref: ../components/schemas/common.yaml#/AgentName }
+      - name: providerConnectionId
+        in: query
+        schema: { $ref: ../components/schemas/common.yaml#/Id }
+      - name: from
+        in: query
+        description: Mốc đầu (tính cả mốc) theo `AgentRun.endedAt`.
+        schema: { type: string, format: date-time }
+      - name: to
+        in: query
+        description: Mốc cuối (không tính mốc) theo `AgentRun.endedAt`.
+        schema: { type: string, format: date-time }
+      - name: groupBy
+        in: query
+        description: Chiều nhóm; bỏ trống thì chỉ trả `total`.
+        schema: { $ref: ../components/schemas/orchestration.yaml#/UsageGroupBy }
+    responses:
+      '200':
+        description: Tổng usage và các nhóm (khi có `groupBy`).
+        content:
+          application/json:
+            schema: { $ref: ../components/schemas/orchestration.yaml#/UsageSummary }
+      '400': { $ref: ../components/responses.yaml#/BadRequest }
+
 /projects/{projectId}/shared-context:
   parameters:
     - $ref: ../components/parameters.yaml#/ProjectId
@@ -590,6 +644,16 @@
     tags: [Audit]
     operationId: listProjectAuditEvents
     summary: Activity and History của project
+    description: |
+      Lọc theo đối tượng, loại actor, nhóm sự kiện (`category`: Phê duyệt, Thay đổi, Quyết định, Sự kiện agent) và thời
+      gian (CTX-AUDIT-001). Lọc `category` chạy ở server theo bảng action → category PO duyệt ở OQ-124 (xét `apr` trước,
+      rồi `action` kèm loại actor — `AuditEvent.category`), nên mọi nơi lọc cho cùng kết quả. Thêm lọc `category`
+      04/12/2026 (PO chốt PC-07 F3; PID-00059 I2; bảng PO chốt 05/12/2026, PC-08 mục 00045.C2).
+      Ngoại lệ của NFR-ISOL-001 (chốt 04/12/2026, PID-00045 H3; PC-08): `projectId` không thuộc tài khoản hoặc không tồn
+      tại trả `200` với trang rỗng, không `404` — audit lọc theo tài khoản bằng RLS và không giữ dữ liệu project, nên không
+      lộ project có tồn tại hay không. Sự kiện của project đã xóa mềm vẫn trả tới khi purge.
+      Thời gian lọc theo `at`: `from` tính cả mốc, `to` không tính mốc; bỏ trống là không giới hạn phía đó; `from` ≥ `to`
+      trả `400 validation_failed`, như `getUsageSummary` (chốt theo đề xuất, PO ủy quyền 04/12/2026; PC-08 mục 00045.I2).
     x-requirements: [CTX-AUDIT-001, DATA-AUDIT-001]
     x-priority: P0
     parameters:
@@ -602,8 +666,15 @@
       - name: actorType
         in: query
         schema: { type: string, enum: [researcher, agent, system] }
-      - { name: from, in: query, schema: { type: string, format: date-time } }
-      - { name: to, in: query, schema: { type: string, format: date-time } }
+      - $ref: ../components/parameters.yaml#/AuditEventCategoryFilter
+      - name: from
+        in: query
+        description: Mốc đầu (tính cả mốc) theo `at`.
+        schema: { type: string, format: date-time }
+      - name: to
+        in: query
+        description: Mốc cuối (không tính mốc) theo `at`; `from` ≥ `to` trả `400`.
+        schema: { type: string, format: date-time }
       - $ref: ../components/parameters.yaml#/Limit
       - $ref: ../components/parameters.yaml#/Cursor
     responses:
@@ -618,6 +689,7 @@
                     items:
                       type: array
                       items: { $ref: ../components/schemas/orchestration.yaml#/AuditEvent }
+      '400': { $ref: ../components/responses.yaml#/BadRequest }
 
 /projects/{projectId}/audit-events/export:
   parameters:
@@ -626,7 +698,10 @@
     tags: [Audit]
     operationId: exportProjectAuditEvents
     summary: Export audit trail của một project (JSON hoặc CSV)
-    description: Chỉ event của project này, không gồm event cấp tài khoản; không chứa API key. Ghi AuditEvent cho thao tác export.
+    description: |
+      Chỉ event của project này, không gồm event cấp tài khoản; không chứa API key. Ghi AuditEvent cho thao tác export.
+      JSON và CSV cùng tập trường (CTX-AUDIT-002), kể cả `category` (cột rỗng khi sự kiện chưa có nhóm). Không lọc theo
+      `category`: export gồm mọi Audit Event của project (CTX-AUDIT-002). Thêm `category` 04/12/2026 (PO chốt PC-07 F3).
     x-requirements: [CTX-AUDIT-002, NFR-RET-008]
     x-priority: P1
     parameters:
@@ -657,7 +732,12 @@
       LIB-LIFECYCLE-001-AC04 “lịch sử trạng thái, người thực hiện và lý do”): `objectType = reference`, `objectId` = mã
       reference; mỗi Audit Event có người (`actor`), thời điểm (`at`), chuyển trạng thái (`fromState`, `toState`), phiên bản
       metadata (`objectVersion`), lý do (thu hồi, từ chối, duyệt lại) trong `summary`. Thêm lọc 27/11/2026 (chốt theo đề xuất,
-      PO ủy quyền 26/11/2026; PID-00098 mục 7).
+      PO ủy quyền 26/11/2026; PID-00098 mục 7). Lọc nhóm sự kiện `category` như `listProjectAuditEvents`, thêm 04/12/2026
+      (PO chốt PC-07 F3).
+      Chỉ trả Audit Event không có `projectId` (Audit Event của tài nguyên cấp tài khoản thuộc account, CTX-AUDIT-001):
+      service nguồn phát sự kiện của tài nguyên cấp tài khoản (reference trong Trusted Library, Provider Connection,
+      Settings) không kèm `projectId`; sự kiện có `projectId` đọc qua `listProjectAuditEvents` (chốt 04/12/2026, PID-00045
+      H2; PC-08). Biên `from`, `to` và `400` như `listProjectAuditEvents`.
     x-requirements: [CTX-AUDIT-001, UX-REF-003, LIB-LIFECYCLE-001]
     x-priority: P0
     parameters:
@@ -670,8 +750,15 @@
       - name: actorType
         in: query
         schema: { type: string, enum: [researcher, agent, system] }
-      - { name: from, in: query, schema: { type: string, format: date-time } }
-      - { name: to, in: query, schema: { type: string, format: date-time } }
+      - $ref: ../components/parameters.yaml#/AuditEventCategoryFilter
+      - name: from
+        in: query
+        description: Mốc đầu (tính cả mốc) theo `at`.
+        schema: { type: string, format: date-time }
+      - name: to
+        in: query
+        description: Mốc cuối (không tính mốc) theo `at`; `from` ≥ `to` trả `400`.
+        schema: { type: string, format: date-time }
       - $ref: ../components/parameters.yaml#/Limit
       - $ref: ../components/parameters.yaml#/Cursor
     responses:
@@ -686,6 +773,7 @@
                     items:
                       type: array
                       items: { $ref: ../components/schemas/orchestration.yaml#/AuditEvent }
+      '400': { $ref: ../components/responses.yaml#/BadRequest }
 
 /events:
   get:

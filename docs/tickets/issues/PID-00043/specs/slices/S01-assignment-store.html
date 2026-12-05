@@ -1,0 +1,53 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S01 của ticket PID-00043.">
+<title>S01 — Lưu gán model: schema, ghi đè theo khóa duy nhất, RLS, Audit Event | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00043</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00043</p><h1>S01 — Lưu gán model: schema, ghi đè theo khóa duy nhất, RLS, Audit Event</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PID-00043-AC02 (phần lưu; phần API ở S03)</td></tr>
+<tr><th scope="row">Output spec</th><td>O5, O9, phần lưu của O1, test của O3</td></tr>
+<tr><th scope="row">Bước spec</th><td>B2, B5</td></tr>
+<tr><th scope="row">Edge case</th><td>EC05, EC06, EC11, EC19, EC21 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>— (<a href="../../../PID-00002/index.html">PID-00002</a>, <a href="../../../PID-00004/index.html">PID-00004</a>, <a href="../../../PID-00016/index.html">PID-00016</a> đã merge vào <code>develop</code>)</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Khai bảng Drizzle <code>agent_model_assignment</code> và <code>provider_connection</code> (các cột cần đọc: <code>id</code>, <code>account_id</code>, <code>test_status</code>, <code>available_models</code>) trong schema <code>app</code>, đúng tên cột và kiểu của <code>docs/database/ddl/identity.sql</code> — file: <code>apps/identity/src/db/schema.ts</code> (có sẵn, đang rỗng; PID-00016 H6). Không tạo migration: bảng đã có trong <code>apps/identity/migrations/0000_init.sql</code>; không chạy <code>drizzle-kit generate</code> cho hai bảng này.</li>
+<li>Kết nối database lúc chạy của identity: một Drizzle database cho vai trò <code>sires_identity_app</code> từ biến <code>DATABASE_APP_URL</code> (thiếu hoặc sai dạng thì service không khởi động, thông báo nêu tên biến, không nêu giá trị), đóng pool khi ứng dụng dừng — file: <code>apps/identity/src/db/database.module.ts</code> (tạo mới; mẫu <code>apps/planning/src/db/database.module.ts</code>). Không cần vai trò <code>_system</code> trong PID này.</li>
+<li>Repository gán model, mọi truy vấn chạy trong <code>withAccountTransaction</code> của <code>@sires/platform</code>: đọc các dòng của tài khoản; ghi bằng một câu <code>INSERT … ON CONFLICT ON CONSTRAINT agent_model_assignment_uq DO UPDATE</code> (cùng <code>id</code>, <code>created_at</code>, <code>created_by</code> giữ nguyên; <code>updated_at</code>, <code>updated_by</code> theo actor; <code>row_version</code> do trigger tăng); xóa theo (agent, instance); đọc <code>available_models</code>, <code>test_status</code> của một kết nối — file: <code>apps/identity/src/agent-models/</code> (tạo mới; tên file Dev chọn).</li>
+<li>Mỗi lệnh ghi thành công gọi <code>emitAudit</code> trong cùng giao dịch: <code>producer = identity</code>, actor Researcher (<code>accountId</code> từ token), <code>objectType = agent_model_assignment</code>, <code>objectId</code> là <code>id</code> của dòng, <code>objectVersion</code> là <code>row_version</code> sau khi ghi, <code>apr = APR-09</code>; <code>action</code> theo mẫu <code>&lt;objectType&gt;.&lt;động từ&gt;</code> của <code>AuditInput</code> (tên cụ thể Dev đặt, ghi <code>implement.md</code>; bảng category là OQ-124, N12); <code>summary</code> chỉ có agent, instance, model.</li>
+<li>Test tích hợp với <code>startIdentityPostgres</code> của <code>apps/identity/src/db/database.testkit.ts</code>: dựng database bằng migration, seed <code>app.account</code> và <code>app.provider_connection</code> (Valid, <code>available_models</code> cho trước) bằng vai trò có quyền, chạy repository bằng vai trò <code>_app</code> — file: <code>apps/identity/src/agent-models/agent-models.spec.ts</code> (tạo mới).</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/identity:test</code> → đạt (cần Docker)</li>
+<li><code>pnpm nx run @sires/identity:typecheck</code>, <code>pnpm nx run @sires/identity:lint</code> → đạt</li>
+<li>Test: <code>apps/identity/src/agent-models/agent-models.spec.ts › AC02 gán lần hai cập nhật</code> (PID-00043-AC02, phần repository; EC05)</li>
+<li>Test: <code>› hai lệnh gán đồng thời</code> (EC06), <code>› FK chặn xóa kết nối đang gán</code> (EC11), <code>› cách ly tài khoản</code> (EC19), <code>› Audit Event cùng giao dịch</code> (EC21)</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Ghi hai lần cùng (tài khoản, agent, instance) còn đúng một dòng, cùng <code>id</code>, <code>row_version = 2</code>; hai lệnh ghi đồng thời không lỗi trùng khóa; tài khoản khác không đọc, không ghi đè được; mỗi lệnh ghi thành công có đúng một dòng outbox <code>audit.recorded</code> trong cùng giao dịch và rollback thì không còn gì.</li>
+<li>Thiếu <code>DATABASE_APP_URL</code> thì identity không khởi động, thông báo nêu tên biến.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00043</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00043 · Slice S01 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

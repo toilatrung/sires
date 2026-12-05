@@ -1,0 +1,52 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S06 của ticket PID-00049.">
+<title>S06 — Yêu cầu Orchestrator lập Plan: requestPlanProposal và plan.generation_requested | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00049</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00049</p><h1>S06 — Yêu cầu Orchestrator lập Plan: requestPlanProposal và plan.generation_requested</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>DATA-IDEMP-001-AC01 (phần planning), PLAN-REVIEW-001-AC03 (phần <code>requestPlanProposal</code>)</td></tr>
+<tr><th scope="row">Output spec</th><td>O1 (<code>requestPlanProposal</code>), O3 (<code>plan.generation_requested</code>), O4</td></tr>
+<tr><th scope="row">Bước spec</th><td>B6</td></tr>
+<tr><th scope="row">Edge case</th><td>EC02, EC15, EC16</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01, S03; <strong>chặn bởi</strong> Phải sửa ở nguồn (<a href="../../index.html#sua-o-nguon">trang ticket</a>, H4): hợp đồng <code>requestPlanProposal</code> phải trả 202 với <code>{requestId}</code> thay <code>WorkflowAccepted</code> trước khi làm. Dừng slice tới khi PO sửa hợp đồng bằng contract-updating-skill và type được sinh lại; hết chặn khi PR áp dụng PC-08 merge (05/12/2026).</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Sau khi hợp đồng đã sửa: controller <code>requestPlanProposal</code> theo hợp đồng mới, có <code>Idempotency-Key</code> (gửi lại cùng khóa trả cùng <code>requestId</code>, không phát lần hai; khác body → 422 — EC15, DATA-IDEMP-001-AC01).</li>
+<li>Kiểm: project Active (Archived → <code>409 project_archived</code>, xóa mềm hoặc chưa có Research Plan → 404 — EC16); không có version mở (→ <code>409 open_plan_version_exists</code>, EC02, PLAN-REVIEW-001-AC03); <code>basedOnVersionId</code> nếu có phải thuộc Plan (khác → 400). Không kiểm thông tin thiết yếu của Research Context (H4).</li>
+<li>Cùng giao dịch: sinh <code>requestId</code> (UUIDv7), ghi outbox <code>plan.generation_requested</code> với <code>requestId</code>, <code>mode</code> (<code>initial</code> khi chưa có baseline và không có <code>basedOnVersionId</code>, ngược lại <code>revise</code>), <code>basedOnVersionId</code> (mặc định baseline), <code>instructions</code>; Audit Event của yêu cầu (actor Researcher). Trả 202 với <code>requestId</code>.</li>
+<li>Không tạo Workflow, không chờ orchestration: orchestration dùng <code>requestId</code> làm <code>Workflow.idempotencyKey</code>; web theo dõi qua <code>workflow.created</code> hoặc <code>listWorkflows</code> (H4). Hai yêu cầu khác khóa khi chưa có Draft được phát cả hai; Draft thứ hai do agent gửi nhận 409 ở S07 (EC02).</li>
+<li>Test tích hợp trong <code>apps/planning/src/plans/plans.spec.ts</code>, kiểm dòng outbox.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/planning:test</code> → đạt (cần Docker)</li>
+<li><code>pnpm nx run @sires/planning:typecheck</code>, <code>pnpm nx run @sires/planning:lint</code> → đạt</li>
+<li>Test: <code>plans.spec.ts › yêu cầu Plan hai lần cùng khóa</code> (DATA-IDEMP-001-AC01), <code>› yêu cầu Plan khi đã có Draft</code> (PLAN-REVIEW-001-AC03, EC02), <code>› yêu cầu Plan khi project lưu trữ</code> (EC16), <code>› mode initial và revise</code></li>
+<li><code>node scripts/development/check-tracks.mjs --base origin/develop</code> → chỉ luồng <code>planning</code></li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Hợp đồng đã sửa theo H4; <code>requestPlanProposal</code> trả 202 <code>{requestId}</code> và phát đúng một <code>plan.generation_requested</code> mỗi khóa idempotency; mọi test ở dòng trên đạt.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00049</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00049 · Slice S06 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

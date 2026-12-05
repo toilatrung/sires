@@ -1,0 +1,56 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S04 của ticket PID-00043.">
+<title>S04 — Quy tắc năng lực, cấu hình default, 409 khi bỏ gán | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00043</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00043</p><h1>S04 — Quy tắc năng lực, cấu hình <code>default</code>, 409 khi bỏ gán</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PID-00043-AC01, AGENT-PROVIDER-003-AC02, AGENT-PROVIDER-003-AC04, INT-PROVIDER-002-AC01</td></tr>
+<tr><th scope="row">Output spec</th><td>O1 (quy tắc năng lực), test của O3</td></tr>
+<tr><th scope="row">Bước spec</th><td>B2, B5</td></tr>
+<tr><th scope="row">Edge case</th><td>EC01, EC02, EC03, EC13, EC14, EC15, EC22, EC23, EC24, EC25 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S02, S03; chặn bởi <a href="../../index.html#sua-o-nguon">Phải sửa ở nguồn</a> mục 1 (mã <code>422 model_capability_missing</code> trong hợp đồng), mục 2 (mã <code>409 action_not_allowed_in_state</code> và mô tả 409 của DELETE), mục 3 (mã mới trong <code>libs/ts/platform/src/errors/catalog.ts</code>) — cả ba làm ở PR áp dụng PC-08; hết chặn khi PR áp dụng PC-08 merge (05/12/2026). Làm được trước khi PR đó merge: bước 1, 3 (cảnh báo khuyến nghị, AGENT-PROVIDER-003-AC04), phần cảnh báo của bước 4, bước 6, 7, 8. EC25 theo H11 (phiếu <a href="../../others/issues.html#i5">I5</a> chốt theo đề xuất).</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Hàm thuần kiểm năng lực — file: <code>apps/identity/src/agent-models/</code> (tạo mới): đầu vào là định nghĩa agent (registry, S02) và mục model trong <code>available_models</code> (<code>{id, capabilities[]}</code>); năng lực của model là <code>capabilities</code> của mục đó; mục không có <code>capabilities</code> hoặc có <code>verified = false</code> coi là không có năng lực nào (H3, EC03); tên năng lực của agent không thuộc enum <code>ModelInfo.capabilities</code> vẫn so như chuỗi và vì vậy luôn thiếu, ghi log cảnh báo (EC23); kết quả là danh sách năng lực bắt buộc thiếu và danh sách năng lực khuyến nghị thiếu. Nguồn năng lực của agent là <code>requiredCapabilities</code>, <code>recommendedCapabilities</code> của registry; identity không tự suy từ <code>tools</code>.</li>
+<li>PUT gán riêng: còn năng lực bắt buộc thiếu → <code>422 model_capability_missing</code> (H2), <code>detail</code> nêu năng lực thiếu; không ghi dòng, không Audit Event (PID-00043-AC01, EC01). Mã có trong <code>ErrorCode</code> và <code>catalog.ts</code> khi PR áp dụng PC-08 merge (Phải sửa ở nguồn mục 1, 3); nhánh làm việc chưa có mã thì dừng ở bước này, ghi “Bị chặn” trong <code>report.md</code>, không tự đặt mã hay dùng tạm mã khác.</li>
+<li>Thiếu năng lực khuyến nghị → vẫn lưu, <code>capability_warnings</code> một mục <code>{capability, message}</code> cho mỗi năng lực thiếu (<code>message</code> tiếng Việt ngắn, không chứa key), trả trong 200 (AGENT-PROVIDER-003-AC04, EC02).</li>
+<li>PUT <code>default</code> (H4, EC13): tập agent thừa kế = mọi định nghĩa trong registry chưa có dòng gán riêng (<code>analysis</code> tính A, B riêng theo <code>instances</code>); thiếu năng lực bắt buộc của bất kỳ agent nào → 422 cùng mã ở bước 2, <code>detail</code> nêu từng agent và năng lực thiếu; thiếu năng lực khuyến nghị → <code>capability_warnings</code> của dòng <code>default</code>, <code>message</code> nêu agent.</li>
+<li>DELETE (H4): gán riêng khi chưa có dòng <code>default</code>, hoặc <code>default</code> thiếu năng lực bắt buộc của agent đó (instance đó với <code>analysis</code>) → <code>409 action_not_allowed_in_state</code> (Phải sửa ở nguồn mục 2), dòng giữ nguyên, không Audit Event (EC14); <code>agent = default</code> → luôn 409 (EC15). Kiểm theo năng lực của model <code>default</code> trong <code>available_models</code> hiện tại của kết nối.</li>
+<li>Đồng thời (EC24): PUT <code>default</code>, PUT gán riêng, DELETE gán riêng cùng tài khoản giữ một khóa theo tài khoản trước khi đọc tập agent thừa kế và dòng <code>default</code> (ví dụ <code>pg_advisory_xact_lock</code> theo <code>account_id</code>; cách khóa Dev chọn, ghi <code>implement.md</code>), để không có lúc nào cấu hình hiệu lực thiếu năng lực bắt buộc.</li>
+<li>Cảnh báo của <code>default</code> khi tập agent thừa kế đổi (EC25, H11): PUT gán riêng và DELETE gán riêng thành công tính lại <code>capability_warnings</code> của dòng <code>default</code> trong cùng giao dịch theo tập agent thừa kế mới (không ghi Audit Event riêng cho việc này).</li>
+<li>Registry lỗi khi cần kiểm (EC22): không lưu, không xóa, <code>500 internal_error</code> (H9); không bỏ qua bước kiểm.</li>
+<li>Test với stub registry có năng lực bắt buộc, khuyến nghị cho trước — file: <code>apps/identity/src/agent-models/agent-models.spec.ts</code>.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/identity:test</code> → đạt (cần Docker)</li>
+<li><code>pnpm nx run @sires/identity:typecheck</code> → đạt khi type sinh lại có <code>model_capability_missing</code> và <code>catalog.ts</code> đã có mã đó (PR áp dụng PC-08)</li>
+<li>Test: <code>apps/identity/src/agent-models/agent-models.spec.ts › AC01 thiếu năng lực bắt buộc bị chặn</code> (PID-00043-AC01, AGENT-PROVIDER-003-AC02, INT-PROVIDER-002-AC01), <code>› AC04 thiếu năng lực khuyến nghị chỉ cảnh báo</code> (AGENT-PROVIDER-003-AC04, INT-PROVIDER-002-AC01)</li>
+<li>Test: <code>› model chưa xác định năng lực</code> (EC03), <code>› default kiểm theo agent thừa kế</code> (EC13), <code>› bỏ gán giữ cấu hình hiệu lực hợp lệ</code> (EC14), <code>› không bỏ được default</code> (EC15), <code>› agent-core lỗi</code> (EC22), <code>› năng lực lạ</code> (EC23), <code>› default và bỏ gán đồng thời</code> (EC24), <code>› cảnh báo của default theo agent thừa kế</code> (EC25)</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Không lệnh PUT hay DELETE nào để lại cấu hình hiệu lực (gán riêng hoặc <code>default</code> mà agent thừa kế) thiếu năng lực bắt buộc của agent; thiếu năng lực khuyến nghị chỉ sinh cảnh báo; <code>422 model_capability_missing</code> và <code>409 action_not_allowed_in_state</code> đúng hợp đồng; mọi test của slice đạt.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00043</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00043 · Slice S04 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

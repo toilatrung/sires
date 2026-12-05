@@ -1,0 +1,52 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Điều thiết kế đã chốt khi làm rõ ticket PID-00052.">
+<title>PID-00052 — Ghi chú thiết kế | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00052</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00052</p><h1>PID-00052 — Ghi chú thiết kế</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#du-lieu">Dữ liệu</a></li>
+<li><a href="#api-va-su-kien">API và sự kiện</a></li>
+<li><a href="#giao-dien">Giao diện</a></li>
+<li><a href="#agent-va-model">Agent và model</a></li></ul></details>
+
+<p>Điều thiết kế đã chốt khi làm rõ (04/12/2026), mỗi điều dẫn câu trả lời <code>H&lt;n&gt;</code> ở <a href="../index.html#s-5">trang ticket mục 5</a> hoặc nguồn. Không thay hợp đồng, DDL; chỗ nguồn lệch ghi ở Phải sửa ở nguồn.</p>
+<h2 id="du-lieu">Dữ liệu</h2>
+<ul><li>Không bảng, cột, migration mới. Drizzle schema chỉ khai bảng PID dùng (PID-00029 H2).</li>
+<li><code>status_reason</code>: lý do Researcher nhập khi loại; <code>reference_revoked</code>, <code>reference_deleted</code> khi Stale; <code>null</code> khi khôi phục.</li>
+<li>Bản sao khi <code>reference.deleted</code>: giữ dòng, <code>approval_status = Deleted</code>, <code>source_version</code> của sự kiện; scope Removed (H6). Giá trị <code>Deleted</code> chỉ dùng trong bản sao research (cột không có CHECK).</li>
+<li>Lý do needs review của claim: <code>reference_revoked</code> (sourceType <code>reference</code>) khi thu hồi; <code>evidence_stale</code> khi reference bị xóa; <code>evidence_excluded</code> khi loại (<code>Claim.needsReviewReasons</code>). Thêm một mục mỗi lần, giữ mục cũ.</li>
+<li><code>location</code> khi ghi từ lô: <code>{page, paragraph, charStart, charEnd}</code> lấy từ <code>verifyQuotes</code>, đếm code point trên văn bản trang, cùng gốc với vị trí của chunk (PC-07 C7, PID-00051 H9); quote nguyên văn = văn bản chunk từ <code>charStart − chunk.charStart</code> tới <code>charEnd − chunk.charStart</code> (code point).</li>
+<li><code>before</code>, <code>after</code>: văn bản chunk trước và sau đoạn quote, cắt theo code point (H5); không có vị trí thì tìm quote trong văn bản chunk.</li>
+<li>Đổi vị trí code point và cắt chuỗi (quote nguyên văn, <code>before</code>, <code>after</code>): dùng hàm dùng chung trong <code>libs/ts/contracts</code> của <a href="../../PID-00163/index.html">PID-00163</a> luồng contracts (H11, PO chốt ở PC-08 05/12/2026), không tự viết trong <code>apps/research</code>.</li></ul>
+<h2 id="api-va-su-kien">API và sự kiện</h2>
+<ul><li>Lỗi knowledge khi truy xuất, ghi lô → <code>500 internal_error</code>, không ghi, không lưu idempotency key (H7). Lỗi khi đọc ngữ cảnh → 200 thiếu trường (H5).</li>
+<li>Lô ghi khi project Archived → mọi mục <code>project_archived</code>, 201 (H9); xóa mềm, chưa có bản sao → 404.</li>
+<li>Ứng viên truy xuất bị lọc lại theo bản sao research (H8); <code>referenceIds</code> chỉ thu hẹp.</li>
+<li><code>research.object_status_changed</code> cho claim needs review: <code>fromState = toState = approvalStatus</code> hiện tại, <code>needsReview = true</code> (H1; <code>StateChange</code> bắt buộc <code>toState</code>). Routing key theo <code>eventRoutingKey</code> của thư viện nền.</li>
+<li>Action của Audit Event: <code>evidence.excluded</code>, <code>evidence.restored</code>, <code>evidence.cross_account_denied</code> (mẫu <code>đối tượng.động từ</code> như <code>reference.revoked</code>); bảng action → category của audit chưa có ba action này, sự kiện vẫn ghi (PC-07 F3).</li>
+<li>Phát hiện reference khác tài khoản ở lô ghi: đọc tồn tại của <code>referenceId</code> trong <code>replica.reference_state</code> bằng vai trò <code>_system</code> (không trả dữ liệu ra ngoài); chunk khác tài khoản knowledge chỉ báo <code>notFound</code> nên trả <code>not_found</code> không kèm Audit Event.</li></ul>
+<h2 id="giao-dien">Giao diện</h2>
+<p>Không có.</p>
+<h2 id="agent-va-model">Agent và model</h2>
+<p>Không có: research không gọi model; embedding truy vấn do knowledge làm.</p>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00052</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00052 · Ghi chú thiết kế · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>
