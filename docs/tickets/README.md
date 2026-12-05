@@ -44,7 +44,7 @@ FIG-301 là kế hoạch tĩnh: ô trên sơ đồ không đổi khi ticket xong
 | Ô trên FIG-301 | Mọi ticket cùng luồng và cùng `PH-NN` | Mọi ticket của ô đã xong hoặc đã hủy. Ô Duy trì có thể không có ticket |
 | Giai đoạn | Mọi ô trong cột `PH-NN` | Cổng ra đạt và PO xác nhận; kết quả ghi vào nhật ký [../docs_context.md](../docs_context.md) |
 
-Ô Xây kiểm với stub. Ô Hội tụ thêm giá trị deploy staging của luồng. Việc chạy chung trên staging và báo cáo cổng thuộc PID kiểm cổng của luồng `e2e`. Staging hoãn từ 04/12/2026 (DEC-70, PC-07 B1): cổng PH-02 chạy chung trên môi trường cục bộ (compose PID-00159, OIDC mock PID-00160); phần deploy staging và cổng sau còn ghi staging chờ PO mở lại staging ([quy tắc 2.9](sections/02-phases-and-gates.html#s-2-9)).
+Ô Xây kiểm với stub. Hội tụ PH-02 chạy thủ công trên môi trường cục bộ (compose PID-00159, OIDC mock PID-00160) do Nguyễn Xuân Việt Anh thực hiện trong PID-00055. Xét mở staging khi lập kế hoạch PH-03. Xem [quy tắc 2.9](sections/02-phases-and-gates.html#s-2-9).
 
 | Trạng thái | Ghi ở | Nghĩa | Ai đặt |
 | --- | --- | --- | --- |

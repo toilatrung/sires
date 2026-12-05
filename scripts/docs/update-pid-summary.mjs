@@ -20,7 +20,7 @@ const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const COMMAND = 'node scripts/docs/update-index.mjs';
 const MARK = { start: '<!-- PID-SUMMARY:START -->', end: '<!-- PID-SUMMARY:END -->' };
 const FIG_LANES = ['platform', 'contracts', 'infra', 'web', 'gateway', 'identity', 'workspace', 'audit', 'orchestration', 'agent-core', 'planning', 'library', 'knowledge', 'research', 'manuscript', 'sandbox-runner', 'eval', 'e2e'];
-const CELLS = { 'Khung, spike': 'K', 'Xây với stub': 'X', 'Xây với mock': 'X', 'Hội tụ trên staging': 'H', 'Duy trì, hỗ trợ': 'D', 'Ổn định, nghiệm thu': 'O', 'Triển khai, trực': 'T' };
+const CELLS = { 'Khung, spike': 'K', 'Xây với stub': 'X', 'Xây với mock': 'X', 'Hội tụ cục bộ': 'H', 'Hội tụ trên staging': 'H', 'Duy trì, hỗ trợ': 'D', 'Ổn định, nghiệm thu': 'O', 'Triển khai, trực': 'T' };
 const PHASES = ['PH-01', 'PH-02', 'PH-03', 'PH-04', 'PH-05', 'PH-06', 'PH-07', 'PH-08'];
 
 const PHASE_RE = /PH-0[1-8]/;
@@ -62,7 +62,9 @@ function readPids(base) {
         converge,
         cell,
         cellClass: cellClass(cell, phase, converge),
-        cellLabel: converge && converge === phase ? 'Hội tụ trên staging' : (Object.keys(CELLS).find((k) => cell.startsWith(k)) || cell.split(':')[0]),
+        cellLabel: converge && converge === phase
+          ? (phase === 'PH-02' ? 'Hội tụ cục bộ' : 'Hội tụ trên staging')
+          : (Object.keys(CELLS).find((k) => cell.startsWith(k)) || cell.split(':')[0]),
         deps: [...row('Phụ thuộc PID').matchAll(/PID-\d{5}/g)].map((m) => m[0]),
         status: row('Trạng thái'),
       };

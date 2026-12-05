@@ -1,0 +1,42 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Kịch bản nghiệm thu cục bộ PH-02 do Nguyễn Xuân Việt Anh thực hiện.">
+<title>Kiểm thử thủ công PH-02 | PID-00055</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../tickets/index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00055</span></header>
+<main id="main-content">
+<p class="eyebrow">PID-00055 · Cổng ra PH-02</p><h1>Kiểm thử thủ công PH-02</h1>
+<p>Nguyễn Xuân Việt Anh (Vietanhhhhhh2003) dựng bộ dịch vụ cục bộ, chạy từng ca và ghi bằng chứng. PO xác nhận cổng sau khi xem kết quả.</p>
+<h2 id="setup">Chuẩn bị môi trường</h2>
+<ol><li>Chọn commit đã tích hợp các PID bắt buộc trên develop. Kiểm CI và hồ sơ QC của các PID theo PC-06 F2. Ghi commit, ngày chạy và cấu hình máy.</li>
+<li>Dùng dữ liệu thử, hai tài khoản OIDC mock theo <a href="../../../../../infra/local/oidc-mock/README.md">hướng dẫn OIDC mock</a> và key thử của đội. Chạy các lệnh theo <a href="../../../../../scripts/development/README.md">hướng dẫn môi trường cục bộ</a>. Giữ cửa sổ chạy dịch vụ mở và khởi động web ở cửa sổ khác.</li></ol>
+<pre>pnpm local:up
+pnpm local:migrate
+pnpm local:services
+# Cửa sổ khác
+pnpm --filter @sires/web dev</pre>
+<h2 id="cases">Các ca nghiệm thu</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">Ca</th><th scope="col">Thao tác</th><th scope="col">Kết quả đạt</th></tr></thead><tbody>
+<tr id="manual-auth"><td>AC01 · TS-12-07 · PID-00038-AC03</td><td>Đăng nhập với tài khoản A qua OIDC mock. Đăng xuất rồi mở lại trang yêu cầu đăng nhập.</td><td>Đăng nhập thành công. Đăng xuất qua end_session_endpoint, kết thúc phiên mock và quay lại SIRes. Trang yêu cầu xác thực chuyển về đăng nhập.</td></tr>
+<tr id="manual-idle"><td>AC02 · INT-OIDC-003-AC02</td><td>Đăng nhập để tạo phiên thử, đưa idle_expires_at của đúng phiên thử trong database gateway cục bộ về quá khứ theo PC-06 F1. Gửi yêu cầu tiếp theo.</td><td>Phiên hết hạn theo chính sách 12 giờ không hoạt động. Yêu cầu bị từ chối và web yêu cầu đăng nhập lại.</td></tr>
+<tr id="manual-project"><td>AC03 · Project và SSE</td><td>Tạo, lưu trữ và xóa mềm project với A. Quan sát trạng thái trên web và sự kiện SSE khi thực hiện lưu trữ.</td><td>Trạng thái đúng theo từng thao tác. Sự kiện từ outbox tới web và cập nhật trạng thái mà không tải lại.</td></tr>
+<tr id="manual-provider"><td>AC04 · Provider Connection</td><td>Lưu key thử hoặc key proxy do PO cấp, kiểm tra kết nối. Đối chiếu phản hồi, log và sự kiện của lần kiểm.</td><td>Ít nhất một provider Valid. Key vắng trong log, phản hồi và sự kiện. Bằng chứng chỉ ghi dữ liệu đã che bí mật.</td></tr>
+<tr id="manual-isolation"><td>AC05 · TS-12-01</td><td>Trong phiên trình duyệt riêng, đăng nhập tài khoản B và thử mở project của A qua giao diện và đường dẫn trực tiếp.</td><td>B không thấy hoặc đọc được dữ liệu project của A.</td></tr>
+</tbody></table></div>
+<h2 id="report">Ghi kết quả</h2>
+<p>Ghi tại <code>agent/execution/PID-00055/report.md</code> gồm commit develop, cấu hình máy, cấu hình dịch vụ, ngày và người chạy. Mỗi ca ghi kết quả Đạt, Lỗi hoặc Chưa chạy, bằng chứng đã che bí mật và lần kiểm lại nếu có. Lần chạy hỏng vì môi trường phải kiểm lại. Gửi báo cáo cho PO xác nhận cổng theo quy tắc 2.9.</p>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00055</a><a href="index.html">Spec kỹ thuật</a></nav>
+</main><footer>SIRes · PID-00055 · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer></div></body></html>

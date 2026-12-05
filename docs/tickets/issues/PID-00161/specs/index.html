@@ -32,7 +32,7 @@
 <div class="table-wrap"><table><tbody>
 <tr><th scope="row">Mục đích</th><td>Dọn dòng <code>app.session</code> đã hết hạn hoặc thu hồi quá thời gian giữ, để bảng không lớn dần và refresh token đã mã hóa của phiên kết thúc không bị giữ lâu.</td></tr>
 <tr><th scope="row">Luồng, giai đoạn</th><td><code>gateway</code> · PH-02</td></tr>
-<tr><th scope="row">Ô trên FIG-301</th><td>Hội tụ trên staging · phiên đăng nhập (INT-OIDC-003)</td></tr>
+<tr><th scope="row">Ô trên FIG-301</th><td>Hội tụ cục bộ · phiên đăng nhập (INT-OIDC-003)</td></tr>
 <tr><th scope="row">AC phủ trong spec</th><td>PID-00161-AC01, PID-00161-AC02, PID-00161-AC03</td></tr>
 <tr><th scope="row">Căn cứ</th><td>Phiếu chốt PC-05 P43; N5 của PID-00014; database <a href="../../../../database/sections/12-operations-retention-and-capacity.html#s-12-2">12.2</a> (dòng <code>gateway.session</code>, Job chạy bằng <code>_purge</code>, xóa theo lô), <a href="../../../../database/sections/03-topology-and-ownership.html#s-3-2">3.2</a> (vai trò <code>_purge</code>)</td></tr>
 <tr><th scope="row">Không làm ở spec này</th><td>Dọn <code>sse_event_log</code>, <code>idempotency_key</code>, <code>outbox</code>, <code>inbox</code> của gateway; thu hồi token ở IdP; đổi hạn phiên</td></tr>
@@ -48,7 +48,7 @@
 <div class="table-wrap"><table><thead><tr><th scope="col">Đường dẫn</th><th scope="col">Đọc để</th></tr></thead><tbody>
 <tr><td><code>apps/gateway/README.md</code></td><td>Phạm vi sở hữu, cổng, hợp đồng</td></tr>
 <tr><td><code>apps/gateway/migrations/</code></td><td>Schema <code>app.session</code> đã merge ở PID-00014</td></tr>
-<tr><td><code>apps/gateway/deploy/values.yaml</code></td><td>Giá trị deploy staging</td></tr>
+<tr><td><code>apps/gateway/deploy/values.yaml</code></td><td>Giá trị cấu hình triển khai</td></tr>
 </tbody></table></div>
 <h3 id="s-2-3">2.3. Hợp đồng và dữ liệu</h3>
 <p>Không có endpoint, sự kiện. Bảng <code>app.session</code> ở <a href="../../../../database/ddl/gateway.sql"><code>docs/database/ddl/gateway.sql</code></a>: <code>idle_expires_at</code>, <code>absolute_expires_at</code>, <code>revoked_at</code>, chỉ mục <code>session_expiry_idx</code>.</p>
@@ -67,7 +67,7 @@ pnpm nx run @sires/gateway:test</pre>
 <div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Loại</th><th scope="col">Đường dẫn</th><th scope="col">Mô tả</th><th scope="col">Kiểm bằng</th></tr></thead><tbody>
 <tr><td id="o1">O1</td><td>Module</td><td><code>apps/gateway/src/session/</code> (có sẵn sau PID-00014; file Job tạo mới, tên chốt khi làm rõ)</td><td>Job dọn phiên</td><td>Test ở dòng dưới</td></tr>
 <tr><td id="o2">O2</td><td>Test</td><td>Test tích hợp cạnh O1 (tạo mới)</td><td>Testcontainers, vai trò thật</td><td>Lệnh ở mục 6</td></tr>
-<tr><td id="o3">O3</td><td>Triển khai</td><td><code>apps/gateway/deploy/values.yaml</code> (có sẵn)</td><td>Lịch Job ở staging</td><td><code>helm template</code>, chạy thử trên staging</td></tr>
+<tr><td id="o3">O3</td><td>Triển khai</td><td><code>apps/gateway/deploy/values.yaml</code> (có sẵn)</td><td>Lịch Job trong môi trường cục bộ</td><td><code>helm template</code>, chạy thử thủ công cục bộ</td></tr>
 </tbody></table></div>
 
 <h2 id="s-4">4. Thiết kế kỹ thuật</h2>
@@ -95,7 +95,7 @@ pnpm nx run @sires/gateway:test</pre>
 <ol>
 <li id="b1"><strong>B1</strong> Câu xóa theo lô và test với dữ liệu ba loại phiên — Kết quả: AC01, AC02 — Kiểm tra: pnpm nx run @sires/gateway:test</li>
 <li id="b2"><strong>B2</strong> Kết nối bằng <code>sires_gateway_purge</code>, test RLS — Kết quả: AC03 — Kiểm tra: pnpm nx run @sires/gateway:test</li>
-<li id="b3"><strong>B3</strong> Lịch chạy và giá trị deploy staging — Kết quả: Job chạy trên staging — Kiểm tra: helm template, log trên staging</li>
+<li id="b3"><strong>B3</strong> Lịch chạy và giá trị cấu hình triển khai — Kết quả: Job chạy cục bộ — Kiểm tra: helm template, log cục bộ</li>
 </ol>
 
 <h2 id="s-6">6. Kiểm tra hoàn thành</h2>

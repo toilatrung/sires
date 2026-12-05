@@ -30,9 +30,9 @@
 
 <h2 id="s-1">1. Phạm vi và căn cứ</h2>
 <div class="table-wrap"><table><tbody>
-<tr><th scope="row">Mục đích</th><td>Chứng minh các luồng lát 1 chạy chung trên staging, để PO xác nhận cổng PH-02.</td></tr>
+<tr><th scope="row">Mục đích</th><td>Chứng minh các luồng lát 1 chạy chung trên môi trường cục bộ, để PO xác nhận cổng PH-02.</td></tr>
 <tr><th scope="row">Luồng, giai đoạn</th><td><code>e2e</code> · PH-02</td></tr>
-<tr><th scope="row">Ô trên FIG-301</th><td>Hội tụ trên staging · Smoke lát 1</td></tr>
+<tr><th scope="row">Ô trên FIG-301</th><td>Hội tụ cục bộ · Smoke lát 1</td></tr>
 <tr><th scope="row">AC phủ trong spec</th><td>PID-00055-AC01, PID-00055-AC02, PID-00055-AC03, PID-00055-AC04, PID-00055-AC05</td></tr>
 <tr><th scope="row">Căn cứ</th><td><a href="../../../../architecture/sections/04-runtime-flows.html#f-01">F-01</a>, <a href="../../../../architecture/sections/04-runtime-flows.html#f-02">F-02</a>, <a href="../../../../architecture/sections/04-runtime-flows.html#f-03">F-03</a></td></tr>
 <tr><th scope="row">Không làm ở spec này</th><td>Sửa lỗi phát hiện được: thuộc luồng có lỗi</td></tr>
@@ -53,8 +53,8 @@
 <p>Không dùng hợp đồng hay bảng riêng.</p>
 <h3 id="s-2-4">2.4. Điều kiện tiên quyết</h3>
 <div class="table-wrap"><table><thead><tr><th scope="col">Điều kiện</th><th scope="col">Hiện trạng</th><th scope="col">Chặn?</th></tr></thead><tbody>
-<tr><td><a href="../../PID-00034/index.html">PID-00034</a> E2E: khung Playwright và dữ liệu mẫu 16.4</td><td>Chưa làm</td><td>Có</td></tr>
-<tr><td><a href="../../PID-00035/index.html">PID-00035</a> Staging trên Home Lab: Kubernetes, Argo CD, pipeline merge → staging, migration theo service, smoke, secret, KMS</td><td>Chưa làm</td><td>Có</td></tr>
+<tr><td><a href="../../PID-00159/index.html">PID-00159</a> Compose cục bộ và <a href="../../PID-00160/index.html">PID-00160</a> OIDC mock</td><td>Đã có; Việt Anh dựng từ develop</td><td>Có</td></tr>
+<tr><td><a href="../../PID-00161/index.html">PID-00161</a> Job dọn phiên hết hạn của gateway</td><td>Chờ merge theo PC-06 F2</td><td>Có</td></tr>
 <tr><td><a href="../../PID-00038/index.html">PID-00038</a> Đăng nhập eTroy OIDC: RP, PKCE, phiên, đăng xuất</td><td>Chưa làm</td><td>Có</td></tr>
 <tr><td><a href="../../PID-00039/index.html">PID-00039</a> Định tuyến /api/v1, lệnh ghi chuẩn, token actor</td><td>Chưa làm</td><td>Có</td></tr>
 <tr><td><a href="../../PID-00040/index.html">PID-00040</a> Realtime: SSE /events, fan-out sự kiện theo tài khoản</td><td>Chưa làm</td><td>Có</td></tr>
@@ -66,20 +66,19 @@
 <tr><td><a href="../../PID-00048/index.html">PID-00048</a> Kiểm tra kết nối provider và danh mục agent</td><td>Chưa làm</td><td>Có</td></tr>
 <tr><td><a href="../../PID-00036/index.html">PID-00036</a> Khu vực settings: SignIn, Profile, Provider Connections, Agent Models, Preferences</td><td>Chưa làm</td><td>Có</td></tr>
 <tr><td><a href="../../PID-00037/index.html">PID-00037</a> Khu vực global: Projects và khung Dashboard</td><td>Chưa làm</td><td>Có</td></tr>
-<tr><td><a href="../../../../architecture/sections/12-decisions-risks-and-open-issues.html#etr-07">ETR-07</a> Môi trường thử eTroy OIDC, đăng ký client SIRes, RP-initiated logout</td><td>Chờ eTroy One</td><td>Có với kiểm thử thật; test dùng FakeOidcProvider</td></tr>
+<tr><td><a href="../../../../architecture/sections/12-decisions-risks-and-open-issues.html#etr-07">ETR-07</a> Môi trường thử eTroy OIDC, đăng ký client SIRes, RP-initiated logout</td><td>Chờ eTroy One</td><td>Kiểm PH-02 dùng OIDC mock PID-00160; kiểm eTroy thật thuộc mốc trước PH-07</td></tr>
 </tbody></table></div>
 <h3 id="s-2-5">2.5. Môi trường và lệnh</h3>
-<pre>pnpm install
-pnpm local:up
-pnpm --filter @sires/e2e e2e</pre>
+<pre>pnpm local:up
+pnpm local:migrate
+pnpm local:services
+# Cửa sổ khác
+pnpm --filter @sires/web dev</pre>
 
 <h2 id="s-3">3. Output</h2>
 <div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Loại</th><th scope="col">Đường dẫn</th><th scope="col">Mô tả</th><th scope="col">Kiểm bằng</th></tr></thead><tbody>
-<tr><td id="o1">O1</td><td>Kịch bản</td><td><code>e2e/tests/slice-1/</code> (tạo mới)</td><td>Hiện thực phần Gồm</td><td>Test ở dòng dưới</td></tr>
-<tr><td id="o2">O2</td><td>Test</td><td><code>e2e/tests/slice-1/auth.spec.ts</code> (tạo mới)</td><td>Test theo Tiêu chí nghiệm thu</td><td>Lệnh ở mục 6</td></tr>
-<tr><td id="o3">O3</td><td>Test</td><td><code>e2e/tests/slice-1/project.spec.ts</code> (tạo mới)</td><td>Test theo Tiêu chí nghiệm thu</td><td>Lệnh ở mục 6</td></tr>
-<tr><td id="o4">O4</td><td>Test</td><td><code>e2e/tests/slice-1/provider.spec.ts</code> (tạo mới)</td><td>Test theo Tiêu chí nghiệm thu</td><td>Lệnh ở mục 6</td></tr>
-<tr><td id="o5">O5</td><td>Test</td><td><code>e2e/tests/slice-1/isolation.spec.ts</code> (tạo mới)</td><td>Test theo Tiêu chí nghiệm thu</td><td>Lệnh ở mục 6</td></tr>
+<tr><td id="o1">O1</td><td>Kịch bản</td><td><a href="manual.html">specs/manual.html</a> (có sẵn)</td><td>Thao tác và kết quả mong đợi của từng ca</td><td>Kiểm trên môi trường cục bộ</td></tr>
+<tr><td id="o2">O2</td><td>Báo cáo</td><td><code>agent/execution/PID-00055/report.md</code> (Dev ghi sau lần kiểm)</td><td>Kết quả từng AC, commit và cấu hình máy</td><td>PO xem bằng chứng và xác nhận cổng</td></tr>
 </tbody></table></div>
 
 <h2 id="s-4">4. Thiết kế kỹ thuật</h2>
@@ -90,7 +89,7 @@ pnpm --filter @sires/e2e e2e</pre>
 <h3 id="s-4-3">4.3. Sự kiện</h3>
 <p>Không có sự kiện.</p>
 <h3 id="s-4-4">4.4. Quy tắc và trạng thái</h3>
-<ul><li>Kịch bản TS của lát 1 trên staging, chạy sau mỗi merge</li>
+<ul><li>Việt Anh chạy <a href="manual.html">kịch bản kiểm thủ công lát 1</a> trên môi trường cục bộ từ develop</li>
 <li>Báo cáo từng điều kiện của cổng PH-02</li></ul>
 <h3 id="s-4-5">4.5. Giao diện</h3>
 <p>Không có giao diện.</p>
@@ -103,23 +102,21 @@ pnpm --filter @sires/e2e e2e</pre>
 
 <h2 id="s-5">5. Các bước thực hiện</h2>
 <ol>
-<li id="b1"><strong>B1</strong> Đọc kịch bản TS-01-01, TS-01-04, TS-10-01, TS-12-01… ở PRD 19 — Kết quả: Danh sách bước và số liệu kiểm — Kiểm tra: Mỗi kịch bản có file test</li>
-<li id="b2"><strong>B2</strong> Kịch bản TS của lát 1 trên staging, chạy sau mỗi merge — Kết quả: Chạy được — Kiểm tra: pnpm --filter @sires/e2e e2e</li>
-<li id="b3"><strong>B3</strong> Báo cáo từng điều kiện của cổng PH-02 — Kết quả: Chạy được — Kiểm tra: pnpm --filter @sires/e2e e2e</li>
+<li id="b1"><strong>B1</strong> Đọc kịch bản TS-01-01, TS-01-04, TS-10-01, TS-12-01… ở PRD 19 — Kết quả: Danh sách bước và số liệu kiểm — Kiểm tra: Mỗi điều kiện PH-02 có bước kiểm và bằng chứng</li>
+<li id="b2"><strong>B2</strong> Việt Anh chạy <a href="manual.html">kịch bản kiểm thủ công lát 1</a> trên môi trường cục bộ từ develop — Kết quả: Chạy được — Kiểm tra: kết quả và bằng chứng của từng ca</li>
+<li id="b3"><strong>B3</strong> Báo cáo từng điều kiện của cổng PH-02 — Kết quả: Chạy được — Kiểm tra: kết quả và bằng chứng của từng ca</li>
 <li id="b4"><strong>B4</strong> Ghi kết quả từng điều kiện của cổng PH-02 — Kết quả: Báo cáo trong <code>agent/execution/PID-00055/report.md</code> — Kiểm tra: PO đọc và xác nhận cổng</li>
 </ol>
 
 <h2 id="s-6">6. Kiểm tra hoàn thành</h2>
-<pre>pnpm --filter @sires/e2e e2e
-pnpm nx affected -t lint typecheck test build
-node scripts/development/check-tracks.mjs
-node scripts/docs/add-license.mjs --check</pre>
+<p>Tiêu chí cổng lấy từ <a href="manual.html">biên bản kiểm thủ công</a>. Script Playwright hiện có hỗ trợ kiểm hồi quy theo yêu cầu, kết quả ghi riêng.</p>
+
 <div class="table-wrap"><table><thead><tr><th scope="col">AC</th><th scope="col">Test</th><th scope="col">Kết quả mong đợi</th></tr></thead><tbody>
-<tr><td>PID-00055-AC01</td><td><code>e2e/tests/slice-1/auth.spec.ts</code></td><td>Given staging, When chạy TS-12-07, Then đăng nhập và đăng xuất đạt.</td></tr>
-<tr><td>PID-00055-AC02</td><td><code>e2e/tests/slice-1/auth.spec.ts</code></td><td>Given phiên không hoạt động 12 giờ, When gọi API, Then hết hạn (INT-OIDC-003-AC02).</td></tr>
-<tr><td>PID-00055-AC03</td><td><code>e2e/tests/slice-1/project.spec.ts</code></td><td>Given project, When tạo, lưu trữ, xóa mềm, Then đúng trạng thái; sự kiện từ outbox tới web qua SSE.</td></tr>
-<tr><td>PID-00055-AC04</td><td><code>e2e/tests/slice-1/provider.spec.ts</code></td><td>Given Provider Connection, When lưu và kiểm tra, Then key không có trong log hay phản hồi (một phần REL-07).</td></tr>
-<tr><td>PID-00055-AC05</td><td><code>e2e/tests/slice-1/isolation.spec.ts</code></td><td>Given tài khoản B, When đọc project của A, Then không thấy (một phần REL-05).</td></tr>
+<tr><td>PID-00055-AC01</td><td><a href="manual.html#manual-auth">Ca kiểm thủ công</a></td><td>Given môi trường cục bộ với OIDC mock, When chạy thủ công TS-12-07, Then đăng nhập và đăng xuất đạt.</td></tr>
+<tr><td>PID-00055-AC02</td><td><a href="manual.html#manual-idle">Ca kiểm thủ công</a></td><td>Given phiên không hoạt động 12 giờ, When gọi API, Then hết hạn (INT-OIDC-003-AC02).</td></tr>
+<tr><td>PID-00055-AC03</td><td><a href="manual.html#manual-project">Ca kiểm thủ công</a></td><td>Given project, When tạo, lưu trữ, xóa mềm, Then đúng trạng thái; sự kiện từ outbox tới web qua SSE.</td></tr>
+<tr><td>PID-00055-AC04</td><td><a href="manual.html#manual-provider">Ca kiểm thủ công</a></td><td>Given Provider Connection, When lưu và kiểm tra, Then key không có trong log hay phản hồi (một phần REL-07).</td></tr>
+<tr><td>PID-00055-AC05</td><td><a href="manual.html#manual-isolation">Ca kiểm thủ công</a></td><td>Given tài khoản B, When đọc project của A, Then không thấy (một phần REL-05).</td></tr>
 </tbody></table></div>
 
 <h2 id="s-7">7. Giới hạn và điểm dừng</h2>
