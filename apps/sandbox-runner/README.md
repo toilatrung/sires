@@ -19,11 +19,28 @@ Controller nhận `sandbox.build`, build LaTeX và render Mermaid trong sandbox 
 pnpm --filter @sires/sandbox-runner dev
 ```
 
-Image sandbox ở `sandbox/latex/` và `sandbox/mermaid/`, chốt sau SPK-06, SPK-07.
+Image sandbox chạy job LaTeX và Mermaid theo kiến trúc 9.
 
 ## Ranh giới
 
 Chỉ luồng `sandbox-runner` sửa thư mục này. Không import mã hay đọc database của service khác; gọi qua hợp đồng ở `docs/api-design` (quy tắc 1.4.1–1.4.6, [docs/tickets mục 1](../../docs/tickets/sections/01-tracks-and-boundaries.html#s-1-4)). Migration đặt ở `migrations/`, giá trị Helm riêng ở `deploy/values.yaml`.
+
+## Image LaTeX và Mermaid
+
+PID-00054 cung cấp hai image độc lập. Cách build, phiên bản, điểm vào và
+lệnh kiểm nằm trong [README LaTeX](sandbox/latex/README.md) và
+[README Mermaid](sandbox/mermaid/README.md). Chạy cả hai bộ kiểm bằng Docker
+trong WSL với `--runtime runc` và `--runtime runsc`.
+
+Các job chạy trong gVisor với UID/GID 65532, rootfs chỉ đọc, tmpfs `/work`,
+mount chỉ đọc trên `/tmp`, không mạng, bỏ capability và bật `no-new-privileges`. Mermaid chặn request
+trước khi điều hướng. Seccomp của gVisor bảo vệ Sentry. Hồ sơ seccomp của pod
+không áp lên syscall của tiến trình bên trong sandbox với cấu hình gVisor mặc
+định.
+
+PID-00080 phụ trách pool và deadline. PID-00096 nối hợp đồng
+`sandbox.build` / `sandbox.reply.*`. PID-00112 phụ trách node pool gVisor.
+CI, registry và cấu hình tích hợp image thuộc ticket infra riêng.
 
 ---
 

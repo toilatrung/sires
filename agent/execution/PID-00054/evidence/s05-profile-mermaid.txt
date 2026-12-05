@@ -1,0 +1,69 @@
+runsc version release-20261116.0
+spec: 1.2.1
+Acceptance profile: user.max_user_namespaces=0 for every runsc test container
+
+=== runsc / flowchart ===
+namespace limit=0, uid=65532, capabilities=0
+imageVersion=mermaid11.12.0-1
+{"ok":true,"diagramType":"flowchart-v2"}
+imageVersion=mermaid11.12.0-1
+{"ok":true,"format":"pdf"}
+PASS flowchart (exit 0)
+
+=== runsc / readonly-nonroot ===
+namespace limit=0, uid=65532, capabilities=0
+uid=65532(sandbox) gid=65532(sandbox) groups=65532(sandbox)
+touch: cannot touch '/tmp/readonly-probe': Read-only file system
+PASS readonly-nonroot (exit 0)
+
+=== runsc / external-image ===
+namespace limit=0, uid=65532, capabilities=0
+imageVersion=mermaid11.12.0-1
+Failed to load resource: net::ERR_BLOCKED_BY_CLIENT.Inspector
+{"ok":false,"code":"network_blocked","message":"EncodingError: The source image cannot be decoded.","blockedRequests":["https://example.com/spk07-canary.png"]}
+{"ok":false,"code":"network_blocked","message":"EncodingError: The source image cannot be decoded.","blockedRequests":["https://example.com/spk07-canary.png"]}
+{"ok":false,"code":"network_blocked","message":"EncodingError: The source image cannot be decoded.","blockedRequests":["https://example.com/spk07-canary.png"]}
+PASS external-image (exit 0)
+
+=== runsc / external-link ===
+namespace limit=0, uid=65532, capabilities=0
+imageVersion=mermaid11.12.0-1
+{"ok":true,"format":"pdf"}
+https://example.com/spk07-link
+/URI (https://example.com/spk07-link)
+PASS external-link (exit 0)
+
+=== runsc / invalid-syntax ===
+namespace limit=0, uid=65532, capabilities=0
+imageVersion=mermaid11.12.0-1
+{"ok":false,"code":"syntax_error","line":3,"message":"Parse error on line 4:\n...nclosed node --> B\n---------------------^\nExpecting 'SQE', 'DOUBLECIRCLEEND', 'PE', '-)', 'STADIUMEND', 'SUBROUTINEEND', 'PIPE', 'CYLINDEREND', 'DIAMOND_STOP', 'TAGEND', 'TRAPEND', 'INVTRAPEND', 'UNICODE_TEXT', 'TEXT', 'TAGSTART', got '1'"}
+{"ok":false,"code":"syntax_error","line":3,"message":"Parse error on line 4:\n...nclosed node --> B\n---------------------^\nExpecting 'SQE', 'DOUBLECIRCLEEND', 'PE', '-)', 'STADIUMEND', 'SUBROUTINEEND', 'PIPE', 'CYLINDEREND', 'DIAMOND_STOP', 'TAGEND', 'TRAPEND', 'INVTRAPEND', 'UNICODE_TEXT', 'TEXT', 'TAGSTART', got '1'"}
+imageVersion=mermaid11.12.0-1
+{"ok":false,"code":"syntax_error","line":3,"message":"Parse error on line 4:\n...nclosed node --> B\n---------------------^\nExpecting 'SQE', 'DOUBLECIRCLEEND', 'PE', '-)', 'STADIUMEND', 'SUBROUTINEEND', 'PIPE', 'CYLINDEREND', 'DIAMOND_STOP', 'TAGEND', 'TRAPEND', 'INVTRAPEND', 'UNICODE_TEXT', 'TEXT', 'TAGSTART', got '1'"}
+{"ok":false,"code":"syntax_error","line":3,"message":"Parse error on line 4:\n...nclosed node --> B\n---------------------^\nExpecting 'SQE', 'DOUBLECIRCLEEND', 'PE', '-)', 'STADIUMEND', 'SUBROUTINEEND', 'PIPE', 'CYLINDEREND', 'DIAMOND_STOP', 'TAGEND', 'TRAPEND', 'INVTRAPEND', 'UNICODE_TEXT', 'TEXT', 'TAGSTART', got '1'"}
+PASS invalid-syntax (exit 0)
+
+=== runsc / html-label ===
+namespace limit=0, uid=65532, capabilities=0
+imageVersion=mermaid11.12.0-1
+{"ok":true,"format":"pdf"}
+&lt;b&gt;
+PASS html-label (exit 0)
+
+=== runsc / pdf-fallback-png ===
+namespace limit=0, uid=65532, capabilities=0
+imageVersion=mermaid11.12.0-1
+PDF conversion failed; Chromium PNG at 300 dpi: Command failed: /usr/bin/rsvg-convert --format=pdf --output=/work/output.pdf /work/output.svg
+
+{"ok":true,"format":"png","warning":"png_fallback"}
+{"ok":true,"format":"png","warning":"png_fallback"}
+PASS pdf-fallback-png (exit 0)
+
+=== runsc / chromium-sandbox-probe ===
+namespace limit=0, uid=65532, capabilities=0
+imageVersion=mermaid11.12.0-1
+{"ok":false,"code":"render_error","message":"Failed to launch the browser process! undefined\n[20:20:1205/055227.321496:ERROR:content/browser/zygote_host/zygote_host_impl_linux.cc:130] No usable sandbox! If this is a Debian system, please install the chromium-sandbox package to solve this problem. If you are running on Ubuntu 23.10+ or another Linux distro that has disabled unprivileged user namespaces with AppArmor, see https://chromium.googlesource.com/chromium/src/+/main/docs/security/apparmor-userns-restrictions.md. If you want to live dangerously and need an immediate workaround, you can try using --no-sandbox.\n\n\nTROUBLESHOOTING: https://pptr.dev/troubleshooting\n","blockedRequests":[]}
+{"ok":false,"code":"render_error","message":"Failed to launch the browser process! undefined\n[20:20:1205/055227.321496:ERROR:content/browser/zygote_host/zygote_host_impl_linux.cc:130] No usable sandbox! If this is a Debian system, please install the chromium-sandbox package to solve this problem. If you are running on Ubuntu 23.10+ or another Linux distro that has disabled unprivileged user namespaces with AppArmor, see https://chromium.googlesource.com/chromium/src/+/main/docs/security/apparmor-userns-restrictions.md. If you want to live dangerously and need an immediate workaround, you can try using --no-sandbox.\n\n\nTROUBLESHOOTING: https://pptr.dev/troubleshooting\n","blockedRequests":[]}
+PASS chromium-sandbox-probe (exit 0)
+
+0 failing cases
