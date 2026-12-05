@@ -199,7 +199,7 @@ paths:
       tags: [Agent setup]
       operationId: getModelCatalog
       summary: Danh mục capability model do hệ thống duy trì
-      description: Context window, tool calling, structured output, streaming, embedding dim, giá (nếu có) — architecture 8.3.
+      description: Năng lực theo ModelCapability; độ dài context tính theo token, embedding dim và giá (nếu có) — architecture 8.3.
       x-callers: [agent-core, knowledge]
       x-requirements: [AGENT-PROVIDER-003, NFR-USAGE-003]
       responses:
@@ -222,7 +222,7 @@ paths:
                         modelPattern: { type: string }
                         capabilities:
                           type: array
-                          items: { type: string }
+                          items: { $ref: ../components/schemas/account.yaml#/ModelCapability }
                         contextWindow: { type: integer }
                         maxOutputTokens: { type: integer }
                         embeddingDimensions: { type: integer }

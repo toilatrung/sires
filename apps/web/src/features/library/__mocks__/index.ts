@@ -238,7 +238,7 @@ export default defineMocks({
         }
         ref.approvalStatus = decision.decision === 'approve' ? 'Trusted' : 'Rejected';
         ref.rowVersion += 1;
-        ref.approval = { approvedBy: researcher, decidedAt: now(), decision: decision.decision === 'approve' ? (decision.editedMetadata ? 'edited_and_approved' : 'approved') : 'rejected', objectType: 'reference', objectId: ref.id, objectVersion: ref.metadataVersion, apr: 'APR-04', ...(decision.reason ? { reason: decision.reason } : {}) };
+        ref.approval = { approvedBy: researcher, decidedAt: now(), decision: decision.decision === 'approve' ? 'approved' : 'rejected', objectType: 'reference', objectId: ref.id, objectVersion: ref.metadataVersion, apr: 'APR-04', ...(decision.reason ? { reason: decision.reason } : {}) };
         emit({ type: 'reference.status_changed', objectType: 'reference', objectId: ref.id, fromState: from, toState: ref.approvalStatus });
         announcePending(ref, emit, 'Resolved');
         return { referenceId: ref.id, outcome: decision.decision === 'approve' ? 'trusted' as const : 'rejected' as const };

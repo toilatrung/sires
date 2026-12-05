@@ -27,6 +27,7 @@ interface Row {
   instance?: Instance;
   label: string;
   role?: string;
+  recommendedContextWindow?: number;
 }
 
 const isEmbeddingOnly = (m: ModelInfo) => !!m.capabilities?.length && m.capabilities.every((c) => c === 'embedding');
@@ -89,8 +90,8 @@ export function AgentsScreen() {
   const fallback = assignments.find((a) => a.agent === 'default');
   const rows: Row[] = agents.flatMap((d: AgentDefinition) =>
     d.instances?.length
-      ? d.instances.map((instance) => ({ agent: d.agent, instance, label: t('agents.instanceLabel', { name: d.displayName, instance }), role: d.role }))
-      : [{ agent: d.agent, label: d.displayName, role: d.role }],
+      ? d.instances.map((instance) => ({ agent: d.agent, instance, label: t('agents.instanceLabel', { name: d.displayName, instance }), role: d.role, recommendedContextWindow: d.recommendedContextWindow }))
+      : [{ agent: d.agent, label: d.displayName, role: d.role, recommendedContextWindow: d.recommendedContextWindow }],
   );
   const sameModel = assignments.some((a) => a.agent === 'analysis' && a.sameModelWarning);
   const analysisA = assignments.find((a) => a.agent === 'analysis' && a.instance === 'A') ?? fallback;
@@ -155,12 +156,23 @@ export function AgentsScreen() {
               const mine = own(assignments, row);
               const shown = mine ?? fallback;
               const connection = byId(shown?.providerConnectionId);
+              const model = connection?.availableModels?.find((m) => m.id === shown?.model);
+              const requiredContext = row.recommendedContextWindow;
+              const contextWindow = model?.contextWindow;
+              const manualModel = Boolean(shown && connection && (model?.verified === false || !connection.availableModels?.length));
+              let contextWarning: string | undefined;
+              if (requiredContext !== undefined && contextWindow !== undefined && contextWindow < requiredContext) {
+                contextWarning = t('agents.contextWindowShort', { actual: contextWindow, recommended: requiredContext });
+              } else if (requiredContext !== undefined && contextWindow === undefined && manualModel) {
+                contextWarning = t('agents.contextWindowUnknown');
+              }
               // Status notes of SettingsAgents: a connection that is not Valid blocks the agent's Tasks; Analysis A and B on
               // one model (ORCH-DELIB-005); capabilities the model does not declare (EC41). None of them blocks saving.
               const notes = [
+                ...(contextWarning ? [contextWarning] : []),
                 ...(shown && connection && connection.testStatus !== 'Valid' ? [t('agents.connectionNotValid', { status: connection.testStatus })] : []),
                 ...(row.agent === 'analysis' && mine?.sameModelWarning ? [t('agents.sameModelRow', { other: row.instance === 'A' ? 'B' : 'A' })] : []),
-                ...(mine?.capabilityWarnings ?? []).map((w) => t('agents.capabilityMissing', { capability: w.capability })),
+                ...(mine?.capabilityWarnings ?? []).map((w) => t('agents.capabilityMissing', { capability: t('agents.capability.' + w.capability, { defaultValue: w.capability }) })),
               ];
               const key = `${row.agent}-${row.instance ?? ''}`;
               const open = editing !== null && editing.agent === row.agent && editing.instance === row.instance;

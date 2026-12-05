@@ -53,7 +53,7 @@
 <tr><td>deletedAt</td><td>timestamp</td><td>Xóa mềm (5.0, NFR-RET-002). Với ResearchProject: khôi phục được trong 30 ngày kể từ deletedAt, sau đó xóa vĩnh viễn (Confirmed — PO chốt 31/10/2026 (PC-01, OQ-030, OQ-078)).</td></tr>
 </tbody></table></div>
 <p><strong>ActorRef</strong> = { type*: <code>researcher</code> | <code>agent</code> | <code>system</code>; accountId (khi researcher); agent (khi agent: <code>orchestrator</code>, <code>discovery</code>, <code>reference_processing</code>, <code>evidence_retrieval</code>, <code>synthesis</code>, <code>writing</code>, <code>verification</code>, <code>diagram</code>, <code>analysis</code>); instance (<code>A</code> | <code>B</code>, chỉ khi agent là <code>analysis</code>; DEC-50); agentRunId (bắt buộc khi agent); component (khi system) }.</p>
-<p><strong>ApprovalRecord</strong> = { approvedBy* (ActorRef, luôn type researcher), decidedAt*, decision*: <code>approved</code> | <code>rejected</code> | <code>edited_and_approved</code>, objectType*, objectId*, objectVersion*, apr* (APR-01–APR-10), reason, promptId }.</p>
+<p><strong>ApprovalRecord</strong> = { approvedBy* (ActorRef, luôn type researcher), decidedAt*, decision*: <code>approved</code> | <code>rejected</code>, objectType*, objectId*, objectVersion*, apr* (APR-01–APR-10), reason, promptId }.</p>
 
 <h3>Project và Plan</h3>
 <div class="table-wrap"><table><thead><tr>
@@ -300,6 +300,7 @@
 </tbody></table></div>
 <p>Ba nhóm dòng Scholar Profile, Scholar Publication và Publication Plan Item bổ sung 04/12/2026 theo <a href="../../tickets/sign-offs/PC-07-consolidated.html">PC-07</a> G2, chỉ chép lại quyền đã chốt ở 18.1, bảng PublicationPlanStatus ở trên, <a href="17-integrations-and-external-dependencies.html#req-int-scholar-008">INT-SCHOLAR-008</a>–<a href="17-integrations-and-external-dependencies.html#req-int-scholar-013">INT-SCHOLAR-013</a>, <a href="15-ui-ux-requirements.html#s-15-13">15.13</a> và <a href="03-user-roles-and-permissions.html#s-3-5">3.5</a> (PC-05 GS-B1–GS-B8, chốt theo đề xuất, PO ủy quyền 26/11/2026; các điểm trước ghi Assumption: PO chốt 04/12/2026, PC-07 G1, <a href="20-assumptions-constraints-and-open-questions.html#dec-71">DEC-71</a>). Gỡ URL hồ sơ Google Scholar, và việc xác nhận đề xuất đánh dấu Đã công bố có phải điểm duyệt APR hay không, chưa được đặc tả (DEC-71) nên chưa có trong bảng (<a href="20-assumptions-constraints-and-open-questions.html#oq-118">OQ-118</a>, <a href="20-assumptions-constraints-and-open-questions.html#oq-117">OQ-117</a>). Có sửa, xóa mục đã Published hay không: <a href="20-assumptions-constraints-and-open-questions.html#oq-126">OQ-126</a>.</p>
 
+<p>Knowledge phát sự kiện khi index lại làm mất chunk, kèm <code>referenceId</code> và <code>chunkIds</code>. Research chuyển Evidence trỏ vào các chunk đó sang Stale (<a href="../../tickets/sign-offs/PC-09-blocked-pids.html#it-G3">PC-09 G3</a>).</p>
 <h2 id="s-18-3">18.3. Versioning and Provenance</h2>
 <h3>Entity có phiên bản</h3>
 <div class="table-wrap"><table><thead><tr>

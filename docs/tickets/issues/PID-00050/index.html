@@ -39,7 +39,7 @@
 <tr><th scope="row">Phụ thuộc PID</th><td><a href="../PID-00002/index.html">PID-00002</a>, <a href="../PID-00003/index.html">PID-00003</a>, <a href="../PID-00004/index.html">PID-00004</a>, <a href="../PID-00007/index.html">PID-00007</a>, <a href="../PID-00024/index.html">PID-00024</a>, <a href="../PID-00025/index.html">PID-00025</a></td></tr>
 <tr><th scope="row">Căn cứ</th><td><a href="../../../overview/sections/20-assumptions-constraints-and-open-questions.html#dec-19">DEC-19</a>, <a href="../../../overview/sections/20-assumptions-constraints-and-open-questions.html#dec-60">DEC-60</a>, <a href="../../../overview/sections/20-assumptions-constraints-and-open-questions.html#asm-01">ASM-01</a></td></tr>
 <tr><th scope="row">Làm rõ</th><td>Chưa làm rõ</td></tr>
-<tr><th scope="row">Trạng thái</th><td>Chưa sẵn sàng — chờ PO làm rõ bằng spec-clarify-skill và duyệt</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Chưa sẵn sàng — Đã đủ câu trả lời để làm rõ. Key OpenAlex và SerpApi cần trước từng lần kiểm nguồn thật. Chờ hoàn tất hồ sơ làm rõ.</td></tr>
 </tbody></table></div>
 
 <h2 id="files">Tài liệu trong hồ sơ</h2>
@@ -87,9 +87,7 @@
 <ul><li>Tính năng mới của DEC-60 (PO 22/11/2026): Researcher liên kết hồ sơ Google Scholar với tài khoản SIRes; SIRes tổng hợp hồ sơ và danh sách công bố từ Google Scholar; Researcher quản lý kế hoạch công bố nghiên cứu qua connector (DEC-61; “đăng” là công bố nghiên cứu). Chưa có PID, hợp đồng hay AC: PO cấp PID sau khi chốt <a href="../../sign-offs/PC-03-google-scholar.html">phiếu chốt PC-03</a> mục B. PID-00050 chỉ làm phần tìm kiếm và đọc của adapter Google Scholar.</li>
 <li>C8: mô tả bước chọn hồ sơ ứng viên trong hợp đồng <code>paths/10-academic-discovery-and-trusted-library.yaml#/discovery/author-searches</code> bằng <code>contract-updating-skill</code> khi làm rõ PID này (<a href="../../sign-offs/PC-07-consolidated.html">PC-07</a> C8, PO chốt 04/12/2026).</li></ul>
 <h3 id="con-mo">Còn mở</h3>
-<ul><li><a href="../../../overview/sections/20-assumptions-constraints-and-open-questions.html#oq-114">OQ-114</a> — đã trả lời 22/11/2026 (DEC-61): Google Scholar chỉ dùng khi Researcher chọn, trong giới hạn lượt tìm mỗi phiên làm việc của agent, và chỉ cho tài liệu OpenAlex không có; chi tiết chờ <a href="../../sign-offs/PC-03-google-scholar.html">phiếu chốt PC-03</a> mục A. Ảnh hưởng: PID-00050-AC02 đang viết theo “nguồn dự phòng”, “nguồn chính” của DEC-19; spec mục 4.7; ở hợp đồng, <code>default: google_scholar</code> của <code>source</code> trong <code>DiscoverySearchRequest</code>, <code>AuthorSearchRequest</code> và enum <code>DiscoverySource.role</code> (<code>primary</code>, <code>fallback</code>) chưa đổi. spec-clarify-skill PID-00050 cần câu trả lời này để viết lại AC02.</li>
-<li><a href="../../../overview/sections/20-assumptions-constraints-and-open-questions.html#oq-115">OQ-115</a> — đã trả lời 22/11/2026 (DEC-61): connector tổng hợp dữ liệu từ Google Scholar để Researcher quản lý kế hoạch công bố nghiên cứu; chi tiết chờ phiếu chốt PC-03 mục B. Ảnh hưởng: mục “Không gồm”, “Phải sửa ở nguồn”.</li>
-<li>D1: <a href="../../../database/sections/13-decisions-risks-and-open-issues.html#dbq-15">DBQ-15</a> (library, identity, orchestration; gồm <code>library.discovered_result.import_state</code>, <code>search_workflow_id</code>, <code>library.reference.deleted_at</code>) — Tech lead trả lời trước khi làm rõ PID này (<a href="../../sign-offs/PC-07-consolidated.html">PC-07</a> D1, PO chốt 04/12/2026).</li></ul>
+<p>DBQ-15 mục 3–5, OQ-120 và OQ-125 đã chốt; ASM-17 Confirmed. Cần OpenAlex và SerpApi trước kiểm thử nguồn thật theo PC-09 M1.</p>
 
 <h2 id="s-6">6. Slice</h2>
 <p>Chưa chia. spec-clarify-skill chia các bước ở <a href="specs/index.html#s-5">spec mục 5</a> thành slice.</p>
@@ -102,6 +100,8 @@
 <h2 id="s-8">8. Kiểm tra hoàn thành</h2>
 <ul><li>Lệnh: <code>pnpm nx run @sires/library:test</code>; <code>pnpm nx affected -t lint typecheck test build</code>; <code>node scripts/development/check-tracks.mjs</code>; <code>node scripts/docs/add-license.mjs --check</code>.</li>
 <li>Bảng AC → test: <a href="specs/index.html#s-6">spec mục 6</a>.</li></ul>
+<h2 id="pc-09">Áp dụng PC-09</h2>
+<p><a href="../../sign-offs/PC-09-blocked-pids.html#it-C5">PC-09 C5</a>, <a href="../../sign-offs/PC-09-blocked-pids.html#it-C6">PC-09 C6</a>, <a href="../../sign-offs/PC-09-blocked-pids.html#it-C7">PC-09 C7</a>, <a href="../../sign-offs/PC-09-blocked-pids.html#it-C8">PC-09 C8</a>, <a href="../../sign-offs/PC-09-blocked-pids.html#it-M1">PC-09 M1</a>. Đã đủ câu trả lời để làm rõ. Key OpenAlex và SerpApi cần trước từng lần kiểm nguồn thật.</p>
 <nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← Danh sách ticket</a><a href="../../index.html#pids">Danh sách PID</a></nav>
 </main>
 <footer>SIRes · Ticket PID-00050 · © 2026 eTroy · <a href="../../../../LICENSES.md">Non-commercial license</a></footer>

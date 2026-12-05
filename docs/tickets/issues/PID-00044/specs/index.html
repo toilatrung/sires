@@ -83,7 +83,7 @@
 <h4>Sự kiện</h4><div class="table-wrap"><table><thead><tr><th scope="col">Chiều</th><th scope="col">Message</th><th scope="col">Bên liên quan</th><th scope="col">Tóm tắt</th></tr></thead><tbody>
 <tr><td>Phát</td><td><code>project.lifecycle_changed</code></td><td>gateway, planning, orchestration, library, research, manuscript, knowledge</td><td>Project tạo, lưu trữ, mở lại, xóa mềm hoặc khôi phục; routing key con theo <code>data.change</code></td></tr>
 <tr><td>Phát</td><td><code>research_context.versioned</code></td><td>planning, orchestration</td><td>Research Context có phiên bản mới — planning phân tích ảnh hưởng (9.11); v1 theo H9</td></tr>
-<tr><td>Nghe</td><td><code>workflow.status_changed</code></td><td>orchestration (phát)</td><td>Giữ bản sao trạng thái workflow để chặn lưu trữ, xóa (H1, S07 — chặn tới khi Tech lead trả lời DBQ-17, H14)</td></tr>
+<tr><td>Nghe</td><td><code>workflow.status_changed</code></td><td>orchestration (phát)</td><td>Giữ bản sao trạng thái workflow để chặn lưu trữ, xóa (H1, S07 — DBQ-17 mục 1 đã trả lời ở PC-09 B2)</td></tr>
 </tbody></table></div><p>Nguồn: <code>docs/api-design/events/asyncapi.yaml</code>. Bảng dùng: <code>app.research_project</code>, <code>app.research_context_version</code>, <code>app.conversation</code>, <code>app.pending_action</code> (chỉ đếm) trong <code>docs/database/ddl/workspace.sql</code>; bảng bản sao workflow chưa có trong DDL — S07 thêm vào DDL tham chiếu và database 4.3 cùng migration, theo câu trả lời DBQ-17 (H14).</p>
 <h3 id="s-2-4">2.4. Điều kiện tiên quyết</h3>
 <div class="table-wrap"><table><thead><tr><th scope="col">Điều kiện</th><th scope="col">Hiện trạng</th><th scope="col">Chặn?</th></tr></thead><tbody>
@@ -94,7 +94,7 @@
 <tr><td><a href="../../PID-00017/index.html">PID-00017</a> Workspace: migration và khung module</td><td>Đã merge vào <code>develop</code></td><td>Không</td></tr>
 <tr><td><a href="../../PID-00158/index.html">PID-00158</a> State machine và bảng <code>app.state_transition</code></td><td>Đã merge vào <code>develop</code></td><td>Không</td></tr>
 <tr><td><a href="../../PID-00159/index.html">PID-00159</a>, <a href="../../PID-00160/index.html">PID-00160</a> Môi trường cục bộ, OIDC mock</td><td>Đã merge vào <code>develop</code>; dùng cho smoke cục bộ (H6)</td><td>Không</td></tr>
-<tr><td>Câu trả lời DBQ-17 cho bảng bản sao workflow (H1, H14)</td><td>PO chốt mở DBQ ở PC-08; cấp mã DBQ-17 ngày 05/12/2026; chờ Tech lead trả lời — S07 còn chặn bởi DBQ-17. Có câu trả lời thì S07 sửa DDL tham chiếu, database 4.3 và thêm migration trong cùng PR</td><td>Có, chỉ S07</td></tr>
+<tr><td>DBQ-17 mục 1 cho bảng bản sao workflow</td><td>Đã trả lời ở PC-09 B2; S07 sửa DDL tham chiếu, database 4.3 và migration cùng PR</td><td>S07 thực thi được</td></tr>
 </tbody></table></div>
 <h3 id="s-2-5">2.5. Môi trường và lệnh</h3>
 <p>Testcontainers và <code>pnpm local:up</code> cần Docker (Windows: Docker trong WSL theo <code>scripts/development/README.md</code>).</p>
@@ -115,7 +115,7 @@ pnpm local:services workspace</pre>
 <tr><td id="o8">O8</td><td>Cấu hình</td><td><code>apps/workspace/src/config/messaging.config.ts</code> (tạo mới)</td><td>Đọc, kiểm <code>RABBITMQ_URL</code> khi khởi động</td><td>Test thiếu biến; smoke cục bộ</td></tr>
 <tr><td id="o9">O9</td><td>Tài liệu</td><td><code>apps/workspace/README.md</code> (có sẵn)</td><td>Entity đã hiện thực, operation, sự kiện, biến môi trường, bản sao chỉ đọc</td><td>Đọc lại khi review</td></tr>
 <tr><td id="o10">O10</td><td>Triển khai</td><td><code>apps/workspace/deploy/values.yaml</code> (có sẵn)</td><td>Cấu hình mới (env, secret ref) khi tính năng cần; staging hoãn (H6)</td><td><code>helm template</code>; smoke trên môi trường cục bộ thay staging</td></tr>
-<tr><td id="o11">O11</td><td>Migration</td><td><code>apps/workspace/migrations/</code> (có sẵn; thêm migration mới do drizzle-kit sinh); <code>docs/database/ddl/workspace.sql</code>, <code>docs/database/sections/04-identity-gateway-workspace.html</code> mục 4.3 (có sẵn)</td><td>Bảng bản sao workflow theo câu trả lời DBQ-17 (H1, H14): migration mới, DDL tham chiếu và database 4.3 sửa cùng PR — chặn tới khi Tech lead trả lời DBQ-17</td><td><code>apps/workspace/src/db/migration.spec.ts</code></td></tr>
+<tr><td id="o11">O11</td><td>Migration</td><td><code>apps/workspace/migrations/</code> (có sẵn; thêm migration mới do drizzle-kit sinh); <code>docs/database/ddl/workspace.sql</code>, <code>docs/database/sections/04-identity-gateway-workspace.html</code> mục 4.3 (có sẵn)</td><td>Bảng bản sao workflow theo câu trả lời DBQ-17 (H1, H14): migration mới, DDL tham chiếu và database 4.3 sửa cùng PR — DBQ-17 mục 1 đã trả lời theo PC-09 B2</td><td><code>apps/workspace/src/db/migration.spec.ts</code></td></tr>
 <tr><td id="o12">O12</td><td>Consumer</td><td><code>apps/workspace/src/workflow-replica/</code> (tạo mới), test <code>apps/workspace/src/workflow-replica/workflow-replica.spec.ts</code> (tạo mới)</td><td>Nghe <code>workflow.status_changed</code> qua inbox, giữ bản sao, hiện thực cổng kiểm Workflow hoạt động — chặn như O11</td><td>Test trùng và lệch thứ tự</td></tr>
 <tr><td id="o13">O13</td><td>Test</td><td><code>apps/workspace/src/projects/events.spec.ts</code> (tạo mới)</td><td>Routing key, envelope, rollback, relay qua RabbitMQ thử</td><td>Lệnh ở mục 6</td></tr>
 </tbody></table></div>
@@ -131,7 +131,7 @@ pnpm local:services workspace</pre>
 <ul><li>CRUD project, lưu trữ, mở lại, xóa mềm, khôi phục — Active ↔ Archived theo <code>state-machines.ts</code>; xóa mềm không đổi <code>status</code>; khôi phục về <code>statusBeforeDeletion</code> khi còn hạn (H4)</li>
 <li>Tạo project nguyên tử: project, Research Context v1, Conversation <code>project</code> (H3)</li>
 <li>Research Context có phiên bản, bất biến; <code>changedFields</code> so với bản hiện hành</li>
-<li>Lưu trữ, xóa bị chặn khi còn Workflow Running, Waiting for User, Paused hoặc Interrupted (H1, S07)</li>
+<li>Lưu trữ, xóa bị chặn khi còn Workflow Created, Running, Waiting for User, Paused hoặc Interrupted (H1, S07)</li>
 <li>Phát <code>project.lifecycle_changed.*</code>, <code>research_context.versioned</code></li>
 <li><code>getProjectDirectory</code>, <code>getProjectContextBundle</code>, <code>searchWorkspace</code> (chỉ project, H7)</li>
 <li>Hook nội bộ khi vòng đời đổi cho PID-00064 (H3)</li></ul>
@@ -156,7 +156,7 @@ pnpm local:services workspace</pre>
 <li id="b4"><strong>B4</strong> Research Context có phiên bản — Kết quả: Version bất biến, sự kiện có <code>changedFields</code> — Kiểm tra: <code>pnpm nx run @sires/workspace:test</code> (S04)</li>
 <li id="b5"><strong>B5</strong> <code>getProjectContextBundle</code>, <code>getProjectDirectory</code>, <code>searchWorkspace</code> — Kết quả: Khớp hợp đồng nội bộ, cách ly đúng — Kiểm tra: <code>pnpm nx run @sires/workspace:test</code> (S05)</li>
 <li id="b6"><strong>B6</strong> Relay outbox tới RabbitMQ, cấu hình, README, <code>values.yaml</code> — Kết quả: Không có trạng thái mà thiếu sự kiện; smoke cục bộ đạt — Kiểm tra: test rollback, <code>helm template</code>, <code>pnpm local:services workspace --check</code> (S06)</li>
-<li id="b7"><strong>B7</strong> Bản sao trạng thái workflow, chặn lưu trữ và xóa — Kết quả: PROJ-CRUD-003-AC01, AC08 đạt — Kiểm tra: <code>pnpm nx run @sires/workspace:test</code> (S07: DDL tham chiếu, database 4.3, migration cùng PR — H14; chặn tới khi Tech lead trả lời DBQ-17)</li>
+<li id="b7"><strong>B7</strong> Bản sao trạng thái workflow, chặn lưu trữ và xóa — Kết quả: PROJ-CRUD-003-AC01, AC08 đạt — Kiểm tra: <code>pnpm nx run @sires/workspace:test</code> (S07: DDL tham chiếu, database 4.3, migration cùng PR — H14; DBQ-17 mục 1 đã trả lời (PC-09 B2) DBQ-17)</li>
 </ol>
 
 <h2 id="s-6">6. Kiểm tra hoàn thành</h2>

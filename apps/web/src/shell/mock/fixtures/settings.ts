@@ -38,7 +38,7 @@ const connections: Schemas['ProviderConnection'][] = [
     testStatus: 'Valid',
     lastTestedAt: ago(5),
     availableModels: [
-      { id: 'gpt-4.1-mini', capabilities: ['tool_use', 'structured_output', 'long_context'], verified: true },
+      { id: 'gpt-4.1-mini', capabilities: ['tool_use', 'structured_output'], verified: true },
       { id: 'text-embedding-3-small', capabilities: ['embedding'], verified: true },
     ],
     assignedAgents: ['discovery', 'reference_processing', 'evidence_retrieval'],
@@ -51,7 +51,7 @@ const connections: Schemas['ProviderConnection'][] = [
     keyHint: 'a71c',
     testStatus: 'Valid',
     lastTestedAt: ago(5),
-    availableModels: [{ id: 'claude-sonnet-4-5', capabilities: ['tool_use', 'structured_output', 'long_context', 'vision'], verified: true }],
+    availableModels: [{ id: 'claude-sonnet-4-5', capabilities: ['tool_use', 'structured_output', 'image_input'], verified: true }],
     assignedAgents: ['orchestrator', 'synthesis', 'writing', 'verification'],
   },
   {
@@ -85,7 +85,7 @@ const assignments: Schemas['AgentModelAssignment'][] = [
   assignment(7, 'verification', 2, 'claude-sonnet-4-5'),
   {
     ...assignment(8, 'diagram', 1, 'gpt-4.1-mini'),
-    capabilityWarnings: [{ capability: 'vision', message: 'Model không hỗ trợ đọc ảnh; sơ đồ chỉ kiểm bằng văn bản.' }],
+    capabilityWarnings: [{ capability: 'image_input', message: 'Model không hỗ trợ đọc ảnh; sơ đồ chỉ kiểm bằng văn bản.' }],
   },
 ];
 

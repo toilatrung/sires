@@ -86,8 +86,8 @@
 <tr><td><a href="../../PID-00007/index.html">PID-00007</a> Sinh type TS từ AsyncAPI và client Python từ hợp đồng</td><td>Đã merge vào <code>develop</code></td><td>Không</td></tr>
 <tr><td><a href="../../PID-00030/index.html">PID-00030</a> Manuscript: migration và khung module</td><td>Đã merge vào <code>develop</code></td><td>Không</td></tr>
 <tr><td>Hợp đồng <code>createRevisionFromManualSubmission</code>, <code>source = manual_submission</code> (H6)</td><td>Sửa trong nhánh làm rõ 04/12/2026</td><td>S09 chờ nhánh merge</td></tr>
-<tr><td>Operation nội bộ research đọc upload, chỗ lưu upload (H3)</td><td>Operation <code>getFileUploadInternal</code> có sau PR áp dụng PC-08; chỗ lưu upload chờ <a href="../../../../database/sections/13-decisions-risks-and-open-issues.html#dbq-19">DBQ-19</a></td><td>Có — S10, còn chặn bởi DBQ-19</td></tr>
-<tr><td>Cột <code>message</code> của <code>manuscript_revision</code></td><td>Chưa có; <a href="../../../../database/sections/13-decisions-risks-and-open-issues.html#dbq-20">DBQ-20</a> còn mở</td><td>Có, còn chặn bởi DBQ-20 — phần lưu <code>message</code> của S05</td></tr>
+<tr><td>Operation nội bộ research đọc upload (H3)</td><td><code>getFileUploadInternal</code>; S10 kiểm với stub theo PC-09 B4</td><td>Hội tụ với PID-00106 khi hiện thực</td></tr>
+<tr><td>Cột <code>message</code> của <code>manuscript_revision</code></td><td><code>text NULL</code> theo DBQ-20 (PC-09 B3)</td><td>S05 cập nhật DDL, migration và kiểm thử</td></tr>
 </tbody></table></div>
 <h3 id="s-2-5">2.5. Môi trường và lệnh</h3>
 <pre>pnpm install
@@ -167,7 +167,7 @@ node scripts/docs/add-license.mjs --check</pre>
 <h2 id="s-7">7. Giới hạn và điểm dừng</h2>
 <ul><li><strong>Không được sửa:</strong> thư mục ngoài luồng <code>manuscript</code>; <code>docs/</code>, trừ <code>docs/database/ddl/manuscript.sql</code> và mục 8.4 của <code>docs/database/sections/08-research-and-manuscript.html</code> ở S01 (H6); file sinh tự động (<code>libs/ts/contracts/src/generated/</code>, <code>docs/ui-design/pages/</code>, <code>docs/api-design/dist/</code>); migration đã có (<code>0000</code>, <code>0001</code>).</li>
 <li><strong>Dừng và hỏi khi:</strong> hợp đồng hay DDL thiếu điều cần dùng; gặp hành vi spec không nói tới; cần sửa luồng khác (đề xuất PID riêng, quy tắc 1.4).</li>
-<li><strong>Câu hỏi đã cấp mã (PC-08, 05/12/2026):</strong> DBQ-19 của research: chỗ lưu upload (S10); DBQ-20 của manuscript: cột <code>message</code> (S05) — PO chốt mở DBQ (H14), còn mở; <a href="../../../../overview/sections/20-assumptions-constraints-and-open-questions.html#oq-134">OQ-134</a> (đã đóng): bỏ <code>lualatex</code> khỏi nguồn (H7). Giới hạn dung lượng: 50 MiB mỗi file (H13).</li></ul>
+<li><strong>Câu hỏi đã cấp mã (PC-08, 05/12/2026):</strong> DBQ-19 mục 1 và DBQ-20 đã trả lời theo PC-09 B3/B4; S05 lưu message, S10 dùng stub; <a href="../../../../overview/sections/20-assumptions-constraints-and-open-questions.html#oq-134">OQ-134</a> (đã đóng): bỏ <code>lualatex</code> khỏi nguồn (H7). Giới hạn dung lượng: 50 MiB mỗi file (H13).</li></ul>
 <nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← Ticket PID-00053</a><a href="../../../index.html#pids">Danh sách PID</a></nav>
 </main>
 <footer>SIRes · Spec kỹ thuật PID-00053 · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>

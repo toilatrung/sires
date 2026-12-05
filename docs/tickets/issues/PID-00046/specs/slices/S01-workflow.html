@@ -1,0 +1,31 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Hồ sơ PID-00046.">
+<title>S01 — Workflow, Step và Checkpoint | PID-00046</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../../tickets/index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00046</span></header>
+<main id="main-content">
+<h1>S01 — Workflow, Step và Checkpoint</h1>
+<p>Đầu ra và bước của <a href="../index.html">spec</a>: O1–O3; B1, B4–B7. Phụ thuộc: PID PH-01 đã nghiệm thu.</p>
+<h2>Làm</h2><p>Thêm cấu trúc Workflow.subject và Workflow.scholarSearch đã chốt trong DBQ-14 mục 3, DBQ-15 mục 2 bằng migration tiến và DDL đồng bộ. Hiện thực các thao tác workflow, cổng giao việc và stub theo spec PID-00047 mục 3, ghi checkpoint, workflow.created và workflow.status_changed trong giao dịch. Cặp cột subject_type text CHECK (subject_type IN ('claim','artifact')), subject_id uuid, CHECK ((subject_type IS NULL) = (subject_id IS NULL)); index (account_id, subject_type, subject_id) WHERE subject_id IS NOT NULL cho bộ lọc listWorkflows — cùng mẫu với audit_event, verification_result. Ba cột ở app.workflow: scholar_search_limit smallint CHECK (scholar_search_limit BETWEEN 0 AND 20), scholar_search_used smallint CHECK (scholar_search_used &gt;= 0), scholar_limit_reached jsonb (reason, at, pending[]); CHECK ((type = 'discovery') = (scholar_search_limit IS NOT NULL AND scholar_search_used IS NOT NULL)); used cập nhật từ kết quả library trả cho từng lượt tìm.</p>
+<h2>Kiểm</h2><p><code>pnpm nx run @sires/orchestration:test</code>. Kiểm AC02 và EC02, EC03 theo <a href="../acceptance.html">bảng nghiệm thu</a>.</p>
+<h2>Xong khi</h2><p>Đạt các test của slice và ghi kết quả vào report.md.</p>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00046</a></nav>
+</main>
+<footer>SIRes · PID-00046 · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>
