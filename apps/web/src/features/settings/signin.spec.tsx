@@ -25,23 +25,23 @@ describe('SignIn (S02)', () => {
     expect(await screen.findByRole('heading', { name: 'Đăng nhập vào SIRes' })).toBeTruthy();
     expect(screen.getByText(/thuộc nền tảng eTroy\. Tài khoản của bạn do eTroy quản lý\./)).toBeTruthy();
     const buttons = screen.getAllByRole('button').filter((b) => !['VI', 'EN'].includes(b.textContent ?? ''));
-    // The arrow is decorative (aria-hidden): one action, named “Đăng nhập bằng eTroy”.
-    expect(buttons.map((b) => b.textContent?.replace('→', '').trim())).toEqual(['Đăng nhập bằng eTroy']);
+    // The arrow is decorative (aria-hidden): one action, named “Đăng nhập bằng eTroyOne”.
+    expect(buttons.map((b) => b.textContent?.replace('→', '').trim())).toEqual(['Đăng nhập bằng eTroyOne']);
     expect(screen.getByRole('img', { name: 'SIRes' })).toBeTruthy();
     expect(container.querySelectorAll('input')).toHaveLength(0);
     expect(screen.queryByText(/quên mật khẩu|đăng ký|Google/i)).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Đăng nhập bằng eTroy' }));
+    await user.click(screen.getByRole('button', { name: 'Đăng nhập bằng eTroyOne' }));
     expect(browser.assigned).toEqual(['/api/v1/auth/login?returnTo=%2Fdashboard']);
   });
 
   it('oidc_unavailable (PID-00036-AC02, UX-AUTH-002-AC01, EC05)', async () => {
     renderSettings('/sign-in?error=oidc_unavailable');
     const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toContain('eTroy tạm thời không phản hồi');
+    expect(alert.textContent).toContain('eTroyOne tạm thời không phản hồi');
     expect(alert.textContent).toContain('Chưa có dữ liệu nào bị thay đổi');
-    expect(alert.textContent).toContain('liên hệ quản trị eTroy');
+    expect(alert.textContent).toContain('liên hệ quản trị eTroyOne');
     expect(alert.textContent).toContain('Mã lỗi: oidc_unavailable');
-    const button = screen.getByRole('button', { name: 'Đăng nhập bằng eTroy' }) as HTMLButtonElement;
+    const button = screen.getByRole('button', { name: 'Đăng nhập bằng eTroyOne' }) as HTMLButtonElement;
     expect(button.disabled).toBe(false);
     expect(screen.queryByRole('status')).toBeNull();
   });
@@ -49,7 +49,7 @@ describe('SignIn (S02)', () => {
   it('login_cancelled (EC06)', async () => {
     renderSettings('/sign-in?error=login_cancelled');
     const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toContain('Bạn đã hủy đăng nhập ở eTroy');
+    expect(alert.textContent).toContain('Bạn đã hủy đăng nhập ở eTroyOne');
     expect(alert.textContent).toContain('Mã lỗi: login_cancelled');
   });
 
@@ -81,17 +81,17 @@ describe('SignIn (S02)', () => {
   it('returnTo không hợp lệ (EC10)', async () => {
     signedOut();
     const { user, browser } = renderSettings('/sign-in?returnTo=//evil.example/x');
-    await user.click(await screen.findByRole('button', { name: 'Đăng nhập bằng eTroy' }));
+    await user.click(await screen.findByRole('button', { name: 'Đăng nhập bằng eTroyOne' }));
     expect(browser.assigned).toEqual(['/api/v1/auth/login?returnTo=%2Fdashboard']);
   });
 
   it('bấm hai lần (EC11)', async () => {
     signedOut();
     const { user, browser } = renderSettings('/sign-in');
-    const button = await screen.findByRole('button', { name: 'Đăng nhập bằng eTroy' });
+    const button = await screen.findByRole('button', { name: 'Đăng nhập bằng eTroyOne' });
     await user.click(button);
     expect((button as HTMLButtonElement).disabled).toBe(true);
-    expect(button.textContent).toBe('Đang chuyển tới eTroy…');
+    expect(button.textContent).toBe('Đang chuyển tới eTroyOne…');
     await user.click(button);
     expect(browser.assigned).toHaveLength(1);
   });
@@ -100,25 +100,24 @@ describe('SignIn (S02)', () => {
     const { user } = renderSettings('/sign-in?error=oidc_unavailable');
     await screen.findByRole('alert');
     await user.click(screen.getByRole('button', { name: 'EN' }));
-    expect((await screen.findByRole('alert')).textContent).toContain('eTroy is temporarily not responding');
-    expect(screen.getByRole('button', { name: 'Sign in with eTroy' })).toBeTruthy();
+    expect((await screen.findByRole('alert')).textContent).toContain('eTroyOne is temporarily not responding');
+    expect(screen.getByRole('button', { name: 'Sign in with eTroyOne' })).toBeTruthy();
   });
 });
 
 describe('SignIn chế độ mock', () => {
-  it('chế độ mock (EC12)', async () => {
+  it('mở trang đích sau một lần bấm trong chế độ mock', async () => {
     vi.stubEnv('VITE_SIRES_MOCK', '1');
     try {
       signedOut();
       const { user, browser, router } = renderSettings('/sign-in?returnTo=/settings/agents');
-      // In this test the mock session is signed out, so the frame sends the user back to /sign-in afterwards;
-      // what matters is that the button went straight to returnTo without leaving for eTroy.
       const visited: string[] = [];
       router.subscribe((state) => visited.push(state.location.pathname));
-      await user.click(await screen.findByRole('button', { name: 'Đăng nhập bằng eTroy' }));
+      await user.click(await screen.findByRole('button', { name: 'Đăng nhập bằng eTroyOne' }));
       await waitFor(() => expect(visited).toContain('/settings/agents'));
       expect(browser.assigned).toEqual([]);
     } finally {
+      sessionStorage.removeItem('sires.mock.expiresAt');
       vi.unstubAllEnvs();
     }
   });

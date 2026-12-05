@@ -10,7 +10,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from 'node:net';
 import { pathToFileURL } from 'node:url';
 import { checkStagingSeeds, ConfigError, loadConfig, type MockConfig } from './config.js';
-import { handleInteraction, page } from './interactions.js';
+import { handleInteraction, page, type LocalAutoLogin } from './interactions.js';
 import { createLogger, type Logger, type LogSink } from './log.js';
 import { createProvider, ROUTES } from './provider.js';
 import { loadSeeds } from './seed.js';
@@ -30,6 +30,8 @@ export interface StartOptions {
   readonly sink?: LogSink;
   /** Địa chỉ nghe; mặc định 0.0.0.0 (spec 4.2). */
   readonly host?: string;
+  /** A seeded identity for one client, enabled only by the loopback dev launcher. */
+  readonly autoLoginClientId?: string;
 }
 
 /**
@@ -95,10 +97,12 @@ function postAsGet(req: IncomingMessage, res: ServerResponse, callback: (req: In
   });
 }
 
-function handler(mock: Awaited<ReturnType<typeof createProvider>>, config: MockConfig, log: Logger) {
+function handler(mock: Awaited<ReturnType<typeof createProvider>>, config: MockConfig, log: Logger, autoLogin?: LocalAutoLogin) {
   const callback = mock.provider.callback();
   const queueToken = serialTokenEndpoint();
   return (req: IncomingMessage, res: ServerResponse): void => {
+    res.setHeader('X-SIRes-API-Source', 'mock');
+    res.setHeader('X-SIRes-Auth-Provider', 'eTroyOne Mock');
     const pathname = new URL(req.url ?? '/', 'http://mock.invalid').pathname;
     if (req.method === 'GET' && pathname === '/health') {
       res.statusCode = 200;
@@ -107,7 +111,7 @@ function handler(mock: Awaited<ReturnType<typeof createProvider>>, config: MockC
       return;
     }
     if (pathname.startsWith('/interaction/')) {
-      handleInteraction(mock.provider, config, mock.accounts, log, req, res, pathname).catch((error: unknown) => {
+      handleInteraction(mock.provider, config, mock.accounts, log, req, res, pathname, autoLogin).catch((error: unknown) => {
         log.event('server_error', { error: (error as Error)?.name ?? 'error' });
         if (!res.headersSent) {
           res.statusCode = 500;
@@ -143,9 +147,21 @@ export async function startMock(options: StartOptions = {}): Promise<StartedMock
   const config = loadConfig(options.env ?? process.env);
   const seeds = loadSeeds(config.clientsFile, config.accountsFile);
   checkStagingSeeds(config, seeds);
+  const { autoLoginClientId, host } = options;
+  let autoLogin: LocalAutoLogin | undefined;
+  if (autoLoginClientId !== undefined) {
+    if (config.env !== 'local' || host !== '127.0.0.1' || !['localhost', '127.0.0.1'].includes(new URL(config.issuer).hostname)) {
+      throw new ConfigError('Đăng nhập tự động chỉ dùng cho OIDC mock local trên loopback.');
+    }
+    const account = seeds.accounts[0];
+    if (!account || !seeds.clients.some((client) => client.client_id === autoLoginClientId)) {
+      throw new ConfigError('Thiếu client hoặc tài khoản mẫu cho đăng nhập tự động.');
+    }
+    autoLogin = { clientId: autoLoginClientId, subject: account.sub };
+  }
   const mock = await createProvider(config, seeds, log);
 
-  const server = createServer(handler(mock, config, log));
+  const server = createServer(handler(mock, config, log, autoLogin));
   server.keepAliveTimeout = 5_000;
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);

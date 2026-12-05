@@ -39,6 +39,22 @@ pnpm --filter @sires/web dev:mock
 
 Hoặc đặt `VITE_SIRES_MOCK=1` trước `dev`. Khu vực thêm mock của mình và dùng mock trong test theo [src/shell/mock/README.md](src/shell/mock/README.md).
 
+Bấm **Đăng nhập bằng eTroyOne** để vào giao diện demo bằng tài khoản mẫu. Phiên demo giữ khi tải lại trong cùng tab và kết thúc khi đăng xuất.
+
+Với `SIRES_BROWSER_MOCK_E2E=1`, chạy `pnpm --filter @sires/e2e e2e mock-browser-auth.spec.ts` và `pnpm --filter @sires/e2e e2e mock-merged-ui.spec.ts --project=vi` trong khi web mock đang chạy.
+
+### Kết quả QA bản demo
+
+Đã thêm kiểm thử đăng nhập VI/EN, tạo project, gửi Chat, trả lời prompt, tìm tài liệu, duyệt Plan, mở claim và Reference, tạm dừng Workflow, gửi yêu cầu Build PDF mock và lưu hồ sơ. Đã rà 29 đường dẫn ở 1440 × 900 và 390 × 844.
+
+**Còn mở · Dữ liệu Reference mẫu.** Mở project RAG → References and Evidence → tab References → bấm bài Shi hoặc Huang. Cùng một Reference hiện `Trusted` ở Research và `Pending Approval` ở Library. Huang còn hiện arXiv 2023 ở Research và ACM TOIS 2024 ở Library. PO cần chốt bộ dữ liệu cho hai kịch bản và bản Huang mà evidence cần trỏ tới.
+
+**Phạm vi kiểm thử.** Bộ test demo chạy bằng MSW cục bộ. Tích hợp eTroy OIDC thật thuộc PID-00038. Build PDF thật qua Manuscript và sandbox thuộc PID-00108.
+
+## eTroyOne Mock local
+
+Chạy [pnpm dev:mock](../../scripts/development/README.md#chạy-sires-với-etroyone-mock) rồi mở http://localhost:5173. Bấm **Đăng nhập bằng eTroyOne** một lần để dùng tài khoản mẫu qua gateway local và PostgreSQL. Dùng `pnpm dev:mock --manual-login` khi cần chọn tài khoản khác. Chế độ này tắt MSW và hiển thị hồ sơ chỉ đọc.
+
 ---
 
 <!-- SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 -->

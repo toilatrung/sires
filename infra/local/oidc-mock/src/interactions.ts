@@ -14,6 +14,11 @@ import type { AccountStore } from './seed.js';
 
 const MAX_BODY_BYTES = 16 * 1024;
 
+export interface LocalAutoLogin {
+  readonly clientId: string;
+  readonly subject: string;
+}
+
 export function escapeHtml(value: unknown): string {
   return String(value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] as string);
 }
@@ -84,8 +89,8 @@ ${hint}`);
 export const LOGIN_FAILED = 'Email hoặc mật khẩu không đúng';
 
 /**
- * GET /interaction/:uid hiện form đăng nhập; POST /interaction/:uid/login kiểm email, mật khẩu rồi kết thúc tương
- * tác. Prompt khác `login` (đồng ý) kết thúc ngay với grant đủ scope, claim đã yêu cầu (không có màn đồng ý, H4).
+ * GET /interaction/:uid dùng tài khoản mẫu nếu launcher local đã cấu hình, hoặc hiện form đăng nhập.
+ * POST /interaction/:uid/login kiểm email và mật khẩu. Prompt đồng ý tự hoàn tất grant (H4).
  */
 export async function handleInteraction(
   provider: Provider,
@@ -95,6 +100,7 @@ export async function handleInteraction(
   req: IncomingMessage,
   res: ServerResponse,
   pathname: string,
+  autoLogin?: LocalAutoLogin,
 ): Promise<void> {
   const match = pathname.match(/^\/interaction\/([^/]+)(\/login)?$/);
   if (!match) return send(res, 404, page('Không tìm thấy', '<h1>Không tìm thấy</h1>'));
@@ -124,7 +130,12 @@ export async function handleInteraction(
     return;
   }
 
-  if (req.method === 'GET' && !match[2]) return send(res, 200, loginPage(config, accounts, uid, clientId));
+  if (req.method === 'GET' && !match[2]) {
+    if (autoLogin?.clientId !== clientId) return send(res, 200, loginPage(config, accounts, uid, clientId));
+    log.event('interaction.ended', { client_id: clientId, sub: autoLogin.subject });
+    await provider.interactionFinished(req, res, { login: { accountId: autoLogin.subject } }, { mergeWithLastSubmission: false });
+    return;
+  }
   if (req.method !== 'POST' || !match[2]) return send(res, 405, page('Lỗi', '<h1>Phương thức không hỗ trợ</h1>'));
 
   let form: URLSearchParams;

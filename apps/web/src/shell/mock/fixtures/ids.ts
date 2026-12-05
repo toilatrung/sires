@@ -22,6 +22,21 @@ export function id(kind: keyof typeof PREFIX, n: number): string {
   return `${PREFIX[kind]}000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 }
 
+export function libraryReferenceId(n: number): string {
+  return `4e000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+}
+
+export const researchClaimIds = {
+  vettedRetrieval: id('claim', 101),
+  selfRag: id('claim', 107),
+} as const;
+
+export const researchEvidenceIds = {
+  lewis: id('evidence', 101),
+  shi: id('evidence', 102),
+  asai: id('evidence', 110),
+} as const;
+
 export const projects = {
   rag: id('project', 1),
   learning: id('project', 2),

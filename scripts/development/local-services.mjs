@@ -173,7 +173,17 @@ function stop(child) {
  */
 export async function services(args) {
   const check = args.includes('--check');
-  const selected = select(catalog(), args.filter((a) => !a.startsWith('-')));
+  let selected = select(catalog(), args.filter((a) => !a.startsWith('-')));
+  const overrides = args.filter((a) => a.startsWith('--port='));
+  if (overrides.length) {
+    const requestedPort = overrides[0].slice('--port='.length);
+    const port = Number(requestedPort);
+    if (overrides.length !== 1 || selected.length !== 1 || !/^\d+$/.test(requestedPort) || port < 1 || port > 65535) {
+      console.error('--port=<c?ng> y?u c?u ??ng m?t service v? m?t c?ng t? 1 ??n 65535.');
+      return 2;
+    }
+    selected = [{ ...selected[0], port }];
+  }
   if (!postgresRunning()) console.warn('Cảnh báo: PostgreSQL của compose chưa chạy (pnpm local:up); service sẽ lỗi khi truy vấn database.');
   if (!args.includes('--no-build') && build(selected) !== 0) return 1;
   const values = loadLocalEnv();

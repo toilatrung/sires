@@ -150,6 +150,90 @@ Script của SPK-01 tự đọc file khi biến môi trường chưa có key ([R
 | `clean-windows.ps1`, `clean-wsl.sh` | Dọn môi trường thừa (trên) |
 | `set-provider-keys.ps1` | Nhập key provider vào file của máy Dev (trên) |
 
+## Chạy SIRes với eTroyOne Mock
+
+### Cổng kiểm thử local
+
+| Cổng | Mục đích | Lệnh chạy ở gốc repo |
+| --- | --- | --- |
+| [5175](http://127.0.0.1:5175/) | Demo giao diện với dữ liệu mẫu MSW | `pnpm --filter @sires/web dev:mock --host 127.0.0.1 --port 5175 --strictPort` |
+| [5174](http://127.0.0.1:5174/) | Giao diện nối gateway local ở cổng 3001 | `pnpm --filter @sires/web dev:real` |
+| [5181](http://127.0.0.1:5181/) | API Explorer | `pnpm api:explorer:serve` |
+
+Để chạy cổng 5174, khởi động PostgreSQL và áp migration bằng `pnpm local:up postgres` và `pnpm local:migrate gateway`.
+Chạy `pnpm local:services gateway --port=3001` trong terminal riêng và xác nhận [gateway health](http://127.0.0.1:3001/health)
+trả 200 rồi chạy web. Web gọi gateway trực tiếp qua proxy cùng origin. Nếu gateway chưa có route phiên đăng nhập, web
+báo không kiểm được phiên và vùng nghiệp vụ chờ phiên hợp lệ.
+
+Explorer có bộ lọc API thật · hạ tầng, Mock, Chỉ có đặc tả và Chưa xác minh. Danh mục đối chiếu mã nguồn và OpenAPI,
+gồm mock MSW của demo lẫn mock OIDC ở dưới. Một operation có thể có hai dòng nếu demo mô phỏng operation đó trong khi
+gateway mới có đặc tả. `pnpm api:explorer` tạo lại bản HTML và `inventory.json` trong `dist/api-explorer`.
+
+Để nạp kết quả kiểm tra Gateway thật vào Explorer, đặt `SIRES_API_RUNTIME_REPORT` trỏ tới file JSON do bộ test tạo
+rồi chạy lại `pnpm api:explorer`. Một báo cáo chứa `environment`, `deployment`, `mockRevision`, `checkedAt`
+và mảng `endpoints`. Mỗi endpoint có `operationId`, `source: "real-gateway"` và mảng `cases`.
+Mỗi ca có `name` và mảng `assertions` với `field`, `mock`, `actual` (chuỗi tóm tắt an toàn) và `match` (boolean).
+Runner đối chiếu status, schema và hành vi theo OpenAPI sinh Mock hoặc ca MSW. Chỉ xuất endpoint đã xác minh
+phản hồi từ Gateway thật. Explorer tổng hợp kết quả và hiển thị trường lệch. Dùng `cases: []` khi đã có bằng
+chứng triển khai nhưng chưa chạy ca đối chiếu. Báo cáo chỉ nên chứa giá trị đã loại bỏ thông tin nhạy cảm vì
+nội dung xuất hiện trong bản HTML và JSON.
+
+Chạy đối chiếu GET trên Mock MSW và Gateway local bằng `node e2e/api-mock-compare.mjs cases.json dist/api-runtime.json`.
+Ví dụ cấu hình cho một ca danh sách dự án, khi Gateway có dữ liệu thử và phiên đăng nhập hợp lệ:
+
+```json
+{
+  "mockOrigin": "http://127.0.0.1:5175",
+  "gatewayOrigin": "http://127.0.0.1:3001",
+  "environment": "local",
+  "deployment": "gateway-build-sha",
+  "mockRevision": "mock-build-sha",
+  "cases": [
+    {
+      "name": "Danh sách dự án",
+      "operationId": "listProjects",
+      "path": "/api/v1/projects",
+      "captureResponse": true,
+      "checks": [{ "pointer": "/items", "mode": "type" }]
+    }
+  ]
+}
+```
+
+Runner kiểm tra HTTP status và các trường JSON được khai báo. Dùng `type` để so kiểu hoặc `value` để so giá trị
+ổn định. Mỗi trường cần có trong phản hồi Mock của ca đó. Có thể cấp cookie thử cho Gateway qua
+`SIRES_GATEWAY_TEST_COOKIE`. Đặt `captureResponse: true` cho ca chạy bằng dữ liệu thử để lưu JSON Gateway
+vào báo cáo và xem ngay trên thẻ **Backend API → Phản hồi Backend thật**. JSON được đính kèm nguyên nội dung vào HTML và
+bản kê của Explorer, nên hãy dùng phản hồi đã loại bỏ dữ liệu nhạy cảm.
+Runner dùng Chromium của Playwright hoặc kênh trình duyệt trong
+`SIRES_COMPARE_BROWSER` (ví dụ `msedge`). Sau khi chạy, đặt `SIRES_API_RUNTIME_REPORT` trỏ đến
+`dist/api-runtime.json` và chạy lại `pnpm api:explorer`. Mã thoát 1 báo có ca lệch hoặc bị chặn.
+
+### Kiểm thử xác thực eTroyOne Mock qua PostgreSQL
+
+Từ gốc repo chạy `pnpm dev:mock` rồi mở http://localhost:5173. Launcher build gateway và dùng lại OpenID Provider giả lập `@sires/oidc-mock` của PID-00160 tại http://localhost:9400. PostgreSQL dùng service local hiện có. Nếu DB chưa phản hồi và chưa đặt DSN riêng, launcher khởi động riêng PostgreSQL trong compose. Nhấn Ctrl+C để dừng web, gateway và provider do launcher mở.
+
+Bấm **Đăng nhập bằng eTroyOne** để vào ngay bằng tài khoản mẫu A. Dùng `pnpm dev:mock --manual-login` để mở form và chọn tài khoản A hoặc B theo [hướng dẫn provider mock](../../infra/local/oidc-mock/README.md#client-và-tài-khoản-cục-bộ). Dùng `localhost` cho web và provider để cookie và callback khớp. Hồ sơ mẫu ở chế độ chỉ đọc. `pnpm dev:mock --skip-build` dùng lại bản build. `pnpm mock:oidc` chỉ bật provider trên loopback.
+
+| Thành phần | Nguồn dữ liệu |
+| --- | --- |
+| eTroyOne Mock | Hai tài khoản mẫu lấy từ fixture local. Phiên IdP, khóa ký và token do tiến trình provider sinh. |
+| Gateway Mock | Account, pending login và phiên lưu trong schema `mock_auth` của PostgreSQL `sires_gateway`. Account khớp theo issuer/sub. ID phiên được băm và payload được mã hóa khi lưu. |
+| Web và API nghiệp vụ | Chế độ OIDC dùng hồ sơ chỉ đọc và tắt MSW. Chế độ demo riêng của web tạo dữ liệu nghiệp vụ giả lập trong trình duyệt. |
+
+Gateway dùng PKCE, state, nonce và xác minh chữ ký qua JWKS. `GET /auth/session` gia hạn phiên còn hiệu lực, `GET /me` đọc hồ sơ. Đăng xuất xóa phiên PostgreSQL, xóa cookie và thử thu hồi refresh token. Gateway nhận POST kèm Origin cùng app và CSRF từ session. Form trình duyệt chuyển về `/sign-in` sau khi đăng xuất, còn client dùng header `X-CSRF-Token` nhận 204. Lần đăng nhập tiếp theo bắt đầu khi người dùng bấm nút. Khởi động lại gateway giữ dữ liệu PostgreSQL. Provider khởi động lại sẽ tạo khóa và trạng thái IdP mới.
+
+`SIRES_AUTH_MODE=mock` bật module riêng trên loopback và bị chặn trong production. `VITE_AUTH_MODE=mock` bật trải nghiệm mock trên web. `SIRES_MOCK_DATABASE_URL` có thể trỏ PostgreSQL local khác. Checkout này chưa tích hợp eTroyOne thật hoặc Identity thật vào luồng mock.
+
+Khi launcher đang chạy, mở terminal khác để kiểm thử trình duyệt.
+
+```powershell
+$env:SIRES_MOCK_E2E='1'
+pnpm --filter @sires/e2e exec playwright test tests/mock-auth.spec.ts --project=vi
+```
+
+Để chạy thêm ca hai tài khoản, khởi động launcher với `--manual-login` và đặt thêm `SIRES_MOCK_MANUAL_E2E=1` trong terminal chạy test.
+
 ---
 
 <!-- SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 -->
