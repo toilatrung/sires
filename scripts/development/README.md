@@ -152,6 +152,25 @@ Script của SPK-01 tự đọc file khi biến môi trường chưa có key ([R
 
 ## Chạy SIRes với eTroyOne Mock
 
+### Cổng kiểm thử local
+
+| Cổng | Mục đích | Lệnh chạy ở gốc repo |
+| --- | --- | --- |
+| [5175](http://127.0.0.1:5175/) | Demo giao diện với dữ liệu mẫu MSW | `pnpm --filter @sires/web dev:mock --host 127.0.0.1 --port 5175 --strictPort` |
+| [5174](http://127.0.0.1:5174/) | Giao diện nối gateway local ở cổng 3001 | `pnpm --filter @sires/web dev:real` |
+| [5181](http://127.0.0.1:5181/) | API Explorer | `pnpm api:explorer:serve` |
+
+Để chạy cổng 5174, khởi động PostgreSQL và áp migration bằng `pnpm local:up postgres` và `pnpm local:migrate gateway`.
+Chạy `pnpm local:services gateway --port=3001` trong terminal riêng và xác nhận [gateway health](http://127.0.0.1:3001/health)
+trả 200 rồi chạy web. Web gọi gateway trực tiếp qua proxy cùng origin. Nếu gateway chưa có route phiên đăng nhập, web
+báo không kiểm được phiên và vùng nghiệp vụ chờ phiên hợp lệ.
+
+Explorer có bộ lọc API thật · hạ tầng, Mock, Chỉ có đặc tả và Chưa xác minh. Danh mục đối chiếu mã nguồn và OpenAPI,
+gồm mock MSW của demo lẫn mock OIDC ở dưới. Một operation có thể có hai dòng nếu demo mô phỏng operation đó trong khi
+gateway mới có đặc tả. `pnpm api:explorer` tạo lại bản HTML và `inventory.json` trong `dist/api-explorer`.
+
+### Kiểm thử xác thực eTroyOne Mock qua PostgreSQL
+
 Từ gốc repo chạy `pnpm dev:mock` rồi mở http://localhost:5173. Launcher build gateway và dùng lại OpenID Provider giả lập `@sires/oidc-mock` của PID-00160 tại http://localhost:9400. PostgreSQL dùng service local hiện có. Nếu DB chưa phản hồi và chưa đặt DSN riêng, launcher khởi động riêng PostgreSQL trong compose. Nhấn Ctrl+C để dừng web, gateway và provider do launcher mở.
 
 Bấm **Đăng nhập bằng eTroyOne** để vào ngay bằng tài khoản mẫu A. Dùng `pnpm dev:mock --manual-login` để mở form và chọn tài khoản A hoặc B theo [hướng dẫn provider mock](../../infra/local/oidc-mock/README.md#client-và-tài-khoản-cục-bộ). Dùng `localhost` cho web và provider để cookie và callback khớp. Hồ sơ mẫu ở chế độ chỉ đọc. `pnpm dev:mock --skip-build` dùng lại bản build. `pnpm mock:oidc` chỉ bật provider trên loopback.
