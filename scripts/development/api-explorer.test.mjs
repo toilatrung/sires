@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildInventory, renderHtml, resolveItem } from './api-explorer.mjs';
+import { applyRuntimeReport, buildInventory, renderHtml, resolveItem } from './api-explorer.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 
@@ -71,4 +71,47 @@ test('escape contract text in the offline report to prevent script injection', (
   assert.ok(html.includes('id="search"'));
   assert.ok(html.includes('id="status"'));
   assert.ok(html.includes('id="scope"'));
+});
+
+test('show runtime evidence and compare gateway cases against Mock expectations', () => {
+  const inventory = buildInventory();
+  const operations = inventory.endpoints.filter((row) => row.scope === 'public' && row.operationId);
+  const report = {
+    environment: 'Staging',
+    deployment: 'gateway-test-build',
+    mockRevision: 'mock-test-build',
+    checkedAt: '2026-12-05T10:00:00Z',
+    endpoints: [
+      {
+        operationId: operations[0].operationId,
+        source: 'real-gateway',
+        cases: [{ name: 'Response', assertions: [{ field: 'status', mock: '200', actual: '200', match: true }] }],
+      },
+      {
+        operationId: operations[1].operationId,
+        source: 'real-gateway',
+        cases: [{
+          name: 'Pagination',
+          actualResponse: { body: { detail: '<script>gateway data</script>' } },
+          assertions: [
+            { field: 'HTTP status', mock: '200', actual: '500', match: false },
+            { field: '$.nextCursor', mock: 'string or null', actual: 'missing', match: false },
+          ],
+        }],
+      },
+    ],
+  };
+  const html = renderHtml(applyRuntimeReport(inventory, report));
+  assert.match(html, /Khớp Mock/);
+  assert.match(html, /Lệch Mock/);
+  assert.match(html, /Chưa kiểm API thật/);
+  assert.match(html, /\$\.nextCursor/);
+  assert.match(html, /gateway-test-build/);
+  assert.match(html, /Ca Pagination · Khác mã HTTP/);
+  assert.match(html, /data-http-status="500">500/);
+  assert.match(html, /Phản hồi Backend thật/);
+  assert.match(html, /&lt;script&gt;gateway data&lt;\/script&gt;/);
+  assert.doesNotMatch(html, /<script>gateway data/);
+  report.endpoints[0].source = 'mock';
+  assert.throws(() => applyRuntimeReport(inventory, report), /Gateway thật/);
 });

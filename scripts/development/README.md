@@ -169,6 +169,46 @@ Explorer có bộ lọc API thật · hạ tầng, Mock, Chỉ có đặc tả v
 gồm mock MSW của demo lẫn mock OIDC ở dưới. Một operation có thể có hai dòng nếu demo mô phỏng operation đó trong khi
 gateway mới có đặc tả. `pnpm api:explorer` tạo lại bản HTML và `inventory.json` trong `dist/api-explorer`.
 
+Để nạp kết quả kiểm tra Gateway thật vào Explorer, đặt `SIRES_API_RUNTIME_REPORT` trỏ tới file JSON do bộ test tạo
+rồi chạy lại `pnpm api:explorer`. Một báo cáo chứa `environment`, `deployment`, `mockRevision`, `checkedAt`
+và mảng `endpoints`. Mỗi endpoint có `operationId`, `source: "real-gateway"` và mảng `cases`.
+Mỗi ca có `name` và mảng `assertions` với `field`, `mock`, `actual` (chuỗi tóm tắt an toàn) và `match` (boolean).
+Runner đối chiếu status, schema và hành vi theo OpenAPI sinh Mock hoặc ca MSW. Chỉ xuất endpoint đã xác minh
+phản hồi từ Gateway thật. Explorer tổng hợp kết quả và hiển thị trường lệch. Dùng `cases: []` khi đã có bằng
+chứng triển khai nhưng chưa chạy ca đối chiếu. Báo cáo chỉ nên chứa giá trị đã loại bỏ thông tin nhạy cảm vì
+nội dung xuất hiện trong bản HTML và JSON.
+
+Chạy đối chiếu GET trên Mock MSW và Gateway local bằng `node e2e/api-mock-compare.mjs cases.json dist/api-runtime.json`.
+Ví dụ cấu hình cho một ca danh sách dự án, khi Gateway có dữ liệu thử và phiên đăng nhập hợp lệ:
+
+```json
+{
+  "mockOrigin": "http://127.0.0.1:5175",
+  "gatewayOrigin": "http://127.0.0.1:3001",
+  "environment": "local",
+  "deployment": "gateway-build-sha",
+  "mockRevision": "mock-build-sha",
+  "cases": [
+    {
+      "name": "Danh sách dự án",
+      "operationId": "listProjects",
+      "path": "/api/v1/projects",
+      "captureResponse": true,
+      "checks": [{ "pointer": "/items", "mode": "type" }]
+    }
+  ]
+}
+```
+
+Runner kiểm tra HTTP status và các trường JSON được khai báo. Dùng `type` để so kiểu hoặc `value` để so giá trị
+ổn định. Mỗi trường cần có trong phản hồi Mock của ca đó. Có thể cấp cookie thử cho Gateway qua
+`SIRES_GATEWAY_TEST_COOKIE`. Đặt `captureResponse: true` cho ca chạy bằng dữ liệu thử để lưu JSON Gateway
+vào báo cáo và xem ngay trên thẻ **Backend API → Phản hồi Backend thật**. JSON được đính kèm nguyên nội dung vào HTML và
+bản kê của Explorer, nên hãy dùng phản hồi đã loại bỏ dữ liệu nhạy cảm.
+Runner dùng Chromium của Playwright hoặc kênh trình duyệt trong
+`SIRES_COMPARE_BROWSER` (ví dụ `msedge`). Sau khi chạy, đặt `SIRES_API_RUNTIME_REPORT` trỏ đến
+`dist/api-runtime.json` và chạy lại `pnpm api:explorer`. Mã thoát 1 báo có ca lệch hoặc bị chặn.
+
 ### Kiểm thử xác thực eTroyOne Mock qua PostgreSQL
 
 Từ gốc repo chạy `pnpm dev:mock` rồi mở http://localhost:5173. Launcher build gateway và dùng lại OpenID Provider giả lập `@sires/oidc-mock` của PID-00160 tại http://localhost:9400. PostgreSQL dùng service local hiện có. Nếu DB chưa phản hồi và chưa đặt DSN riêng, launcher khởi động riêng PostgreSQL trong compose. Nhấn Ctrl+C để dừng web, gateway và provider do launcher mở.
