@@ -1,37 +1,38 @@
 # PID-00053 — Báo cáo thực thi
 
-**Trạng thái:** Đang làm
+**Trạng thái:** Xong — chờ QC
 
 - **Nhánh:** `manuscript/pid-00053-revisions`
 - **Cập nhật:** 05/12/2026
 - **Ticket:** [PID-00053](../../../docs/tickets/issues/PID-00053/index.html)
+- **Triển khai:** [implement.md](implement.md) · **Self-QC:** [self-qc.md](self-qc.md)
 
 ## 1. Tóm tắt
 
-Đã kiểm hồ sơ. Bắt đầu từ migration và kết nối database.
+Slice 10/10 xong. Ba AC của ticket đạt. Chín AC yêu cầu liên quan đạt phần thuộc luồng. S10 kiểm với stub research theo PC-09 B4.
 
 ## 2. Trạng thái công việc
 
 | Slice | Mục tiêu | Trạng thái |
 | --- | --- | --- |
-| S01 | Migration, schema và database | Đang làm |
-| S02 | Consumer vòng đời và relay | Chưa làm |
-| S03 | Kho blob | Chưa làm |
-| S04 | Khởi tạo template | Chưa làm |
-| S05 | Commit và lịch sử | Chưa làm |
-| S06 | Đọc file | Chưa làm |
-| S07 | Cấu hình build | Chưa làm |
-| S08 | Context bundle | Chưa làm |
-| S09 | Revision từ Task Manual | Chưa làm |
-| S10 | Đọc upload qua research | Chưa làm |
+| S01 | Migration, schema và database | Xong |
+| S02 | Consumer vòng đời và relay | Xong |
+| S03 | Kho blob | Xong |
+| S04 | Khởi tạo template | Xong |
+| S05 | Commit và lịch sử | Xong |
+| S06 | Đọc file | Xong |
+| S07 | Cấu hình build | Xong |
+| S08 | Context bundle | Xong |
+| S09 | Revision từ Task Manual | Xong |
+| S10 | Đọc upload qua research | Xong với stub |
 
 ## 3. Kết quả
 
-Check hồ sơ đạt với 0 cảnh báo.
+Manuscript có 10 operation theo hợp đồng. PostgreSQL, MinIO và RabbitMQ được kiểm bằng Testcontainers. Lint, typecheck, build và 41 test của Manuscript đều đạt. Fastify đọc được merge patch và áp giới hạn JSON trên các route nhận nội dung file.
 
 ## 4. Việc còn lại
 
-Triển khai và kiểm thử các slice.
+Kiểm hội tụ của S10 khi PID-00106 cung cấp endpoint research thật. Chạy compile mẫu Default thuộc PID-00108.
 
 ## 5. Yêu cầu thêm
 
@@ -39,7 +40,9 @@ Không có.
 
 ## 6. Cần PO và tài liệu đi kèm
 
-S01 và S05 dùng quyền cập nhật DDL tham chiếu và database 8.4 theo H6 và PC-09 B3. S10 kiểm bằng stub research theo PC-09 B4.
+- DDL và mục database 8.4 cập nhật theo H6 và PC-09 B3, cùng hai migration tiến. `pnpm-lock.yaml` có thay đổi cho MinIO từ catalog.
+- Bucket và cấu hình compose cục bộ thuộc luồng infra theo H13.
+- Mã, self-QC và chi tiết triển khai nằm trên nhánh cục bộ. Trạng thái ticket dùng commit riêng của `report.md` theo quy trình thực thi.
 
 ---
 
