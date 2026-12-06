@@ -3,7 +3,7 @@
 **Trạng thái:** Xong — chờ QC
 
 - **Ticket:** [PID-00051](../../../docs/tickets/issues/PID-00051/index.html) · **Luồng:** `knowledge` · **Giai đoạn:** PH-02
-- **Nhánh:** `knowledge/pid-00051-pdf-pipeline` · **PR:** chưa mở
+- **Nhánh:** `knowledge/pid-00051-pdf-pipeline` · **PR:** [#183](https://github.com/toilatrung/sires/pull/183)
 - **Cập nhật:** 06/12/2026
 - **Triển khai:** [implement.md](implement.md) · **Self-QC:** [self-qc.md](self-qc.md)
 
