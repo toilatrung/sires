@@ -124,6 +124,15 @@ export function normalizeContext(input: ResearchContextInput): ResearchContextCo
   };
 }
 
+/** Trường thiết yếu để lập Plan còn trống (PRD 6.2, H12); researchQuestion luôn có, manuscriptLanguage trống là English (DEC-14). */
+export function missingEssentials(context: ResearchContextContent): ResearchContextField[] {
+  const essentials = ['objectives', 'scope', 'constraints', 'outputType'] as const;
+  return essentials.filter((field) => {
+    const value = context[field];
+    return typeof value === 'string' ? value.trim() === '' : value === null || value.length === 0;
+  });
+}
+
 /** Số của version mới: lớn nhất hiện có + 1. */
 export function nextVersionNumber(latest: number): number {
   return latest + 1;

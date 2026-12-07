@@ -5,6 +5,8 @@
 import { type DynamicModule, Inject, Module, type OnModuleInit } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
 import { CLOCK, type Clock } from './clock';
+import { InternalProjectsService } from './internal-projects.service';
+import { InternalController } from './internal.controller';
 import { ProjectsController } from './projects.controller';
 import { ProjectsService } from './projects.service';
 
@@ -31,8 +33,8 @@ export class ProjectsModule implements OnModuleInit {
   static forRoot(options: ProjectsModuleOptions = {}): DynamicModule {
     return {
       module: ProjectsModule,
-      controllers: [ProjectsController],
-      providers: [{ provide: CLOCK, useValue: options.clock ?? (() => new Date()) }, ProjectsService],
+      controllers: [ProjectsController, InternalController],
+      providers: [{ provide: CLOCK, useValue: options.clock ?? (() => new Date()) }, ProjectsService, InternalProjectsService],
     };
   }
 

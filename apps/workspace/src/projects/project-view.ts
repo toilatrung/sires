@@ -44,13 +44,9 @@ export function toResearchProject(row: ProjectRow, summary?: ResearchProject['su
   });
 }
 
-/** Bản ghi bất biến, bảng không có row_version: rowVersion luôn là 1. */
-export function toResearchContextVersion(row: ContextVersionRow): ResearchContextVersion {
+/** Nội dung Research Context, không có metadata của bản ghi, cho context của agent. */
+export function toContextContent(row: ContextVersionRow): Schemas['ResearchContextInput'] {
   return withoutNull({
-    id: row.id,
-    accountId: row.accountId,
-    projectId: row.projectId,
-    versionNumber: row.versionNumber,
     researchQuestion: row.researchQuestion,
     objectives: row.objectives,
     domain: row.domain,
@@ -60,6 +56,17 @@ export function toResearchContextVersion(row: ContextVersionRow): ResearchContex
     outputType: row.outputType,
     manuscriptLanguage: row.manuscriptLanguage,
     citationStyle: row.citationStyle,
+  });
+}
+
+/** Bản ghi bất biến, bảng không có row_version: rowVersion luôn là 1. */
+export function toResearchContextVersion(row: ContextVersionRow): ResearchContextVersion {
+  return withoutNull({
+    id: row.id,
+    accountId: row.accountId,
+    projectId: row.projectId,
+    versionNumber: row.versionNumber,
+    ...toContextContent(row),
     sourceMessageId: row.sourceMessageId,
     confirmedBy: row.confirmedBy,
     createdAt: row.createdAt.toISOString(),

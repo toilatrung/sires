@@ -69,7 +69,7 @@ export type ProjectUpdate = z.infer<typeof projectUpdateSchema>;
 export const PROJECT_SORTS = ['lastActivityAt', 'name', 'createdAt'] as const;
 export type ProjectSort = (typeof PROJECT_SORTS)[number];
 
-export const limitSchema = z.coerce.number().int().min(1).max(200).default(50);
+const limitSchema = z.coerce.number().int().min(1).max(200).default(50);
 
 const projectListSchema = z.object({
   /** `deleted`: project đã xóa mềm còn trong hạn khôi phục. */
@@ -78,6 +78,13 @@ const projectListSchema = z.object({
   limit: limitSchema,
   cursor: z.string().optional(),
 });
+
+export const searchQuerySchema = z.object({
+  q: text({ min: 1, max: 200 }),
+  projectId: z.string().refine(isUuid, { message: 'Không phải UUID' }).optional(),
+  limit: limitSchema,
+});
+export type SearchQuery = z.infer<typeof searchQuerySchema>;
 
 export interface ProjectListQuery extends Omit<z.infer<typeof projectListSchema>, 'cursor'> {
   readonly after?: ProjectCursor;
