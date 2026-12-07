@@ -6,8 +6,9 @@ import { Module } from '@nestjs/common';
 import { HealthModule } from '@sires/platform';
 import { manifest } from './manifest';
 import { DatabaseModule } from './db/database.module';
+import { EventsModule } from './events/events.module';
 
 @Module({
-  imports: [HealthModule.forService(manifest), DatabaseModule],
+  imports: [HealthModule.forService(manifest), DatabaseModule, EventsModule],
 })
 export class AppModule {}
