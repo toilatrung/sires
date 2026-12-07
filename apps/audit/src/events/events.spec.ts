@@ -92,6 +92,15 @@ describe('nhận', () => {
     return { consumer, publish: out.publish, outcomes, logs, dead, settled, refused };
   }
 
+  /** _system mất quyền INSERT tới lần xử lý lỗi đầu tiên; cấp lại đúng một lần và chờ xong trước khi hết ca. */
+  async function failingInserts() {
+    let restored: Promise<unknown> | undefined;
+    const restore = () => (restored ??= pg.query(DATABASE, 'GRANT INSERT ON app.audit_event TO sires_audit_system'));
+    await pg.query(DATABASE, 'REVOKE INSERT ON app.audit_event FROM sires_audit_system');
+    cleanups.push(restore);
+    return { restoreOnFailure: (outcome: ConsumeOutcome) => { if (outcome === 'failed') void restore(); } };
+  }
+
   it('lưu đủ trường của AuditEvent, có provider và model hoặc vắng cả hai (DBQ-21)', async () => {
     const bus = await listen();
     const agent = auditRecorded({
@@ -238,14 +247,9 @@ describe('nhận', () => {
 
   it('không log payload (EC09, CTX-AUDIT-001-AC03)', async () => {
     const marker = 'noi dung rieng';
-    let failures = 0;
-    const bus = await listen({
-      onOutcome: async (outcome) => {
-        if (outcome === 'failed' && ++failures === 1) await pg.query(DATABASE, 'GRANT INSERT ON app.audit_event TO sires_audit_system');
-      },
-    });
     // Ghi database lỗi: thông báo của Drizzle mang cả tham số câu lệnh, không được ra log.
-    await pg.query(DATABASE, 'REVOKE INSERT ON app.audit_event FROM sires_audit_system');
+    const database = await failingInserts();
+    const bus = await listen({ onOutcome: database.restoreOnFailure });
     const event = auditRecorded({ summary: marker, extra: marker });
     await bus.publish(event);
     await until(() => bus.outcomes.some((o) => o.outcome === 'applied'), 'ghi được sau khi có quyền lại');
@@ -267,12 +271,8 @@ describe('nhận', () => {
   });
 
   it('lỗi một lần rồi giao lại (EC10)', async () => {
-    const bus = await listen({
-      onOutcome: async (outcome) => {
-        if (outcome === 'failed') await pg.query(DATABASE, 'GRANT INSERT ON app.audit_event TO sires_audit_system');
-      },
-    });
-    await pg.query(DATABASE, 'REVOKE INSERT ON app.audit_event FROM sires_audit_system');
+    const database = await failingInserts();
+    const bus = await listen({ onOutcome: database.restoreOnFailure });
     const event = auditRecorded();
     await bus.publish(event);
     await until(() => bus.outcomes.some((o) => o.outcome === 'applied'), 'giao lại rồi ghi được');
