@@ -47,7 +47,7 @@ Tạo migration mới bằng drizzle-kit trong môi trường phát triển:
 pnpm --filter @sires/research exec drizzle-kit generate --custom --name ten_migration
 ```
 
-Chỉ dùng `generate --custom`; không dùng `push` hoặc generate từ file schema rỗng.
+Chỉ dùng `generate --custom`; không dùng `push` hoặc sinh lại migration từ schema dùng để truy vấn.
 SQL khởi tạo chép từ `00-common.sql` và `research.sql`; phần state_transition được
 sinh bằng `renderStateTransitionSql(stateMachines)` từ
 `src/domain/state-machines.ts` qua helper `@sires/platform` (PID-00158).
@@ -57,9 +57,16 @@ Test so schema bằng `pg_dump --schema-only` trên PostgreSQL 16 + pgvector và
 
 ## Module và bản sao chỉ đọc
 
-Khung module đã nạp: `evidence/`, `claims/`, `verification/`, `artifacts/`,
-`diagrams/`, `kpi/`. Các PID tính năng sau thêm logic; hiện chỉ có endpoint `/health`.
-Không có endpoint nghiệp vụ, consumer hoặc publisher sự kiện trong PID này.
+PID-00052 cung cấp danh sách evidence, truy xuất RAG, Evidence Inspector, loại và khôi phục evidence cho Gateway.
+Endpoint nội bộ `createEvidenceBatch` nhận kết quả từ Orchestration. `searchResearch` tìm tiêu đề artifact cho Gateway.
+
+Các request dùng vai trò `_app` qua `DATABASE_APP_URL`. Consumer, outbox relay và kiểm tra phạm vi reference dùng
+`DATABASE_SYSTEM_URL`. Service dùng khóa nội bộ qua `SERVICE_AUTH_PRIVATE_KEY` và `SERVICE_AUTH_PUBLIC_KEYS`, hoặc
+`SERVICE_AUTH_DEV_SEED` khi phát triển. `KNOWLEDGE_BASE_URL` và `LIBRARY_BASE_URL` cấu hình URL dịch vụ phụ thuộc.
+`RESEARCH_DEPENDENCY_TIMEOUT_MS` mặc định 5000.
+
+Khi cấu hình `RABBITMQ_URL`, consumer cập nhật các bản sao trong bảng dưới. Research ghi
+`research.object_status_changed` và `audit.recorded` qua outbox trong cùng giao dịch với thao tác nghiệp vụ.
 
 | Bản sao                           | Sự kiện nguồn                                   | Mục đích                                                                                                           |
 | --------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
