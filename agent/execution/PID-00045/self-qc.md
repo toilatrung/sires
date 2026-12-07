@@ -1,0 +1,100 @@
+# PID-00045 — Self-QC của Dev
+
+**Kết luận:** Chưa đạt — phần "vào dead-letter" của EC04, EC06 chờ sửa `EventConsumer` của platform (G1). Mọi AC đạt ở mức cục bộ.
+
+- **Ticket:** [PID-00045](../../../docs/tickets/issues/PID-00045/index.html) · **Báo cáo:** [report.md](report.md) · **Triển khai:** [implement.md](implement.md)
+- **Cập nhật:** 07/12/2026 · mã ở `194a22e`
+- **Môi trường:** Linux, Node 22.23.3 (repo ghi Node 24 ở `.nvmrc`); PostgreSQL 16 và RabbitMQ 4.4.1 thật qua Testcontainers.
+
+## 1. Lệnh
+
+| Lệnh | Kết quả |
+| --- | --- |
+| `check-pid.mjs PID-00045` | Thoát 0: ĐỦ để thực thi, 8 AC, 26 edge case, 0 cảnh báo |
+| `pnpm nx affected -t lint typecheck test build --base=0ac99ed --parallel=2` | **Thoát 1.** Task lỗi duy nhất: `@sires/web:test`, 1 ca ở `src/shell/api.spec.ts` ("expected Blob … to be an instance of Blob"). Chạy riêng vẫn lỗi; nhánh này không đổi file nào ở `apps/web`, `libs`. Chưa chạy lại trên Node 24 |
+| `@sires/audit:test` trong lượt trên | 5 file, 74 đạt, 2 `todo` |
+| Nhóm `nhận`, chạy lặp 4 lần | 4 lần đều 13 đạt, 2 `todo` |
+| `node scripts/development/check-tracks.mjs --base origin/develop` | Thoát 0: `audit, docs, repo`. `docs` là DDL và database 9.1 (O10), `repo` là `pnpm-lock.yaml` |
+| `node scripts/docs/add-license.mjs --check` | Thoát 1: 2 file `libs/py/sires_common/.pytest_cache/` do test sinh, không thuộc ticket; file của ticket đủ |
+| `node scripts/docs/update-index.mjs --check`, `git diff --check` | Đạt |
+| `helm template` chart chung với `apps/audit/deploy/values.yaml`, image `alpine/helm:3.19.0` | Thoát 0: ServiceAccount, Service, Deployment, Job migration |
+| Smoke cục bộ, project compose riêng `sires-p45` (chỉ `postgres`, `rabbitmq`), `local:migrate audit`, `local:services audit` | Áp 2 migration; `/health` 200; sự kiện đăng thử hiện ở `GET /me/audit-events`; `limit=0` 400, DELETE 405, thiếu token 401, project lạ 200 rỗng. Đã gỡ project và volume của nó |
+
+Lượt `nx affected` đầu (ở `e63f8bb`) có thêm một ca audit lỗi, `khởi động khi chưa có broker`: "tuple concurrently updated". Nguyên nhân ở test: `GRANT`
+gọi lặp ở ca trước còn chạy khi ca sau `TRUNCATE`. Sửa ở `194a22e`.
+
+## 2. AC → test
+
+| AC | Test | Kết quả |
+| --- | --- | --- |
+| PID-00045-AC01 | `events.spec.ts` › nhận › trùng id chỉ một dòng | đạt |
+| PID-00045-AC02 | `events.spec.ts` › api › không sửa xóa qua API | đạt |
+| CTX-AUDIT-001-AC01 | `events.spec.ts` › api › /me trả sự kiện duyệt reference | đạt |
+| CTX-AUDIT-001-AC02 | `events.spec.ts` › api › actor agent kèm agentRunId (gồm `provider`, `model`) | đạt |
+| CTX-AUDIT-001-AC03 | `events.spec.ts` › nhận › bỏ category và trường lạ của nguồn; nhận › không log payload; api › sự kiện Provider Connection không chứa key | đạt |
+| CTX-AUDIT-001-AC04 | `events.spec.ts` › api › không sửa xóa qua API | đạt |
+| CTX-AUDIT-001-AC05 | `events.spec.ts` › api › sự kiện 2 năm vẫn còn | đạt |
+| DATA-AUDIT-001-AC01 | `events.spec.ts` › api › thu hồi Reference có Trusted → Revoked và lý do | đạt |
+
+Sự kiện do test tự đăng lên broker, không qua service nguồn hay gateway thật.
+
+## 3. Edge case
+
+| # | Trạng thái | Cách giải quyết (test) hoặc lưu ý (vì sao, ai xử lý) |
+| --- | --- | --- |
+| EC01 | đã giải quyết | nhận › trùng id chỉ một dòng |
+| EC02 | đã giải quyết | nhận › cùng id nội dung khác giữ bản đầu |
+| EC03 | đã giải quyết | nhận › lệch thứ tự; api › phân trang ổn định |
+| EC04 | **chưa đạt đủ** | Không lưu, rollback, giao lại, log: đạt (nhận › thiếu actor không lưu, được giao lại). Vào dead-letter: chưa đạt, `it.todo`; chờ sửa `EventConsumer` (report.md mục 6) |
+| EC05 | đã giải quyết | nhận › vỏ sai không lưu (vào dead-letter thật) |
+| EC06 | **chưa đạt đủ** | Không lưu, rollback, giao lại: đạt (nhận › dữ liệu không khớp vỏ). Vào dead-letter: như EC04 |
+| EC07 | đã giải quyết | nhận › bỏ category và trường lạ của nguồn |
+| EC08 | đã giải quyết | nhận › summary dài bị cắt |
+| EC09 | đã giải quyết | nhận › không log payload |
+| EC10 | đã giải quyết | nhận › lỗi một lần rồi giao lại |
+| EC11 | đã giải quyết | nhận › khởi động khi chưa có broker (phần mất kết nối giữa chừng là test của platform) |
+| EC12 | đã giải quyết | nhận › không nhận account.created |
+| EC13 | đã giải quyết | api › project khác tài khoản trả rỗng |
+| EC14 | đã giải quyết | api › /me chỉ cấp tài khoản |
+| EC15 | đã giải quyết | api › cách ly tài khoản |
+| EC16 | đã giải quyết | api › tham số sai trả 400 |
+| EC17 | đã giải quyết | api › phân trang ổn định |
+| EC18 | đã giải quyết | api › lọc thời gian |
+| EC19 | đã giải quyết | api › token không phải gateway bị từ chối |
+| EC20 | đã giải quyết | api › không sửa xóa qua API |
+| EC21 | đã giải quyết | api › sự kiện 2 năm vẫn còn |
+| EC22 | đã giải quyết | smoke cục bộ: sự kiện hiện ở `/me/audit-events` sau 371 ms |
+| EC23 | đã giải quyết | category › sự kiện chưa có nhóm; category › bảng thật khớp OQ-124 |
+| EC24 | đã giải quyết | category › lọc nhiều nhóm |
+| EC25 | đã giải quyết | category › đổi bảng áp cho sự kiện cũ; category › bảng thật khớp OQ-124 |
+| EC26 | đã giải quyết | category › apr xét trước action; category › bảng thật khớp OQ-124 |
+| Mới | đã giải quyết | `from`, `to` có độ lệch múi giờ PostgreSQL không nhận, năm 0000, ký tự NUL trong `objectType`: trả kết quả đúng hoặc 400, không 500 (api › lọc thời gian, api › tham số sai trả 400) |
+
+## 4. Tự kiểm
+
+- [x] Mọi slice đã chạy lệnh ở mục "Kiểm", kết quả ở trên.
+- [x] Agent đề xuất, System kiểm soát, Researcher quyết định: audit chỉ lưu và đọc, không có thao tác APR.
+- [x] Chuyển trạng thái: không áp dụng. Actor bắt buộc theo ActorRef.
+- [x] Dữ liệu trong phạm vi tài khoản và project (RLS, điều kiện truy vấn).
+- [x] Không gọi model; log không chứa payload, key hay DSN.
+- [x] Không import mã, không đọc database của service khác.
+- [x] Không phát sự kiện; bên nghe xử lý trùng đúng.
+- [x] Migration là file mới; schema khớp DDL (`migration.spec.ts`); không sửa migration đã có.
+- [x] Giao diện: không áp dụng.
+- [x] `docs/` chỉ sửa hai file O10 cho phép; không sửa file sinh tự động hay luồng khác.
+- [x] Không làm việc ngoài phạm vi.
+- [x] Không còn mã gỡ lỗi; hai `it.todo` có chủ (G1).
+- [ ] Không còn khoảng trống CRITICAL, HIGH: **còn G1**.
+
+## 5. Tự đối chiếu (spec-converge-skill, DEC-58)
+
+| G | Loại | Mức | Mô tả | Bằng chứng (file:dòng, lệnh) | Đã xử lý |
+| --- | --- | --- | --- | --- | --- |
+| G1 | partial | HIGH | EC04, EC06, spec 4.7: message bị handler từ chối được giao lại mãi, không vào dead-letter theo `x-delivery-limit` | `libs/ts/platform/src/inbox/consumer.ts` (`process()`, `nack` giao lại); số đo ở report.md mục 6 | Chưa. Sửa ở PR riêng của platform; merge xong thì thay hai `it.todo` bằng test dead-letter thật |
+| G2 | partial | MEDIUM | S05 yêu cầu action mẫu cho mỗi nhóm; `decision`, `change` chưa có mục trong bảng thật | `audit-category.ts:29`; không có `emitAudit(` nào trong `apps/` của `develop` | Không tự đặt tên. Cơ chế hai nhóm kiểm bằng bảng thử; để PO và luồng nguồn cho tên |
+| G3 | partial | LOW | Ca EC04 đang chạy có tên khác `acceptance`/`scope` ("thiếu actor không lưu, được giao lại"); tên đúng spec đang là `it.todo` | `events.spec.ts` | Về đúng tên khi đóng G1 |
+
+---
+
+<!-- SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 -->
+SIRes — Copyright © 2026 The eTroy development team · eTroy One platform. Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited. See [LICENSES.md](../../../LICENSES.md).
