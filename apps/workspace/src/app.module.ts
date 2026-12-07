@@ -7,9 +7,10 @@ import { HealthModule } from '@sires/platform';
 import { WorkspaceAuthModule } from './auth/service-auth';
 import { DatabaseModule } from './db/database.module';
 import { manifest } from './manifest';
+import { ProjectsModule } from './projects/projects.module';
 
 @Module({
   // Cấu hình database và khóa công khai service-auth đọc từ biến môi trường khi khởi động; thiếu thì không lên.
-  imports: [HealthModule.forService(manifest), DatabaseModule, WorkspaceAuthModule.forRoot()],
+  imports: [HealthModule.forService(manifest), DatabaseModule, WorkspaceAuthModule.forRoot(), ProjectsModule.forRoot()],
 })
 export class AppModule {}

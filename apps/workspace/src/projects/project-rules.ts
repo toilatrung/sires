@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
 
 // Quy tắc miền của ResearchProject và ResearchContextVersion (PID-00044 S01; PRD PROJ-CRUD-003, PROJ-CONTEXT-001, 18.2).
-// Hàm thuần: không database, không HTTP, thời điểm hiện tại là tham số (H4). Lỗi là lỗi miền, problems.ts đổi sang
+// Hàm thuần: không database, không HTTP, thời điểm hiện tại là tham số (H4). Lỗi là lỗi miền, problem.filter.ts đổi sang
 // problem+json. Project "chờ purge" (quá purgeAfter mà chưa bị xóa vĩnh viễn) là trạng thái suy ra, không có cột.
 
 import type { PublicApi } from '@sires/contracts';
