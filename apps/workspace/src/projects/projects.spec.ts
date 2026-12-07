@@ -400,6 +400,12 @@ describe('project của workspace (PID-00044)', () => {
     const list = async (token: string, query = '') =>
       (await t.call('GET', `/projects${query}`, { token })).body.items as Record<string, unknown>[];
 
+    /** Dữ liệu cấp project của workspace: mọi Research Context và Conversation. */
+    const contents = async (projectId: string) => ({
+      contexts: await t.admin('SELECT * FROM app.research_context_version WHERE project_id = $1 ORDER BY version_number', [projectId]),
+      conversations: await t.admin('SELECT * FROM app.conversation WHERE project_id = $1', [projectId]),
+    });
+
     const advance = (ms: number) => {
       t.clock.now = new Date(t.clock.now.getTime() + ms);
     };
@@ -493,9 +499,14 @@ describe('project của workspace (PID-00044)', () => {
 
     it('khôi phục sau 10 ngày (PROJ-CRUD-003-AC06)', async () => {
       const { accountId, id, token } = await setup();
+      const before = await contents(id);
+      expect([before.contexts.length, before.conversations.length]).toEqual([1, 1]);
       await run('delete', id, token);
       advance(10 * DAY_MS);
-      expect((await run('restore', id, token)).body).toMatchObject({ status: 'Active', lastActivityAt: t.clock.now.toISOString() });
+      const restored = await run('restore', id, token);
+      expect(restored.body).toMatchObject({ status: 'Active', lastActivityAt: t.clock.now.toISOString() });
+      for (const field of ['deletedAt', 'purgeAfter', 'statusBeforeDeletion']) expect(restored.body).not.toHaveProperty(field);
+      expect(await contents(id)).toEqual(before);
       expect((await list(token)).map((item) => item['id'])).toEqual([id]);
       expect(await changes(accountId)).toEqual(['created', 'deleted', 'restored']);
       expect((await t.events(accountId)).at(-1)?.data).toEqual({ change: 'restored', status: 'Active' });
@@ -503,10 +514,15 @@ describe('project của workspace (PID-00044)', () => {
 
     it('khôi phục ngay sau khi xóa (NFR-RET-002-AC01)', async () => {
       const { project, id, token } = await setup();
+      const v2 = await t.call('POST', `/projects/${id}/context-versions`, { token, headers: idempotency(), body: { researchQuestion: 'Q2' } });
+      expect(v2.status).toBe(201);
+      const before = await contents(id);
+      expect([before.contexts.length, before.conversations.length]).toEqual([2, 1]);
       await run('delete', id, token);
       expect((await run('restore', id, token)).status).toBe(200);
       const read = await t.call('GET', `/projects/${id}`, { token });
-      expect(read.body).toMatchObject({ name: project.name, currentContextVersionId: project.currentContextVersionId });
+      expect(read.body).toMatchObject({ name: project.name, status: 'Active', currentContextVersionId: v2.body.id });
+      expect(await contents(id)).toEqual(before);
     });
 
     it('chuyển sai trạng thái (EC03)', async () => {
