@@ -15,6 +15,7 @@ Trạng thái: **Đã duyệt** — PO duyệt 04/12/2026 phiên bản 0.1 (03/1
 | `sections/04-dependencies-risks-and-questions.html` | Phụ thuộc ngoài luồng code, rủi ro DLR-NN, câu hỏi OQ |
 | `issues/PID-NNNNN/` | Một ticket: trang vào `index.html`; `specs/` (spec kỹ thuật cho agent, thêm `brief`, `scope`, `acceptance`, `slices/` khi làm rõ); `designs/` (thiết kế đi kèm nếu có); `others/` (tài liệu khác nếu có) |
 | `sign-offs/` | Phiếu chốt của PO: `PC-NN-<chủ-đề>.html` và sổ phiếu [sign-offs/index.html](sign-offs/index.html) (chuyển từ `overview/` ngày 01/12/2026) |
+| [reports/](reports/PH-02-R-01.html) | Báo cáo tiến độ tại mốc chốt và công việc sprint tiếp theo. |
 | `sprints/sprint-NN/` | Một sprint: trang `index.html` (PID của sprint, việc đang chặn, cách chạy, đóng sprint) và tài liệu đi kèm nếu có. Sprint 1–3 là ba đợt làm rõ PH-02 của [PC-06 A2](sign-offs/PC-06-ph02.html), PO chia ngày 04/12/2026; thời gian và điều kiện đóng sprint chờ [OQ-129](sections/04-dependencies-risks-and-questions.html#oq-129). Trang sprint không ghi trạng thái từng PID |
 | `issues/index.html` | File chỉ dẫn: bảng ticket, file HTML và tiêu đề trong từng `PID-NNNNN/`. Sinh bằng `node scripts/docs/update-index.mjs` khi thêm hoặc xóa ticket |
 | [../../agent/execution/taskboard.html](../../agent/execution/taskboard.html) | Task đã đăng ký, đang chạy kèm tiến độ (slice, nhánh, PR, ngày cập nhật từ `report.md`), chưa chạy. PO đăng ký task ở đây trước khi giao cho Dev. Chuyển từ `issues/` ngày 11/11/2026 |
