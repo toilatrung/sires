@@ -82,3 +82,17 @@ export async function auditProject(
     ...fields,
   });
 }
+
+/** Audit Event của Research Context mới; objectVersion là số version. */
+export async function auditContextVersion({ tx, caller }: Command, version: ContextVersionRow): Promise<void> {
+  await emitAudit(tx, {
+    producer: WORKSPACE_SERVICE,
+    accountId: caller.accountId,
+    projectId: version.projectId,
+    actor: caller.actor,
+    action: 'research_context_version.created',
+    objectType: 'research_context_version',
+    objectId: version.id,
+    objectVersion: version.versionNumber,
+  });
+}

@@ -24,11 +24,27 @@ import { ACTIVE_WORKFLOWS, type ActiveWorkflows } from './active-workflows';
 import type { Caller } from './caller';
 import { CLOCK, type Clock } from './clock';
 import { PROJECT_LIFECYCLE_HOOK, type ProjectLifecycleHook } from './lifecycle-hook';
-import { auditProject, type Command, type ProjectChange, publishContextVersioned, publishLifecycleChanged } from './project-events';
-import { encodeCursor, type ProjectCreate, type ProjectListQuery, type ProjectSort, type ProjectUpdate } from './project-input';
+import {
+  auditContextVersion,
+  auditProject,
+  type Command,
+  type ProjectChange,
+  publishContextVersioned,
+  publishLifecycleChanged,
+} from './project-events';
+import {
+  type ContextVersionCreate,
+  encodeCursor,
+  type ProjectCreate,
+  type ProjectListQuery,
+  type ProjectSort,
+  type ProjectUpdate,
+} from './project-input';
 import {
   archiveProject,
   assertProjectWritable,
+  changedContextFields,
+  nextVersionNumber,
   normalizeContext,
   type ProjectLifecycle,
   restoreProject,
@@ -203,6 +219,63 @@ export class ProjectsService {
         .from(researchContextVersion)
         .where(and(eq(researchContextVersion.projectId, projectId), eq(researchContextVersion.id, contextVersionId)));
       if (!version) throw new ProblemException('not_found');
+      return toResearchContextVersion(version);
+    });
+  }
+
+  /** Mọi version của project, mới nhất trước. */
+  listContextVersions(caller: Caller, projectId: string): Promise<{ items: ResearchContextVersion[] }> {
+    return withAccountTransaction(this.db, caller.accountId, async (tx) => {
+      await findLiveProject(tx, projectId);
+      const rows = await tx
+        .select()
+        .from(researchContextVersion)
+        .where(eq(researchContextVersion.projectId, projectId))
+        .orderBy(desc(researchContextVersion.versionNumber));
+      return { items: rows.map(toResearchContextVersion) };
+    });
+  }
+
+  /** Version mới và project trỏ tới nó; khóa dòng project nên hai lệnh đồng thời không trùng số version (EC20). */
+  createContextVersion(
+    caller: Caller,
+    projectId: string,
+    input: ContextVersionCreate,
+    request: IdempotentInput,
+  ): Promise<ResearchContextVersion> {
+    const idempotent = { key: request.key, body: { projectId, body: request.body } };
+    return this.idempotent(caller, 'createContextVersion', 201, idempotent, async (command) => {
+      const { tx, now } = command;
+      const project = await lockLiveProject(tx, projectId);
+      assertProjectWritable(project);
+      const { basedOnVersionId, ...context } = input;
+      if (basedOnVersionId !== undefined && basedOnVersionId.toLowerCase() !== project.currentContextVersionId) {
+        throw new ProblemException('base_revision_mismatch');
+      }
+      // Version chỉ được thêm ở đây và luôn thành bản hiện hành: bản hiện hành có số lớn nhất.
+      const current = single(
+        await tx.select().from(researchContextVersion).where(eq(researchContextVersion.projectId, projectId))
+          .orderBy(desc(researchContextVersion.versionNumber)).limit(1),
+      );
+      const content = normalizeContext(context);
+      const version = single(
+        await tx
+          .insert(researchContextVersion)
+          .values({
+            ...content,
+            id: uuidv7(),
+            accountId: caller.accountId,
+            projectId,
+            versionNumber: nextVersionNumber(current.versionNumber),
+            confirmedBy: caller.actor,
+            createdAt: now,
+            createdBy: caller.actor,
+          })
+          .returning(),
+      );
+      await this.save(command, projectId, { currentContextVersionId: version.id });
+      await publishContextVersioned(command, version, changedContextFields(current, content));
+      await auditContextVersion(command, version);
       return toResearchContextVersion(version);
     });
   }

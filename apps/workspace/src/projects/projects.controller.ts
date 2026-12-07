@@ -9,7 +9,14 @@ import { Body, Controller, Delete, Get, Headers, HttpCode, Inject, Param, Patch,
 import { ApprovalEndpoint, formatEtag, InternalCallers, ServiceAuth, type ServiceAuthContext } from '@sires/platform';
 import { researcherCaller } from './caller';
 import { ProjectProblemFilter } from './problem.filter';
-import { parseInput, parseProjectListQuery, pathId, projectCreateSchema, projectUpdateSchema } from './project-input';
+import {
+  contextVersionCreateSchema,
+  parseInput,
+  parseProjectListQuery,
+  pathId,
+  projectCreateSchema,
+  projectUpdateSchema,
+} from './project-input';
 import type { ResearchContextVersion, ResearchProject } from './project-view';
 import { type ProjectPage, ProjectsService } from './projects.service';
 
@@ -98,6 +105,26 @@ export class ProjectsController {
   @HttpCode(200)
   restoreProject(@ServiceAuth() auth: ServiceAuthContext, @Param('projectId') projectId: string): Promise<ResearchProject> {
     return this.projects.restore(researcherCaller(auth), pathId(projectId));
+  }
+
+  @Get(':projectId/context-versions')
+  listContextVersions(
+    @ServiceAuth() auth: ServiceAuthContext,
+    @Param('projectId') projectId: string,
+  ): Promise<{ items: ResearchContextVersion[] }> {
+    return this.projects.listContextVersions(researcherCaller(auth), pathId(projectId));
+  }
+
+  @Post(':projectId/context-versions')
+  createContextVersion(
+    @ServiceAuth() auth: ServiceAuthContext,
+    @Param('projectId') projectId: string,
+    @Headers('idempotency-key') key: string | undefined,
+    @Body() body: unknown,
+  ): Promise<ResearchContextVersion> {
+    const caller = researcherCaller(auth);
+    const input = parseInput(contextVersionCreateSchema, body);
+    return this.projects.createContextVersion(caller, pathId(projectId), input, { key, body });
   }
 
   @Get(':projectId/context-versions/:contextVersionId')

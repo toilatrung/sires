@@ -633,4 +633,136 @@ describe('project của workspace (PID-00044)', () => {
       expect((await run('archive', id, token)).status).toBe(200);
     });
   });
+
+  describe('S04 — Research Context có phiên bản', () => {
+    const setup = async () => {
+      const accountId = randomUUID();
+      const project = await t.createProject(accountId, { context: { researchQuestion: 'Q1', keywords: ['a', 'b'], domain: 'CS' } });
+      return { accountId, project, url: `/projects/${project.id}/context-versions`, token: await t.researcher(accountId) };
+    };
+    const versioned = async (accountId: string) =>
+      (await t.events(accountId)).filter((event) => event.type === 'research_context.versioned');
+
+    it('Research Context v2 sang v3 (PROJ-CONTEXT-001-AC01)', async () => {
+      const { accountId, project, url, token } = await setup();
+      const actor = { type: 'researcher', accountId };
+      const create = (payload: unknown) => t.call('POST', url, { token, headers: idempotency(), body: payload });
+      const v2 = await create({ researchQuestion: 'Q2', keywords: ['a', 'b'], domain: 'CS' });
+      expect(v2.status).toBe(201);
+      t.clock.now = new Date(t.clock.now.getTime() + 1000);
+      const v3 = await create({
+        researchQuestion: 'Q2', keywords: ['b', 'a'], scope: 'VN', basedOnVersionId: v2.body.id, sourceMessageId: randomUUID(),
+      });
+      expect(v3.status).toBe(201);
+      expect(v3.body).toEqual({
+        id: v3.body.id, accountId, projectId: project.id, versionNumber: 3, rowVersion: 1, researchQuestion: 'Q2', objectives: [],
+        keywords: ['b', 'a'], constraints: [], scope: 'VN', confirmedBy: actor, createdBy: actor, createdAt: t.clock.now.toISOString(),
+      });
+
+      expect((await t.call('GET', `${url}/${v2.body.id}`, { token })).body).toEqual(v2.body);
+      const history = await t.call('GET', url, { token });
+      expect(history.status).toBe(200);
+      expect(history.body.items.map((item: { versionNumber: number }) => item.versionNumber)).toEqual([3, 2, 1]);
+      expect(history.body.items[0]).toEqual(v3.body);
+      expect((await t.call('GET', `/projects/${project.id}`, { token })).body).toMatchObject({
+        currentContextVersionId: v3.body.id, rowVersion: 3, lastActivityAt: t.clock.now.toISOString(),
+      });
+
+      const events = await versioned(accountId);
+      expect(events.map((event) => event.data)).toEqual([
+        { contextVersionId: project.currentContextVersionId, versionNumber: 1 },
+        { contextVersionId: v2.body.id, versionNumber: 2, changedFields: ['researchQuestion'] },
+        { contextVersionId: v3.body.id, versionNumber: 3, changedFields: ['domain', 'keywords', 'scope'] },
+      ]);
+      expect(events[2]).toMatchObject({
+        projectId: project.id, actor, aggregate: { type: 'research_context_version', id: v3.body.id, version: 1 },
+      });
+      const audits = (await t.audits(accountId)).filter((event) => event.action === 'research_context_version.created');
+      expect(audits).toHaveLength(2);
+      expect(audits[1]).toMatchObject({
+        projectId: project.id, actor, objectType: 'research_context_version', objectId: v3.body.id, objectVersion: 3,
+      });
+    });
+
+    it('câu hỏi nghiên cứu trống', async () => {
+      const { accountId, url, token } = await setup();
+      for (const payload of [{}, { researchQuestion: '' }, { researchQuestion: 'Q', basedOnVersionId: 'x' }]) {
+        const response = await t.call('POST', url, { token, headers: idempotency(), body: payload });
+        expect([response.status, response.body.code], JSON.stringify(payload)).toEqual([400, 'validation_failed']);
+      }
+      expect(await versioned(accountId)).toHaveLength(1);
+    });
+
+    it('Research Context của project Archived (PID-00044-AC01, EC02)', async () => {
+      const { accountId, project, url, token } = await setup();
+      await t.forceArchive(project.id);
+      const response = await t.call('POST', url, { token, headers: idempotency(), body: { researchQuestion: 'Q2' } });
+      expect([response.status, response.body.code]).toEqual([409, 'project_archived']);
+      expect(await versioned(accountId)).toHaveLength(1);
+      expect((await t.call('GET', url, { token })).body.items).toHaveLength(1);
+      expect((await t.call('GET', `${url}/${project.currentContextVersionId}`, { token })).status).toBe(200);
+    });
+
+    it('token agent tạo Research Context (EC11)', async () => {
+      const { accountId, project, url } = await setup();
+      for (const token of [await t.agent(accountId, project.id), await t.system('gateway', accountId)]) {
+        const response = await t.call('POST', url, { token, headers: idempotency(), body: { researchQuestion: 'Q2' } });
+        expect([response.status, response.body.code]).toEqual([403, 'caller_not_allowed']);
+      }
+      expect(await versioned(accountId)).toHaveLength(1);
+    });
+
+    it('project khác tài khoản, đã xóa, version của project khác (EC04, EC12)', async () => {
+      const { accountId, project, url, token } = await setup();
+      const other = await t.createProject(accountId);
+      expect((await t.call('GET', `${url}/${other.currentContextVersionId}`, { token })).status).toBe(404);
+      const attempt = async (as: string) => [
+        (await t.call('GET', url, { token: as })).status,
+        (await t.call('POST', url, { token: as, headers: idempotency(), body: { researchQuestion: 'Q2' } })).status,
+      ];
+      expect(await attempt(await t.researcher(randomUUID()))).toEqual([404, 404]);
+      await t.call('DELETE', `/projects/${project.id}`, { token, headers: idempotency() });
+      expect(await attempt(token)).toEqual([404, 404]);
+    });
+
+    it('basedOnVersionId lệch (EC20)', async () => {
+      const { accountId, project, url, token } = await setup();
+      const create = (payload: unknown) => t.call('POST', url, { token, headers: idempotency(), body: payload });
+      expect((await create({ researchQuestion: 'Q2', basedOnVersionId: project.currentContextVersionId })).status).toBe(201);
+      const stale = await create({ researchQuestion: 'Q3', basedOnVersionId: project.currentContextVersionId });
+      expect([stale.status, stale.body.code]).toEqual([409, 'base_revision_mismatch']);
+      expect(await versioned(accountId)).toHaveLength(2);
+    });
+
+    it('hai lệnh tạo đồng thời (EC20)', async () => {
+      const { accountId, project, url, token } = await setup();
+      const create = (payload: unknown) => t.call('POST', url, { token, headers: idempotency(), body: payload });
+      const both = await Promise.all([create({ researchQuestion: 'A' }), create({ researchQuestion: 'B' })]);
+      expect(both.map((response) => response.status)).toEqual([201, 201]);
+      expect(both.map((response) => response.body.versionNumber).sort()).toEqual([2, 3]);
+      const { currentContextVersionId } = (await t.call('GET', `/projects/${project.id}`, { token })).body;
+      expect(both.find((response) => response.body.versionNumber === 3)?.body.id).toBe(currentContextVersionId);
+
+      const based = await Promise.all(
+        ['C', 'D'].map((researchQuestion) => create({ researchQuestion, basedOnVersionId: currentContextVersionId })),
+      );
+      expect(based.map((response) => response.status).sort()).toEqual([201, 409]);
+      expect(await versioned(accountId)).toHaveLength(4);
+    });
+
+    it('Idempotency-Key lặp (EC07)', async () => {
+      const { accountId, url, token } = await setup();
+      const other = await t.createProject(accountId);
+      const headers = idempotency();
+      const create = (path: string, researchQuestion: string, as: Record<string, string> = headers) =>
+        t.call('POST', path, { token, headers: as, body: { researchQuestion } });
+      const first = await create(url, 'Q2');
+      const second = await create(url, 'Q2');
+      expect([second.status, second.body]).toEqual([201, first.body]);
+      expect((await create(url, 'Q3')).status).toBe(422);
+      expect((await create(`/projects/${other.id}/context-versions`, 'Q2')).status).toBe(422);
+      expect((await create(url, 'Q2', {})).status).toBe(400);
+      expect(await versioned(accountId)).toHaveLength(3);
+    });
+  });
 });

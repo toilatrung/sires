@@ -57,6 +57,12 @@ export const projectUpdateSchema = z
   Schemas['ProjectUpdate']
 >;
 
+export const contextVersionCreateSchema = z.object({
+  ...contextShape,
+  basedOnVersionId: z.string().refine(isUuid, { message: 'Không phải UUID' }).optional(),
+}) satisfies z.ZodType<Schemas['ResearchContextInput']>;
+
+export type ContextVersionCreate = z.infer<typeof contextVersionCreateSchema>;
 export type ProjectCreate = z.infer<typeof projectCreateSchema>;
 export type ProjectUpdate = z.infer<typeof projectUpdateSchema>;
 
