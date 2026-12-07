@@ -77,7 +77,7 @@ export class ProjectsService {
   constructor(
     @Inject(APP_DB) private readonly db: TenantDatabase,
     @Inject(CLOCK) private readonly clock: Clock,
-    @Optional() @Inject(ACTIVE_WORKFLOWS) private readonly activeWorkflows?: ActiveWorkflows,
+    @Inject(ACTIVE_WORKFLOWS) private readonly activeWorkflows: ActiveWorkflows,
     @Optional() @Inject(PROJECT_LIFECYCLE_HOOK) private readonly lifecycleHook?: ProjectLifecycleHook,
   ) {}
 
@@ -284,13 +284,10 @@ export class ProjectsService {
   private async summary(tx: TenantTransaction, projectId: string): Promise<ResearchProject['summary']> {
     const open = and(eq(pendingAction.projectId, projectId), eq(pendingAction.status, 'Open'));
     const [pending] = await tx.select({ open: count() }).from(pendingAction).where(open);
-    const activeWorkflows = await this.activeWorkflows?.count(tx, projectId);
-    return { openPendingActions: pending?.open ?? 0, ...(activeWorkflows === undefined ? {} : { activeWorkflows }) };
+    return { openPendingActions: pending?.open ?? 0, activeWorkflows: await this.activeWorkflows.count(tx, projectId) };
   }
 
-  /** Không có cổng thì không biết còn Workflow hay không: từ chối, không coi là 0. */
   private async assertNoActiveWorkflow(tx: TenantTransaction, projectId: string): Promise<void> {
-    if (!this.activeWorkflows) throw new ProblemException('service_unavailable');
     if ((await this.activeWorkflows.count(tx, projectId)) > 0) throw new ProblemException('active_workflow_exists');
   }
 

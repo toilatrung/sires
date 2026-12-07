@@ -21,7 +21,7 @@ Ngoài ra có các bảng nền tảng của `00-common.sql`: `app.state_transit
 | Database | `sires_workspace` (DDL tham chiếu: `docs/database/ddl/00-common.sql` rồi `workspace.sql`) |
 | Cổng cục bộ | 3102 (ghi đè bằng biến `PORT`) |
 | Hợp đồng | `paths/07-workspace-and-project.yaml`, `internal/workspace.yaml` |
-| Bản sao chỉ đọc | Không có — workspace sở hữu project; service khác giữ bản sao `replica.project_state` từ sự kiện `project.lifecycle_changed` |
+| Bản sao chỉ đọc | `replica.workflow_state`: trạng thái workflow của orchestration, từ sự kiện `workflow.status_changed` (mục dưới). Workspace sở hữu project; service khác giữ bản sao `replica.project_state` từ `project.lifecycle_changed` |
 
 ## API
 
@@ -47,6 +47,10 @@ Ghi vào `app.outbox` trong giao dịch của lệnh; `OutboxRelay` của `@sire
 | `research_context.versioned` | Research Context mới, kể cả v1 khi tạo project |
 | `audit.recorded` | Mọi lệnh ghi và truy cập bị từ chối của API nội bộ |
 
+## Bản sao trạng thái workflow
+
+Workspace không gọi orchestration. Consumer ở `src/workflow-replica/` (queue `workspace.events`, bind `workflow.status_changed.*`, vai trò `_system`) giữ trạng thái mới nhất của từng workflow trong `replica.workflow_state`: bỏ sự kiện trùng theo id (inbox) và bản có `aggregate.version` không lớn hơn `source_version`; sự kiện thiếu `projectId` bị bỏ qua kèm log cảnh báo. Còn workflow ở `Created`, `Running`, `Waiting for User`, `Paused` hoặc `Interrupted` thì lưu trữ và xóa project trả `409 active_workflow_exists`; `summary.activeWorkflows` dùng cùng truy vấn. Bản sao bắt đầu rỗng và trễ theo sự kiện. Service chỉ có một consumer: PID sau thêm handler vào module này.
+
 ## State machine
 
 Khai báo một lần, dạng dữ liệu, ở `src/domain/state-machines.ts` (PID-00017; helper `defineStateMachine` của `@sires/platform`, PID-00158). Chỉ cặp, không điều kiện: PID-00044, PID-00064 dùng lại và thêm điều kiện (ví dụ không lưu trữ project khi còn Workflow hoạt động).
@@ -67,7 +71,7 @@ Kiểm ở domain: `assertResearchProjectTransition`, `assertPendingActionTransi
 | `DATABASE_SYSTEM_URL` | DSN vai trò `sires_workspace_system` (consumer, job; BYPASSRLS) |
 | `DATABASE_POOL_MAX` | Số kết nối tối đa mỗi pool, mặc định 10 |
 | `DATABASE_MIGRATOR_URL` | DSN người chạy migration (chỉ lệnh migrate đọc) |
-| `RABBITMQ_URL` | URL RabbitMQ (`amqp://`, `amqps://`) của relay outbox |
+| `RABBITMQ_URL` | URL RabbitMQ (`amqp://`, `amqps://`) của relay outbox và consumer sự kiện |
 | `SERVICE_AUTH_PUBLIC_KEYS` | JWKS khóa công khai của môi trường để kiểm token nội bộ |
 | `SERVICE_AUTH_DEV_SEED` | Chỉ máy Dev, thay `SERVICE_AUTH_PUBLIC_KEYS` (cùng seed với các service khác); bị từ chối khi `NODE_ENV=production` |
 
@@ -92,6 +96,7 @@ Migration ở `migrations/` là custom migration SQL của drizzle-kit (có jour
 - `0000_init.sql`: nguyên văn `00-common.sql` rồi `workspace.sql`, trừ khối `INSERT INTO app.state_transition`.
 - `0001_state_transition.sql`: 6 dòng `app.state_transition` sinh từ khai báo.
 - `0002_ec09_jsonb_helpers.sql`: sửa ba hàm kiểm JSON của `00-common.sql` (`is_actor_ref`, `is_approval_record`, `is_provenance`) trả false thay vì NULL (EC09, PO 24/11/2026).
+- `0003_workflow_replica.sql`: bảng bản sao `replica.workflow_state` kèm index, RLS và quyền (DBQ-17 mục 1).
 
 Tạo migration mới: `pnpm --filter @sires/workspace exec drizzle-kit generate --custom --name <tên>`, rồi `node scripts/docs/add-license.mjs`. Áp migration: `pnpm --filter @sires/workspace build` rồi `DATABASE_MIGRATOR_URL=postgres://… pnpm --filter @sires/workspace migrate` (`node dist/migrate.js`, dùng `migrate()` của drizzle-orm, không cần drizzle-kit). Job migration của chart chạy cùng lệnh (`migration.enabled`, `migration.command` ở `deploy/values.yaml`).
 

@@ -8,13 +8,14 @@
 
 import type { PublicApi } from '@sires/contracts';
 import { sql } from 'drizzle-orm';
-import { customType, integer, jsonb, pgSchema, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { bigint, customType, integer, jsonb, pgSchema, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import type { PendingActionStatus, ResearchProjectStatus } from '../domain/state-machines';
 
 type Schemas = PublicApi.components['schemas'];
 type ActorRef = Schemas['ActorRef'];
 
 const app = pgSchema('app');
+const replica = pgSchema('replica');
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true, mode: 'date' });
 const tsvector = customType<{ data: string }>({ dataType: () => 'tsvector' });
 
@@ -80,4 +81,14 @@ export const pendingAction = app.table('pending_action', {
   accountId: uuid('account_id').notNull(),
   projectId: uuid('project_id'),
   status: text('status').$type<PendingActionStatus>().notNull().default('Open'),
+});
+
+/** Bản sao trạng thái workflow của orchestration (S07); chỉ consumer ghi, bằng applyReplica. */
+export const workflowState = replica.table('workflow_state', {
+  workflowId: uuid('workflow_id').primaryKey(),
+  accountId: uuid('account_id').notNull(),
+  projectId: uuid('project_id').notNull(),
+  status: text('status').notNull(),
+  sourceVersion: bigint('source_version', { mode: 'number' }).notNull(),
+  syncedAt: timestamptz('synced_at').notNull().defaultNow(),
 });

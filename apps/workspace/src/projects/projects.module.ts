@@ -25,7 +25,7 @@ export interface ProjectsModuleOptions {
   clock?: Clock;
 }
 
-/** Project, vòng đời và Research Context (PID-00044). Cần DatabaseModule và WorkspaceAuthModule ở module gốc. */
+/** Project, vòng đời và Research Context (PID-00044). Cần DatabaseModule, WorkspaceAuthModule và module cấp ACTIVE_WORKFLOWS ở module gốc. */
 @Module({})
 export class ProjectsModule implements OnModuleInit {
   constructor(@Inject(HttpAdapterHost) private readonly adapterHost: HttpAdapterHost) {}

@@ -8,7 +8,7 @@
 import { randomUUID } from 'node:crypto';
 import { getTableConfig } from 'drizzle-orm/pg-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { conversation, pendingAction, researchContextVersion, researchProject } from '../db/schema';
+import { conversation, pendingAction, researchContextVersion, researchProject, workflowState } from '../db/schema';
 import { DAY_MS, type ProjectsApp, startProjectsApp } from './projects.testkit';
 
 const idempotency = (key: string = randomUUID()) => ({ 'idempotency-key': key });
@@ -40,12 +40,12 @@ describe('project của workspace (PID-00044)', () => {
   const NOTHING = { projects: 0, contexts: 0, conversations: 0, outbox: 0, keys: 0 };
 
   it('khai báo Drizzle khớp cột của DDL (S01)', async () => {
-    for (const table of [researchProject, researchContextVersion, conversation, pendingAction]) {
-      const { name, columns } = getTableConfig(table);
+    for (const table of [researchProject, researchContextVersion, conversation, pendingAction, workflowState]) {
+      const { schema, name, columns } = getTableConfig(table);
       const actual = await t.admin<{ column_name: string; type: string; not_null: boolean }>(
         `SELECT a.attname AS column_name, format_type(a.atttypid, a.atttypmod) AS type, a.attnotnull AS not_null
-         FROM pg_attribute a WHERE a.attrelid = ('app.' || $1)::regclass AND a.attnum > 0 AND NOT a.attisdropped`,
-        [name],
+         FROM pg_attribute a WHERE a.attrelid = ($1 || '.' || $2)::regclass AND a.attnum > 0 AND NOT a.attisdropped`,
+        [schema, name],
       );
       const byName = new Map(actual.map((column) => [column.column_name, column]));
       for (const column of columns) {
@@ -53,7 +53,7 @@ describe('project của workspace (PID-00044)', () => {
           column_name: column.name, type: column.getSQLType(), not_null: column.notNull,
         });
       }
-      // pending_action chỉ khai cột để đếm (H2); ba bảng kia khai đủ.
+      // pending_action chỉ khai cột để đếm (H2); các bảng kia khai đủ.
       if (table !== pendingAction) expect(columns.length, name).toBe(actual.length);
     }
   });

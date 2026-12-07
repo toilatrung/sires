@@ -9,13 +9,20 @@ import { loadMessagingConfig, type MessagingConfig } from './config/messaging.co
 import { DatabaseModule, SYSTEM_DB } from './db/database.module';
 import { manifest } from './manifest';
 import { ProjectsModule } from './projects/projects.module';
+import { WorkflowReplicaModule } from './workflow-replica/workflow-replica.module';
 
 const OUTBOX_RELAY = Symbol('workspace.outboxRelay');
 const MESSAGING_CONFIG = Symbol('workspace.messagingConfig');
 
 @Module({
   // Cấu hình database, RabbitMQ và khóa công khai service-auth đọc từ biến môi trường khi khởi động; thiếu thì không lên.
-  imports: [HealthModule.forService(manifest), DatabaseModule, WorkspaceAuthModule.forRoot(), ProjectsModule.forRoot()],
+  imports: [
+    HealthModule.forService(manifest),
+    DatabaseModule,
+    WorkspaceAuthModule.forRoot(),
+    WorkflowReplicaModule,
+    ProjectsModule.forRoot(),
+  ],
   providers: [
     { provide: MESSAGING_CONFIG, useFactory: (): MessagingConfig => loadMessagingConfig() },
     {
