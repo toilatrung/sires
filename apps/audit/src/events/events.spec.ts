@@ -6,14 +6,19 @@ import {
   createLogger, createServiceApp, deriveDevServiceKeys, issueAgentRunToken, issueServiceToken, uuidv7,
   type AuditEvent, type ConsumeOutcome, type EventConsumerOptions, type EventEnvelope, type ServiceName,
 } from '@sires/platform';
+import { Test } from '@nestjs/testing';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppModule } from '../app.module';
-import { readMessagingConfig } from '../config/messaging';
+import { AUDIT_DATABASE_CONFIG, readDatabaseConfig } from '../config/database';
+import { AUDIT_MESSAGING_CONFIG, readMessagingConfig } from '../config/messaging';
 import { ACCOUNT_A, ACCOUNT_B, PROJECT, type AuditPostgres, startAuditPostgres } from '../db/database.testkit';
 import { runMigrations } from '../db/migrate';
 import { manifest } from '../manifest';
+import { AUDIT_CATEGORY_TABLE, type AuditCategoryTable } from './audit-category';
+import { auditEventQuerySchema } from './audit-events.query';
+import { AuditEventsService } from './audit-events.service';
 import { createAuditConsumer } from './audit-recorded.consumer';
 import { auditRecorded, lateBroker, publisher, startBroker, until } from './events.testkit';
 
@@ -483,6 +488,12 @@ describe('api', () => {
       expect(response.json()).toMatchObject({ code: 'validation_failed', errors: [{ field }] });
     }
     expect((await request(`${ME}?limit=1&limit=2`)).statusCode).toBe(400);
+    for (const category of ['', 'khac', 'approval,', 'approval,khac']) {
+      const response = await request(ME, { query: { category } });
+      expect(response.statusCode, category).toBe(400);
+      expect(response.json()).toMatchObject({ code: 'validation_failed', errors: [{ field: expect.stringMatching(/^category/) }] });
+    }
+    expect((await request(ME, { query: { category: 'approval,change' } })).statusCode).toBe(200);
   });
 
   it('phân trang ổn định (EC03, EC17)', async () => {
@@ -548,5 +559,95 @@ describe('api', () => {
       }
     }
     expect((await request('/health', { token: null })).statusCode).toBe(200);
+  });
+});
+
+describe('category', () => {
+  const EMPTY: AuditCategoryTable = { apr: {}, actions: [] };
+  const TRIAL: AuditCategoryTable = {
+    apr: { 'APR-04': 'approval' },
+    actions: [
+      { action: 'prompt.answered', category: 'decision' },
+      { action: 'reference.updated', category: 'change' },
+      { action: 'workflow.status_changed', actorType: 'system', category: 'agent_event' },
+    ],
+  };
+  const SYSTEM = { type: 'system', component: 'recovery' } as const;
+
+  /** Service thật với bảng bơm qua provider của Nest. */
+  async function withTable<T>(table: AuditCategoryTable, work: (list: (query?: Record<string, string>) => Promise<Page>) => Promise<T>): Promise<T> {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(AUDIT_DATABASE_CONFIG).useValue(readDatabaseConfig({
+        DATABASE_APP_URL: pg.url(DATABASE, 'app'), DATABASE_SYSTEM_URL: pg.url(DATABASE, 'system'),
+      }))
+      .overrideProvider(AUDIT_MESSAGING_CONFIG).useValue(readMessagingConfig({ RABBITMQ_URL: 'amqp://127.0.0.1:1' }))
+      .overrideProvider(AUDIT_CATEGORY_TABLE).useValue(table).compile();
+    try {
+      const service = moduleRef.get(AuditEventsService);
+      return await work((query = {}) => service.list(ACCOUNT_A, null, auditEventQuerySchema.parse(query)));
+    } finally { await moduleRef.close(); }
+  }
+  const groups = (page: Page) => Object.fromEntries(page.items.map((item) => [item.id, item.category]));
+
+  it('sự kiện chưa có nhóm (EC23)', async () => {
+    const [unknown, byResearcher, approved] = await seed([{ action: 'session.created' }, { action: 'workflow.status_changed' }, { apr: 'APR-04' }]);
+    await withTable(TRIAL, async (list) => {
+      const page = await list();
+      expect(groups(page)).toEqual({ [unknown]: undefined, [byResearcher]: undefined, [approved]: 'approval' });
+      expect(page.items.filter((item) => 'category' in item).map((item) => item.id)).toEqual([approved]);
+      expect(Object.keys(groups(await list({ category: 'approval,change,decision,agent_event' })))).toEqual([approved]);
+      expect(await list({ category: 'change' })).toEqual({ items: [], nextCursor: null });
+    });
+    await withTable(EMPTY, async (list) => {
+      const page = await list();
+      expect(page.items).toHaveLength(3);
+      expect(page.items.some((item) => 'category' in item)).toBe(false);
+      for (const category of ['approval', 'change', 'decision', 'agent_event']) expect((await list({ category })).items).toEqual([]);
+    });
+  });
+
+  it('lọc nhiều nhóm (EC24)', async () => {
+    const at = (minute: number) => `2026-12-01T00:0${minute}:00.000Z`;
+    const ids = await seed([
+      { apr: 'APR-04', at: at(0) }, { action: 'session.created', at: at(1) }, { action: 'reference.updated', at: at(2) },
+      { action: 'prompt.answered', at: at(3) }, { action: 'session.created', at: at(4) }, { action: 'reference.updated', at: at(5) },
+      { action: 'reference.updated', at: at(6), objectType: 'project' }, { action: 'workflow.status_changed', actor: SYSTEM, at: at(7) },
+    ]);
+    await withTable(TRIAL, async (list) => {
+      const query = { category: 'approval,change', objectType: 'reference', limit: '2' };
+      const first = await list(query);
+      expect(first.items.map((item) => item.id)).toEqual([ids[5], ids[2]]);
+      const second = await list({ ...query, cursor: first.nextCursor as string });
+      expect(second.items.map((item) => item.id)).toEqual([ids[0]]);
+      expect(second.nextCursor).toBeNull();
+      expect((await list({ category: 'agent_event' })).items.map((item) => item.id)).toEqual([ids[7]]);
+      expect((await list({ category: 'decision', actorType: 'system' })).items).toEqual([]);
+    });
+  });
+
+  it('đổi bảng áp cho sự kiện cũ (EC25)', async () => {
+    const [id] = await seed([{ action: 'reference.updated', at: '2024-12-01T00:00:00.000Z' }]);
+    await withTable(TRIAL, async (list) => expect(groups(await list({ category: 'change' }))).toEqual({ [id]: 'change' }));
+    const changed: AuditCategoryTable = { apr: {}, actions: [{ action: 'reference.updated', category: 'decision' }] };
+    await withTable(changed, async (list) => {
+      expect(groups(await list({ category: 'decision' }))).toEqual({ [id]: 'decision' });
+      expect((await list({ category: 'change' })).items).toEqual([]);
+    });
+  });
+
+  it('apr xét trước action (EC26)', async () => {
+    const action = 'prompt.answered';
+    const [withApr, withoutApr, apr10] = await seed([{ action, apr: 'APR-04' }, { action }, { action, apr: 'APR-10' }]);
+    await withTable(TRIAL, async (list) => {
+      expect(groups(await list())).toEqual({ [withApr]: 'approval', [withoutApr]: 'decision', [apr10]: 'decision' });
+      expect(Object.keys(groups(await list({ category: 'approval' })))).toEqual([withApr]);
+      expect(Object.keys(groups(await list({ category: 'decision' }))).sort()).toEqual([withoutApr, apr10].sort());
+    });
+    // Mục có loại actor xét trước mục chung của cùng action.
+    const both: AuditCategoryTable = { apr: {}, actions: [{ action, category: 'change' }, { action, actorType: 'researcher', category: 'decision' }] };
+    const [bySystem] = await seed([{ action, actor: SYSTEM }]);
+    await withTable(both, async (list) => expect(groups(await list())).toEqual({
+      [withApr]: 'decision', [withoutApr]: 'decision', [apr10]: 'decision', [bySystem]: 'change',
+    }));
   });
 });

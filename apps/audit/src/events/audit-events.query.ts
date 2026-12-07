@@ -46,6 +46,8 @@ export const auditEventQuerySchema = z.object({
   objectType: z.string().refine((value) => !value.includes('\0')).optional(),
   objectId: z.guid().optional(),
   actorType: z.enum(['researcher', 'agent', 'system']).optional(),
+  /** style: form, explode: false → `approval,change`. */
+  category: z.string().transform((value) => value.split(',')).pipe(z.array(z.enum(['approval', 'change', 'decision', 'agent_event']))).optional(),
   from: instant.optional(),
   to: instant.optional(),
   limit: z.string().regex(/^\d{1,9}$/).transform(Number).pipe(z.int().min(1).max(200)).default(50),

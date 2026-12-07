@@ -4,9 +4,10 @@
 
 import { Inject, Injectable } from '@nestjs/common';
 import type { AuditEvent } from '@sires/platform';
-import { and, desc, eq, gte, isNull, lt, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, lt, sql, type SQL } from 'drizzle-orm';
 import { AuditDatabase } from '../db/database.module';
 import { auditEvent } from '../db/schema';
+import { AUDIT_CATEGORY_TABLE, type AuditCategoryTable, type AuditEventCategory, categoryExpression } from './audit-category';
 import { encodeCursor, type AuditEventQuery } from './audit-events.query';
 
 export interface AuditEventPage {
@@ -37,17 +38,22 @@ const columns = {
 /** Đọc Audit Event bằng vai trò _app: RLS giới hạn trong tài khoản của token. */
 @Injectable()
 export class AuditEventsService {
-  constructor(@Inject(AuditDatabase) private readonly db: AuditDatabase) {}
+  private readonly category: SQL<AuditEventCategory | null>;
+
+  constructor(@Inject(AuditDatabase) private readonly db: AuditDatabase, @Inject(AUDIT_CATEGORY_TABLE) table: AuditCategoryTable) {
+    this.category = categoryExpression(table);
+  }
 
   /** `projectId` null: chỉ Audit Event cấp tài khoản (H2). Project lạ cho trang rỗng (H3). */
   async list(accountId: string, projectId: string | null, query: AuditEventQuery): Promise<AuditEventPage> {
     const { cursor } = query;
-    const rows = await this.db.forAccount(accountId, (tx) => tx.select(columns).from(auditEvent).where(and(
+    const rows = await this.db.forAccount(accountId, (tx) => tx.select({ ...columns, category: this.category }).from(auditEvent).where(and(
       eq(auditEvent.accountId, accountId),
       projectId === null ? isNull(auditEvent.projectId) : eq(auditEvent.projectId, projectId),
       query.objectType === undefined ? undefined : eq(auditEvent.objectType, query.objectType),
       query.objectId ? eq(auditEvent.objectId, query.objectId) : undefined,
       query.actorType ? eq(auditEvent.actorType, query.actorType) : undefined,
+      query.category ? inArray(this.category, query.category) : undefined,
       query.from ? gte(auditEvent.at, query.from) : undefined,
       query.to ? lt(auditEvent.at, query.to) : undefined,
       cursor && sql`(${auditEvent.at}, ${auditEvent.id}) < (${cursor.at}::timestamptz, ${cursor.id}::uuid)`,

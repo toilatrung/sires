@@ -6,6 +6,7 @@ import { type BeforeApplicationShutdown, Inject, Injectable, Module, type OnAppl
 import type { EventConsumer } from '@sires/platform';
 import { AUDIT_MESSAGING_CONFIG, type AuditMessagingConfig, readMessagingConfig } from '../config/messaging';
 import { AuditDatabase, DatabaseModule } from '../db/database.module';
+import { AUDIT_CATEGORY_TABLE, auditCategoryTable } from './audit-category';
 import { AuditEventsController } from './audit-events.controller';
 import { AuditEventsService } from './audit-events.service';
 import { createAuditConsumer } from './audit-recorded.consumer';
@@ -33,6 +34,11 @@ export class AuditConsumerLifecycle implements OnApplicationBootstrap, BeforeApp
 @Module({
   imports: [DatabaseModule],
   controllers: [AuditEventsController],
-  providers: [{ provide: AUDIT_MESSAGING_CONFIG, useFactory: () => readMessagingConfig() }, AuditConsumerLifecycle, AuditEventsService],
+  providers: [
+    { provide: AUDIT_MESSAGING_CONFIG, useFactory: () => readMessagingConfig() },
+    { provide: AUDIT_CATEGORY_TABLE, useValue: auditCategoryTable },
+    AuditConsumerLifecycle,
+    AuditEventsService,
+  ],
 })
 export class EventsModule {}
