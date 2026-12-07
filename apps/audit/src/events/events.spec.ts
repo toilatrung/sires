@@ -16,7 +16,7 @@ import { AUDIT_MESSAGING_CONFIG, readMessagingConfig } from '../config/messaging
 import { ACCOUNT_A, ACCOUNT_B, PROJECT, type AuditPostgres, startAuditPostgres } from '../db/database.testkit';
 import { runMigrations } from '../db/migrate';
 import { manifest } from '../manifest';
-import { AUDIT_CATEGORY_TABLE, type AuditCategoryTable } from './audit-category';
+import { AUDIT_CATEGORY_TABLE, auditCategoryTable, type AuditCategoryTable } from './audit-category';
 import { auditEventQuerySchema } from './audit-events.query';
 import { AuditEventsService } from './audit-events.service';
 import { createAuditConsumer } from './audit-recorded.consumer';
@@ -385,8 +385,8 @@ describe('api', () => {
     const event = auditRecorded({ apr: 'APR-04', at: '2026-12-01T08:30:00.250Z' });
     await record(event);
     const page = await list(ME);
-    // Đúng các trường nguồn gửi: không source_service, không trường rỗng.
-    expect(page).toEqual({ items: [event.data], nextCursor: null });
+    // Đúng các trường nguồn gửi cộng nhóm audit gán: không source_service, không trường rỗng.
+    expect(page).toEqual({ items: [{ ...event.data, category: 'approval' }], nextCursor: null });
     expect(page.items[0]).toMatchObject({ actor: { type: 'researcher', accountId: ACCOUNT_A }, apr: 'APR-04', at: '2026-12-01T08:30:00.250Z' });
   });
 
@@ -649,5 +649,29 @@ describe('category', () => {
     await withTable(both, async (list) => expect(groups(await list())).toEqual({
       [withApr]: 'decision', [withoutApr]: 'decision', [apr10]: 'decision', [bySystem]: 'change',
     }));
+  });
+
+  it('bảng thật khớp OQ-124 (EC23, EC25, EC26)', async () => {
+    const tableKeys = auditCategoryTable.actions.map(({ action, actorType }) => `${action}|${actorType ?? '*'}`);
+    expect(new Set(tableKeys).size).toBe(tableKeys.length);
+    const agent = { type: 'agent', agent: 'evidence_retrieval', agentRunId: RUN } as const;
+    const approvals = ['APR-01', 'APR-02', 'APR-03', 'APR-04', 'APR-05', 'APR-06', 'APR-07', 'APR-08', 'APR-09'] as const;
+    const cases: Array<[Partial<AuditEvent>, AuditEvent['category']]> = [
+      ...approvals.map((apr): [Partial<AuditEvent>, 'approval'] => [{ action: 'chua.xep', apr }, 'approval']),
+      // "Hành động agent bị từ chối": chỉ khi actor là agent.
+      [{ action: 'evidence.cross_account_denied', actor: agent }, 'agent_event'],
+      [{ action: 'evidence.cross_account_denied' }, undefined],
+      [{ action: 'chua.xep', apr: 'APR-10' }, undefined],
+      [{ action: 'evidence.excluded' }, undefined],
+      [{ action: 'evidence.restored' }, undefined],
+      [{ action: 'chua.xep' }, undefined],
+    ];
+    const ids = await seed(cases.map(([event]) => event));
+    await withTable(auditCategoryTable, async (list) => {
+      expect(groups(await list())).toEqual(Object.fromEntries(ids.map((id, index) => [id, cases[index][1]])));
+      for (const category of ['approval', 'change', 'decision', 'agent_event'] as const) {
+        expect(Object.keys(groups(await list({ category }))).sort()).toEqual(ids.filter((_id, index) => cases[index][1] === category).sort());
+      }
+    });
   });
 });
