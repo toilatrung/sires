@@ -66,7 +66,8 @@ export type ProjectSort = (typeof PROJECT_SORTS)[number];
 export const limitSchema = z.coerce.number().int().min(1).max(200).default(50);
 
 const projectListSchema = z.object({
-  status: z.enum(RESEARCH_PROJECT_STATUSES).optional(),
+  /** `deleted`: project đã xóa mềm còn trong hạn khôi phục. */
+  status: z.enum([...RESEARCH_PROJECT_STATUSES, 'deleted']).optional(),
   sort: z.enum(PROJECT_SORTS).default('lastActivityAt'),
   limit: limitSchema,
   cursor: z.string().optional(),

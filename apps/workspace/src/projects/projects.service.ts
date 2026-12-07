@@ -17,15 +17,24 @@ import {
   uuidv7,
   withAccountTransaction,
 } from '@sires/platform';
-import { and, asc, count, desc, eq, isNull, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, isNotNull, isNull, sql, type SQL } from 'drizzle-orm';
 import { APP_DB } from '../db/database.module';
 import { conversation, pendingAction, researchContextVersion, researchProject } from '../db/schema';
 import { ACTIVE_WORKFLOWS, type ActiveWorkflows } from './active-workflows';
 import type { Caller } from './caller';
 import { CLOCK, type Clock } from './clock';
-import { auditProject, type Command, publishContextVersioned, publishLifecycleChanged } from './project-events';
+import { PROJECT_LIFECYCLE_HOOK, type ProjectLifecycleHook } from './lifecycle-hook';
+import { auditProject, type Command, type ProjectChange, publishContextVersioned, publishLifecycleChanged } from './project-events';
 import { encodeCursor, type ProjectCreate, type ProjectListQuery, type ProjectSort, type ProjectUpdate } from './project-input';
-import { assertProjectWritable, normalizeContext } from './project-rules';
+import {
+  archiveProject,
+  assertProjectWritable,
+  normalizeContext,
+  type ProjectLifecycle,
+  restoreProject,
+  softDeleteProject,
+  unarchiveProject,
+} from './project-rules';
 import {
   type ProjectRow,
   type ResearchContextVersion,
@@ -53,12 +62,16 @@ export class ProjectsService {
     @Inject(APP_DB) private readonly db: TenantDatabase,
     @Inject(CLOCK) private readonly clock: Clock,
     @Optional() @Inject(ACTIVE_WORKFLOWS) private readonly activeWorkflows?: ActiveWorkflows,
+    @Optional() @Inject(PROJECT_LIFECYCLE_HOOK) private readonly lifecycleHook?: ProjectLifecycleHook,
   ) {}
 
   async list(caller: Caller, query: ProjectListQuery): Promise<ProjectPage> {
     const { column, descending, value, cursorValue } = SORTS[query.sort];
-    const filters: SQL[] = [isNull(researchProject.deletedAt)];
-    if (query.status) filters.push(eq(researchProject.status, query.status));
+    const filters: SQL[] =
+      query.status === 'deleted'
+        ? [isNotNull(researchProject.deletedAt), gt(researchProject.purgeAfter, this.clock())]
+        : [isNull(researchProject.deletedAt)];
+    if (query.status && query.status !== 'deleted') filters.push(eq(researchProject.status, query.status));
     if (query.after) {
       const position = sql`(${cursorValue(query.after.value)}, ${query.after.id}::uuid)`;
       filters.push(sql`(${column}, ${researchProject.id}) ${sql.raw(descending ? '<' : '>')} ${position}`);
@@ -147,6 +160,41 @@ export class ProjectsService {
     });
   }
 
+  /** Active → Archived (APR-08); còn Workflow hoạt động → 409. */
+  archive(caller: Caller, projectId: string, key: HeaderValue): Promise<ResearchProject> {
+    return this.idempotent(caller, 'archiveProject', 200, { key, body: { projectId } }, async (command) => {
+      const before = await lockLiveProject(command.tx, projectId);
+      const after = archiveProject(before, command.now);
+      await this.assertNoActiveWorkflow(command.tx, projectId);
+      return this.changeLifecycle(command, before, after, 'archived');
+    });
+  }
+
+  /** Archived → Active; gọi lặp là chuyển sai trạng thái (EC08). */
+  unarchive(caller: Caller, projectId: string): Promise<ResearchProject> {
+    return this.command(caller, async (command) => {
+      const before = await lockLiveProject(command.tx, projectId);
+      return this.changeLifecycle(command, before, unarchiveProject(before), 'unarchived');
+    });
+  }
+
+  /** Xóa mềm (APR-08), khôi phục được trong 30 ngày; còn Workflow hoạt động → 409. */
+  softDelete(caller: Caller, projectId: string, key: HeaderValue): Promise<ResearchProject> {
+    return this.idempotent(caller, 'deleteProject', 200, { key, body: { projectId } }, async (command) => {
+      const before = await lockLiveProject(command.tx, projectId);
+      await this.assertNoActiveWorkflow(command.tx, projectId);
+      return this.changeLifecycle(command, before, softDeleteProject(before, command.now), 'deleted');
+    });
+  }
+
+  /** Khôi phục project đã xóa mềm khi chưa tới purgeAfter. */
+  restore(caller: Caller, projectId: string): Promise<ResearchProject> {
+    return this.command(caller, async (command) => {
+      const before = found(await command.tx.select().from(researchProject).where(eq(researchProject.id, projectId)).for('update'));
+      return this.changeLifecycle(command, before, restoreProject(before, command.now), 'restored');
+    });
+  }
+
   getContextVersion(caller: Caller, projectId: string, contextVersionId: string): Promise<ResearchContextVersion> {
     return withAccountTransaction(this.db, caller.accountId, async (tx) => {
       await findLiveProject(tx, projectId);
@@ -165,6 +213,34 @@ export class ProjectsService {
     const [pending] = await tx.select({ open: count() }).from(pendingAction).where(open);
     const activeWorkflows = await this.activeWorkflows?.count(tx, projectId);
     return { openPendingActions: pending?.open ?? 0, ...(activeWorkflows === undefined ? {} : { activeWorkflows }) };
+  }
+
+  /** Không có cổng thì không biết còn Workflow hay không: từ chối, không coi là 0. */
+  private async assertNoActiveWorkflow(tx: TenantTransaction, projectId: string): Promise<void> {
+    if (!this.activeWorkflows) throw new ProblemException('service_unavailable');
+    if ((await this.activeWorkflows.count(tx, projectId)) > 0) throw new ProblemException('active_workflow_exists');
+  }
+
+  /** Phần chung của bốn lệnh vòng đời: dòng project, hook, một sự kiện và một Audit Event trong cùng giao dịch. */
+  private async changeLifecycle(
+    command: Command,
+    before: ProjectRow,
+    after: ProjectLifecycle,
+    change: Exclude<ProjectChange, 'created'>,
+  ): Promise<ResearchProject> {
+    const { status, archivedAt, deletedAt, purgeAfter, statusBeforeDeletion } = after;
+    const project = await this.save(command, before.id, { status, archivedAt, deletedAt, purgeAfter, statusBeforeDeletion });
+    await this.lifecycleHook?.onLifecycleChanged(command.tx, project, change);
+    await publishLifecycleChanged(command, project, change);
+    const needsApproval = change === 'archived' || change === 'deleted';
+    await auditProject(command, project, change, {
+      ...(needsApproval ? { apr: 'APR-08' } : {}),
+      // Xóa và khôi phục không đổi status: trạng thái của Audit Event là deleted.
+      fromState: change === 'restored' ? 'deleted' : before.status,
+      toState: change === 'deleted' ? 'deleted' : project.status,
+      accountLevel: change === 'deleted' || change === 'restored',
+    });
+    return toResearchProject(project);
   }
 
   /** Ghi thay đổi của một lệnh lên dòng project đã khóa; mọi lệnh ghi cập nhật last_activity_at (H8). */

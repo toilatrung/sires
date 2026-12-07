@@ -17,13 +17,16 @@ import {
   issueAgentRunToken,
   issueServiceToken,
 } from '@sires/platform';
+import { eq } from 'drizzle-orm';
 import { vi } from 'vitest';
 import { NO_OUTGOING_SIGNER, WorkspaceAuthModule } from '../auth/service-auth';
 import { DatabaseModule } from '../db/database.module';
 import { startWorkspacePostgres } from '../db/database.testkit';
 import { runMigrations } from '../db/migrate';
+import { researchProject } from '../db/schema';
 import { manifest } from '../manifest';
 import { ACTIVE_WORKFLOWS, type ActiveWorkflows } from './active-workflows';
+import { PROJECT_LIFECYCLE_HOOK, type ProjectLifecycleHook } from './lifecycle-hook';
 import { ProjectsModule } from './projects.module';
 
 export type Project = PublicApi.components['schemas']['ResearchProject'];
@@ -61,6 +64,23 @@ export async function startProjectsApp(options: { modules?: Type<unknown>[] } = 
   const activeWorkflows = new Map<string, number>();
   const gate: ActiveWorkflows = { count: async (_tx, projectId) => activeWorkflows.get(projectId) ?? 0 };
 
+  /** Lời gọi hook vòng đời: trạng thái đọc lại trong chính giao dịch của lệnh; `fail` làm hook ném lỗi. */
+  const hook = { calls: [] as { projectId: string; change: string; rowVersion: number }[], fail: false };
+  const lifecycleHook: ProjectLifecycleHook = {
+    onLifecycleChanged: async (tx, project, change) => {
+      const [row] = await tx.select().from(researchProject).where(eq(researchProject.id, project.id));
+      hook.calls.push({ projectId: project.id, change, rowVersion: row?.rowVersion ?? 0 });
+      if (hook.fail) throw new Error('hook lỗi');
+    },
+  };
+
+  @Global()
+  @Module({
+    providers: [{ provide: PROJECT_LIFECYCLE_HOOK, useValue: lifecycleHook }],
+    exports: [PROJECT_LIFECYCLE_HOOK],
+  })
+  class RecordingHookModule {}
+
   @Global()
   @Module({ providers: [{ provide: ACTIVE_WORKFLOWS, useValue: gate }], exports: [ACTIVE_WORKFLOWS] })
   class FakeActiveWorkflowsModule {}
@@ -71,6 +91,7 @@ export async function startProjectsApp(options: { modules?: Type<unknown>[] } = 
       DatabaseModule,
       WorkspaceAuthModule.forRoot({ service: 'workspace', publicKeys: keys.publicKeys, signer: NO_OUTGOING_SIGNER }),
       ...(options.modules ?? [FakeActiveWorkflowsModule]),
+      RecordingHookModule,
       ProjectsModule.forRoot({ clock: () => clock.now }),
     ],
   })
@@ -107,6 +128,7 @@ export async function startProjectsApp(options: { modules?: Type<unknown>[] } = 
     database: DATABASE,
     clock,
     activeWorkflows,
+    hook,
     admin,
     call,
     /** Token Researcher do gateway ký. */

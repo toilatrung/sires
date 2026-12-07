@@ -5,8 +5,8 @@
 // API công khai của project (docs/api-design/paths/07-workspace-and-project.yaml), gateway gọi bằng token Researcher.
 // Đường dẫn như hợp đồng, không có /api/v1: tiền tố thuộc gateway.
 
-import { Body, Controller, Get, Headers, Inject, Param, Patch, Post, Query, Res, UseFilters } from '@nestjs/common';
-import { formatEtag, InternalCallers, ServiceAuth, type ServiceAuthContext } from '@sires/platform';
+import { Body, Controller, Delete, Get, Headers, HttpCode, Inject, Param, Patch, Post, Query, Res, UseFilters } from '@nestjs/common';
+import { ApprovalEndpoint, formatEtag, InternalCallers, ServiceAuth, type ServiceAuthContext } from '@sires/platform';
 import { researcherCaller } from './caller';
 import { ProjectProblemFilter } from './problem.filter';
 import { parseInput, parseProjectListQuery, pathId, projectCreateSchema, projectUpdateSchema } from './project-input';
@@ -65,6 +65,39 @@ export class ProjectsController {
     const caller = researcherCaller(auth);
     const patch = parseInput(projectUpdateSchema, body);
     return withEtag(reply, await this.projects.update(caller, pathId(projectId), patch, ifMatch));
+  }
+
+  @Delete(':projectId')
+  @ApprovalEndpoint()
+  deleteProject(
+    @ServiceAuth() auth: ServiceAuthContext,
+    @Param('projectId') projectId: string,
+    @Headers('idempotency-key') key: string | undefined,
+  ): Promise<ResearchProject> {
+    return this.projects.softDelete(researcherCaller(auth), pathId(projectId), key);
+  }
+
+  @Post(':projectId/archive')
+  @HttpCode(200)
+  @ApprovalEndpoint()
+  archiveProject(
+    @ServiceAuth() auth: ServiceAuthContext,
+    @Param('projectId') projectId: string,
+    @Headers('idempotency-key') key: string | undefined,
+  ): Promise<ResearchProject> {
+    return this.projects.archive(researcherCaller(auth), pathId(projectId), key);
+  }
+
+  @Post(':projectId/unarchive')
+  @HttpCode(200)
+  unarchiveProject(@ServiceAuth() auth: ServiceAuthContext, @Param('projectId') projectId: string): Promise<ResearchProject> {
+    return this.projects.unarchive(researcherCaller(auth), pathId(projectId));
+  }
+
+  @Post(':projectId/restore')
+  @HttpCode(200)
+  restoreProject(@ServiceAuth() auth: ServiceAuthContext, @Param('projectId') projectId: string): Promise<ResearchProject> {
+    return this.projects.restore(researcherCaller(auth), pathId(projectId));
   }
 
   @Get(':projectId/context-versions/:contextVersionId')

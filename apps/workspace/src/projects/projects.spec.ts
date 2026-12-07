@@ -9,7 +9,7 @@ import { randomUUID } from 'node:crypto';
 import { getTableConfig } from 'drizzle-orm/pg-core';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { conversation, pendingAction, researchContextVersion, researchProject } from '../db/schema';
-import { type ProjectsApp, startProjectsApp } from './projects.testkit';
+import { DAY_MS, type ProjectsApp, startProjectsApp } from './projects.testkit';
 
 const idempotency = (key: string = randomUUID()) => ({ 'idempotency-key': key });
 const body = (extra: Record<string, unknown> = {}) => ({ name: 'A', context: { researchQuestion: 'Q' }, ...extra });
@@ -376,6 +376,261 @@ describe('project của workspace (PID-00044)', () => {
         expect(response.status, query).toBe(400);
         expect(response.body.errors[0].field, query).toBe(field);
       }
+    });
+  });
+
+  describe('S03 — lưu trữ, mở lại, xóa mềm, khôi phục', () => {
+    type Action = 'archive' | 'unarchive' | 'delete' | 'restore';
+
+    /** Gọi một lệnh vòng đời; archive và delete có Idempotency-Key. */
+    const run = (action: Action, projectId: string, token: string, headers: Record<string, string> = idempotency()) =>
+      action === 'delete'
+        ? t.call('DELETE', `/projects/${projectId}`, { token, headers })
+        : t.call('POST', `/projects/${projectId}/${action}`, { token, headers: action === 'archive' ? headers : {} });
+
+    const setup = async () => {
+      const accountId = randomUUID();
+      const project = await t.createProject(accountId);
+      return { accountId, project, id: project.id, token: await t.researcher(accountId) };
+    };
+
+    const changes = async (accountId: string) =>
+      (await t.events(accountId)).filter((event) => event.type === 'project.lifecycle_changed').map((event) => event.data['change']);
+
+    const list = async (token: string, query = '') =>
+      (await t.call('GET', `/projects${query}`, { token })).body.items as Record<string, unknown>[];
+
+    const advance = (ms: number) => {
+      t.clock.now = new Date(t.clock.now.getTime() + ms);
+    };
+
+    it('mở lại project Archived (PID-00044-AC01)', async () => {
+      const { accountId, id, token } = await setup();
+      const archived = await run('archive', id, token);
+      expect(archived.status).toBe(200);
+      expect(archived.body).toMatchObject({ status: 'Archived', archivedAt: t.clock.now.toISOString(), rowVersion: 2 });
+      const reopened = await run('unarchive', id, token);
+      expect(reopened.status).toBe(200);
+      expect(reopened.body).toMatchObject({ status: 'Active', rowVersion: 3 });
+      expect(reopened.body).not.toHaveProperty('archivedAt');
+      const edited = await t.call('PATCH', `/projects/${id}`, { token, headers: { 'if-match': '"3"' }, body: { name: 'B' } });
+      expect(edited.status).toBe(200);
+
+      const rows = (await t.outbox(accountId)).filter((row) => row.payload.type === 'project.lifecycle_changed');
+      expect(rows.map((row) => [row.routing_key, row.payload.aggregate?.version, row.payload.data])).toEqual([
+        ['project.lifecycle_changed.created', 1, { change: 'created', status: 'Active' }],
+        ['project.lifecycle_changed.archived', 2, { change: 'archived', status: 'Archived' }],
+        ['project.lifecycle_changed.unarchived', 3, { change: 'unarchived', status: 'Active' }],
+      ]);
+      const audits = await t.audits(accountId);
+      expect(audits.find((event) => event.action === 'research_project.archived')).toMatchObject({
+        projectId: id, apr: 'APR-08', fromState: 'Active', toState: 'Archived', objectVersion: 2,
+      });
+      expect(audits.find((event) => event.action === 'research_project.unarchived')).toMatchObject({
+        projectId: id, fromState: 'Archived', toState: 'Active', objectVersion: 3,
+      });
+    });
+
+    it('khôi phục quá hạn và trong hạn (PID-00044-AC02, DATA-STATE-001-AC03, EC05, EC06)', async () => {
+      const { accountId, id, token } = await setup();
+      await run('archive', id, token);
+      await run('delete', id, token);
+      advance(5 * DAY_MS);
+      const restored = await run('restore', id, token);
+      expect(restored.status).toBe(200);
+      expect(restored.body).toMatchObject({ status: 'Archived', rowVersion: 4 });
+      for (const field of ['deletedAt', 'purgeAfter', 'statusBeforeDeletion']) expect(restored.body).not.toHaveProperty(field);
+
+      await run('delete', id, token);
+      advance(31 * DAY_MS);
+      const before = await t.outbox(accountId);
+      const expired = await run('restore', id, token);
+      expect(expired.status).toBe(409);
+      expect(expired.body).toMatchObject({ code: 'restore_window_expired' });
+      expect(await t.outbox(accountId)).toEqual(before);
+      const [row] = await t.admin('SELECT deleted_at IS NOT NULL AS deleted FROM app.research_project WHERE id = $1', [id]);
+      expect(row).toEqual({ deleted: true });
+      expect(await list(token, '?status=deleted')).toEqual([]);
+    });
+
+    it('đúng mốc purgeAfter là hết hạn (EC05)', async () => {
+      const { id, token } = await setup();
+      await run('delete', id, token);
+      advance(30 * DAY_MS);
+      expect(await list(token, '?status=deleted')).toEqual([]);
+      expect((await run('restore', id, token)).body).toMatchObject({ code: 'restore_window_expired' });
+    });
+
+    it('xóa mềm ẩn project (PROJ-CRUD-003-AC05, EC04)', async () => {
+      const { accountId, project, id, token } = await setup();
+      const deletedAt = t.clock.now.toISOString();
+      const purgeAfter = new Date(t.clock.now.getTime() + 30 * DAY_MS).toISOString();
+      const deleted = await run('delete', id, token);
+      expect(deleted.status).toBe(200);
+      const marks = { id, status: 'Active', deletedAt, purgeAfter, statusBeforeDeletion: 'Active' };
+      expect(deleted.body).toMatchObject(marks);
+      const event = (await t.events(accountId)).at(-1);
+      expect(event?.data).toEqual({ change: 'deleted', status: 'Active', purgeAfter });
+
+      expect(await list(token)).toEqual([]);
+      expect(await list(token, '?status=Active')).toEqual([]);
+      const trash = await list(token, '?status=deleted');
+      expect(trash).toHaveLength(1);
+      expect(trash[0]).toMatchObject(marks);
+
+      const before = await t.outbox(accountId);
+      const responses = [
+        await t.call('GET', `/projects/${id}`, { token }),
+        await t.call('PATCH', `/projects/${id}`, { token, headers: { 'if-match': '"2"' }, body: { name: 'B' } }),
+        await t.call('GET', `/projects/${id}/context-versions/${project.currentContextVersionId}`, { token }),
+        await run('archive', id, token),
+        await run('unarchive', id, token),
+        await run('delete', id, token),
+      ];
+      expect(responses.map((response) => [response.status, response.body.code])).toEqual(responses.map(() => [404, 'not_found']));
+      expect(await t.outbox(accountId)).toEqual(before);
+    });
+
+    it('khôi phục sau 10 ngày (PROJ-CRUD-003-AC06)', async () => {
+      const { accountId, id, token } = await setup();
+      await run('delete', id, token);
+      advance(10 * DAY_MS);
+      expect((await run('restore', id, token)).body).toMatchObject({ status: 'Active', lastActivityAt: t.clock.now.toISOString() });
+      expect((await list(token)).map((item) => item['id'])).toEqual([id]);
+      expect(await changes(accountId)).toEqual(['created', 'deleted', 'restored']);
+      expect((await t.events(accountId)).at(-1)?.data).toEqual({ change: 'restored', status: 'Active' });
+    });
+
+    it('khôi phục ngay sau khi xóa (NFR-RET-002-AC01)', async () => {
+      const { project, id, token } = await setup();
+      await run('delete', id, token);
+      expect((await run('restore', id, token)).status).toBe(200);
+      const read = await t.call('GET', `/projects/${id}`, { token });
+      expect(read.body).toMatchObject({ name: project.name, currentContextVersionId: project.currentContextVersionId });
+    });
+
+    it('chuyển sai trạng thái (EC03)', async () => {
+      const { accountId, id, token } = await setup();
+      for (const action of ['unarchive', 'restore'] as const) {
+        const response = await run(action, id, token);
+        expect(response.status, action).toBe(409);
+        expect(response.body, action).toMatchObject({ code: 'invalid_transition', currentState: 'Active' });
+      }
+      await run('archive', id, token);
+      const again = await run('archive', id, token);
+      expect(again.status).toBe(409);
+      expect(again.body).toMatchObject({ code: 'invalid_transition', currentState: 'Archived' });
+      expect(await changes(accountId)).toEqual(['created', 'archived']);
+    });
+
+    it('token không phải Researcher qua gateway (EC11)', async () => {
+      const { accountId, id } = await setup();
+      for (const token of [await t.agent(accountId, id), await t.system('gateway', accountId), await t.system('planning', accountId)]) {
+        for (const action of ['unarchive', 'restore'] as const) {
+          const response = await run(action, id, token);
+          expect([response.status, response.body.code], action).toEqual([403, 'caller_not_allowed']);
+        }
+      }
+      expect(await changes(accountId)).toEqual(['created']);
+    });
+
+    // Lệch câu chữ hồ sơ (EC11 ghi 403), theo guard @ApprovalEndpoint của platform; chờ PO xác nhận (report.md mục 6).
+    it('lưu trữ và xóa với token không phải Researcher qua gateway trả 401 (EC11)', async () => {
+      const { accountId, id } = await setup();
+      for (const token of [await t.agent(accountId, id), await t.system('gateway', accountId), await t.system('planning', accountId)]) {
+        for (const action of ['archive', 'delete'] as const) {
+          const response = await run(action, id, token);
+          expect([response.status, response.body.code], action).toEqual([401, 'invalid_service_token']);
+        }
+      }
+      expect(await changes(accountId)).toEqual(['created']);
+    });
+
+    it('lệnh vòng đời trên project của tài khoản khác (EC12)', async () => {
+      const { accountId, id } = await setup();
+      const stranger = await t.researcher(randomUUID());
+      for (const action of ['archive', 'unarchive', 'delete', 'restore'] as const) {
+        expect((await run(action, id, stranger)).status, action).toBe(404);
+      }
+      expect(await changes(accountId)).toEqual(['created']);
+    });
+
+    it('Idempotency-Key của lưu trữ và xóa (EC07)', async () => {
+      for (const action of ['archive', 'delete'] as const) {
+        const { accountId, id, token } = await setup();
+        const other = await t.createProject(accountId);
+        const headers = idempotency();
+        const first = await run(action, id, token, headers);
+        const second = await run(action, id, token, headers);
+        expect([second.status, second.body], action).toEqual([200, first.body]);
+        expect(await changes(accountId), action).toEqual(['created', 'created', `${action}d`]);
+        const reused = await run(action, other.id, token, headers);
+        expect([reused.status, reused.body.code], action).toEqual([422, 'idempotency_key_reused']);
+        const missing = await run(action, other.id, token, {});
+        expect([missing.status, missing.body.code], action).toEqual([400, 'validation_failed']);
+      }
+    });
+
+    it('lặp mở lại và khôi phục (EC08)', async () => {
+      const { accountId, id, token } = await setup();
+      for (const [first, second] of [['archive', 'unarchive'], ['delete', 'restore']] as const) {
+        await run(first, id, token);
+        expect((await run(second, id, token)).status, second).toBe(200);
+        const again = await run(second, id, token);
+        expect([again.status, again.body.code], second).toEqual([409, 'invalid_transition']);
+      }
+      expect(await changes(accountId)).toEqual(['created', 'archived', 'unarchived', 'deleted', 'restored']);
+    });
+
+    it('audit xóa và khôi phục cấp tài khoản (EC17)', async () => {
+      const { accountId, id, token } = await setup();
+      await run('delete', id, token);
+      await run('restore', id, token);
+      const audits = (await t.audits(accountId)).slice(1);
+      expect(audits.map((event) => event.action)).toEqual(['research_project.deleted', 'research_project.restored']);
+      for (const event of audits) {
+        expect(event).toMatchObject({ accountId, objectId: id, actor: { type: 'researcher', accountId } });
+        expect(event.projectId ?? null).toBeNull();
+      }
+      expect(audits[0]).toMatchObject({ apr: 'APR-08' });
+    });
+
+    it('hook vòng đời được gọi (H3)', async () => {
+      const { accountId, id, token } = await setup();
+      const calls = () => t.hook.calls.filter((call) => call.projectId === id).map((call) => [call.change, call.rowVersion]);
+      for (const action of ['archive', 'unarchive', 'delete', 'restore'] as const) await run(action, id, token);
+      const expected = [['archived', 2], ['unarchived', 3], ['deleted', 4], ['restored', 5]];
+      expect(calls()).toEqual(expected);
+      await run('restore', id, token);
+      await run('unarchive', id, token);
+      t.activeWorkflows.set(id, 1);
+      await run('archive', id, token);
+      t.activeWorkflows.delete(id);
+      expect(calls()).toEqual(expected);
+
+      // Cùng giao dịch: hook lỗi thì lệnh rollback.
+      const before = await t.outbox(accountId);
+      t.hook.fail = true;
+      try {
+        expect((await run('archive', id, token)).status).toBe(500);
+      } finally {
+        t.hook.fail = false;
+      }
+      expect((await t.call('GET', `/projects/${id}`, { token })).body).toMatchObject({ status: 'Active', rowVersion: 5 });
+      expect(await t.outbox(accountId)).toEqual(before);
+    });
+
+    it('còn workflow hoạt động (bản giả) (EC19)', async () => {
+      const { accountId, id, token } = await setup();
+      t.activeWorkflows.set(id, 1);
+      for (const action of ['archive', 'delete'] as const) {
+        const response = await run(action, id, token);
+        expect([response.status, response.body.code], action).toEqual([409, 'active_workflow_exists']);
+      }
+      expect((await t.call('GET', `/projects/${id}`, { token })).body).toMatchObject({ status: 'Active', rowVersion: 1 });
+      expect(await changes(accountId)).toEqual(['created']);
+      t.activeWorkflows.set(id, 0);
+      expect((await run('archive', id, token)).status).toBe(200);
     });
   });
 });
