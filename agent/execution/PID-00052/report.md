@@ -3,7 +3,7 @@
 **Trạng thái:** Đang làm
 
 - **Ticket:** [PID-00052](../../../docs/tickets/issues/PID-00052/index.html) · **Luồng:** research · **Giai đoạn:** PH-02
-- **Nhánh:** `research/pid-00052-evidence-integration` · **PR:** Chưa mở
+- **Nhánh:** `research/pid-00052-evidence-integration` · **PR:** [#186 (nháp)](https://github.com/toilatrung/sires/pull/186)
 - **Cập nhật:** 07/12/2026
 - **Triển khai:** [implement.md](implement.md) · **Self-QC:** [self-qc.md](self-qc.md)
 
@@ -31,7 +31,7 @@
 
 ## 4. Việc còn lại
 
-QC chính thức đối chiếu phương án tạm S07/S08 và kiểm hội tụ với Knowledge, Library thật. Mã Research hiện ở worktree tích hợp, chưa commit.
+QC chính thức đối chiếu phương án tạm S07/S08 và kiểm hội tụ với Knowledge, Library thật. Mã Research ở commit `c4f79c4`. PR nháp vào `develop` phụ thuộc [PID-00163 #185](https://github.com/toilatrung/sires/pull/185).
 
 ## 5. Yêu cầu thêm
 
