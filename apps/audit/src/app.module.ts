@@ -3,12 +3,12 @@
 // SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
 
 import { Module } from '@nestjs/common';
-import { HealthModule } from '@sires/platform';
+import { HealthModule, ServiceAuthModule } from '@sires/platform';
 import { manifest } from './manifest';
 import { DatabaseModule } from './db/database.module';
 import { EventsModule } from './events/events.module';
 
 @Module({
-  imports: [HealthModule.forService(manifest), DatabaseModule, EventsModule],
+  imports: [HealthModule.forService(manifest), DatabaseModule, ServiceAuthModule.fromEnv('audit'), EventsModule],
 })
 export class AppModule {}

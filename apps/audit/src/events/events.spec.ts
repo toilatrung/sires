@@ -2,7 +2,10 @@
 // Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
 // SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
 
-import { createLogger, createServiceApp, type ConsumeOutcome, type EventConsumerOptions } from '@sires/platform';
+import {
+  createLogger, createServiceApp, deriveDevServiceKeys, issueAgentRunToken, issueServiceToken, uuidv7,
+  type AuditEvent, type ConsumeOutcome, type EventConsumerOptions, type EventEnvelope, type ServiceName,
+} from '@sires/platform';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -307,5 +310,243 @@ describe('nhận', () => {
     await bus.settled(1);
     expect(bus.outcomes).toEqual([{ outcome: 'applied', id: event.id }]);
     expect((await stored()).map((row) => row.id)).toEqual([event.id]);
+  });
+});
+
+interface Page { items: AuditEvent[]; nextCursor: string | null }
+
+/** Ghi thẳng bằng vai trò _system: cần `at` cũ hoặc nhiều dòng; các ca AC đi qua consumer. */
+async function seed(events: Array<Partial<AuditEvent>>): Promise<string[]> {
+  const ids: string[] = [];
+  await pg.asRole(DATABASE, 'system', undefined, async (client) => {
+    for (const event of events) {
+      const id = event.id ?? uuidv7();
+      ids.push(id);
+      await client.query(`INSERT INTO app.audit_event (id, account_id, project_id, source_service, actor, action, object_type, object_id, apr, at)
+        VALUES ($1, $2, $3, 'library', $4::jsonb, $5, $6, $7, $8, $9)`, [
+        id, event.accountId ?? ACCOUNT_A, event.projectId ?? null,
+        JSON.stringify(event.actor ?? { type: 'researcher', accountId: event.accountId ?? ACCOUNT_A }),
+        event.action ?? 'reference.updated', event.objectType ?? 'reference', event.objectId ?? RUN, event.apr ?? null,
+        event.at ?? new Date().toISOString(),
+      ]);
+    }
+  });
+  return ids;
+}
+
+describe('api', () => {
+  const keys = deriveDevServiceKeys(process.env['SERVICE_AUTH_DEV_SEED'] as string);
+  const ME = '/me/audit-events';
+  const ofProject = (projectId: string) => `/projects/${projectId}/audit-events`;
+  let app: Awaited<ReturnType<typeof createServiceApp>>;
+  let out: Awaited<ReturnType<typeof publisher>>;
+
+  beforeAll(async () => {
+    const amqpUrl = await broker.vhost();
+    vi.stubEnv('DATABASE_APP_URL', pg.url(DATABASE, 'app'));
+    vi.stubEnv('DATABASE_SYSTEM_URL', pg.url(DATABASE, 'system'));
+    vi.stubEnv('RABBITMQ_URL', amqpUrl);
+    app = await createServiceApp(AppModule, manifest, { logDestination: { write: () => undefined } });
+    await app.init();
+    await app.getHttpAdapter().getInstance().ready();
+    out = await publisher(amqpUrl);
+    // start() không chờ broker: khai trước cùng queue và binding để message đăng sớm không mất.
+    await out.channel.assertQueue('audit.events', { durable: true });
+    await out.channel.bindQueue('audit.events', 'sires.events', 'audit.recorded');
+  });
+  afterAll(async () => {
+    await out?.close();
+    await app?.close();
+    vi.unstubAllEnvs();
+  });
+
+  const gatewayToken = (accountId = ACCOUNT_A, service: ServiceName = 'gateway', audience: ServiceName = 'audit') =>
+    issueServiceToken(keys.signer(service), { audience, accountId, actor: { type: 'researcher', accountId } });
+  async function request(url: string, options: { method?: 'GET' | 'PUT' | 'PATCH' | 'POST' | 'DELETE'; token?: string | null; query?: Record<string, string> } = {}) {
+    const token = options.token === undefined ? await gatewayToken() : options.token;
+    return app.inject({ method: options.method ?? 'GET', url, query: options.query, headers: token ? { authorization: `Bearer ${token}` } : {} });
+  }
+  async function list(url: string, query: Record<string, string> = {}, accountId = ACCOUNT_A): Promise<Page> {
+    const response = await request(url, { query, token: await gatewayToken(accountId) });
+    expect(response.statusCode, response.body).toBe(200);
+    return response.json() as Page;
+  }
+  async function record(event: EventEnvelope) {
+    await out.publish(event);
+    await until(async () => (await stored(event.id)).length === 1, 'sự kiện được lưu');
+  }
+
+  it('/me trả sự kiện duyệt reference (CTX-AUDIT-001-AC01)', async () => {
+    const event = auditRecorded({ apr: 'APR-04', at: '2026-12-01T08:30:00.250Z' });
+    await record(event);
+    const page = await list(ME);
+    // Đúng các trường nguồn gửi: không source_service, không trường rỗng.
+    expect(page).toEqual({ items: [event.data], nextCursor: null });
+    expect(page.items[0]).toMatchObject({ actor: { type: 'researcher', accountId: ACCOUNT_A }, apr: 'APR-04', at: '2026-12-01T08:30:00.250Z' });
+  });
+
+  it('actor agent kèm agentRunId (CTX-AUDIT-001-AC02)', async () => {
+    const event = auditRecorded({
+      projectId: PROJECT, actor: { type: 'agent', agent: 'synthesis', agentRunId: RUN }, provider: 'openai', model: 'model-x',
+    });
+    await record(event);
+    const { items } = await list(ofProject(PROJECT));
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ projectId: PROJECT, actor: { type: 'agent', agent: 'synthesis', agentRunId: RUN }, provider: 'openai', model: 'model-x' });
+  });
+
+  it('sự kiện Provider Connection không chứa key (CTX-AUDIT-001-AC03)', async () => {
+    const marker = 'chuoi-thu-dang-key';
+    const expected = auditRecorded({ objectType: 'provider_connection', action: 'provider_connection.key_changed' }).data;
+    await record(auditRecorded({ ...expected, apiKey: marker }));
+    const response = await request(ME);
+    expect(response.json()).toEqual({ items: [expected], nextCursor: null });
+    expect(response.body).not.toContain(marker);
+  });
+
+  it('thu hồi Reference có Trusted → Revoked và lý do (DATA-AUDIT-001-AC01)', async () => {
+    const objectId = uuidv7();
+    await record(auditRecorded({ objectId, action: 'reference.revoked', fromState: 'Trusted', toState: 'Revoked', summary: 'Lý do: bài đã bị rút' }));
+    await seed([{ objectType: 'reference' }, { objectType: 'provider_connection', objectId }]);
+    const { items } = await list(ME, { objectType: 'reference', objectId });
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ actor: { type: 'researcher' }, fromState: 'Trusted', toState: 'Revoked', summary: 'Lý do: bài đã bị rút' });
+  });
+
+  it('không sửa xóa qua API (PID-00045-AC02, CTX-AUDIT-001-AC04, EC20)', async () => {
+    await seed([{}, { projectId: PROJECT }]);
+    const before = await stored();
+    for (const url of [ME, ofProject(PROJECT)]) {
+      for (const method of ['PUT', 'PATCH', 'POST', 'DELETE'] as const) {
+        const response = await request(url, { method });
+        expect(response.statusCode, `${method} ${url}`).toBe(405);
+        expect(response.headers['content-type']).toContain('application/problem+json');
+        expect(response.json()).toMatchObject({ code: 'method_not_allowed', status: 405 });
+      }
+    }
+    expect(await stored()).toEqual(before);
+  });
+
+  it('sự kiện 2 năm vẫn còn (CTX-AUDIT-001-AC05, EC21)', async () => {
+    const old = new Date();
+    old.setFullYear(old.getFullYear() - 2);
+    const [oldest] = await seed([{ projectId: PROJECT, at: old.toISOString() }, { projectId: PROJECT }, { projectId: PROJECT }]);
+    const first = await list(ofProject(PROJECT), { limit: '2' });
+    const last = await list(ofProject(PROJECT), { limit: '2', cursor: first.nextCursor as string });
+    expect(last.items.map((item) => item.id)).toEqual([oldest]);
+    expect(last.nextCursor).toBeNull();
+  });
+
+  it('project khác tài khoản trả rỗng (EC13)', async () => {
+    await seed([{ projectId: PROJECT, accountId: ACCOUNT_B }]);
+    for (const projectId of [PROJECT, uuidv7()]) expect(await list(ofProject(projectId))).toEqual({ items: [], nextCursor: null });
+  });
+
+  it('/me chỉ cấp tài khoản (EC14)', async () => {
+    const [account, project] = await seed([{}, { projectId: PROJECT }]);
+    expect((await list(ME, { objectType: 'reference', objectId: RUN })).items.map((item) => item.id)).toEqual([account]);
+    expect((await list(ofProject(PROJECT))).items.map((item) => item.id)).toEqual([project]);
+  });
+
+  it('cách ly tài khoản (EC15)', async () => {
+    await seed([{}, { projectId: PROJECT }]);
+    for (const url of [ME, ofProject(PROJECT)]) {
+      expect((await list(url)).items).toHaveLength(1);
+      expect((await list(url, {}, ACCOUNT_B)).items).toEqual([]);
+    }
+  });
+
+  it('lọc theo loại actor', async () => {
+    const actors = [{ type: 'researcher', accountId: ACCOUNT_A }, { type: 'agent', agent: 'writing', agentRunId: RUN }, { type: 'system', component: 'indexer' }] as const;
+    const ids = await seed(actors.map((actor) => ({ actor })));
+    for (const [index, actor] of actors.entries()) {
+      expect((await list(ME, { actorType: actor.type })).items.map((item) => item.id)).toEqual([ids[index]]);
+    }
+  });
+
+  const cursorOf = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  it('tham số sai trả 400 (EC16)', async () => {
+    const cases: Array<[string, Record<string, string>, string]> = [
+      [ofProject('khong-phai-uuid'), {}, 'projectId'],
+      ...([
+        ['limit', '0'], ['limit', '201'], ['limit', '-1'], ['limit', '1.5'], ['limit', 'abc'], ['limit', ''],
+        ['objectId', 'x'], ['objectType', 'a\0b'], ['actorType', 'robot'],
+        ['from', 'hôm qua'], ['from', '2026-12-01'], ['from', '0000-01-01T00:00:00Z'], ['to', '2026-02-30T00:00:00Z'],
+        ['cursor', ''], ['cursor', '%%%'], ['cursor', cursorOf({})], ['cursor', cursorOf(['2026-12-01T00:00:00Z'])],
+        ['cursor', cursorOf(['2026-99-01T00:00:00.000000Z', RUN])], ['cursor', cursorOf(['2026-12-01T00:00:00.000000Z', 'x'])],
+      ] as const).map(([field, value]): [string, Record<string, string>, string] => [ME, { [field]: value }, field]),
+    ];
+    for (const [url, query, field] of cases) {
+      const response = await request(url, { query });
+      expect(response.statusCode, JSON.stringify([url, query])).toBe(400);
+      expect(response.headers['content-type']).toContain('application/problem+json');
+      expect(response.json()).toMatchObject({ code: 'validation_failed', errors: [{ field }] });
+    }
+    expect((await request(`${ME}?limit=1&limit=2`)).statusCode).toBe(400);
+  });
+
+  it('phân trang ổn định (EC03, EC17)', async () => {
+    const same = '2026-12-01T00:00:00.000Z';
+    const ids = await seed([
+      ...Array.from({ length: 55 }, () => ({ at: same })),
+      // Khác nhau dưới mili giây: cursor phải giữ micro giây.
+      { at: '2026-12-01T00:00:00.000001Z' }, { at: '2026-12-01T00:00:00.000002Z' },
+      { at: '2026-12-02T00:00:00.000Z' }, { at: '2026-11-30T00:00:00.000Z' },
+    ]);
+    const expected = [ids[57], ids[56], ids[55], ...ids.slice(0, 55).sort().reverse(), ids[58]];
+    const first = await list(ME);
+    expect(first.items.map((item) => item.id)).toEqual(expected.slice(0, 50));
+    for (const limit of [1, 2, 7, 59, 200]) {
+      const seen: string[] = [];
+      let cursor: string | null = null;
+      do {
+        const page: Page = await list(ME, { limit: String(limit), ...(cursor ? { cursor } : {}) });
+        expect(page.items.length).toBeGreaterThan(0);
+        seen.push(...page.items.map((item) => item.id));
+        cursor = page.nextCursor;
+      } while (cursor);
+      expect(seen).toEqual(expected);
+    }
+  });
+
+  it('lọc thời gian (EC18)', async () => {
+    const times = ['2026-12-01T00:00:00.000Z', '2026-12-02T00:00:00.000Z', '2026-12-03T00:00:00.000Z'];
+    const ids = await seed(times.map((at) => ({ at })));
+    const found = async (query: Record<string, string>) => (await list(ME, query)).items.map((item) => ids.indexOf(item.id));
+    expect(await found({ from: times[1] })).toEqual([2, 1]);
+    expect(await found({ to: times[1] })).toEqual([0]);
+    expect(await found({ from: times[0], to: times[2] })).toEqual([1, 0]);
+    // Cùng mốc ở múi giờ khác, kể cả độ lệch PostgreSQL không nhận (trên 15:59).
+    expect(await found({ from: '2026-12-02T07:00:00+07:00' })).toEqual([2, 1]);
+    expect(await found({ from: '2026-12-02T20:00:00+20:00' })).toEqual([2, 1]);
+    expect(await found({ from: '2026-12-02T00:00:00.000001Z', to: '2026-12-02T00:00:00.000002Z' })).toEqual([]);
+    for (const query of [{ from: times[1], to: times[1] }, { from: times[2], to: times[1] }, { from: times[1], to: '2026-12-02T07:00:00+07:00' }]) {
+      const response = await request(ME, { query });
+      expect(response.statusCode).toBe(400);
+      expect(response.json()).toMatchObject({ code: 'validation_failed' });
+    }
+  });
+
+  it('token không phải gateway bị từ chối (EC19)', async () => {
+    const agentRun = await issueAgentRunToken(keys.signer('orchestration'), {
+      audience: ['audit'], agentRunId: RUN, agentScope: {}, agent: 'synthesis', accountId: ACCOUNT_A, projectId: PROJECT,
+    });
+    const noAccount = await issueServiceToken(keys.signer('gateway'), { audience: 'audit', actor: { type: 'system', component: 'gateway' } });
+    const cases: Array<[string | null, number, string]> = [
+      [null, 401, 'invalid_service_token'],
+      ['khong.phai.jwt', 401, 'invalid_service_token'],
+      [await gatewayToken(ACCOUNT_A, 'gateway', 'library'), 401, 'invalid_service_token'],
+      [noAccount, 401, 'invalid_service_token'],
+      [await gatewayToken(ACCOUNT_A, 'library'), 403, 'caller_not_allowed'],
+      [agentRun, 403, 'caller_not_allowed'],
+    ];
+    for (const url of [ME, ofProject(PROJECT)]) {
+      for (const [token, status, code] of cases) {
+        const response = await request(url, { token });
+        expect(response.statusCode).toBe(status);
+        expect(response.json()).toMatchObject({ code, status });
+      }
+    }
+    expect((await request('/health', { token: null })).statusCode).toBe(200);
   });
 });
