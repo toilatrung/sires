@@ -7,6 +7,7 @@ import { HealthController } from '@sires/platform';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppModule } from './app.module';
 import { DatabaseConfigError, loadDatabaseConfig } from './config/database.config';
+import { loadMessagingConfig, MessagingConfigError } from './config/messaging.config';
 import { APP_DB, DATABASE_CONFIG, SYSTEM_DB } from './db/database.module';
 
 // Pool của node-postgres chỉ mở kết nối khi có truy vấn: các test này không cần database. WorkspaceAuthModule đọc
@@ -14,6 +15,7 @@ import { APP_DB, DATABASE_CONFIG, SYSTEM_DB } from './db/database.module';
 const ENV = {
   DATABASE_APP_URL: 'postgres://sires_workspace_app:secret@db.internal:5432/sires_workspace',
   DATABASE_SYSTEM_URL: 'postgres://sires_workspace_system:secret@db.internal:5432/sires_workspace',
+  RABBITMQ_URL: 'amqp://workspace:secret@mq.internal:5672',
 };
 vi.hoisted(() => {
   process.env.SERVICE_AUTH_DEV_SEED = 'workspace-app-module-test-seed';
@@ -44,6 +46,22 @@ describe('workspace AppModule', () => {
   it('thiếu cấu hình database thì không khởi động (S04)', async () => {
     delete process.env.DATABASE_APP_URL;
     await expect(compile()).rejects.toThrow('thiếu biến môi trường DATABASE_APP_URL');
+  });
+
+  it('thiếu hay sai RABBITMQ_URL thì không khởi động, không lộ giá trị (PID-00044 S06)', async () => {
+    delete process.env.RABBITMQ_URL;
+    await expect(compile()).rejects.toThrow('thiếu biến môi trường RABBITMQ_URL');
+    for (const value of ['http://u:secret@h', 'secret']) {
+      let error: unknown;
+      try {
+        loadMessagingConfig({ RABBITMQ_URL: value });
+      } catch (caught) {
+        error = caught;
+      }
+      expect(error).toBeInstanceOf(MessagingConfigError);
+      expect((error as Error).message).not.toContain('secret');
+    }
+    expect(loadMessagingConfig(ENV)).toEqual({ amqpUrl: ENV.RABBITMQ_URL });
   });
 
   it('loadDatabaseConfig không lộ giá trị (S04)', () => {

@@ -23,6 +23,30 @@ Ngoài ra có các bảng nền tảng của `00-common.sql`: `app.state_transit
 | Hợp đồng | `paths/07-workspace-and-project.yaml`, `internal/workspace.yaml` |
 | Bản sao chỉ đọc | Không có — workspace sở hữu project; service khác giữ bản sao `replica.project_state` từ sự kiện `project.lifecycle_changed` |
 
+## API
+
+Đã hiện thực (PID-00044) ở `src/projects/`: ResearchProject, ResearchContextVersion và Conversation của project (chỉ tạo cùng project). Đường dẫn như hợp đồng, không có tiền tố `/api/v1` (thuộc gateway).
+
+| Nhóm | Operation | Người gọi |
+| --- | --- | --- |
+| Project | `listProjects`, `createProject`, `getProject`, `updateProject`, `archiveProject`, `unarchiveProject`, `deleteProject`, `restoreProject` | Researcher qua `gateway` |
+| Research Context | `listContextVersions`, `createContextVersion`, `getContextVersion` | Researcher qua `gateway` |
+| Nội bộ | `getProjectContextBundle` | `agent-core` (token Agent Run của đúng project, phạm vi có `research_context`), `planning` |
+| Nội bộ | `getProjectDirectory` | `agent-core` |
+| Nội bộ | `searchWorkspace` (chỉ project) | `gateway` |
+
+Project của tài khoản khác và project đã xóa mềm trả `404`; riêng `restoreProject` và `listProjects?status=deleted` thấy project đã xóa mềm. Thời điểm hiện tại lấy từ `CLOCK` (`src/projects/clock.ts`), không dùng `now()` của database. Điểm gọi `PROJECT_LIFECYCLE_HOOK` (`src/projects/lifecycle-hook.ts`) chạy trong giao dịch của lệnh lưu trữ, mở lại, xóa, khôi phục; PID-00064 gắn bản hiện thực.
+
+## Sự kiện phát
+
+Ghi vào `app.outbox` trong giao dịch của lệnh; `OutboxRelay` của `@sires/platform` (chạy trong `src/app.module.ts` bằng vai trò `_system`) phát lên exchange `sires.events`.
+
+| Routing key | Khi nào |
+| --- | --- |
+| `project.lifecycle_changed.<change>` | `created`, `archived`, `unarchived`, `deleted`, `restored` |
+| `research_context.versioned` | Research Context mới, kể cả v1 khi tạo project |
+| `audit.recorded` | Mọi lệnh ghi và truy cập bị từ chối của API nội bộ |
+
 ## State machine
 
 Khai báo một lần, dạng dữ liệu, ở `src/domain/state-machines.ts` (PID-00017; helper `defineStateMachine` của `@sires/platform`, PID-00158). Chỉ cặp, không điều kiện: PID-00044, PID-00064 dùng lại và thêm điều kiện (ví dụ không lưu trữ project khi còn Workflow hoạt động).
@@ -43,10 +67,11 @@ Kiểm ở domain: `assertResearchProjectTransition`, `assertPendingActionTransi
 | `DATABASE_SYSTEM_URL` | DSN vai trò `sires_workspace_system` (consumer, job; BYPASSRLS) |
 | `DATABASE_POOL_MAX` | Số kết nối tối đa mỗi pool, mặc định 10 |
 | `DATABASE_MIGRATOR_URL` | DSN người chạy migration (chỉ lệnh migrate đọc) |
+| `RABBITMQ_URL` | URL RabbitMQ (`amqp://`, `amqps://`) của relay outbox |
 | `SERVICE_AUTH_PUBLIC_KEYS` | JWKS khóa công khai của môi trường để kiểm token nội bộ |
 | `SERVICE_AUTH_DEV_SEED` | Chỉ máy Dev, thay `SERVICE_AUTH_PUBLIC_KEYS` (cùng seed với các service khác); bị từ chối khi `NODE_ENV=production` |
 
-Thiếu biến database hay khóa công khai thì workspace không khởi động; thông báo nêu tên biến, không nêu giá trị. Workspace không gọi service khác nên không có khóa ký.
+Thiếu biến database, `RABBITMQ_URL` hay khóa công khai thì workspace không khởi động; thông báo nêu tên biến, không nêu giá trị. Workspace không gọi service khác nên không có khóa ký.
 
 **Service token:** mọi route trừ `/health` cần token nội bộ (`ServiceAuthGuard` của `@sires/platform`, gắn toàn cục ở `src/auth/service-auth.ts`): thiếu hay sai token → `401 invalid_service_token`; người gọi ngoài `x-callers` của route (`@InternalCallers(...)`) → `403 caller_not_allowed`. Route mới phải khai `@InternalCallers` theo hợp đồng.
 
@@ -70,7 +95,7 @@ Migration ở `migrations/` là custom migration SQL của drizzle-kit (có jour
 
 Tạo migration mới: `pnpm --filter @sires/workspace exec drizzle-kit generate --custom --name <tên>`, rồi `node scripts/docs/add-license.mjs`. Áp migration: `pnpm --filter @sires/workspace build` rồi `DATABASE_MIGRATOR_URL=postgres://… pnpm --filter @sires/workspace migrate` (`node dist/migrate.js`, dùng `migrate()` của drizzle-orm, không cần drizzle-kit). Job migration của chart chạy cùng lệnh (`migration.enabled`, `migration.command` ở `deploy/values.yaml`).
 
-Test (`pnpm nx run @sires/workspace:test`) cần Docker: PostgreSQL 16 qua Testcontainers, test tự tạo bốn vai trò. `src/db/migration.spec.ts` so `pg_dump --schema-only` với database dựng từ hai file DDL; hai file DDL là input của target test.
+Test (`pnpm nx run @sires/workspace:test`) cần Docker: PostgreSQL 16 và RabbitMQ qua Testcontainers, test tự tạo bốn vai trò. `src/db/migration.spec.ts` so `pg_dump --schema-only` với database dựng từ hai file DDL; hai file DDL là input của target test.
 
 ## Ranh giới
 
