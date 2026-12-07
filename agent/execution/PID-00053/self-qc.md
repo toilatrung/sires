@@ -75,6 +75,11 @@
 - Ca Knowledge `test_rls_blocks_cross_account` đạt khi dùng `127.0.0.1:2375`. Lượt Nx với địa chỉ IPv4 sau đó dừng ở SPK-08 của `agent-core:test` do thư mục tạm ở ổ `C:` còn repo ở ổ `D:`.
 - Lượt cuối dùng Docker IPv4 và thư mục tạm trên `D:` qua biến môi trường của riêng tiến trình test. **`nx affected -t lint typecheck test build --base=origin/develop` đạt trên 21 project.** Knowledge đạt 38 test và 2 ca skip. Agent Core đạt 21 test. Log cục bộ ở `.nx/pid00053-affected-final-20261206.log`.
 
+## Lần 3 — 07/12/2026
+
+- CI của PR #182 chặn `cross-spawn` 7.1.0 theo CVE-2026-137197. Job tổng hợp `build` kế thừa kết quả lỗi của `dependencies`.
+- Nâng override hiện có lên 7.1.1 trong `pnpm-workspace.yaml` và tạo lại lockfile. Trivy 0.76.0 quét hai lockfile và script `dependency-policy.mjs` trả mã 0 sau bản vá.
+
 ---
 
 <!-- SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 -->
