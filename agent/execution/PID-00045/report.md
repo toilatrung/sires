@@ -1,17 +1,19 @@
 # PID-00045 — Báo cáo thực thi
 
-**Trạng thái:** Đang làm
+**Trạng thái:** Bị chặn — dead-letter của EC04, EC06 chờ sửa `EventConsumer` của platform
 
 - **Ticket:** [PID-00045](../../../docs/tickets/issues/PID-00045/index.html) · **Luồng:** `audit` · **Giai đoạn:** PH-02
 - **Nhánh:** `audit/pid-00045-audit-events` (từ `origin/develop` `0ac99ed`) · **PR:** chưa mở
 - **Cập nhật:** 07/12/2026
+- **Triển khai:** [implement.md](implement.md) · **Self-QC:** [self-qc.md](self-qc.md)
 
 Lần chạy sau cập nhật trạng thái ở trên và thêm mục `Lần N — dd/mm/yyyy` ở cuối file, không ghi đè.
 
 ## 1. Tóm tắt
 
-- Slice: S02, S03 xong; S01 xong trừ phần dead-letter của EC04, EC06 (chờ platform, mục 6); S04 dở; S05 chưa làm.
-- Kiểm gần nhất (ở S03, `c3220ee`): `vitest run` của audit 73 đạt, 2 `todo`; lint, typecheck, build của audit đạt. Chưa chạy `nx affected`, `check-tracks`, self-QC.
+- Slice: S02, S03, S04 xong. S01 xong trừ phần dead-letter của EC04, EC06. S05 xong với các `action` đã có tên ở nguồn.
+- AC: 8/8 đạt, kiểm cục bộ với sự kiện do test đăng. Edge case: 24/26 đã giải quyết; EC04, EC06 chưa đạt phần dead-letter.
+- Yêu cầu thêm: 0.
 
 ## 2. Trạng thái công việc
 
@@ -19,9 +21,20 @@ Lần chạy sau cập nhật trạng thái ở trên và thêm mục `Lần N �
 | --- | --- | --- | --- |
 | S01 | Nhận `audit.recorded` qua inbox, lưu chỉ ghi thêm; migration `provider`, `model` (DBQ-21, PC-09 B5) | Xong một phần: dead-letter của EC04, EC06 chưa đạt | `eec972b`: `apps/audit/src/events/`, `src/config/messaging.ts`, `src/db/schema.ts`, `migrations/0001_*`, `docs/database/ddl/audit.sql`, database 9.1 |
 | S02 | `listProjectAuditEvents`, `listAccountAuditEvents`; không sửa xóa qua API | Xong | `432fbc2`: `audit-events.controller.ts`, `audit-events.service.ts`, `audit-events.query.ts` |
-| S03 | Cơ chế `category`: gán khi đọc, lọc ở server | Xong, bảng thật rỗng | `c3220ee`: `audit-category.ts` |
-| S04 | README, `values.yaml`, chạy và smoke cục bộ | Dở: README đã viết; chưa `helm template`, chưa smoke | `apps/audit/README.md`; `values.yaml` chưa đổi |
-| S05 | Điền bảng action → category theo OQ-124 (H10) | Chưa làm | |
+| S03 | Cơ chế `category`: gán khi đọc, lọc ở server | Xong; bảng thật điền ở S05 | `c3220ee`: `audit-category.ts` |
+| S04 | README, `values.yaml`, chạy và smoke cục bộ | Xong: `helm template` và smoke đạt; `values.yaml` không cần đổi | `bc1bf72`: `apps/audit/README.md` |
+| S05 | Điền bảng action → category theo OQ-124 (H10) | Xong phần có tên `action` ở nguồn; `decision`, `change` chưa có mục (mục 6) | `e63f8bb`: `audit-category.ts` |
+
+## 3. Kết quả
+
+- Queue `audit.events` nhận `audit.recorded`; `GET /projects/{projectId}/audit-events` và `GET /me/audit-events` trả, lọc, phân trang; migration `0001` thêm `provider`, `model`.
+- Smoke cục bộ: sự kiện đăng thử hiện ở `/me/audit-events` sau 371 ms. Lệnh và kết quả: [self-qc.md](self-qc.md) mục 1.
+- `nx affected` thoát 1 vì một ca của `@sires/web` trên Node 22; nhánh không đổi web.
+
+## 4. Việc còn lại
+
+- Khi bản sửa `EventConsumer` vào `develop`: merge, thay hai `it.todo` của EC04, EC06 bằng test dead-letter, sửa đoạn "Còn mở" ở README.
+- Khi có tên `action` cho `decision`, `change`: thêm mục vào `audit-category.ts`.
 
 ## 5. Yêu cầu thêm
 
@@ -39,7 +52,7 @@ Không có.
   | `reject(m, true)` | 3 | 1 | `x-acquired-count`, `x-delivery-count` |
 
   Message lỗi vì vậy được giao lại không dừng. Chưa đo phiên bản RabbitMQ khác, chưa thử sửa `consumer.ts`, chưa kiểm consumer Python.
-  Hai ca để `it.todo` trong `events.spec.ts`; phần không lưu, rollback, giao lại, log có test đạt. sires-lead chuyển anh T1xNTH quyết việc sửa platform.
+  Hai ca để `it.todo` trong `events.spec.ts`; phần không lưu, rollback, giao lại, log có test đạt. Theo sires-lead, anh T1xNTH đã duyệt sửa platform ở PR riêng (nhánh `platform/event-consumer-dead-letter`).
 
   Đoạn mã đã đo (lưu ngoài repo, chạy bằng `node`, cần Docker và `@sires/testing` đã build):
 
@@ -70,15 +83,10 @@ const { startRabbitMq } = r('@sires/testing'); const { connect } = r('amqplib');
 - **Còn mở 2 — S05 thiếu tên `action`.** Trên `develop` `0ac99ed` không có lời gọi `emitAudit(` nào trong `apps/`. Tìm trong hồ sơ và hợp đồng
   thấy sáu `action`: `plan_version.approved`, `task.activated`, `reference.revoked` (thuộc APR-01, APR-02, APR-04 theo PRD 3.3, xếp theo `apr`);
   `evidence.cross_account_denied` của agent (khớp "hành động agent bị từ chối" → `agent_event`); `evidence.excluded`, `evidence.restored`
-  (không khớp rõ mô tả nào, dự kiến để trống). Chưa thấy `action` cụ thể nào cho `decision` và `change`, trong khi S05 yêu cầu test mẫu mỗi nhóm.
+  (không khớp rõ mô tả nào, để trống `category`). Chưa thấy `action` cụ thể nào cho `decision` và `change`, trong khi S05 yêu cầu test mẫu mỗi nhóm:
+  bảng thật để trống hai nhóm này, cơ chế kiểm bằng bảng thử. Cần PO cho biết ai bổ sung bảng khi service nguồn đặt tên `action`.
 - **Tài liệu còn lệch:** mô tả `provider`, `model` ở `orchestration.yaml` và `auditRecorded` ở `asyncapi.yaml` vẫn ghi chờ DBQ-21, dù đã đóng (PC-09 B5).
 
-### Việc còn lại
-
-1. S04: `helm template` (máy không cài `helm`); smoke với `pnpm local:up`, `local:migrate audit`, `local:services audit`. Volume `sires-local_postgres-data`
-   đã có sẵn trên máy; `SIRES_LOCAL_PROJECT` cho phép chạy trên volume riêng.
-2. S05: điền `auditCategoryTable`, test `category › bảng thật khớp OQ-124`.
-3. `nx affected -t lint typecheck test build`, `check-tracks`, `implement.md`, `self-qc.md` (spec-converge-skill).
 
 ---
 
