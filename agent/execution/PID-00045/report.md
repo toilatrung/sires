@@ -99,6 +99,7 @@ const { startRabbitMq } = r('@sires/testing'); const { connect } = r('amqplib');
 - Sửa 4 LOW của QC sires-w2 (`9c84287`): từ chối ở schema giá trị PostgreSQL không lưu được; method ghi trả 405 với mọi body; test riêng cho hai lớp cách ly và cho việc dừng consumer. Chi tiết: [self-qc.md](self-qc.md) Lần 2.
 - Thêm vào mục 6: số đo nghẽn của QC, Còn mở 3.
 - Trạng thái không đổi: bị chặn ở dead-letter của EC04, EC06.
+
 ## Lần 3 — 08/12/2026
 
 - Sửa 4 LOW của QC sires-w1 (`1111ac8`): method ghi có body thì đóng kết nối sau 405; thêm ca chunked; `at` kiểm năm sau khi đổi sang UTC; viết lại Còn mở 3. Chi tiết: [self-qc.md](self-qc.md) Lần 3.
