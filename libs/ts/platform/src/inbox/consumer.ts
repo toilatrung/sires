@@ -10,6 +10,7 @@ import {
   trace,
   type TextMapGetter,
 } from '@opentelemetry/api';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { connect, type Channel, type ChannelModel, type ConsumeMessage, type SocketOptions } from 'amqplib';
 import { sql } from 'drizzle-orm';
 import type { Logger } from 'pino';
@@ -18,13 +19,16 @@ import { createLogger } from '../logging/logger';
 import { eventEnvelopeSchema, topicMatches, type EventEnvelope } from '../outbox/envelope';
 import { EVENTS_EXCHANGE } from '../outbox/outbox';
 import type { TenantDatabase, TenantTransaction } from '../tenancy/transaction';
+import { isInfrastructureOutage, OutageWait } from './transient';
 
 // Shared event consumer with an idempotent inbox (PID-00002 S02, database 9.3, H1): one queue `<service>.events`
 // bound to the routing keys of the registered handlers; each message runs in one `_system` transaction that first
 // inserts (consumer, event_id) into app.inbox — already there means a duplicate and the handlers do not run — then
-// runs the handlers; ack after commit, reject with requeue after rollback (EC07), at once and without a delay. It is
-// reject and not nack because only reject counts towards `x-delivery-limit` of a quorum queue (measured on RabbitMQ
-// 4.4.1): with nack a message that always fails never reaches the dead-letter. A message that is not an
+// runs the handlers; ack after commit, after rollback the message goes back to the queue (EC07), in one of two ways.
+// An error of the handler: reject, at once. A quorum queue counts it towards `x-delivery-limit`, so a message that
+// always fails ends in the dead-letter. An outage of the infrastructure (./transient): wait, then nack, which is not
+// counted (both measured on RabbitMQ 4.4.1), so good messages outlive the outage. Losing the AMQP connection with the
+// message unacked is also counted, by the broker. A message that is not an
 // EventEnvelope is nacked without requeue, to the dead-letter of the queue (EC08). The inbox does not compare versions:
 // replica tables do, through applyReplica (H1).
 //
@@ -63,8 +67,9 @@ export interface EventConsumerOptions {
    *
    * A quorum queue must declare `x-dead-letter-exchange`, with a queue bound to it: when the deliveries run out
    * (`x-delivery-limit`; without it RabbitMQ 4.4.1 stopped after 21), a failing message goes there, and is lost if there
-   * is none. Redelivery has no delay, so a short outage can use up a low limit. A classic queue has no limit: a message
-   * that always fails is redelivered forever and holds a prefetch slot.
+   * is none. An outage of the database does not use up the limit; an error of the handler, redelivered without a delay,
+   * and a lost AMQP connection do, so do not set it very low. A classic queue has no limit: a message that always fails
+   * is redelivered forever and holds a prefetch slot.
    */
   queueArguments?: Record<string, unknown>;
   /** Messages processed at once; default 10. */
@@ -82,7 +87,8 @@ export interface EventConsumerOptions {
   onOutcome?: (outcome: ConsumeOutcome, messageId: string | undefined) => void;
 }
 
-export type ConsumeOutcome = 'applied' | 'duplicate' | 'unhandled' | 'rejected' | 'failed';
+/** `failed`: error of the handler; `deferred`: outage of the infrastructure, returned after a wait, not counted. */
+export type ConsumeOutcome = 'applied' | 'duplicate' | 'unhandled' | 'rejected' | 'failed' | 'deferred';
 
 /** One connection, its channel and its consumer; replaced as a whole when any of them is lost. */
 interface Link {
@@ -125,6 +131,9 @@ export class EventConsumer {
   private stopCalls = 0;
   private reconnectTimer?: NodeJS.Timeout;
   private failedAttempts = 0;
+  private readonly outage = new OutageWait();
+  /** Ends the waits of the messages held during an outage; a new one at each start(). */
+  private holding = new AbortController();
 
   constructor(private readonly options: EventConsumerOptions) {
     if (options.handlers.length === 0) throw new TypeError('EventConsumer: at least one handler');
@@ -160,6 +169,7 @@ export class EventConsumer {
       return;
     }
     this.running = true;
+    this.holding = new AbortController();
     this.failedAttempts = 0;
     try {
       await this.open();
@@ -192,6 +202,8 @@ export class EventConsumer {
     const link = this.link;
     this.link = undefined;
     if (link?.channel && link.consumerTag) await link.channel.cancel(link.consumerTag).catch(() => undefined);
+    // After the cancel, so that the messages returned now do not come back to this consumer.
+    this.holding.abort();
     await Promise.allSettled([...this.inFlight]);
     await link?.connection.close().catch(() => undefined);
   }
@@ -296,8 +308,12 @@ export class EventConsumer {
 
   private async process(channel: Channel, message: ConsumeMessage): Promise<ConsumeOutcome> {
     const outcome = await this.handle(message);
+    // Held, the message keeps its prefetch slot: the others would fail too. stop() ends the wait.
+    if (outcome === 'deferred') await sleep(this.outage.next(), undefined, { signal: this.holding.signal }).catch(() => undefined);
+    else if (outcome !== 'unhandled' && outcome !== 'rejected') this.outage.end();
     try {
-      if (outcome === 'failed') channel.reject(message, true);
+      if (outcome === 'deferred') channel.nack(message, false, true);
+      else if (outcome === 'failed') channel.reject(message, true);
       else if (outcome === 'rejected') channel.nack(message, false, false);
       else channel.ack(message);
     } catch (error) {
@@ -338,7 +354,7 @@ export class EventConsumer {
       try {
         const outcome = await this.apply(message, id, routingKey);
         span.setAttribute('sires.consume.outcome', outcome);
-        if (outcome === 'failed' || outcome === 'rejected') span.setStatus({ code: SpanStatusCode.ERROR });
+        if (outcome === 'failed' || outcome === 'deferred' || outcome === 'rejected') span.setStatus({ code: SpanStatusCode.ERROR });
         return outcome;
       } finally {
         span.end();
@@ -370,6 +386,10 @@ export class EventConsumer {
           return 'applied' as const;
         });
       } catch (error) {
+        if (isInfrastructureOutage(error)) {
+          this.logger.warn({ message_id: event.id, routing_key: routingKey, err: error }, 'consumer: hạ tầng gián đoạn, chờ rồi giao lại');
+          return 'deferred';
+        }
         this.logger.error({ message_id: event.id, routing_key: routingKey, err: error }, 'consumer: xử lý sự kiện lỗi, giao lại');
         return 'failed';
       }

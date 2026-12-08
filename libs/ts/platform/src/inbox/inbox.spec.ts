@@ -7,6 +7,8 @@ import { InMemorySpanExporter, SimpleSpanProcessor } from '@opentelemetry/sdk-tr
 import { connect, type Channel, type ChannelModel } from 'amqplib';
 import { createServer, connect as connectTcp, type Server, type Socket } from 'node:net';
 import { sql } from 'drizzle-orm';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { Pool } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { emitAudit, type AuditEvent } from '../audit/audit';
 import { correlationFields, createAccountHasher } from '../logging/context';
@@ -350,6 +352,125 @@ describe('consumer có inbox và helper replica trên PostgreSQL và RabbitMQ th
     } finally {
       release();
       await consumer.stop();
+      await dead.close();
+    }
+  });
+
+  /** The `_system` database behind a TCP proxy the test cuts and restores. */
+  const databaseBehindProxy = async () => {
+    const target = new URL(stack.database.systemUrl);
+    const sockets = new Set<Socket>();
+    const accept = (client: Socket) => {
+      const upstream = connectTcp(Number(target.port), target.hostname);
+      for (const socket of [client, upstream]) {
+        sockets.add(socket);
+        socket.on('error', () => undefined).on('close', () => {
+          sockets.delete(socket);
+          client.destroy();
+          upstream.destroy();
+        });
+      }
+      client.pipe(upstream).pipe(client);
+    };
+    let server = createServer(accept);
+    const listen = (port: number) => new Promise<void>((resolve) => server.listen(port, '127.0.0.1', resolve));
+    await listen(0);
+    const port = (server.address() as { port: number }).port;
+    const url = new URL(target);
+    url.hostname = '127.0.0.1';
+    url.port = String(port);
+    const pool = new Pool({ connectionString: url.href, max: 10 });
+    // Without these listeners a lost connection is an uncaught exception.
+    pool.on('error', () => undefined).on('connect', (client) => client.on('error', () => undefined));
+    const cut = async () => {
+      const closed = new Promise<void>((resolve) => server.close(() => resolve()));
+      for (const socket of sockets) socket.destroy();
+      await closed;
+    };
+    return {
+      db: drizzle(pool),
+      cut,
+      restore: async () => {
+        server = createServer(accept);
+        await listen(port);
+      },
+      close: async () => {
+        await cut().catch(() => undefined);
+        await Promise.race([pool.end(), settle(1_000)]);
+      },
+    };
+  };
+
+  it('database đứt kết nối 3 giây: không message tốt nào vào dead-letter, mỗi message áp đúng một lần', async () => {
+    const dead = await recordQueue(stack.rabbit.amqpUrl, { queue: 'outage.dead' });
+    const database = await databaseBehindProxy();
+    const { handler } = failingHandler(async () => {
+      await settle(20);
+      return false;
+    });
+    const results: { outcome: ConsumeOutcome; id: string | undefined }[] = [];
+    const consumer = await startConsumer('outage', {
+      db: database.db,
+      handlers: [handler],
+      // Fewer than the redeliveries of 3 s: they must not be counted.
+      queueArguments: quorum('outage.dead', 2),
+      onOutcome: (outcome, id) => results.push({ outcome, id }),
+    });
+    try {
+      const events = Array.from({ length: 100 }, () => projectEvent());
+      events.forEach((event) => publishEvent(event));
+      await waitUntil(() => results.length >= 10, 'first events applied');
+      await database.cut();
+      await settle(3_000);
+      await database.restore();
+      const done = () => new Set(results.filter(({ outcome }) => outcome === 'applied' || outcome === 'duplicate').map(({ id }) => id)).size;
+      await waitUntil(() => done() + dead.messages.length >= 100, 'every event applied or dead', 30_000).catch((error: Error) => {
+        throw new Error(`${error.message}; ${done()} applied, ${dead.messages.length} dead`);
+      });
+      expect(dead.messages).toHaveLength(0);
+      expect(results.filter(({ outcome }) => outcome === 'failed')).toEqual([]);
+      const notes = await stack.database.admin<{ body: string; total: number }>(
+        'SELECT body, count(*)::int AS total FROM app.note WHERE body = ANY($1) GROUP BY body', [events.map((event) => event.id)]);
+      expect(notes).toHaveLength(100);
+      expect(notes.filter(({ total }) => total !== 1)).toEqual([]);
+    } finally {
+      await consumer.stop();
+      await database.close();
+      await dead.close();
+    }
+  });
+
+  it('stop() lúc đang chờ database: trả message về queue ngay, không chờ hết khoảng chờ', async () => {
+    const dead = await recordQueue(stack.rabbit.amqpUrl, { queue: 'stopwait.dead' });
+    const database = await databaseBehindProxy();
+    const { handler } = failingHandler(() => false);
+    const logs: LogEntry[] = [];
+    const queueArguments = quorum('stopwait.dead', 20);
+    const consumer = await startConsumer('stopwait', { db: database.db, handlers: [handler], queueArguments, logger: recordingLogger(logs) });
+    try {
+      await database.cut();
+      const events = [projectEvent(), projectEvent(), projectEvent()];
+      events.forEach((event) => publishEvent(event));
+      // The wait grows with the outage: after 3 s each message waits at least 1 s.
+      await settle(3_000);
+      const before = logs.length;
+      expect(before).toBeGreaterThan(0);
+      expect(before).toBeLessThan(30);
+      const startedAt = Date.now();
+      await consumer.stop();
+      expect(Date.now() - startedAt).toBeLessThan(500);
+      await waitUntil(async () => (await publisher.checkQueue('stopwait.events')).messageCount === 3, 'three messages back in the queue', 5_000);
+      expect(dead.messages).toHaveLength(0);
+
+      // The same consumer started again waits again, then applies them.
+      await consumer.start();
+      await settle(700);
+      expect(logs.length - before).toBeLessThan(15);
+      await database.restore();
+      await waitUntil(async () => (await Promise.all(events.map((event) => notesFor(event.id)))).every((total) => total === 1), 'applied after restart');
+    } finally {
+      await consumer.stop();
+      await database.close();
       await dead.close();
     }
   });
