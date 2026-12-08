@@ -7,7 +7,7 @@
 // module project (_app, RLS).
 
 import { Logger } from '@nestjs/common';
-import type { WorkflowStatusChangedMessage } from '@sires/contracts';
+import type { PublicApi, WorkflowStatusChangedMessage } from '@sires/contracts';
 import { applyReplica, type EventHandler, type TenantTransaction } from '@sires/platform';
 import { and, count, eq, inArray } from 'drizzle-orm';
 import { workflowState } from '../db/schema';
@@ -15,14 +15,23 @@ import { ACTIVE_WORKFLOW_STATUSES, type ActiveWorkflows } from '../projects/acti
 
 const logger = new Logger('WorkflowReplica');
 
+type WorkflowStatus = PublicApi.components['schemas']['WorkflowStatus'];
+
+/** Mọi trạng thái Workflow (PRD 18.2). Record theo type của hợp đồng: thiếu hay thừa trạng thái thì không biên dịch được. */
+const WORKFLOW_STATUSES: Record<WorkflowStatus, true> = {
+  Created: true, Running: true, 'Waiting for User': true, Paused: true, Interrupted: true, Succeeded: true, Failed: true, Cancelled: true,
+};
+
+const isWorkflowStatus = (value: unknown): value is WorkflowStatus => typeof value === 'string' && Object.hasOwn(WORKFLOW_STATUSES, value);
+
 /** Ghi trạng thái đích của workflow; version không lớn hơn bản đang giữ thì bỏ (EC19). */
 export const workflowStatusHandler: EventHandler = {
   routingKeys: ['workflow.status_changed.*'],
   async handle(event, tx) {
     const { toState } = event.data as Partial<WorkflowStatusChangedMessage['data']>;
-    if (!event.projectId || typeof toState !== 'string') {
-      // Không ném lỗi: message được xác nhận, không giao lại mãi (EC24).
-      logger.warn({ event_id: event.id, workflow_id: event.aggregate.id }, 'workflow.status_changed thiếu projectId hoặc toState, bỏ qua');
+    if (!event.projectId || !isWorkflowStatus(toState)) {
+      // Không ném lỗi: message được xác nhận, không giao lại mãi (EC24); bản sao giữ trạng thái đã biết.
+      logger.warn({ event_id: event.id, workflow_id: event.aggregate.id }, 'workflow.status_changed thiếu projectId hoặc toState không phải trạng thái Workflow, bỏ qua');
       return;
     }
     await applyReplica(tx, {

@@ -51,9 +51,9 @@ describe('bản sao trạng thái workflow (PID-00044 S07)', () => {
       id, type: 'workflow.status_changed', schemaVersion: 1, producer: 'orchestration', occurredAt: new Date().toISOString(),
       accountId, ...(projectId ? { projectId } : {}), actor: { type: 'system', component: 'orchestration' },
       aggregate: { type: 'workflow', id: workflowId, version },
-      data: { id: workflowId, fromState: 'Created', ...(toState ? { toState } : {}) },
+      data: { id: workflowId, fromState: 'Created', ...(toState === undefined ? {} : { toState }) },
     };
-    const routingKey = `workflow.status_changed.${(toState ?? 'unknown').toLowerCase().replaceAll(' ', '_')}`;
+    const routingKey = `workflow.status_changed.${(toState ?? 'unknown').toLowerCase().replace(/[^a-z]+/g, '_') || 'unknown'}`;
     channel.publish(EXCHANGE, routingKey, Buffer.from(JSON.stringify(envelope)), { messageId: id, persistent: true });
     await channel.waitForConfirms();
     return id;
@@ -142,6 +142,28 @@ describe('bản sao trạng thái workflow (PID-00044 S07)', () => {
       [project.accountId, project.id, randomUUID()],
     );
     expect((await project.read()).summary).toEqual({ openPendingActions: 1, activeWorkflows: 0 });
+    expect((await project.archive()).status).toBe(200);
+  });
+
+  it.each(['Weird', '', 'running', 'toString', `Running${String.fromCharCode(0)}`])('toState lạ %j bị bỏ qua, bản sao giữ Running (QC w4)', async (toState) => {
+    const project = await setup();
+    const workflow = { accountId: project.accountId, projectId: project.id, workflowId: randomUUID() };
+    await send({ ...workflow, version: 2, toState: 'Running' });
+    const warn = vi.spyOn(Logger.prototype, 'warn');
+    try {
+      // Có trong inbox: đã xác nhận, không giao lại.
+      const eventId = await publish({ ...workflow, version: 3, toState });
+      await handled(eventId);
+      // Log chỉ có định danh, không có giá trị nhận được.
+      expect(warn.mock.calls).toEqual([[{ event_id: eventId, workflow_id: workflow.workflowId }, expect.stringContaining('bỏ qua')]]);
+    } finally {
+      warn.mockRestore();
+    }
+    expect(await replica(workflow.workflowId)).toMatchObject([{ status: 'Running', version: 2 }]);
+    const response = await project.archive();
+    expect([response.status, response.body.code]).toEqual([409, 'active_workflow_exists']);
+    // Sự kiện hợp lệ tiếp theo vẫn được áp.
+    await send({ ...workflow, version: 4, toState: 'Succeeded' });
     expect((await project.archive()).status).toBe(200);
   });
 
