@@ -153,6 +153,12 @@ của máy chạy kiểm, không phải của image.
 Các bằng chứng lần 4 và 5 (`s05-namespace-limit.*`, `s05-runsc-suites.sh`,
 `s05-profile-*`) chỉ còn giá trị lịch sử, không dùng để nghiệm thu nữa.
 
+## Lần 7 — 08/12/2026
+
+Đồng bộ nhánh PR #181 theo `develop` và sửa lỗi lint của fixture
+`sandbox-status.mjs`. Bốn target lint, typecheck, test và build của
+sandbox-runner đạt. PR #189 đã xử lý xung đột tài liệu và chờ duyệt.
+
 ---
 
 <!-- SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 -->

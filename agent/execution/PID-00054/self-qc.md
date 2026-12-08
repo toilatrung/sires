@@ -133,6 +133,18 @@ Lệnh đã chạy lại:
   cài `node_modules`, lần 6 không đổi mã TypeScript), giao cho CI của PR.
   Chưa chạy lại spec-converge-skill ở chế độ tự QC.
 
+## Lần 7 — 08/12/2026
+
+- Job TypeScript của PR #181 trượt ESLint `no-undef` tại fixture đọc
+  `chrome://sandbox`. Callback của Puppeteer dùng `globalThis.document`
+  để chỉ rõ tài liệu của trang Chromium.
+- `pnpm nx run-many -t lint typecheck test build --projects=@sires/sandbox-runner`:
+  bốn target đạt, gồm 1 unit test. Kiểm giấy phép, chỉ mục, ranh giới luồng
+  và hồ sơ kết quả PID-00054 đều đạt.
+- Manifest gói của các image sẵn có khớp hai file TSV trong `evidence/`.
+  Hồ sơ Lần 6 lưu kết quả nghiệm thu đầy đủ theo H10. QC độc lập
+  đối chiếu với H10 sau khi PR #189 vào `develop`.
+
 ---
 
 <!-- SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 -->

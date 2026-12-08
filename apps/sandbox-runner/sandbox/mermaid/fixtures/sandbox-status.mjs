@@ -26,7 +26,7 @@ try {
   const page = await browser.newPage();
   await page.goto('chrome://sandbox');
   console.log(await browser.version());
-  console.log(await page.evaluate(() => document.body.innerText));
+  console.log(await page.evaluate(() => globalThis.document.body.innerText));
 } finally {
   await browser.close();
 }
