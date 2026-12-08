@@ -22,7 +22,9 @@ import type { TenantDatabase, TenantTransaction } from '../tenancy/transaction';
 // Shared event consumer with an idempotent inbox (PID-00002 S02, database 9.3, H1): one queue `<service>.events`
 // bound to the routing keys of the registered handlers; each message runs in one `_system` transaction that first
 // inserts (consumer, event_id) into app.inbox — already there means a duplicate and the handlers do not run — then
-// runs the handlers; ack after commit, nack with requeue after rollback (EC07). A message that is not an
+// runs the handlers; ack after commit, reject with requeue after rollback (EC07), at once and without a delay. It is
+// reject and not nack because only reject counts towards `x-delivery-limit` of a quorum queue (measured on RabbitMQ
+// 4.4.1): with nack a message that always fails never reaches the dead-letter. A message that is not an
 // EventEnvelope is nacked without requeue, to the dead-letter of the queue (EC08). The inbox does not compare versions:
 // replica tables do, through applyReplica (H1).
 //
@@ -39,7 +41,7 @@ import type { TenantDatabase, TenantTransaction } from '../tenancy/transaction';
 export interface EventHandler {
   /** Routing-key patterns bound on `sires.events` (`task.activated`, `workflow.status_changed.*`, `reference.#`). */
   routingKeys: readonly string[];
-  /** Applies the event in the inbox transaction; throw to roll back and get the message again. */
+  /** Applies the event in the inbox transaction; throw to roll back and get the message again, up to the limit of the queue. */
   handle(event: EventEnvelope, tx: TenantTransaction, delivery: EventDelivery): Promise<void>;
 }
 
@@ -58,6 +60,11 @@ export interface EventConsumerOptions {
   /**
    * Arguments of the queue (`x-queue-type: quorum`, `x-dead-letter-exchange`, `x-delivery-limit`…), from the
    * service configuration: the topology of each environment is set by PID-00057. Must match an existing queue.
+   *
+   * A quorum queue must declare `x-dead-letter-exchange`, with a queue bound to it: when the deliveries run out
+   * (`x-delivery-limit`; without it RabbitMQ 4.4.1 stopped after 21), a failing message goes there, and is lost if there
+   * is none. Redelivery has no delay, so a short outage can use up a low limit. A classic queue has no limit: a message
+   * that always fails is redelivered forever and holds a prefetch slot.
    */
   queueArguments?: Record<string, unknown>;
   /** Messages processed at once; default 10. */
@@ -68,7 +75,7 @@ export interface EventConsumerOptions {
   reconnectMaxDelayMs?: number;
   logger?: Pick<Logger, 'info' | 'warn' | 'error'>;
   /**
-   * Called after each message is acked or nacked, e.g. for metrics. May be async (a `void` return type still accepts it):
+   * Called after each message is acked, rejected or nacked, e.g. for metrics. May be async (a `void` return type still accepts it):
    * the consumer does not wait for it, and an error it throws or a promise it rejects is logged as `warn`, never an
    * unhandled rejection.
    */
@@ -290,7 +297,7 @@ export class EventConsumer {
   private async process(channel: Channel, message: ConsumeMessage): Promise<ConsumeOutcome> {
     const outcome = await this.handle(message);
     try {
-      if (outcome === 'failed') channel.nack(message, false, true);
+      if (outcome === 'failed') channel.reject(message, true);
       else if (outcome === 'rejected') channel.nack(message, false, false);
       else channel.ack(message);
     } catch (error) {

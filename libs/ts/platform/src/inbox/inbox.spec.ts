@@ -265,6 +265,111 @@ describe('consumer có inbox và helper replica trên PostgreSQL và RabbitMQ th
     await dead.close();
   });
 
+  /** A handler on its own routing key whose failures the test decides; counts the deliveries of each event. */
+  const failingHandler = (fails: (event: EventEnvelope, attempt: number) => boolean | Promise<boolean>) => {
+    const attempts = new Map<string, number>();
+    const handler: EventHandler = {
+      routingKeys: ['project.lifecycle_changed.*'],
+      handle: async (event, tx) => {
+        const attempt = (attempts.get(event.id) ?? 0) + 1;
+        attempts.set(event.id, attempt);
+        await tx.execute(sql`INSERT INTO app.note (id, account_id, body) VALUES (${uuidv7()}, ${event.accountId}, ${event.id})`);
+        if (await fails(event, attempt)) throw new Error(`handler lỗi lần ${attempt}`);
+      },
+    };
+    return { handler, attempts };
+  };
+  const inboxOf = (consumer: string, eventId: string) =>
+    stack.database.admin('SELECT 1 FROM app.inbox WHERE consumer = $1 AND event_id = $2', [consumer, eventId]);
+  const quorum = (dead: string, limit: number) => ({
+    'x-queue-type': 'quorum',
+    'x-dead-letter-exchange': '',
+    'x-dead-letter-routing-key': dead,
+    'x-delivery-limit': limit,
+  });
+
+  it('handler luôn lỗi: giao lại tới x-delivery-limit rồi vào dead-letter (PID-00045 EC04, EC06)', async () => {
+    const dead = await recordQueue(stack.rabbit.amqpUrl, { queue: 'limit.dead' });
+    const { handler, attempts } = failingHandler(() => true);
+    const results: ConsumeOutcome[] = [];
+    const consumer = await startConsumer('limit', {
+      handlers: [handler],
+      queueArguments: quorum('limit.dead', 2),
+      onOutcome: (outcome) => results.push(outcome),
+    });
+    try {
+      const event = projectEvent();
+      publishEvent(event);
+      await waitUntil(() => dead.messages.length > 0, 'message in the dead-letter queue', 5_000).catch((error: Error) => {
+        throw new Error(`${error.message}; ${attempts.get(event.id)} deliveries`);
+      });
+      await settle(500);
+      expect(dead.messages.map((message) => message.properties.messageId)).toEqual([event.id]);
+      // The first delivery and two more.
+      expect(attempts.get(event.id)).toBe(3);
+      expect(results).toEqual(['failed', 'failed', 'failed']);
+      expect(await inboxOf('limit', event.id)).toHaveLength(0);
+      expect(await notesFor(event.id)).toBe(0);
+      expect(consumer.isConsuming).toBe(true);
+    } finally {
+      await consumer.stop();
+      await dead.close();
+    }
+  });
+
+  it('prefetch > 1: chỉ message lỗi được giao lại, lỗi tạm thời rồi áp một lần trên queue có x-delivery-limit', async () => {
+    const dead = await recordQueue(stack.rabbit.amqpUrl, { queue: 'one.dead' });
+    const events = [projectEvent(), projectEvent(), projectEvent()];
+    const failing = events[1].id;
+    let release = () => undefined as void;
+    const failed = new Promise<void>((resolve) => { release = resolve; });
+    // The two other messages stay unacked until the failing one was returned to the queue.
+    const { handler, attempts } = failingHandler(async (event, attempt) => {
+      if (event.id === failing) return attempt === 1;
+      await failed;
+      return false;
+    });
+    const results: { outcome: ConsumeOutcome; id: string | undefined }[] = [];
+    const consumer = await startConsumer('one', {
+      handlers: [handler],
+      prefetch: 3,
+      queueArguments: quorum('one.dead', 2),
+      onOutcome: (outcome, id) => {
+        results.push({ outcome, id });
+        if (outcome === 'applied' && id === failing) release();
+      },
+    });
+    try {
+      events.forEach((event) => publishEvent(event));
+      await waitUntil(() => results.filter((entry) => entry.outcome === 'applied').length === 3, 'three events applied');
+      await settle(500);
+      expect(results.filter((entry) => entry.outcome === 'failed')).toEqual([{ outcome: 'failed', id: failing }]);
+      expect(events.map((event) => attempts.get(event.id))).toEqual([1, 2, 1]);
+      for (const event of events) expect(await notesFor(event.id)).toBe(1);
+      expect(dead.messages).toHaveLength(0);
+    } finally {
+      release();
+      await consumer.stop();
+      await dead.close();
+    }
+  });
+
+  it('queue classic không có x-delivery-limit: giao lại tới khi handler thành công', async () => {
+    const { handler, attempts } = failingHandler((_event, attempt) => attempt <= 25);
+    const results: ConsumeOutcome[] = [];
+    const consumer = await startConsumer('no-limit', { handlers: [handler], onOutcome: (outcome) => results.push(outcome) });
+    try {
+      const event = projectEvent();
+      publishEvent(event);
+      await waitUntil(() => results.includes('applied'), 'event applied after 25 failures');
+      expect(attempts.get(event.id)).toBe(26);
+      expect(await notesFor(event.id)).toBe(1);
+      expect(await inboxOf('no-limit', event.id)).toHaveLength(1);
+    } finally {
+      await consumer.stop();
+    }
+  });
+
   it('onOutcome ném lỗi không làm dừng consumer (QC Lần 2 G4)', async () => {
     reset();
     const unhandled: unknown[] = [];
