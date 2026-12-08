@@ -1,0 +1,64 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Phạm vi, ngoài phạm vi và edge case của ticket PID-00163.">
+<title>PID-00163 — Phạm vi và edge case | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00163</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00163</p><h1>PID-00163 — Phạm vi, ngoài phạm vi, edge case</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#pham-vi">Phạm vi</a></li>
+<li><a href="#ngoai-pham-vi">Ngoài phạm vi</a></li>
+<li><a href="#edge-case">Edge case</a></li></ul></details>
+
+<p>Dev chỉ làm những gì nằm trong “Phạm vi”. Việc thuộc “Ngoài phạm vi” mà có người yêu cầu trong phiên → ghi mục “Yêu cầu thêm” của <code>report.md</code>, không tự làm. Mỗi dòng dẫn nguồn: mã, đường dẫn#anchor, hoặc <code>H&lt;n&gt;</code>. Test đặt trong <code>libs/ts/contracts/scripts/code-point.spec.mjs</code> (H2).</p>
+<h2 id="pham-vi">Phạm vi</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Nội dung</th><th scope="col">Nguồn</th><th scope="col">Slice</th></tr></thead><tbody>
+<tr><td>P1</td><td>Đổi vị trí code point → chỉ số UTF-16: <code>codePointToUtf16Index(text, offset)</code></td><td>ticket “Gồm”; H2</td><td>S01</td></tr>
+<tr><td>P2</td><td>Đổi chỉ số UTF-16 → vị trí code point: <code>utf16IndexToCodePoint(text, index)</code></td><td>ticket “Gồm”; H2</td><td>S01</td></tr>
+<tr><td>P3</td><td>Cắt chuỗi theo khoảng code point nửa mở <code>[start, end)</code>, trả đoạn nguyên văn: <code>sliceByCodePoint(text, start, end)</code></td><td>ticket “Gồm”; PID-00163-AC01; hợp đồng <code>ClaimAnchor</code>; H2</td><td>S01</td></tr>
+<tr><td>P4</td><td>Từ chối vị trí sai bằng <code>RangeError</code></td><td>PID-00163-AC02; H1</td><td>S01</td></tr>
+<tr><td>P5</td><td>Xuất ba hàm qua <code>@sires/contracts</code> (<code>src/index.ts</code>)</td><td>ticket “Gồm”; H2</td><td>S01</td></tr>
+<tr><td>P6</td><td>Test đơn vị <code>scripts/code-point.spec.mjs</code>, chạy trong script <code>test</code> của package</td><td>ticket “Gồm”, Đầu ra; H2</td><td>S01</td></tr>
+</tbody></table></div>
+<h2 id="ngoai-pham-vi">Ngoài phạm vi</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Nội dung</th><th scope="col">Vì sao</th><th scope="col">Ai/ở đâu</th></tr></thead><tbody>
+<tr><td>N1</td><td>Đổi đơn vị <code>charStart</code>, <code>charEnd</code> trong hợp đồng hay DDL; ghi “code point” vào mô tả hợp đồng</td><td>ticket “Không gồm”; đơn vị đã chốt ở PC-07 C7; mô tả hợp đồng ghi khi làm rõ PID-00078</td><td>PO (contract-updating-skill) khi làm rõ <a href="../../PID-00078/index.html">PID-00078</a></td></tr>
+<tr><td>N2</td><td>Hàm phía Python</td><td>ticket “Không gồm”; chuỗi Python đã đếm theo code point</td><td>Không cần</td></tr>
+<tr><td>N3</td><td>Dùng hàm trong service: cắt quote, <code>before</code>, <code>after</code>, vị trí claim</td><td>ticket “Không gồm”; quy tắc 1.4</td><td><a href="../../PID-00052/index.html">PID-00052</a> S07, S08; <a href="../../PID-00078/index.html">PID-00078</a></td></tr>
+<tr><td>N4</td><td>Đổi <code>apps/web/src/features/research/locate.ts</code> sang hàm dùng chung</td><td>Ngoài luồng contracts (quy tắc 1.4); lệch PC-07 C7 ghi ở <a href="../index.html#sua-o-nguon">Phải sửa ở nguồn</a> mục 1</td><td>PID luồng web do PO chọn</td></tr>
+<tr><td>N5</td><td>Cắt theo grapheme cluster (chữ người đọc thấy) hoặc chuẩn hóa Unicode (NFC, NFD)</td><td>PC-07 C7 chốt đơn vị code point; PID-00163-AC01 yêu cầu đoạn nguyên văn</td><td>Không làm</td></tr>
+<tr><td>N6</td><td>Đổi gốc tính vị trí giữa văn bản trang và văn bản chunk</td><td>Việc của nơi gọi: PID-00052 Phải sửa ở nguồn mục 6, PID-00051 H9</td><td><a href="../../PID-00052/index.html">PID-00052</a></td></tr>
+</tbody></table></div>
+<h2 id="edge-case">Edge case</h2>
+<p>Đã quét theo các nhóm của khung mẫu. Chỉ nhóm dữ liệu rỗng và biên, nội dung văn bản áp dụng: hàm thuần, không có thời gian chạy lâu, đồng thời, trạng thái, phân quyền, provider, sự kiện hay giao diện.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Tình huống</th><th scope="col">Xử lý mong đợi</th><th scope="col">Nguồn</th><th scope="col">Test</th><th scope="col">Slice</th></tr></thead><tbody>
+<tr><td>EC01</td><td>Emoji 😀 (U+1F600) và chữ Hán mở rộng 𠀀 (U+20000) đứng trước đoạn cần cắt</td><td>Cắt đúng đoạn nguyên văn, không lệch</td><td>PID-00163-AC01; ticket “Gồm”</td><td><code>code-point.spec.mjs › slices the original code points with an exclusive end</code></td><td>S01</td></tr>
+<tr><td>EC02</td><td>Biên khoảng cắt nằm ngay trước hoặc sau ký tự ngoài BMP</td><td>Không tách đôi cặp surrogate; đoạn trả về chứa trọn ký tự hoặc không chứa ký tự đó</td><td>PID-00163-AC01</td><td><code>code-point.spec.mjs › never splits a surrogate pair</code></td><td>S01</td></tr>
+<tr><td>EC03</td><td>Vị trí 0, vị trí bằng số code point (cuối chuỗi), khoảng rỗng <code>[n, n)</code></td><td>Hợp lệ; khoảng rỗng trả <code>''</code>; vị trí cuối chuỗi đổi sang <code>text.length</code></td><td>ticket “Gồm” (vị trí ở biên); H1</td><td><code>code-point.spec.mjs › slices the original code points with an exclusive end</code></td><td>S01</td></tr>
+<tr><td>EC04</td><td>Chuỗi rỗng</td><td>Vị trí 0 hợp lệ (đổi được 0 ↔ 0, cắt <code>[0, 0)</code> trả <code>''</code>); vị trí 1 ném <code>RangeError</code></td><td>ticket “Gồm” (chuỗi rỗng); H1</td><td><code>code-point.spec.mjs › accepts offset zero in an empty string</code></td><td>S01</td></tr>
+<tr><td>EC05</td><td>Vị trí âm, số thập phân, <code>NaN</code>, <code>Infinity</code>, lớn hơn <code>Number.MAX_SAFE_INTEGER</code>, giá trị không phải <code>number</code></td><td>Ném <code>RangeError</code> ở cả ba hàm, cả <code>start</code> lẫn <code>end</code></td><td>PID-00163-AC02; H1</td><td><code>code-point.spec.mjs › rejects negative, non-integer and unsafe offsets</code></td><td>S01</td></tr>
+<tr><td>EC06</td><td>Vị trí vượt số code point; chỉ số UTF-16 vượt <code>text.length</code>; <code>start &gt; end</code></td><td>Ném <code>RangeError</code></td><td>ticket “Gồm” (vượt độ dài); PID-00163-AC02; H1</td><td><code>code-point.spec.mjs › rejects positions past the end and reversed intervals</code></td><td>S01</td></tr>
+<tr><td>EC07</td><td>Chỉ số UTF-16 nằm giữa cặp surrogate khi đổi sang code point</td><td>Ném <code>RangeError</code>, không làm tròn</td><td>PID-00163-AC02; H1</td><td><code>code-point.spec.mjs › rejects UTF-16 indices inside surrogate pairs</code></td><td>S01</td></tr>
+<tr><td>EC08</td><td>Văn bản có surrogate đơn lẻ (không thành cặp)</td><td>Đếm là một code point, như Python; không ném lỗi</td><td>PC-07 C7 (“cách Python đếm chuỗi”)</td><td><code>code-point.spec.mjs › counts a lone surrogate as one code point</code></td><td>S01</td></tr>
+<tr><td>EC09</td><td>Dấu kết hợp: <code>e</code> + U+0301</td><td>Mỗi dấu là một code point; cắt được giữa hai code point, không gộp theo grapheme</td><td>PC-07 C7; N5</td><td><code>code-point.spec.mjs › slices the original code points with an exclusive end</code></td><td>S01</td></tr>
+<tr><td>EC10</td><td>Văn bản ở dạng chưa chuẩn hóa (NFD) và đã chuẩn hóa (NFC) của cùng chữ “é”</td><td>Giữ nguyên code unit của văn bản nhận được, không chuẩn hóa; vị trí tính trên chuỗi như nhận được</td><td>PID-00163-AC01; N5</td><td><code>code-point.spec.mjs › keeps the text unnormalized</code></td><td>S01</td></tr>
+</tbody></table></div>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00163</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00163 · Phạm vi và edge case · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,33 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Tiêu chí nghiệm thu và test của ticket PID-00163.">
+<title>PID-00163 — AC → test | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00163</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00163</p><h1>PID-00163 — Tiêu chí nghiệm thu → test</h1>
+
+<p>Mỗi AC ít nhất một test. AC requirement của PID-00052 (EVID-RETRIEVAL-001-AC02, DATA-PROV-001-AC01, EVID-INSPECTOR-001-AC01) kiểm ở PID-00052 khi dùng hàm, không kiểm ở đây. Số liệu kiểm lấy từ ticket, hợp đồng hoặc câu trả lời <code>H&lt;n&gt;</code>. Văn bản mẫu gợi ý: <code>'A😀𠀀e\u0301Z'</code> (6 code point, 8 code unit UTF-16; biên code point 0–6 ứng với chỉ số UTF-16 0, 1, 3, 5, 6, 7, 8).</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">AC</th><th scope="col">Given–When–Then (đã làm rõ)</th><th scope="col">Test (file › tên)</th><th scope="col">Slice</th><th scope="col">Nguồn số liệu</th></tr></thead><tbody>
+<tr><td>PID-00163-AC01</td><td>Given văn bản có emoji 😀 (U+1F600) và chữ Hán mở rộng 𠀀 (U+20000) đứng trước đoạn cần cắt, When gọi <code>sliceByCodePoint(text, start, end)</code> với <code>start</code>, <code>end</code> đếm theo code point từ 0 (khoảng nửa mở <code>[start, end)</code>), Then trả đúng đoạn nguyên văn đó, không lệch, không tách đôi cặp surrogate và không chuẩn hóa văn bản.</td><td><code>libs/ts/contracts/scripts/code-point.spec.mjs › slices the original code points with an exclusive end</code>; <code>› never splits a surrogate pair</code>; <code>› keeps the text unnormalized</code></td><td>S01</td><td>ticket; PC-07 C7; hợp đồng <code>ClaimAnchor</code>; H2</td></tr>
+<tr><td>PID-00163-AC02</td><td>Given mọi vị trí code point hợp lệ <code>0 ≤ offset ≤ số code point</code> của văn bản có ký tự ngoài BMP, When gọi <code>codePointToUtf16Index</code> rồi <code>utf16IndexToCodePoint</code>, Then được lại đúng <code>offset</code>; Given vị trí âm, không phải số nguyên an toàn, vượt số code point (hoặc <code>text.length</code> với chỉ số UTF-16), <code>start &gt; end</code>, hoặc chỉ số UTF-16 nằm giữa cặp surrogate, When gọi hàm tương ứng, Then hàm ném <code>RangeError</code>.</td><td><code>libs/ts/contracts/scripts/code-point.spec.mjs › converts every code point boundary in both directions</code>; <code>› rejects negative, non-integer and unsafe offsets</code>; <code>› rejects positions past the end and reversed intervals</code>; <code>› rejects UTF-16 indices inside surrogate pairs</code></td><td>S01</td><td>ticket; H1</td></tr>
+</tbody></table></div>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00163</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00163 · AC → test · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>
