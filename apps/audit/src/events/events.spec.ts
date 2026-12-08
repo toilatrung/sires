@@ -203,6 +203,46 @@ describe('nhận', () => {
     expect(await inbox()).toEqual([]);
   });
 
+  it('giá trị PostgreSQL không lưu được: từ chối ở schema, log nêu trường, không có payload (EC04, EC09, QC Lần 1 G1)', async () => {
+    const marker = 'noi dung rieng';
+    const nul = marker + String.fromCharCode(0);
+    const cases: Array<[string, Record<string, unknown>]> = [
+      ...['summary', 'action', 'objectType', 'fromState', 'toState', 'correlationId'].map((field): [string, Record<string, unknown>] => [field, { [field]: nul }]),
+      ['model', { provider: 'openai', model: nul }],
+      ['actor.component', { actor: { type: 'system', component: nul } }],
+      ['actor.component', { actor: { type: 'system', component: marker + String.fromCharCode(0xd800) } }],
+      ['objectVersion', { objectVersion: 2_147_483_648 }],
+      ['at', { at: '2026-12-01T10:00:00+18:00' }],
+      ['at', { at: '2026-12-01T10:00:00-16:00' }],
+      ['at', { at: '0000-01-01T00:00:00Z' }],
+    ];
+    // Message lỗi được giao lại mãi (EC04 còn mở) và chiếm chỗ trong prefetch 10: mỗi nhóm nhỏ một queue.
+    for (let start = 0; start < cases.length; start += 5) {
+      const group = cases.slice(start, start + 5).map(([field, data]) => ({ field, event: auditRecorded(data, { occurredAt: '2026-12-01T10:00:00Z' }) }));
+      const bus = await listen();
+      for (const { event } of group) await bus.publish(event);
+      await bus.refused(group.map(({ event }) => event.id));
+      await bus.consumer.stop();
+      for (const { field, event } of group) {
+        expect(bus.logs.find((entry) => entry.includes(event.id)), field).toContain(`data sai AuditEvent ở ${field}"`);
+      }
+      expect(bus.logs.join('')).not.toContain(marker);
+    }
+    expect(await stored()).toEqual([]);
+  });
+
+  it('giá trị ở biên vẫn được lưu (QC Lần 1 G1)', async () => {
+    const bus = await listen();
+    const events = [
+      auditRecorded({ objectVersion: 2_147_483_647, at: '2026-12-01T10:00:00+15:59' }),
+      auditRecorded({ at: '2026-12-01T10:00:00-15:59' }),
+      auditRecorded({ at: '0001-01-02T00:00:00Z' }),
+    ];
+    for (const event of events) await bus.publish(event);
+    await bus.settled(3);
+    expect(bus.outcomes.map((o) => o.outcome)).toEqual(['applied', 'applied', 'applied']);
+  });
+
   it('dữ liệu không khớp vỏ (EC06)', async () => {
     const bus = await listen();
     const other = '0193a000-0000-7000-8000-0000000000ff';
@@ -302,6 +342,26 @@ describe('nhận', () => {
     // Queue có khi consumer nối được; checkQueue trên queue chưa có sẽ đóng kênh, nên đăng lại tới khi có dòng.
     const event = auditRecorded();
     await until(async () => { await out.publish(event); return (await stored(event.id)).length === 1; }, 'nhận sau khi broker lên', 40_000);
+  });
+
+  it('service dừng thì consumer rời queue (QC Lần 1 G4)', async () => {
+    const amqpUrl = await broker.vhost();
+    vi.stubEnv('DATABASE_APP_URL', pg.url(DATABASE, 'app'));
+    vi.stubEnv('DATABASE_SYSTEM_URL', pg.url(DATABASE, 'system'));
+    vi.stubEnv('RABBITMQ_URL', amqpUrl);
+    cleanups.push(async () => { vi.unstubAllEnvs(); });
+    const out = await publisher(amqpUrl);
+    cleanups.push(() => out.close());
+    await out.channel.assertQueue('audit.events', { durable: true });
+    const consumers = async () => (await out.channel.checkQueue('audit.events')).consumerCount;
+    const app = await createServiceApp(AppModule, manifest, { logDestination: { write: () => undefined } });
+    let closed = false;
+    cleanups.push(async () => { if (!closed) await app.close(); });
+    await app.init();
+    await until(async () => (await consumers()) === 1, 'consumer nối vào queue');
+    await app.close();
+    closed = true;
+    expect(await consumers()).toBe(0);
   });
 
   it('không nhận account.created (EC12, H1)', async () => {
@@ -432,6 +492,28 @@ describe('api', () => {
     expect(await stored()).toEqual(before);
   });
 
+  it('method ghi trả 405 dù body hay content-type thế nào; thiếu token vẫn 401 (EC20, QC Lần 1 G2)', async () => {
+    const bodies: Array<[Record<string, string>, string | undefined]> = [
+      [{ 'content-type': 'application/merge-patch+json' }, '{"summary":"x"}'],
+      [{ 'content-type': 'application/json' }, '{hỏng'],
+      [{ 'content-type': 'application/json' }, undefined],
+      [{ 'content-type': 'application/json' }, '{}'],
+      [{ 'content-type': 'text/csv' }, 'a,b'],
+    ];
+    const token = await gatewayToken();
+    for (const url of [ME, ofProject(PROJECT)]) {
+      for (const method of ['PUT', 'PATCH', 'POST', 'DELETE'] as const) {
+        for (const [headers, payload] of bodies) {
+          const response = await app.inject({ method, url, headers: { ...headers, authorization: `Bearer ${token}` }, payload });
+          expect([response.statusCode, (response.json() as { code: string }).code], `${method} ${url} ${JSON.stringify(headers)} ${payload}`)
+            .toEqual([405, 'method_not_allowed']);
+        }
+        const anonymous = await app.inject({ method, url, headers: { 'content-type': 'application/json' }, payload: '{hỏng' });
+        expect(anonymous.statusCode).toBe(401);
+      }
+    }
+  });
+
   it('sự kiện 2 năm vẫn còn (CTX-AUDIT-001-AC05, EC21)', async () => {
     const old = new Date();
     old.setFullYear(old.getFullYear() - 2);
@@ -458,6 +540,28 @@ describe('api', () => {
     for (const url of [ME, ofProject(PROJECT)]) {
       expect((await list(url)).items).toHaveLength(1);
       expect((await list(url, {}, ACCOUNT_B)).items).toEqual([]);
+    }
+  });
+
+  // Hai lớp cách ly che cho nhau ở ca EC15: tắt từng lớp để lớp kia phải tự giữ.
+  it('đọc bằng _app, không bằng _system (EC15, QC Lần 1 G3)', async () => {
+    const [id] = await seed([{}]);
+    await pg.query(DATABASE, 'REVOKE SELECT ON app.audit_event FROM sires_audit_system');
+    try {
+      expect((await list(ME)).items.map((item) => item.id)).toEqual([id]);
+    } finally {
+      await pg.query(DATABASE, 'GRANT SELECT ON app.audit_event TO sires_audit_system');
+    }
+  });
+
+  it('truy vấn tự lọc theo tài khoản khi không có RLS (EC15, QC Lần 1 G3)', async () => {
+    const [own, ownProject] = await seed([{}, { projectId: PROJECT }, { accountId: ACCOUNT_B }, { accountId: ACCOUNT_B, projectId: PROJECT }]);
+    await pg.query(DATABASE, 'ALTER TABLE app.audit_event DISABLE ROW LEVEL SECURITY');
+    try {
+      expect((await list(ME)).items.map((item) => item.id)).toEqual([own]);
+      expect((await list(ofProject(PROJECT))).items.map((item) => item.id)).toEqual([ownProject]);
+    } finally {
+      await pg.query(DATABASE, 'ALTER TABLE app.audit_event ENABLE ROW LEVEL SECURITY');
     }
   });
 

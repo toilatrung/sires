@@ -10,6 +10,12 @@ import type { auditEvent } from '../db/schema';
 export const SUMMARY_MAX_LENGTH = 2000;
 
 const id = z.string().refine(isUuid);
+// Giá trị hợp đồng cho phép mà PostgreSQL từ chối bị chặn ở đây để log nêu được tên trường.
+const text = z.string().refine((value) => !value.includes('\0'));
+/** Trường trong jsonb: PostgreSQL từ chối cả surrogate lẻ. */
+const jsonText = text.refine((value) => !/\p{Surrogate}/u.test(value));
+/** timestamptz không có năm 0000 và chỉ nhận độ lệch múi giờ dưới 16 giờ. */
+const instant = z.iso.datetime({ offset: true }).refine((value) => !value.startsWith('0000') && !/[+-](1[6-9]|2\d):?\d\d$/.test(value));
 
 /**
  * `data` của audit.recorded theo AuditEvent của hợp đồng. z.object bỏ trường không khai báo, gồm `category` (audit tự
@@ -20,19 +26,19 @@ const auditEventSchema = z.object({
   id,
   accountId: id,
   projectId: id.optional(),
-  actor: eventEnvelopeSchema.shape.actor.unwrap(),
-  action: z.string().min(1),
-  objectType: z.string().min(1),
+  actor: eventEnvelopeSchema.shape.actor.unwrap().refine(({ component }) => jsonText.optional().safeParse(component).success, { path: ['component'] }),
+  action: text.min(1),
+  objectType: text.min(1),
   objectId: id,
-  objectVersion: z.int().optional(),
-  fromState: z.string().optional(),
-  toState: z.string().optional(),
+  objectVersion: z.int32().optional(),
+  fromState: text.optional(),
+  toState: text.optional(),
   apr: z.enum(['APR-01', 'APR-02', 'APR-03', 'APR-04', 'APR-05', 'APR-06', 'APR-07', 'APR-08', 'APR-09', 'APR-10']).optional(),
   provider: z.enum(['anthropic', 'openai', 'google']).optional(),
-  model: z.string().min(1).optional(),
-  summary: z.string().optional(),
-  correlationId: z.string().optional(),
-  at: z.iso.datetime({ offset: true }),
+  model: text.min(1).optional(),
+  summary: text.optional(),
+  correlationId: text.optional(),
+  at: instant,
 }).refine((data) => (data.provider === undefined) === (data.model === undefined), { path: ['model'] }) satisfies z.ZodType<AuditEvent>;
 
 /** Sự kiện không được lưu. Thông báo chỉ có tên trường: platform ghi lỗi của handler ra log (EC09, NFR-OBS-002). */

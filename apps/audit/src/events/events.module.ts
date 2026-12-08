@@ -2,7 +2,8 @@
 // Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
 // SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
 
-import { type BeforeApplicationShutdown, Inject, Injectable, Module, type OnApplicationBootstrap } from '@nestjs/common';
+import type { IncomingMessage } from 'node:http';
+import { type BeforeApplicationShutdown, Inject, Injectable, type MiddlewareConsumer, Module, type NestModule, type OnApplicationBootstrap } from '@nestjs/common';
 import type { EventConsumer } from '@sires/platform';
 import { AUDIT_MESSAGING_CONFIG, type AuditMessagingConfig, readMessagingConfig } from '../config/messaging';
 import { AuditDatabase, DatabaseModule } from '../db/database.module';
@@ -31,6 +32,15 @@ export class AuditConsumerLifecycle implements OnApplicationBootstrap, BeforeApp
   }
 }
 
+/**
+ * Không operation nào ở đây có body. Bỏ các header mô tả body trước khi Fastify đọc nó: method ghi luôn tới guard rồi
+ * nhận 405, thay vì 415 hay 400 vì content-type hoặc JSON (EC20).
+ */
+function ignoreBody(request: IncomingMessage, _response: unknown, next: () => void): void {
+  for (const header of ['content-type', 'content-length', 'transfer-encoding']) delete request.headers[header];
+  next();
+}
+
 @Module({
   imports: [DatabaseModule],
   controllers: [AuditEventsController],
@@ -41,4 +51,8 @@ export class AuditConsumerLifecycle implements OnApplicationBootstrap, BeforeApp
     AuditEventsService,
   ],
 })
-export class EventsModule {}
+export class EventsModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(ignoreBody).forRoutes(AuditEventsController);
+  }
+}
