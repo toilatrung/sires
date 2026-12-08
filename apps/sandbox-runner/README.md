@@ -34,7 +34,10 @@ trong WSL với `--runtime runc` và `--runtime runsc`.
 
 Các job chạy trong gVisor với UID/GID 65532, rootfs chỉ đọc, tmpfs `/work`,
 mount chỉ đọc trên `/tmp`, không mạng, bỏ capability và bật `no-new-privileges`. Mermaid chặn request
-trước khi điều hướng. Seccomp của gVisor bảo vệ Sentry. Hồ sơ seccomp của pod
+trước khi điều hướng. Chromium chạy `--no-sandbox` ở mọi runtime (H2). Dưới
+runsc/KVM, Chromium tự dựng được sandbox nhưng image vẫn tắt nó để dùng một
+cấu hình chung (H10); node pool có bỏ cờ hay không do AQ-14 quyết. Seccomp của
+gVisor bảo vệ Sentry. Hồ sơ seccomp của pod
 không áp lên syscall của tiến trình bên trong sandbox với cấu hình gVisor mặc
 định.
 

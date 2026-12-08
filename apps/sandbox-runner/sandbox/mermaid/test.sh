@@ -101,14 +101,25 @@ run_case pdf-fallback-png 0 flowchart.mmd "$copy;"'
           b.readUInt32BE(41)!==11811 || b.readUInt32BE(45)!==11811 || b[49]!==1) process.exit(1)"
 ' --mount "type=bind,src=$scratch/fail-converter,dst=/usr/bin/rsvg-convert,readonly"
 
+# EC14, H10: hai ca bỏ --no-sandbox, cờ container như mọi ca khác. Dưới runsc,
+# Chromium tự dựng sandbox và báo trạng thái; dưới runc thì không dựng được,
+# lệnh render lỗi trước khi có artifact.
 if [[ $runtime == runsc ]]; then
-    run_case chromium-sandbox-probe 0 flowchart.mmd "$copy;"'
+    run_case chromium-sandbox-probe 0 flowchart.mmd "$copy; mermaid_render --chromium-sandbox-probe; $pdf;"'
+        grep -q "<svg" output.svg
+        node /input/sandbox-status.mjs > status 2>&1 || { cat status; exit 1; }
+        cat status
+        grep -Eq "^Layer 1 Sandbox[[:space:]]+Namespace$" status
+        grep -Eq "^Seccomp-BPF sandbox[[:space:]]+Yes$" status
+    ' --mount "type=bind,src=$PWD/fixtures/sandbox-status.mjs,dst=/input/sandbox-status.mjs,readonly"
+else
+    run_case chromium-sandbox-control 0 flowchart.mmd "$copy;"'
         code=0
         mermaid_render --chromium-sandbox-probe > log 2>&1 || code=$?
         cat log
         test "$code" = 3
-        grep -Ei "no usable sandbox|failed to move to new namespace|failed to unshare|operation not permitted" log
-        test ! -e output.svg
+        grep -F "No usable sandbox" log
+        test ! -e output.svg && test ! -e output.pdf && test ! -e output.png
     '
 fi
 
