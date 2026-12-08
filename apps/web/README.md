@@ -39,6 +39,20 @@ pnpm --filter @sires/web dev:mock
 
 Hoặc đặt `VITE_SIRES_MOCK=1` trước `dev`. Khu vực thêm mock của mình và dùng mock trong test theo [src/shell/mock/README.md](src/shell/mock/README.md).
 
+Trong chế độ mock, bấm **Đăng nhập bằng eTroy** để vào bằng tài khoản mẫu, không qua gateway. Phiên demo lưu trong `sessionStorage` của tab: giữ khi tải lại trang, kết thúc khi đăng xuất hoặc đóng tab; chưa đăng nhập thì `getSession`, `getMe` của mock trả 401 như gateway. Reference của Research và Library dùng chung bộ dữ liệu mẫu, Manuscript trỏ tới claim, evidence có thật trong mock của Research.
+
+Kiểm thử trình duyệt của bản demo (web `dev:mock` đang chạy ở cổng 5173):
+
+```powershell
+$env:SIRES_BROWSER_MOCK_E2E = '1'; pnpm --filter @sires/e2e e2e mock-browser-auth.spec.ts mock-merged-ui.spec.ts
+```
+
+Chạy web với gateway cục bộ, không nạp mã mock nào (mode `gateway`, cổng 5174, cùng `SIRES_GATEWAY_URL`):
+
+```bash
+pnpm --filter @sires/web dev:real
+```
+
 ---
 
 <!-- SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 -->

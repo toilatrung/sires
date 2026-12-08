@@ -1,0 +1,62 @@
+// SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+// Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+// SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+
+import { expect, test } from '@playwright/test';
+
+test.skip(process.env['SIRES_BROWSER_MOCK_E2E'] !== '1', 'Chỉ chạy với web dev:mock cục bộ.');
+
+test('bấm đăng nhập một lần, mở hồ sơ, khôi phục phiên và đăng xuất', async ({ page }, info) => {
+  const vi = info.project.name === 'vi';
+  const width = vi ? 1440 : 390;
+  await page.setViewportSize({ width, height: vi ? 900 : 844 });
+  await page.goto('/settings/profile');
+  await expect(page).toHaveURL(/\/sign-in\?returnTo=%2Fsettings%2Fprofile$/);
+  const signIn = page.getByRole('button', { name: vi ? 'Đăng nhập bằng eTroy' : 'Sign in with eTroy' });
+  await expect(signIn).toBeVisible();
+  await expect(page.locator('input')).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath(`sign-in-${width}.png`) });
+
+  await signIn.focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/settings\/profile$/);
+  await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible();
+  const account = page.getByRole('button', { name: /(?:Tài khoản|Account): Nguyễn Thị Minh Anh/ });
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible();
+  if (!vi) await page.getByRole('button', { name: /^(Mở menu|Open menu)$/ }).click();
+  await expect(account).toBeVisible();
+  await account.click();
+  if (!vi) {
+    const menu = page.getByRole('menu');
+    await expect(menu).toBeVisible();
+    await page.screenshot({ path: info.outputPath('account-menu-390.png'), animations: 'disabled' });
+  }
+  await page.getByRole('menuitem', { name: /^(Đăng xuất|Sign out)$/ }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
+  await page.goto('/settings/profile');
+  await expect(page).toHaveURL(/\/sign-in\?returnTo=%2Fsettings%2Fprofile$/);
+});
+
+test('hiện lỗi đăng nhập, đổi ngôn ngữ và đăng nhập lại sau khi phiên hết hạn', async ({ page }, info) => {
+  const vi = info.project.name === 'vi';
+  await page.setViewportSize({ width: vi ? 1440 : 390, height: vi ? 900 : 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/sign-in?error=oidc_unavailable');
+  await expect(page.getByRole('alert')).toContainText('oidc_unavailable');
+  await page.getByRole('button', { name: vi ? 'EN' : 'VI', exact: true }).click();
+  await expect(page.getByRole('heading', { name: vi ? 'Sign in to SIRes' : 'Đăng nhập vào SIRes' })).toBeVisible();
+  await page.getByRole('button', { name: vi ? 'Sign in with eTroy' : 'Đăng nhập bằng eTroy' }).click();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  if (!vi) await page.getByRole('button', { name: /^(Mở menu|Open menu)$/ }).click();
+  const account = page.getByRole('button', { name: /(?:Tài khoản|Account): Nguyễn Thị Minh Anh/ });
+  await expect(account).toBeVisible();
+  await page.evaluate(() => sessionStorage.setItem('sires.mock.expiresAt', '1'));
+  await account.click();
+  await page.getByRole('menuitem', { name: /^(Hồ sơ|Profile)$/ }).click();
+  await expect(page).toHaveURL(/reason=session-expired/);
+  await expect(page.getByRole('status')).toContainText(/hết hạn|expired/i);
+  await page.getByRole('button', { name: /^(Đăng nhập bằng eTroy|Sign in with eTroy)$/ }).click();
+  await expect(page).toHaveURL(/\/settings\/profile$/);
+  await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible();
+});

@@ -8,6 +8,7 @@
 
 import type { EventInput } from '../../../shell/mock/events';
 import type { Fixtures, Schemas } from '../../../shell/mock/types';
+import { mockProjects, resetMockProjects } from '../../../shell/mock/projects';
 import { extraPendingActions, extraPrompts } from './seed';
 
 type Project = Schemas['ResearchProject'];
@@ -52,7 +53,7 @@ function devScenario(): string | null {
 
 function seedFrom(fixtures: Fixtures): GlobalSeed {
   const seed: GlobalSeed = {
-    projects: clone(fixtures.ResearchProject),
+    projects: mockProjects(fixtures).rows,
     pendingActions: [...clone(fixtures.PendingAction), ...clone(extraPendingActions)],
     workflows: clone(fixtures.Workflow),
     notifications: clone(fixtures.Notification),
@@ -67,6 +68,7 @@ export function globalStore(fixtures: Fixtures): GlobalStore {
   if (!current) {
     const base = seedFrom(fixtures);
     current = { ...base, ...(seedOverride ? structuredClone(seedOverride) : {}), created: new Map(), changed: new Map() };
+    mockProjects(fixtures).rows = current.projects;
   }
   return current;
 }
@@ -75,6 +77,7 @@ export function globalStore(fixtures: Fixtures): GlobalStore {
 export function resetGlobalStore(seed?: Partial<GlobalSeed>): void {
   current = undefined;
   seedOverride = seed;
+  resetMockProjects();
 }
 
 export function isDeleted(project: Project): boolean {
