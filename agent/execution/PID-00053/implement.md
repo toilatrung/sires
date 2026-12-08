@@ -2,7 +2,7 @@
 
 - **Ticket** [PID-00053](../../../docs/tickets/issues/PID-00053/index.html)
 - **Báo cáo** [report.md](report.md)
-- **Cập nhật** 05/12/2026
+- **Cập nhật** 08/12/2026
 
 ## 1. Luồng đã triển khai
 
@@ -28,7 +28,7 @@ Consumer vòng đời project dùng inbox và chỉ cập nhật bản sao khi v
 
 - `0002_manual_submission_source.sql` và `0003_revision_message.sql` đồng bộ với DDL tham chiếu. Migration thêm nguồn revision và trường message theo hai quyết định H6 và PC-09 B3.
 - Các file `.png`, `.jpg`, `.jpeg`, `.pdf` và `.eps` dùng loại figure. File văn bản hợp lệ UTF-8 trả `text/plain`. Nội dung nhị phân trả `application/octet-stream`.
-- Hai route ghi nhận nội dung sử dụng giới hạn JSON bằng sáu lần giới hạn byte mỗi file cộng 64 KiB cho metadata. Kho blob kiểm riêng giới hạn byte thực của từng file.
+- Giới hạn dung lượng áp cho từng file (H9), không áp cho cả lô, vì hợp đồng không giới hạn số file trong một lần gửi. Hai route nhận nội dung file đặt `bodyLimit` bằng trần kỹ thuật của bộ đọc JSON (`buffer.constants.MAX_STRING_LENGTH`, 536.870.888 byte trên Node 24 64-bit) trong [manuscript-http.ts](../../../apps/manuscript/src/revisions/manuscript-http.ts). `RevisionsService.commit` đo byte UTF-8 của từng `content` trước khi ghi blob hay mở giao dịch: một file vượt thì cả lần gửi trả `413 payload_too_large` và không ghi gì. Nội dung từ `fileUploadId` được kiểm khi đọc upload và khi ghi blob.
 - Kho blob dùng cấu hình S3 trong README. Blob còn lại sau rollback có khóa nội dung và được dọn trong luồng purge.
 - Tên audit là `manuscript.initialized`, `manuscript.revision_created` và `manuscript.build_config_updated`. Xóa file ghi quyền APR-08.
 - Stub research chạy trong [file-upload.spec.ts](../../../apps/manuscript/src/revisions/file-upload.spec.ts). Môi trường dùng `RESEARCH_INTERNAL_URL` khi cần đọc upload. Kiểm hội tụ với service thật thuộc PID-00106.

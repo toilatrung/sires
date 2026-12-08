@@ -162,6 +162,43 @@ describe('Manuscript revisions', () => {
     expect((await stack.request(scope)).status).toBe(200);
   });
 
+  it('commit quá cỡ trong lô nhiều file: giới hạn áp cho từng file, không cho cả lô (H9, EC28)', async () => {
+    const scope = await stack.project();
+    const first = await stack.init(scope);
+    // Testkit đặt MANUSCRIPT_MAX_FILE_BYTES = 1024; lô 11 file vượt 6 lần giới hạn một file.
+    const batch = (last: string) =>
+      Array.from({ length: 11 }, (_, index) => ({
+        path: `sections/part-${index}.tex`,
+        operation: 'add',
+        content: index === 10 ? last : String(index).padEnd(1024, 'x'),
+      }));
+    const commit = (changes: unknown[]) =>
+      stack.request(scope, '/revisions', {
+        method: 'POST',
+        key: randomUUID(),
+        payload: { baseRevisionId: first.currentRevisionId, changes },
+      });
+    const blobs = await stack.blobCount(scope.accountId);
+
+    const refused = await commit(batch('y'.repeat(1025)));
+    expect(refused.status).toBe(413);
+    expect(await refused.json()).toMatchObject({ code: 'payload_too_large' });
+    expect(await (await stack.request(scope)).json()).toMatchObject({ currentRevisionId: first.currentRevisionId });
+    expect(await stack.blobCount(scope.accountId)).toBe(blobs);
+
+    const created = await commit(batch('y'.repeat(1024)));
+    expect(created.status).toBe(201);
+    const revision = (await created.json()) as { revisionNumber: number; parentRevisionId: string; changes: unknown[] };
+    expect(revision).toMatchObject({ revisionNumber: 2, parentRevisionId: first.currentRevisionId });
+    expect(revision.changes).toHaveLength(11);
+    const listed = (await (await stack.request(scope, '/files')).json()) as {
+      items: { path: string; sizeBytes: number }[];
+    };
+    expect(listed.items.filter((item) => item.path.startsWith('sections/')).map((item) => item.sizeBytes)).toEqual(
+      Array(11).fill(1024),
+    );
+  });
+
   it('MS-REVISION-001-AC01 khôi phục toàn bộ từ revision 3 và giữ các revision mới hơn', async () => {
     const scope = await stack.project();
     const initialized = await stack.init(scope);

@@ -77,4 +77,38 @@ describe('Manual submission revisions', () => {
     const files = (await (await stack.request(scope, '/files')).json()) as { items: { path: string }[] };
     expect(files.items.map((item) => item.path)).toEqual(['main.tex', 'result.tex']);
   });
+
+  it('nộp lô nhiều file: giới hạn áp cho từng file, không cho cả lô (H9, EC28)', async () => {
+    const scope = await stack.project();
+    const first = await stack.init(scope);
+    // Testkit đặt MANUSCRIPT_MAX_FILE_BYTES = 1024; lô 11 file vượt 6 lần giới hạn một file.
+    const send = (last: string) =>
+      stack.request(scope, '/manual-submission-revisions', {
+        method: 'POST',
+        key: randomUUID(),
+        caller: 'planning',
+        internal: true,
+        payload: {
+          taskId: randomUUID(),
+          submittedBy: { type: 'researcher', accountId: scope.accountId },
+          files: Array.from({ length: 11 }, (_, index) => ({
+            path: `results/part-${index}.tex`,
+            content: index === 10 ? last : String(index).padEnd(1024, 'x'),
+          })),
+        },
+      });
+    const blobs = await stack.blobCount(scope.accountId);
+
+    const refused = await send('y'.repeat(1025));
+    expect(refused.status).toBe(413);
+    expect(await refused.json()).toMatchObject({ code: 'payload_too_large' });
+    expect(await (await stack.request(scope)).json()).toMatchObject({ currentRevisionId: first.currentRevisionId });
+    expect(await stack.blobCount(scope.accountId)).toBe(blobs);
+
+    const created = await send('y'.repeat(1024));
+    expect(created.status).toBe(201);
+    const revision = (await created.json()) as { source: string; revisionNumber: number; changes: unknown[] };
+    expect(revision).toMatchObject({ source: 'manual_submission', revisionNumber: 2 });
+    expect(revision.changes).toHaveLength(11);
+  });
 });

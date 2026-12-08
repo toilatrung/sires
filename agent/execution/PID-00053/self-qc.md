@@ -4,7 +4,7 @@
 
 - **Báo cáo** [report.md](report.md)
 - **Triển khai** [implement.md](implement.md)
-- **Cập nhật** 05/12/2026
+- **Cập nhật** 08/12/2026
 
 ## 1. Lệnh
 
@@ -79,6 +79,32 @@
 
 - CI của PR #182 chặn `cross-spawn` 7.1.0 theo CVE-2026-137197. Job tổng hợp `build` kế thừa kết quả lỗi của `dependencies`.
 - Nâng override hiện có lên 7.1.1 trong `pnpm-workspace.yaml` và tạo lại lockfile. Trivy 0.76.0 quét hai lockfile và script `dependency-policy.mjs` trả mã 0 sau bản vá.
+
+## Lần 4 — 08/12/2026
+
+Người làm: phiên do PO `toilatrung` giao, làm thay assignee `Vietanhhhhhh2003`, để xử lý kết luận QC “Chưa đạt” ngày 07/12 trên PR #182.
+
+- **Phát hiện QC:** S05, S09 theo H9 giới hạn từng file, nhưng `manuscript-http.ts` đặt `bodyLimit` cho cả thân (6 lần giới hạn một file cộng 64 KiB). Lô 11 file đều dưới ngưỡng nhận 413 từ Fastify trước khi vào handler.
+- **Sửa:** hai route nhận nội dung file đặt `bodyLimit` bằng trần kỹ thuật của bộ đọc JSON (`buffer.constants.MAX_STRING_LENGTH`). `RevisionsService.commit` đo byte UTF-8 của từng `content` ngay sau khi đọc `Idempotency-Key`, trước khi ghi blob hay mở giao dịch: một file vượt thì cả lần gửi trả `413 payload_too_large` và không ghi gì, đúng thứ tự ở spec S05 (kiểm thay đổi, ghi blob, rồi giao dịch). `main.ts` không còn truyền giới hạn file vào cấu hình HTTP; `BlobStore` vẫn đọc `MANUSCRIPT_MAX_FILE_BYTES` khi tạo app và dừng nếu thiếu.
+- **Test mới:** `app.module.spec.ts › Fastify đọc merge patch và giới hạn từng file, không giới hạn cả lô` chạy qua `createServiceApp` và `configureManuscriptHttp` cho cả `commitManuscriptChanges` và `createRevisionFromManualSubmission`: lô 11 file 200.000 byte (thân lớn hơn ngưỡng cũ) vào tới handler; một file vượt một byte (ký tự hai byte UTF-8) trả 413. `revisions.spec.ts › commit quá cỡ trong lô nhiều file` và `manual-submission.spec.ts › nộp lô nhiều file` kiểm với PostgreSQL và MinIO: lô 11 file 1.024 byte tạo một revision 11 thay đổi; lô có một file 1.025 byte trả 413, revision hiện hành và số blob của tài khoản không đổi.
+- **Kiểm ngược:** đặt tạm `bodyLimit` về công thức cũ thì test Fastify lỗi `expected 413 to be 400` ở route commit, đúng lỗi QC báo. Đã trả mã về bản sửa.
+- **cross-spawn:** PR #184 đã vào `develop`. Merge `origin/develop` vào nhánh; PR không còn đổi `pnpm-workspace.yaml`, `pnpm-lock.yaml` chỉ còn 3 dòng của MinIO.
+
+| Lệnh | Kết quả |
+| --- | --- |
+| `pnpm nx run-many -t lint typecheck build -p @sires/manuscript` | Đạt (sau khi build `@sires/contracts`, `@sires/platform`, `@sires/testing`; `contracts:generate-python` không chạy được trên máy Windows do Smart App Control, nên sinh `--ts-only`) |
+| `pnpm exec vitest run` trong `apps/manuscript` (Docker qua `127.0.0.1:2375`) | **44/44 test trong 11 file đạt** |
+| `node scripts/development/check-tracks.mjs --stdin` trên file của PR so với `origin/develop` | `docs`, `manuscript`, `repo` như các lần trước: DDL và mục database 8.4 theo H6 và PC-09 B3, lockfile của MinIO |
+| `node scripts/docs/add-license.mjs --check` | 0 file thiếu thông báo giấy phép |
+| `node scripts/docs/update-index.mjs --check` | Khớp |
+| `node agent/skills/dev/spec-execution-skill/scripts/check-pid.mjs PID-00053 --result` | Đủ, 0 cảnh báo |
+| `git diff --check` | Đạt |
+| `nx affected` toàn repo | Không chạy lại trên máy; mã đổi chỉ trong `apps/manuscript`, CI của PR chạy lại |
+
+| G | Loại | Mức | Mô tả | Bằng chứng | Đã xử lý |
+| --- | --- | --- | --- | --- | --- |
+| G4 | contradicts | HIGH đã xử lý | Giới hạn tổng thân chặn lô nhiều file dưới ngưỡng, trái H9 và hợp đồng | `manuscript-http.ts`, `revisions.service.ts`; ba test ở trên | Sửa ở lần này |
+| G5 | partial | LOW cần PO | Hợp đồng không giới hạn lô; còn trần kỹ thuật 536.870.888 byte của thân JSON, lô từ 11 file 50 MiB trở lên nhận 413 | `manuscript-http.ts` | Ghi ở `report.md` mục 6 để PO quyết có giới hạn lô trong hợp đồng hay không |
 
 ---
 

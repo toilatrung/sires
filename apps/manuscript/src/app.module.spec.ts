@@ -56,44 +56,89 @@ describe('manuscript AppModule', () => {
     }
   });
 
-  it('Fastify đọc merge patch và áp giới hạn JSON của revision', async () => {
+  it('Fastify đọc merge patch và giới hạn từng file, không giới hạn cả lô (H9, EC28)', async () => {
     const maxFileBytes = 200_000;
+    vi.stubEnv('MANUSCRIPT_MAX_FILE_BYTES', String(maxFileBytes));
     const app = await createServiceApp(AppModule, manifest, { logDestination: { write: () => {} } });
-    configureManuscriptHttp(app, maxFileBytes);
+    configureManuscriptHttp(app);
     try {
       await app.init();
       const accountId = randomUUID();
       const projectId = randomUUID();
-      const signer = deriveDevServiceKeys(seed).signer('gateway');
-      const token = await issueServiceToken(signer, {
-        audience: 'manuscript',
-        accountId,
-        projectId,
-        actor: { type: 'researcher', accountId },
-      });
-      const route = `/projects/${projectId}/manuscript`;
+      const keys = deriveDevServiceKeys(seed);
+      const token = (caller: 'gateway' | 'planning') =>
+        issueServiceToken(keys.signer(caller), {
+          audience: 'manuscript',
+          accountId,
+          projectId,
+          actor: caller === 'gateway' ? { type: 'researcher', accountId } : { type: 'system', component: caller },
+        });
       const fastify = app.getHttpAdapter().getInstance();
-      const headers = { authorization: `Bearer ${token}` };
       const patch = await fastify.inject({
         method: 'PATCH',
-        url: route,
-        headers: { ...headers, 'content-type': 'application/merge-patch+json' },
+        url: `/projects/${projectId}/manuscript`,
+        headers: { authorization: `Bearer ${await token('gateway')}`, 'content-type': 'application/merge-patch+json' },
         payload: JSON.stringify({ compiler: 'lualatex' }),
       });
       expect(patch.statusCode).toBe(400);
       expect(patch.json()).toMatchObject({ code: 'validation_failed', errors: [{ field: 'compiler' }] });
-      const submit = (bytes: number) =>
-        fastify.inject({
-          method: 'POST',
-          url: `${route}/revisions`,
-          headers: { ...headers, 'content-type': 'application/json' },
-          payload: JSON.stringify({
+
+      // Lô 11 file, file nào cũng đúng bằng giới hạn: thân lớn hơn nhiều so với giới hạn một file.
+      const batch = (last: { path: string; content: string }) => [
+        ...Array.from({ length: 10 }, (_, index) => ({
+          path: `sections/part-${index}.tex`,
+          content: 'x'.repeat(maxFileBytes),
+        })),
+        last,
+      ];
+      const routes = [
+        {
+          caller: 'gateway' as const,
+          url: `/projects/${projectId}/manuscript/revisions`,
+          field: 'changes',
+          body: (files: { path: string; content: string }[]) => ({
             baseRevisionId: randomUUID(),
-            changes: [{ path: '../invalid.tex', operation: 'add', content: 'x'.repeat(bytes) }],
+            changes: files.map((file) => ({ ...file, operation: 'add' })),
           }),
-        });
-      expect((await submit(1_100_000)).statusCode).toBe(400);
-      expect((await submit(1_300_000)).statusCode).toBe(413);
+        },
+        {
+          caller: 'planning' as const,
+          url: `/internal/projects/${projectId}/manuscript/manual-submission-revisions`,
+          field: 'files',
+          body: (files: { path: string; content: string }[]) => ({
+            taskId: randomUUID(),
+            submittedBy: { type: 'researcher', accountId },
+            files,
+          }),
+        },
+      ];
+      for (const route of routes) {
+        const send = async (files: { path: string; content: string }[]) => {
+          const payload = JSON.stringify(route.body(files));
+          return {
+            bytes: Buffer.byteLength(payload),
+            response: await fastify.inject({
+              method: 'POST',
+              url: route.url,
+              headers: {
+                authorization: `Bearer ${await token(route.caller)}`,
+                'content-type': 'application/json',
+                'idempotency-key': randomUUID(),
+              },
+              payload,
+            }),
+          };
+        };
+        // Lô hợp lệ về dung lượng vào tới handler: lỗi duy nhất là đường dẫn của file cuối.
+        const reached = await send(batch({ path: '../outside.tex', content: 'x'.repeat(maxFileBytes) }));
+        expect(reached.bytes).toBeGreaterThan(maxFileBytes * 6 + 64 * 1024);
+        expect(reached.response.statusCode, route.url).toBe(400);
+        expect(reached.response.json()).toMatchObject({ errors: [{ field: `${route.field}.10.path` }] });
+        // Một file vượt một byte (ký tự hai byte UTF-8) thì cả lô bị từ chối trước khi ghi.
+        const oversized = await send(batch({ path: 'sections/last.tex', content: `${'đ'.repeat(maxFileBytes / 2)}x` }));
+        expect(oversized.response.statusCode, route.url).toBe(413);
+        expect(oversized.response.json()).toMatchObject({ code: 'payload_too_large' });
+      }
     } finally {
       await app.close();
     }

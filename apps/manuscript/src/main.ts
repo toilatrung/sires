@@ -5,13 +5,12 @@
 import { createServiceApp } from '@sires/platform';
 import { AppModule } from './app.module';
 import { manifest } from './manifest';
-import { loadBlobConfig } from './revisions/blob-store';
 import { configureManuscriptHttp } from './revisions/manuscript-http';
 
 async function bootstrap(): Promise<void> {
-  const { maxBytes } = loadBlobConfig();
+  // BlobStore reads MANUSCRIPT_MAX_FILE_BYTES and the S3 settings while the app is created and fails on a missing one.
   const app = await createServiceApp(AppModule, manifest);
-  configureManuscriptHttp(app, maxBytes);
+  configureManuscriptHttp(app);
   app.enableShutdownHooks();
   await app.listen(Number(process.env.PORT ?? manifest.port), '0.0.0.0');
 }

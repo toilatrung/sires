@@ -104,7 +104,14 @@ export async function startRevisionsTest() {
       if (response.status !== 201) throw new Error(`init returned ${response.status}: ${await response.text()}`);
       return (await response.json()) as { id: string; currentRevisionId: string; rowVersion: number };
     };
-    return { stop, request, project, init, pg, database: DATABASE };
+    const blobCount = async (accountId: string) => {
+      let total = 0;
+      for await (const item of client.listObjectsV2(bucket, `manuscript/acct/${accountId}/blobs/`, true)) {
+        if ((item as { name?: string }).name) total += 1;
+      }
+      return total;
+    };
+    return { stop, request, project, init, blobCount, pg, database: DATABASE };
   } catch (error) {
     await stop();
     throw error;

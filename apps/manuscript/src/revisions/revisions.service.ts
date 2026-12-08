@@ -258,11 +258,17 @@ export class RevisionsService {
 
   async commit(scope: Scope, actor: Researcher, key: string | undefined, changes: Change[], details: RevisionDetails) {
     const manual = details.source === 'manual_submission';
+    const idempotencyKey = parseIdempotencyKey(key);
+    // H9 limits each file, not the request: any file over the limit refuses the whole request before a blob or row is
+    // written, however many files it carries (EC28).
+    for (const change of changes) {
+      if (change.content !== undefined) this.blobs.assertSize(Buffer.byteLength(change.content));
+    }
     const result = await runIdempotent(
       this.database,
       {
         accountId: scope.accountId,
-        key: parseIdempotencyKey(key),
+        key: idempotencyKey,
         operation: manual ? 'createRevisionFromManualSubmission' : 'commitManuscriptChanges',
         body: { projectId: scope.projectId, actor, details, changes },
       },
