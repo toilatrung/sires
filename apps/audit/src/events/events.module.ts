@@ -2,7 +2,7 @@
 // Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
 // SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
 
-import type { IncomingMessage } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { type BeforeApplicationShutdown, Inject, Injectable, type MiddlewareConsumer, Module, type NestModule, type OnApplicationBootstrap } from '@nestjs/common';
 import type { EventConsumer } from '@sires/platform';
 import { AUDIT_MESSAGING_CONFIG, type AuditMessagingConfig, readMessagingConfig } from '../config/messaging';
@@ -34,10 +34,12 @@ export class AuditConsumerLifecycle implements OnApplicationBootstrap, BeforeApp
 
 /**
  * Không operation nào ở đây có body. Bỏ các header mô tả body trước khi Fastify đọc nó: method ghi luôn tới guard rồi
- * nhận 405, thay vì 415 hay 400 vì content-type hoặc JSON (EC20).
+ * nhận 405, thay vì 415 hay 400 vì content-type hoặc JSON (EC20). Giới hạn body của Fastify vì vậy không còn áp dụng:
+ * request có body thì đóng kết nối ngay sau phản hồi, không nhận phần body còn lại.
  */
-function ignoreBody(request: IncomingMessage, _response: unknown, next: () => void): void {
-  for (const header of ['content-type', 'content-length', 'transfer-encoding']) delete request.headers[header];
+function ignoreBody({ headers }: IncomingMessage, response: ServerResponse, next: () => void): void {
+  if (headers['transfer-encoding'] !== undefined || Number(headers['content-length'] ?? 0) > 0) response.setHeader('connection', 'close');
+  for (const header of ['content-type', 'content-length', 'transfer-encoding']) delete headers[header];
   next();
 }
 

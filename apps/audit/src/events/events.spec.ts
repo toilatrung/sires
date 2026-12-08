@@ -10,6 +10,7 @@ import { Test } from '@nestjs/testing';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { connect as connectSocket } from 'node:net';
 import { AppModule } from '../app.module';
 import { AUDIT_DATABASE_CONFIG, readDatabaseConfig } from '../config/database';
 import { AUDIT_MESSAGING_CONFIG, readMessagingConfig } from '../config/messaging';
@@ -215,6 +216,9 @@ describe('nhận', () => {
       ['at', { at: '2026-12-01T10:00:00+18:00' }],
       ['at', { at: '2026-12-01T10:00:00-16:00' }],
       ['at', { at: '0000-01-01T00:00:00Z' }],
+      // Năm tính sau khi đổi sang UTC: 10000 và 1 TCN (QC Lần 2 G3).
+      ['at', { at: '9999-12-31T23:59:59-15:59' }],
+      ['at', { at: '0001-01-01T00:00:00+15:59' }],
     ];
     // Message lỗi được giao lại mãi (EC04 còn mở) và chiếm chỗ trong prefetch 10: mỗi nhóm nhỏ một queue.
     for (let start = 0; start < cases.length; start += 5) {
@@ -236,11 +240,15 @@ describe('nhận', () => {
     const events = [
       auditRecorded({ objectVersion: 2_147_483_647, at: '2026-12-01T10:00:00+15:59' }),
       auditRecorded({ at: '2026-12-01T10:00:00-15:59' }),
-      auditRecorded({ at: '0001-01-02T00:00:00Z' }),
+      auditRecorded({ at: '0001-01-01T00:00:00Z' }),
+      // Quá sáu chữ số thập phân: không làm tròn lên năm 10000.
+      auditRecorded({ at: '9999-12-31T23:59:59.9999999Z' }),
     ];
     for (const event of events) await bus.publish(event);
-    await bus.settled(3);
-    expect(bus.outcomes.map((o) => o.outcome)).toEqual(['applied', 'applied', 'applied']);
+    await bus.settled(4);
+    expect(bus.outcomes.map((o) => o.outcome)).toEqual(['applied', 'applied', 'applied', 'applied']);
+    const years = await pg.query(DATABASE, "SELECT extract(year FROM at AT TIME ZONE 'UTC')::int AS year FROM app.audit_event ORDER BY at");
+    expect(years.map((row) => row.year)).toEqual([1, 2026, 2026, 9999]);
   });
 
   it('dữ liệu không khớp vỏ (EC06)', async () => {
@@ -508,9 +516,49 @@ describe('api', () => {
           expect([response.statusCode, (response.json() as { code: string }).code], `${method} ${url} ${JSON.stringify(headers)} ${payload}`)
             .toEqual([405, 'method_not_allowed']);
         }
+        const streamed = await app.inject({ method, url, headers: { 'transfer-encoding': 'chunked', authorization: `Bearer ${token}` }, payload: '{"a":1}' });
+        expect(streamed.statusCode, `${method} ${url} chunked`).toBe(405);
         const anonymous = await app.inject({ method, url, headers: { 'content-type': 'application/json' }, payload: '{hỏng' });
         expect(anonymous.statusCode).toBe(401);
       }
+    }
+  });
+
+  it('method ghi có body lớn: trả 405 rồi đóng kết nối, không nhận hết body; request không body giữ kết nối (QC Lần 2 G1)', async () => {
+    await app.listen(0, '127.0.0.1');
+    const port = Number(new URL(await app.getUrl()).port);
+    const token = await gatewayToken();
+    /** Gửi đầu request rồi đẩy body tới khi đủ `size` hoặc server đóng; trả phản hồi và số byte đã đi. */
+    const send = (method: string, framing: string, size: number) => new Promise<{ response: string; sent: number; closed: boolean }>((resolve) => {
+      const socket = connectSocket(port, '127.0.0.1');
+      const chunk = Buffer.alloc(64 * 1024, 120);
+      const piece = framing.includes('chunked') ? Buffer.concat([Buffer.from('10000\r\n'), chunk, Buffer.from('\r\n')]) : chunk;
+      let response = '';
+      let queued = 0;
+      let closed = false;
+      const done = () => resolve({ response, sent: socket.bytesWritten - socket.writableLength, closed });
+      const pump = () => {
+        while (!closed && queued < size) { queued += chunk.length; if (!socket.write(piece)) { socket.once('drain', pump); return; } }
+        // Server nhận hết mà không đóng: trả kết quả để ca lỗi ngay, không chờ hết giờ.
+        if (!closed && size > 0) setTimeout(() => { done(); socket.destroy(); }, 1_000);
+      };
+      socket.on('data', (data) => { response += data.toString(); if (size === 0) setTimeout(() => { done(); socket.destroy(); }, 300); });
+      socket.on('error', () => undefined).on('close', () => { closed = true; done(); });
+      socket.write(`${method} ${ME} HTTP/1.1\r\nhost: audit\r\nauthorization: Bearer ${token}\r\n${framing}\r\n`, () => pump());
+    });
+    const size = 200 * 1024 * 1024;
+    for (const framing of [`content-type: application/json\r\ncontent-length: ${size}\r\n`, 'content-type: application/json\r\ntransfer-encoding: chunked\r\n']) {
+      const result = await send('POST', framing, size);
+      expect(result.closed, framing).toBe(true);
+      expect(result.sent, framing).toBeLessThan(20 * 1024 * 1024);
+      // Đóng khi client còn gửi có thể làm client mất phản hồi (RST); có phản hồi thì phải là 405.
+      if (result.response) expect(result.response).toMatch(/^HTTP\/1\.1 405 /);
+    }
+    for (const [method, status] of [['GET', 200], ['DELETE', 405]] as const) {
+      const result = await send(method, '', 0);
+      expect(result.response).toMatch(new RegExp(`^HTTP/1\\.1 ${status} `));
+      expect(result.response.toLowerCase()).not.toContain('connection: close');
+      expect(result.closed).toBe(false);
     }
   });
 

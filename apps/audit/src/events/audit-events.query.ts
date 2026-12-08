@@ -13,7 +13,7 @@ export interface AuditEventPosition {
 }
 
 /** date-time của hợp đồng → UTC, micro giây: PostgreSQL không nhận mọi độ lệch múi giờ mà date-time cho phép. */
-const instant = z.iso.datetime({ offset: true }).transform((value, ctx) => {
+export const instant = z.iso.datetime({ offset: true }).transform((value, ctx) => {
   const micros = (/\.(\d+)/.exec(value)?.[1] ?? '').padEnd(6, '0').slice(0, 6);
   const utc = `${new Date(value).toISOString().slice(0, -4)}${micros}Z`;
   if (!/^\d{4}-/.test(utc) || utc.startsWith('0000')) {

@@ -5,6 +5,7 @@
 import { eventEnvelopeSchema, isUuid, type AuditEvent, type EventEnvelope } from '@sires/platform';
 import { z } from 'zod';
 import type { auditEvent } from '../db/schema';
+import { instant } from './audit-events.query';
 
 /** Giới hạn của DDL: CHECK (length(summary) <= 2000), đếm theo code point. */
 export const SUMMARY_MAX_LENGTH = 2000;
@@ -14,8 +15,8 @@ const id = z.string().refine(isUuid);
 const text = z.string().refine((value) => !value.includes('\0'));
 /** Trường trong jsonb: PostgreSQL từ chối cả surrogate lẻ. */
 const jsonText = text.refine((value) => !/\p{Surrogate}/u.test(value));
-/** timestamptz không có năm 0000 và chỉ nhận độ lệch múi giờ dưới 16 giờ. */
-const instant = z.iso.datetime({ offset: true }).refine((value) => !value.startsWith('0000') && !/[+-](1[6-9]|2\d):?\d\d$/.test(value));
+/** Độ lệch múi giờ dưới 16 giờ như timestamptz; lưu dạng UTC, năm 0001–9999, cùng khoảng mà from, to và cursor nhận. */
+const at = z.string().refine((value) => !/[+-](1[6-9]|2\d):?\d\d$/.test(value)).pipe(instant);
 
 /**
  * `data` của audit.recorded theo AuditEvent của hợp đồng. z.object bỏ trường không khai báo, gồm `category` (audit tự
@@ -38,7 +39,7 @@ const auditEventSchema = z.object({
   model: text.min(1).optional(),
   summary: text.optional(),
   correlationId: text.optional(),
-  at: instant,
+  at,
 }).refine((data) => (data.provider === undefined) === (data.model === undefined), { path: ['model'] }) satisfies z.ZodType<AuditEvent>;
 
 /** Sự kiện không được lưu. Thông báo chỉ có tên trường: platform ghi lỗi của handler ra log (EC09, NFR-OBS-002). */
