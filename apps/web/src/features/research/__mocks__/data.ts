@@ -63,7 +63,7 @@ function meta(now: Date, rowId: string, hours: number, by: ActorRef = researcher
 }
 
 export function buildReferences(now: Date): Schemas['ProjectReferenceSelection'][] {
-  return researchReferences(now).map(({ number, reference }) => ({
+  return researchReferences().map(({ number, reference }) => ({
     ...meta(now, id('assignment', number), 24 * 15),
     referenceId: reference.id,
     reference,

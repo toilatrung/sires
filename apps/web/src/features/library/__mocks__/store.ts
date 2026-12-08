@@ -51,7 +51,7 @@ const clone = <T>(value: T): T => structuredClone(value);
 // usedInProjectCount is readOnly in the contract (server-computed); the mock server computes it.
 const setUsed = (ref: Reference, count: number) => { (ref as { usedInProjectCount?: number }).usedInProjectCount = count; };
 
-export function createLibraryStore(additionalReferences: readonly Reference[] = []) {
+export function createLibraryStore(sharedReferences: readonly Reference[] = []) {
   let scenario: LibraryScenario = {};
   let references = new Map<string, Reference>();
   let results: DiscoveredResult[] = [];
@@ -70,8 +70,8 @@ export function createLibraryStore(additionalReferences: readonly Reference[] = 
       scenario = next;
       references = new Map((next.references ?? demoReferences()).map((row) => [row.id, clone(row)]));
       if (!next.references) {
-        for (const reference of additionalReferences) {
-          if (!references.has(reference.id)) references.set(reference.id, clone(reference));
+        for (const reference of sharedReferences) {
+          references.set(reference.id, clone(reference));
         }
       }
       usage = clone(next.usage ?? demoUsage());
@@ -177,5 +177,5 @@ export function createLibraryStore(additionalReferences: readonly Reference[] = 
   return store;
 }
 
-export const libraryStore = createLibraryStore(isMockMode() ? researchReferences(new Date()).map(({ reference }) => reference) : []);
+export const libraryStore = createLibraryStore(isMockMode() ? researchReferences().map(({ reference }) => reference) : []);
 export type LibraryStore = ReturnType<typeof createLibraryStore>;

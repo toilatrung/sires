@@ -175,3 +175,22 @@ test('Evidence Inspector mở đúng Reference trong Library', async ({ page }, 
   await inspector.getByRole('link', { name: /Survey of Hallucination in Natural Language Generation/ }).first().click();
   await expect(main.getByRole('heading', { name: /Survey of Hallucination in Natural Language Generation/ })).toBeVisible();
 });
+
+test('Evidence và Library trả cùng metadata và trạng thái cho reference dùng chung', async ({ page }) => {
+  const main = await signIn(page, project + '/evidence/5a000000-0000-4000-8000-000000000102');
+  const referenceId = '4e000000-0000-4000-8000-000000000011';
+  const references = await page.evaluate(async (path) => {
+    const response = await fetch(path);
+    if (!response.ok) throw new Error(`listProjectReferences: HTTP ${response.status}`);
+    return response.json();
+  }, '/api/v1' + project + '/references');
+  const selection = (references.items as Array<{ referenceId: string; reference: Record<string, unknown> }>)
+    .find((row) => row.referenceId === referenceId);
+  expect(selection?.reference).toMatchObject({ id: referenceId, approvalStatus: 'Trusted', indexingStatus: 'Indexed' });
+
+  const inspector = main.getByRole('complementary', { name: 'Evidence Inspector' });
+  const response = mockResponse(page, 'getReference');
+  await inspector.getByRole('link', { name: /Large Language Models Can Be Easily Distracted/ }).first().click();
+  await expect(page).toHaveURL(new RegExp(`/library/${referenceId}$`));
+  expect(await (await response).json()).toMatchObject(selection!.reference);
+});

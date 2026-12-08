@@ -6,7 +6,7 @@ import { ACCOUNT_ID, id, libraryReferenceId, researcher } from './ids';
 import type { Schemas } from '../types';
 
 type Reference = Schemas['Reference'];
-const before = (now: Date, hours: number) => new Date(now.getTime() - hours * 3_600_000).toISOString();
+const fixtureDate = '2026-11-07T09:51:00.000Z';
 
 const libraryNumbers = new Map([[101, 1], [102, 11], [103, 4], [104, 2], [105, 6], [108, 3], [111, 5], [112, 7]]);
 
@@ -43,10 +43,10 @@ const papers: Paper[] = [
   { n: 114, authors: ['Kelvin Guu', 'Kenton Lee', 'Zora Tung'], year: 2020, title: 'REALM: Retrieval-Augmented Language Model Pre-Training', venue: 'ICML', approval: 'Trusted', indexing: 'Not Indexed', pages: 12 },
 ];
 
-function reference(now: Date, paper: Paper): Reference {
+function reference(paper: Paper): Reference {
   const refId = researchReferenceId(paper.n);
   return {
-    id: refId, accountId: ACCOUNT_ID, createdAt: before(now, 24 * 20), createdBy: researcher, rowVersion: 1,
+    id: refId, accountId: ACCOUNT_ID, createdAt: fixtureDate, createdBy: researcher, rowVersion: 1,
     metadata: {
       title: paper.title,
       authors: paper.authors.map((name) => ({ name })),
@@ -55,7 +55,7 @@ function reference(now: Date, paper: Paper): Reference {
       publicationType: paper.venue === 'arXiv' ? 'preprint' : 'conference',
       identifiers: { doi: `10.5555/sires.${paper.year}.${paper.n}`, sourceId: `W5${paper.n}`, url: `https://doi.org/10.5555/sires.${paper.year}.${paper.n}` },
       source: 'openalex',
-      retrievedAt: before(now, 24 * 20),
+      retrievedAt: fixtureDate,
     },
     metadataVersion: 1,
     bibtexKey: `${paper.authors[0]!.split(' ').pop()!.toLowerCase()}${paper.year}`,
@@ -67,6 +67,6 @@ function reference(now: Date, paper: Paper): Reference {
   };
 }
 
-export function researchReferences(now: Date) {
-  return papers.map((paper) => ({ number: paper.n, reference: reference(now, paper) }));
+export function researchReferences() {
+  return papers.map((paper) => ({ number: paper.n, reference: reference(paper) }));
 }
