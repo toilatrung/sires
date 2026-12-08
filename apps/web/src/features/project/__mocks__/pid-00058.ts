@@ -82,8 +82,12 @@ export function resetProjectChatMockState(): void {
   state = null;
 }
 
+function projectRow(fixtures: Fixtures, projectId: string): Project | undefined {
+  return mockProjects(fixtures).rows.find((p) => p.id === projectId && !p.deletedAt);
+}
+
 function project(fixtures: Fixtures, projectId: string): Project | undefined {
-  const row = mockProjects(fixtures).rows.find((p) => p.id === projectId && !p.deletedAt);
+  const row = projectRow(fixtures, projectId);
   if (!row) return undefined;
   const s = init(fixtures);
   return s.activeTask.has(projectId) ? { ...row, activeTaskId: s.activeTask.get(projectId) ?? undefined } : structuredClone(row);
@@ -188,10 +192,13 @@ export const overrides: Overrides = {
     return { status: 200 as const, body: project(fixtures, params.projectId)! };
   },
   listContextVersions: ({ params, fixtures }) => {
+    if (!projectRow(fixtures, params.projectId)) return problem(404, 'not_found', 'Không có project');
     const versions = contextVersions(fixtures, params.projectId) ?? [];
     return { status: 200 as const, body: { items: [...versions].reverse(), nextCursor: null } };
   },
   createContextVersion: ({ params, body, fixtures }) => {
+    const row = projectRow(fixtures, params.projectId);
+    if (!row) return problem(404, 'not_found', 'Không có project');
     const versions = contextVersions(fixtures, params.projectId);
     if (!versions) return problem(404, 'not_found', 'Không có project');
     if (!body?.researchQuestion?.trim()) return problem(400, 'validation_failed', 'Thiếu câu hỏi nghiên cứu');
@@ -201,6 +208,10 @@ export const overrides: Overrides = {
     delete input.basedOnVersionId;
     const next = version(params.projectId, (latest?.versionNumber ?? 0) + 1, { ...input, researchQuestion: body.researchQuestion }, 0);
     versions.push(next);
+    row.currentContextVersionId = next.id;
+    row.rowVersion += 1;
+    row.updatedAt = next.createdAt;
+    row.lastActivityAt = next.createdAt;
     return { status: 201 as const, body: next };
   },
   getSharedContext: ({ params, fixtures }) => {

@@ -54,6 +54,24 @@ test('tạo project mẫu và gửi tin trong chat của project mới', async (
   await main.getByRole('button', { name: 'Gửi', exact: true }).click();
   expect((await sent).ok()).toBe(true);
   await expect(main.getByText(message, { exact: true })).toBeVisible();
+
+  const projectId = new URL(page.url()).pathname.split('/')[2];
+  const contextResult = await page.evaluate(async (projectId) => {
+    const path = `/api/v1/projects/${projectId}`;
+    const initial = await fetch(path).then((response) => response.json());
+    const saved = await fetch(`${path}/context-versions`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() },
+      body: JSON.stringify({ basedOnVersionId: initial.currentContextVersionId, researchQuestion: 'Câu hỏi đã cập nhật' }),
+    });
+    const next = await saved.json();
+    const current = await fetch(path).then((response) => response.json());
+    const shared = await fetch(`${path}/shared-context`).then((response) => response.json());
+    return { status: saved.status, nextId: next.id, projectId: current.currentContextVersionId, sharedId: shared.researchContext?.id };
+  }, projectId);
+  expect(contextResult).toMatchObject({ status: 201, nextId: expect.any(String) });
+  expect(contextResult.projectId).toBe(contextResult.nextId);
+  expect(contextResult.sharedId).toBe(contextResult.nextId);
 });
 
 test('Pending Actions trên mobile trả lời prompt có hệ quả', async ({ page }) => {
@@ -193,4 +211,25 @@ test('Evidence và Library trả cùng metadata và trạng thái cho reference 
   await inspector.getByRole('link', { name: /Large Language Models Can Be Easily Distracted/ }).first().click();
   await expect(page).toHaveURL(new RegExp(`/library/${referenceId}$`));
   expect(await (await response).json()).toMatchObject(selection!.reference);
+
+  const revoked = await page.evaluate(async ({ project, referenceId }) => {
+    const response = await fetch(`/api/v1/references/${referenceId}/revoke`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() },
+      body: JSON.stringify({ reason: 'Kiểm thử thu hồi' }),
+    });
+    const { items } = await fetch(`/api/v1${project}/references?status=Removed`).then((res) => res.json());
+    const evidence = await fetch(`/api/v1${project}/evidence/5a000000-0000-4000-8000-000000000102`).then((res) => res.json());
+    const claims = await Promise.all((evidence.linkedClaimIds as string[]).map((id) =>
+      fetch(`/api/v1${project}/claims/${id}`).then((res) => res.json()),
+    ));
+    return { status: response.status, selection: items.find((row: { referenceId: string }) => row.referenceId === referenceId), evidence, claims };
+  }, { project, referenceId });
+  expect(revoked).toMatchObject({
+    status: 200,
+    selection: { status: 'Removed', reference: { approvalStatus: 'Revoked' } },
+    evidence: { status: 'Stale', reference: { approvalStatus: 'Revoked' } },
+  });
+  expect(revoked.claims.length).toBeGreaterThan(0);
+  for (const claim of revoked.claims) expect(claim).toMatchObject({ needsReview: true });
 });
