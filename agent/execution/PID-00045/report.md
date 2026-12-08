@@ -4,7 +4,7 @@
 
 - **Ticket:** [PID-00045](../../../docs/tickets/issues/PID-00045/index.html) · **Luồng:** `audit` · **Giai đoạn:** PH-02
 - **Nhánh:** `audit/pid-00045-audit-events` (từ `origin/develop` `0ac99ed`) · **PR:** chưa mở
-- **Cập nhật:** 07/12/2026
+- **Cập nhật:** 08/12/2026 (Lần 2)
 - **Triển khai:** [implement.md](implement.md) · **Self-QC:** [self-qc.md](self-qc.md)
 
 Lần chạy sau cập nhật trạng thái ở trên và thêm mục `Lần N — dd/mm/yyyy` ở cuối file, không ghi đè.
@@ -80,13 +80,25 @@ const { startRabbitMq } = r('@sires/testing'); const { connect } = r('amqplib');
 })().catch(e=>{console.error(e);process.exit(1)});
 ```
 
+  Số đo của QC (sires-w2, queue không có DLX): 10 message lỗi chiếm hết prefetch; sau 8 giây message hợp lệ đăng sau vẫn chưa được lưu, đã có
+  7.678 lần xử lý lỗi. Vì vậy mức là HIGH: mười sự kiện sai đủ làm audit ngừng nhận sự kiện đúng.
+  Đổi sang `reject` chỉ hết nghẽn khi queue có giới hạn giao lại. Queue classic không có giới hạn (mặc định cục bộ, `RABBITMQ_QUEUE_ARGUMENTS` trống) vẫn
+  giao lại mãi: đo 07/12/2026, `reject` 189 lần trong 4 giây. Môi trường chạy thật cần quorum queue kèm dead-letter (PID-00057).
+
 - **Còn mở 2 — S05 thiếu tên `action`.** Trên `develop` `0ac99ed` không có lời gọi `emitAudit(` nào trong `apps/`. Tìm trong hồ sơ và hợp đồng
   thấy sáu `action`: `plan_version.approved`, `task.activated`, `reference.revoked` (thuộc APR-01, APR-02, APR-04 theo PRD 3.3, xếp theo `apr`);
   `evidence.cross_account_denied` của agent (khớp "hành động agent bị từ chối" → `agent_event`); `evidence.excluded`, `evidence.restored`
   (không khớp rõ mô tả nào, để trống `category`). Chưa thấy `action` cụ thể nào cho `decision` và `change`, trong khi S05 yêu cầu test mẫu mỗi nhóm:
   bảng thật để trống hai nhóm này, cơ chế kiểm bằng bảng thử. Cần PO cho biết ai bổ sung bảng khi service nguồn đặt tên `action`.
+- **Còn mở 3 — U+0000 trong `summary`.** PostgreSQL không lưu được ký tự này nên audit từ chối cả sự kiện. Hồ sơ chỉ nói `summary` quá dài thì cắt (H4),
+  không nói ký tự không lưu được. Cần PO chọn: giữ từ chối (đang làm, mất Audit Event đó), hay bỏ ký tự rồi lưu.
 - **Tài liệu còn lệch:** mô tả `provider`, `model` ở `orchestration.yaml` và `auditRecorded` ở `asyncapi.yaml` vẫn ghi chờ DBQ-21, dù đã đóng (PC-09 B5).
 
+## Lần 2 — 08/12/2026
+
+- Sửa 4 LOW của QC sires-w2 (`9c84287`): từ chối ở schema giá trị PostgreSQL không lưu được; method ghi trả 405 với mọi body; test riêng cho hai lớp cách ly và cho việc dừng consumer. Chi tiết: [self-qc.md](self-qc.md) Lần 2.
+- Thêm vào mục 6: số đo nghẽn của QC, Còn mở 3.
+- Trạng thái không đổi: bị chặn ở dead-letter của EC04, EC06.
 
 ---
 
