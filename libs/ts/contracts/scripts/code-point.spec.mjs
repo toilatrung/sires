@@ -38,6 +38,32 @@ test('accepts offset zero in an empty string', () => {
   assert.throws(() => sliceByCodePoint('', 0, 1), RangeError);
 });
 
+test('never splits a surrogate pair', () => {
+  const source = 'A😀𠀀Z';
+  assert.equal(sliceByCodePoint(source, 0, 1), 'A');
+  assert.equal(sliceByCodePoint(source, 1, 2), '😀');
+  assert.equal(sliceByCodePoint(source, 2, 3), '𠀀');
+  assert.equal(sliceByCodePoint(source, 3, 4), 'Z');
+});
+
+test('counts a lone surrogate as one code point', () => {
+  for (const surrogate of ['\uD800', '\uDC00']) {
+    const source = `A${surrogate}😀Z`;
+    assert.equal(codePointToUtf16Index(source, 2), 2);
+    assert.equal(utf16IndexToCodePoint(source, 2), 2);
+    assert.equal(codePointToUtf16Index(source, 3), 4);
+    assert.equal(utf16IndexToCodePoint(source, 4), 3);
+    assert.equal(sliceByCodePoint(source, 1, 2), surrogate);
+  }
+});
+
+test('keeps the text unnormalized', () => {
+  const nfc = '\u00E9';
+  const nfd = 'e\u0301';
+  assert.equal(sliceByCodePoint(`😀${nfc}Z`, 1, 2), nfc);
+  assert.equal(sliceByCodePoint(`😀${nfd}Z`, 1, 3), nfd);
+});
+
 test('rejects negative, non-integer and unsafe offsets', () => {
   for (const offset of [-1, 0.5, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1, '1', undefined, Symbol()]) {
     assert.throws(() => codePointToUtf16Index(text, offset), RangeError);
