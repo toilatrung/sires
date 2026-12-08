@@ -3,7 +3,7 @@
 **Kết luận:** Chưa đạt — phần "vào dead-letter" của EC04, EC06 chờ sửa `EventConsumer` của platform (G1). Mọi AC đạt ở mức cục bộ.
 
 - **Ticket:** [PID-00045](../../../docs/tickets/issues/PID-00045/index.html) · **Báo cáo:** [report.md](report.md) · **Triển khai:** [implement.md](implement.md)
-- **Cập nhật:** 08/12/2026 (Lần 2, mã ở `9c84287`; mục 1–5 là Lần 1, mã ở `194a22e`)
+- **Cập nhật:** 08/12/2026 (Lần 3, mã ở `1111ac8`; mục 1–5 là Lần 1, mã ở `194a22e`)
 - **Môi trường:** Linux, Node 22.23.3 (repo ghi Node 24 ở `.nvmrc`); PostgreSQL 16 và RabbitMQ 4.4.1 thật qua Testcontainers.
 
 ## 1. Lệnh
@@ -112,6 +112,27 @@ Mỗi đột biến làm đỏ đúng một ca, đã trả lại mã.
 | `pnpm nx run-many -t lint typecheck build test -p @sires/audit --skip-nx-cache` | Thoát 0; test: 80 passed | 2 todo (82) |
 | `node scripts/development/check-tracks.mjs --base 0ac99ed` | `audit, docs, repo`, như Lần 1 |
 | `pnpm nx affected` | Không chạy lại: lần này chỉ đổi `apps/audit/src/events` |
+
+Chưa đạt, như Lần 1: EC04, EC06 phần vào dead-letter (hai `it.todo`).
+
+## Lần 3 — 08/12/2026
+
+Sửa theo QC của sires-w1 trên `60ff43d` (đạt, 4 LOW). Mã ở `1111ac8`; sau đó merge `origin/develop` `bfa1720` (`41d5ad8`).
+
+| Phát hiện | Đã sửa | Test và cách thử |
+| --- | --- | --- |
+| QC-G1 LOW: bỏ `content-length` làm mất giới hạn body, POST 200 MB được nhận hết | Request có body nhận `Connection: close`; server đóng sau phản hồi | `api › method ghi có body lớn…` qua socket thật: đỏ trên mã cũ. Đo 3 lần, `content-length` 200 MB và chunked: client đẩy đi khoảng 2,7 MB (gồm bộ đệm của hệ điều hành) thì kết nối đóng, vẫn nhận 405. GET và DELETE không body giữ kết nối |
+| QC-G2 LOW: không test nào giữ `transfer-encoding` | Thêm ca chunked vào `api › method ghi trả 405 dù body…` | Bỏ `transfer-encoding` khỏi danh sách → đỏ (415) |
+| QC-G3 LOW: năm của `at` kiểm trước khi đổi sang UTC | Đổi sang UTC rồi kiểm năm 0001–9999, lưu giá trị UTC | "9999-12-31T23:59:59-15:59", "0001-01-01T00:00:00+15:59" bị từ chối; "9999-12-31T23:59:59.9999999Z" lưu năm 9999, trước đó PostgreSQL làm tròn thành năm 10000 |
+| QC-G4 LOW: câu hỏi U+0000 cho PO đặt sai chỗ | Sửa "Còn mở 3" ở report.md | — |
+
+| Lệnh (sau merge) | Kết quả |
+| --- | --- |
+| `pnpm nx run-many -t lint typecheck build test -p @sires/audit --skip-nx-cache` | Thoát 0; 5 file, 81 đạt, 2 `todo` |
+| `node scripts/development/check-tracks.mjs --base origin/develop` | Thoát 0: `audit, docs, repo` |
+| `node scripts/docs/update-index.mjs --check`, `git diff --check` | Đạt |
+| `node scripts/docs/add-license.mjs --check` | Thiếu 2 file `.pytest_cache` của `libs/py`, không thuộc ticket |
+| `pnpm nx affected` | Không chạy lại |
 
 Chưa đạt, như Lần 1: EC04, EC06 phần vào dead-letter (hai `it.todo`).
 
