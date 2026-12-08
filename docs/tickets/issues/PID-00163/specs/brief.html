@@ -1,0 +1,65 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Tóm tắt nghiệp vụ đã làm rõ của ticket PID-00163.">
+<title>PID-00163 — Tóm tắt nghiệp vụ | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00163</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00163</p><h1>PID-00163 — Tóm tắt nghiệp vụ (đã làm rõ)</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam-gi">Làm gì</a></li>
+<li><a href="#quy-tac">Quy tắc</a></li>
+<li><a href="#input-da-kiem">Input đã kiểm</a></li>
+<li><a href="#output-phai-tao">Output phải tạo</a></li>
+<li><a href="#thuat-ngu">Thuật ngữ</a></li></ul></details>
+
+<p>Bản tóm tắt theo spec-read-skill, <strong>đã gộp câu trả lời ở mục Làm rõ</strong> của <a href="../index.html#s-5">trang ticket</a>. PID không có spec 7 mục (H3), nên trang này giữ chữ ký hàm và Output. Mỗi dòng dẫn nguồn: mã, đường dẫn#anchor, hoặc <code>H&lt;n&gt;</code>.</p>
+<h2 id="lam-gi">Làm gì</h2>
+<p>Thêm ba hàm thuần TypeScript vào <code>@sires/contracts</code> để mọi luồng TypeScript đổi vị trí <code>charStart</code>, <code>charEnd</code> (đếm theo Unicode code point, PC-07 C7) sang chỉ số chuỗi JavaScript (UTF-16) và ngược lại, và cắt đúng đoạn nguyên văn theo vị trí code point. Nơi dùng đầu tiên là research: PID-00052 S07 cắt quote nguyên văn theo vị trí của <code>verifyQuotes</code>, S08 cắt <code>before</code>, <code>after</code>; sau đó PID-00078. PID không có tác nhân nghiệp vụ, không đổi dữ liệu, API hay sự kiện.</p>
+<h2 id="quy-tac">Quy tắc</h2>
+<ul><li>Vị trí đếm theo Unicode code point, từ 0, như Python đếm chuỗi — PC-07 C7; hợp đồng <code>ClaimAnchor</code> (<code>docs/api-design/components/schemas/artifact.yaml</code>).</li>
+<li>Khoảng cắt nửa mở <code>[start, end)</code> — hợp đồng <code>ClaimAnchor</code> (“Khoảng nửa mở <code>[charStart, charEnd)</code>, đếm từ 0, cùng cách đếm với <code>Evidence.location</code>”).</li>
+<li>Đoạn trả về là nguyên văn: không chuẩn hóa Unicode, không cắt khoảng trắng, không đổi ký tự; không tách đôi cặp surrogate — PID-00163-AC01.</li>
+<li>Vị trí hợp lệ: số nguyên an toàn (<code>Number.isSafeInteger</code>), <code>0 ≤ vị trí ≤ số code point</code> của văn bản (với chỉ số UTF-16: <code>0 ≤ chỉ số ≤ text.length</code> và không nằm giữa cặp surrogate); <code>start ≤ end</code>. Vị trí cuối chuỗi và khoảng rỗng <code>[n, n)</code> hợp lệ — H1.</li>
+<li>Mọi vị trí sai ném <code>RangeError</code>: âm; không phải số nguyên an toàn (số thập phân, <code>NaN</code>, <code>Infinity</code>, lớn hơn <code>Number.MAX_SAFE_INTEGER</code>, giá trị không phải <code>number</code>); vượt số code point hoặc <code>text.length</code>; <code>start &gt; end</code>; chỉ số UTF-16 nằm giữa cặp surrogate. Hàm không kẹp vào biên, không trả <code>null</code>; nơi gọi tự bắt lỗi — H1.</li>
+<li>Surrogate đơn lẻ (không thành cặp) trong văn bản đếm là một code point, như Python — PC-07 C7.</li>
+<li>Hàm thuần: không I/O, không trạng thái, không dependency mới — H2.</li>
+<li>Bất biến provenance, cách ly context không áp dụng trực tiếp: hàm không đọc hay ghi dữ liệu; nơi gọi (PID-00052) giữ quote nguyên văn làm provenance.</li></ul>
+<h2 id="input-da-kiem">Input đã kiểm</h2>
+<ul><li><code>libs/ts/contracts/src/index.ts</code> — có; hiện chỉ có <code>export type * from './generated/index'</code>, ba hàm là export giá trị đầu tiên của package.</li>
+<li><code>libs/ts/contracts/package.json</code> — có; script <code>test</code> là <code>node --test scripts/generate.spec.mjs scripts/check-drift.spec.mjs</code>; không có <code>"type"</code> nên <code>dist/</code> là CommonJS (<code>tsconfig.base.json</code>: <code>module</code> <code>NodeNext</code>).</li>
+<li><code>libs/ts/contracts/src/code-point.ts</code>, <code>libs/ts/contracts/scripts/code-point.spec.mjs</code> — chưa có trên <code>develop</code> (tạo mới).</li>
+<li>Hợp đồng: <code>ClaimAnchor</code> (<code>artifact.yaml</code>), <code>Evidence.location</code> (<code>components/schemas/evidence.yaml</code>), <code>getChunks</code>, <code>verifyQuotes</code> (<code>internal/knowledge.yaml</code>) — có; PID này không đổi hợp đồng.</li>
+<li>Ticket phụ thuộc: PID-00007 (package <code>@sires/contracts</code>) — đã merge.</li>
+<li>Nơi gọi: PID-00052 S07, S08 và PID-00078 (luồng research, <code>apps/research</code> đã khai báo <code>@sires/contracts</code>); web <code>apps/web/src/features/research/locate.ts</code> đang đếm theo UTF-16 (Phải sửa ở nguồn mục 1 trên trang ticket).</li></ul>
+<h2 id="output-phai-tao">Output phải tạo</h2>
+<ul><li>O1 <code>libs/ts/contracts/src/code-point.ts</code> (tạo mới), ba hàm (H2) → S01:
+<ul><li><code>codePointToUtf16Index(text: string, offset: number): number</code> — vị trí code point → chỉ số UTF-16;</li>
+<li><code>utf16IndexToCodePoint(text: string, index: number): number</code> — chỉ số UTF-16 → vị trí code point;</li>
+<li><code>sliceByCodePoint(text: string, start: number, end: number): string</code> — cắt <code>[start, end)</code> theo code point, trả đoạn nguyên văn.</li></ul></li>
+<li>O2 <code>libs/ts/contracts/src/index.ts</code> (có sẵn) — thêm export ba hàm, giữ <code>export type *</code> → S01.</li>
+<li>O3 <code>libs/ts/contracts/scripts/code-point.spec.mjs</code> (tạo mới) — test <code>node:test</code> theo <a href="acceptance.html">acceptance.html</a> và <a href="scope.html#edge-case">EC01–EC10</a> → S01.</li>
+<li>O4 <code>libs/ts/contracts/package.json</code> (có sẵn) — thêm <code>scripts/code-point.spec.mjs</code> vào script <code>test</code> → S01.</li></ul>
+<h2 id="thuat-ngu">Thuật ngữ</h2>
+<ul><li>code point = một ký tự Unicode (U+0000–U+10FFFF); <code>len()</code> của Python đếm theo đơn vị này.</li>
+<li>chỉ số UTF-16 (code unit) = đơn vị của <code>string.length</code>, <code>String.prototype.slice</code> trong JavaScript.</li>
+<li>cặp surrogate = hai code unit biểu diễn một code point ngoài BMP (lớn hơn U+FFFF), ví dụ emoji 😀 (U+1F600), chữ Hán mở rộng 𠀀 (U+20000).</li>
+<li><code>charStart</code>, <code>charEnd</code> = vị trí trong <code>Evidence.location</code>, <code>ClaimAnchor</code> và kết quả <code>verifyQuotes</code>.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00163</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00163 · Tóm tắt nghiệp vụ · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>
