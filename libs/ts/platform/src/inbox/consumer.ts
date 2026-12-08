@@ -19,13 +19,13 @@ import { createLogger } from '../logging/logger';
 import { eventEnvelopeSchema, topicMatches, type EventEnvelope } from '../outbox/envelope';
 import { EVENTS_EXCHANGE } from '../outbox/outbox';
 import type { TenantDatabase, TenantTransaction } from '../tenancy/transaction';
-import { isInfrastructureOutage, OutageWait } from './transient';
+import { isInfrastructureOutage, OutageWait, type InboxStep } from './transient';
 
 // Shared event consumer with an idempotent inbox (PID-00002 S02, database 9.3, H1): one queue `<service>.events`
 // bound to the routing keys of the registered handlers; each message runs in one `_system` transaction that first
 // inserts (consumer, event_id) into app.inbox — already there means a duplicate and the handlers do not run — then
 // runs the handlers; ack after commit, after rollback the message goes back to the queue (EC07), in one of two ways.
-// An error of the handler: reject, at once. A quorum queue counts it towards `x-delivery-limit`, so a message that
+// An error of the handler or of the message: reject, at once. A quorum queue counts it towards `x-delivery-limit`, so a message that
 // always fails ends in the dead-letter. An outage of the infrastructure (./transient): wait, then nack, which is not
 // counted (both measured on RabbitMQ 4.4.1), so good messages outlive the outage. Losing the AMQP connection with the
 // message unacked is also counted, by the broker. A message that is not an
@@ -373,6 +373,7 @@ export class EventConsumer {
     if (handlers.length === 0) return 'unhandled';
 
     return runWithLogContext({ accountId: event.accountId, ...(event.projectId ? { projectId: event.projectId } : {}) }, async () => {
+      let step: InboxStep = { at: 'inbox' };
       try {
         return await this.options.db.transaction(async (tx) => {
           const inserted = await tx.execute(sql`
@@ -382,11 +383,18 @@ export class EventConsumer {
             RETURNING event_id`);
           if (inserted.rows.length === 0) return 'duplicate' as const;
           const delivery = { routingKey, redelivered: message.fields.redelivered };
-          for (const handler of handlers) await handler.handle(event, tx, delivery);
+          step = { at: 'handler' };
+          try {
+            for (const handler of handlers) await handler.handle(event, tx, delivery);
+          } catch (error) {
+            step = { at: 'handler', failure: { error } };
+            throw error;
+          }
+          step = { at: 'commit' };
           return 'applied' as const;
         });
       } catch (error) {
-        if (isInfrastructureOutage(error)) {
+        if (isInfrastructureOutage(error, step)) {
           this.logger.warn({ message_id: event.id, routing_key: routingKey, err: error }, 'consumer: hạ tầng gián đoạn, chờ rồi giao lại');
           return 'deferred';
         }

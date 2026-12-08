@@ -370,8 +370,15 @@ describe('consumer có inbox và helper replica trên PostgreSQL và RabbitMQ th
           upstream.destroy();
         });
       }
+      // The server commits, the client never knows.
+      client.on('data', (data) => {
+        if (!dropCommitReply || !data.includes('commit')) return;
+        dropCommitReply = false;
+        upstream.prependOnceListener('data', () => client.destroy());
+      });
       client.pipe(upstream).pipe(client);
     };
+    let dropCommitReply = false;
     let server = createServer(accept);
     const listen = (port: number) => new Promise<void>((resolve) => server.listen(port, '127.0.0.1', resolve));
     await listen(0);
@@ -390,6 +397,9 @@ describe('consumer có inbox và helper replica trên PostgreSQL và RabbitMQ th
     return {
       db: drizzle(pool),
       cut,
+      loseNextCommitReply: () => {
+        dropCommitReply = true;
+      },
       restore: async () => {
         server = createServer(accept);
         await listen(port);
@@ -436,6 +446,171 @@ describe('consumer có inbox và helper replica trên PostgreSQL và RabbitMQ th
     } finally {
       await consumer.stop();
       await database.close();
+      await dead.close();
+    }
+  });
+
+  it('lỗi trước khi handler chạy là hạ tầng, bất kể mã: không bị đếm vào x-delivery-limit (QC Lần 7 G1, G4)', async () => {
+    const mute = createServer((socket) => socket.on('error', () => undefined));
+    await new Promise<void>((resolve) => mute.listen(0, '127.0.0.1', resolve));
+    const url = (change: (value: URL) => void) => {
+      const value = new URL(stack.database.systemUrl);
+      change(value);
+      return value.href;
+    };
+    const cases = {
+      readonly: { pool: { connectionString: url(() => undefined), options: '-c default_transaction_read_only=on' }, cause: /read-only transaction/ },
+      password: { pool: { connectionString: url((value) => { value.password = 'sai'; }) }, cause: /password authentication failed/ },
+      dns: { pool: { connectionString: url((value) => { value.hostname = 'khong-co.invalid'; }) }, cause: /ENOTFOUND|EAI_AGAIN/ },
+      exhausted: { pool: { connectionString: url(() => undefined), max: 1, connectionTimeoutMillis: 100 }, cause: /timeout exceeded when trying to connect/ },
+      mute: {
+        pool: { connectionString: url((value) => { value.hostname = '127.0.0.1'; value.port = String((mute.address() as { port: number }).port); }), connectionTimeoutMillis: 100 },
+        cause: /Connection terminated due to connection timeout|timeout exceeded when trying to connect/,
+      },
+    };
+    const running = await Promise.all(Object.entries(cases).map(async ([name, { pool: config, cause }]) => {
+      const dead = await recordQueue(stack.rabbit.amqpUrl, { queue: `${name}.dead` });
+      const pool = new Pool(config);
+      pool.on('error', () => undefined);
+      const held = name === 'exhausted' ? await pool.connect() : undefined;
+      const { handler, attempts } = failingHandler(() => false);
+      const results: ConsumeOutcome[] = [];
+      const logs: LogEntry[] = [];
+      const consumer = await startConsumer(name, {
+        db: drizzle(pool), handlers: [handler], queueArguments: quorum(`${name}.dead`, 2), logger: recordingLogger(logs), onOutcome: (outcome) => results.push(outcome),
+      });
+      return { name, cause, dead, pool, held, attempts, results, logs, consumer };
+    }));
+    try {
+      publishEvent(projectEvent());
+      // More returns than the limit of 2 allows.
+      await waitUntil(() => running.every(({ results, dead }) => results.length >= 4 || dead.messages.length > 0), 'four outcomes of each consumer');
+      for (const { name, cause, dead, attempts, results, logs } of running) {
+        expect(new Set(results), name).toEqual(new Set(['deferred']));
+        expect(dead.messages, name).toHaveLength(0);
+        expect(attempts.size, name).toBe(0);
+        const error = logs[0].fields['err'] as Error;
+        expect(`${error.message} ${String(error.cause)}`, name).toMatch(cause);
+      }
+    } finally {
+      await Promise.all(running.map(async ({ consumer, held, pool, dead }) => {
+        await consumer.stop();
+        held?.release();
+        await pool.end();
+        await dead.close();
+      }));
+      mute.close();
+    }
+  });
+
+  it('app.inbox từ chối dữ liệu của message: vào dead-letter, không chờ mãi (QC Lần 7 G1)', async () => {
+    const dead = await recordQueue(stack.rabbit.amqpUrl, { queue: 'refused.dead' });
+    const results: ConsumeOutcome[] = [];
+    const { handler, attempts } = failingHandler(() => false);
+    const consumer = await startConsumer('refused', { handlers: [handler], queueArguments: quorum('refused.dead', 2), onOutcome: (outcome) => results.push(outcome) });
+    try {
+      // The envelope is valid; the routing key, stored in app.inbox, has a character PostgreSQL refuses (22021).
+      const event = projectEvent();
+      publish(`project.lifecycle_changed.${String.fromCharCode(0)}`, event, event.id);
+      await dead.waitFor(1);
+      expect(results).toEqual(['failed', 'failed', 'failed']);
+      expect(attempts.size).toBe(0);
+    } finally {
+      await consumer.stop();
+      await dead.close();
+    }
+  });
+
+  it('handler gọi HTTP bị từ chối kết nối: vào dead-letter, message khác vẫn được áp (QC Lần 7 G2)', async () => {
+    const dead = await recordQueue(stack.rabbit.amqpUrl, { queue: 'http.dead' });
+    const closed = await new Promise<number>((resolve) => {
+      const probe = createServer().listen(0, '127.0.0.1', () => {
+        const { port } = probe.address() as { port: number };
+        probe.close(() => resolve(port));
+      });
+    });
+    const bad = Array.from({ length: 10 }, () => projectEvent());
+    const badIds = new Set(bad.map((event) => event.id));
+    const { handler } = failingHandler(async (event) => {
+      if (badIds.has(event.id)) await fetch(`http://127.0.0.1:${closed}/`);
+      return false;
+    });
+    const results: { outcome: ConsumeOutcome; id: string | undefined }[] = [];
+    const consumer = await startConsumer('http', { handlers: [handler], queueArguments: quorum('http.dead', 2), onOutcome: (outcome, id) => results.push({ outcome, id }) });
+    try {
+      const good = projectEvent();
+      [...bad, good].forEach((event) => publishEvent(event));
+      await waitUntil(() => results.some(({ id, outcome }) => id === good.id && outcome === 'applied'), 'good event applied', 5_000);
+      await dead.waitFor(10);
+      expect(new Set(dead.messages.map((message) => message.properties.messageId))).toEqual(badIds);
+      expect(results.filter(({ outcome }) => outcome === 'deferred')).toEqual([]);
+    } finally {
+      await consumer.stop();
+      await dead.close();
+    }
+  });
+
+  it('mất kết nối database lúc handler chạy hay lúc COMMIT: giao lại không bị đếm, áp đúng một lần (QC Lần 7 G2, G4)', async () => {
+    const database = await databaseBehindProxy();
+    const dead = await recordQueue(stack.rabbit.amqpUrl, { queue: 'lost.dead' });
+    const kinds = new Map<string, 'query' | 'idle' | 'commit'>();
+    const handler: EventHandler = {
+      routingKeys: ['project.lifecycle_changed.*'],
+      handle: async (event, tx) => {
+        await tx.execute(sql`INSERT INTO app.note (id, account_id, body) VALUES (${uuidv7()}, ${event.accountId}, ${event.id})`);
+        const kind = kinds.get(event.id);
+        kinds.delete(event.id);
+        if (kind === 'query') await tx.execute(sql`SELECT pg_terminate_backend(pg_backend_pid())`);
+        if (kind === 'idle') {
+          const { rows } = await tx.execute<{ pid: number }>(sql`SELECT pg_backend_pid() AS pid`);
+          await stack.database.admin('SELECT pg_terminate_backend($1)', [rows[0].pid]);
+          await settle(200);
+          // An error that hides the one of the database.
+          await tx.execute(sql`SELECT 1`).catch(() => { throw new Error('không lưu được'); });
+        }
+        if (kind === 'commit') database.loseNextCommitReply();
+      },
+    };
+    const results: ConsumeOutcome[] = [];
+    // A limit of 0: the first counted return goes to the dead-letter.
+    const consumer = await startConsumer('lost', { db: database.db, handlers: [handler], prefetch: 1, queueArguments: quorum('lost.dead', 0), onOutcome: (outcome) => results.push(outcome) });
+    try {
+      for (const [kind, last] of [['query', 'applied'], ['idle', 'applied'], ['commit', 'duplicate']] as const) {
+        results.length = 0;
+        const event = projectEvent();
+        kinds.set(event.id, kind);
+        publishEvent(event);
+        await waitUntil(() => results.length >= 2 || dead.messages.length > 0, `${kind}: two outcomes`, 10_000);
+        expect(results, kind).toEqual(['deferred', last]);
+        expect(await notesFor(event.id), kind).toBe(1);
+      }
+      expect(dead.messages).toHaveLength(0);
+    } finally {
+      await consumer.stop();
+      await database.close();
+      await dead.close();
+    }
+  });
+
+  it('COMMIT bị từ chối vì ràng buộc DEFERRED: lỗi của handler, vào dead-letter (QC Lần 7 G2)', async () => {
+    await stack.database.admin(`
+      CREATE TABLE app.deferred_check (id uuid PRIMARY KEY, note_id uuid REFERENCES app.note (id) DEFERRABLE INITIALLY DEFERRED);
+      GRANT INSERT ON app.deferred_check TO sires_test_system;`);
+    const dead = await recordQueue(stack.rabbit.amqpUrl, { queue: 'commit.dead' });
+    const results: ConsumeOutcome[] = [];
+    const handler: EventHandler = {
+      routingKeys: ['project.lifecycle_changed.*'],
+      handle: async (_event, tx) => {
+        await tx.execute(sql`INSERT INTO app.deferred_check (id, note_id) VALUES (${uuidv7()}, ${uuidv7()})`);
+      },
+    };
+    const consumer = await startConsumer('commit', { handlers: [handler], queueArguments: quorum('commit.dead', 2), onOutcome: (outcome) => results.push(outcome) });
+    try {
+      publishEvent(projectEvent());
+      await dead.waitFor(1);
+      expect(results).toEqual(['failed', 'failed', 'failed']);
+    } finally {
+      await consumer.stop();
       await dead.close();
     }
   });

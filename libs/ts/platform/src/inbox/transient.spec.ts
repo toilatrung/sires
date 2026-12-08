@@ -6,39 +6,29 @@ import { DrizzleQueryError } from 'drizzle-orm/errors';
 import { describe, expect, it } from 'vitest';
 import { isInfrastructureOutage, OutageWait } from './transient';
 
-const coded = (code: string, severity?: string) => Object.assign(new Error('x'), { code, severity });
-const wrapped = (cause: Error) => new DrizzleQueryError('insert into app.inbox', [], cause);
+// The errors of pg, pg-pool and Drizzle themselves are tested in inbox.spec.ts, on PostgreSQL.
+const server = (code: string) => new DrizzleQueryError('query', [], Object.assign(new Error('x'), { code, severity: 'ERROR' }));
+const network = (code: string) => new DrizzleQueryError('query', [], Object.assign(new Error('x'), { code }));
 
-describe('lỗi hạ tầng tạm thời của consumer (PID-00002 Lần 7)', () => {
-  it.each(['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EPIPE', 'EHOSTUNREACH', 'ENETUNREACH', 'EAI_AGAIN', '08000', '08003', '08006', '57P01', '57P02', '57P03', '53300'])(
-    '%s là tạm thời, cả khi Drizzle bọc', (code) => {
-      expect(isInfrastructureOutage(coded(code))).toBe(true);
-      expect(isInfrastructureOutage(wrapped(coded(code)))).toBe(true);
-      expect(isInfrastructureOutage(new Error('handler', { cause: wrapped(coded(code)) }))).toBe(true);
-    });
-
-  it.each([
-    'Connection terminated unexpectedly',
-    'Connection terminated due to connection timeout',
-    'Client has encountered a connection error and is not queryable',
-    'timeout exceeded when trying to connect',
-  ])('lỗi không mã của pg: %s', (message) => {
-    expect(isInfrastructureOutage(wrapped(new Error(message)))).toBe(true);
+describe('chỗ lỗi của giao dịch inbox (PID-00002 Lần 8)', () => {
+  it('trước handler: hạ tầng, trừ khi PostgreSQL từ chối dữ liệu của message', () => {
+    for (const error of [server('25006'), server('28000'), server('42P01'), network('ENOTFOUND'), network('EPIPE'), new Error('x'), undefined]) {
+      expect(isInfrastructureOutage(error, { at: 'inbox' })).toBe(true);
+    }
+    for (const code of ['22021', '22P02', '23514']) expect(isInfrastructureOutage(server(code), { at: 'inbox' })).toBe(false);
   });
 
-  it.each(['40001', '40P01', '23505', '22P05', '42501', '57014', 'ENOENT', 'ENOTFOUND'])('%s là lỗi của handler', (code) => {
-    expect(isInfrastructureOutage(wrapped(coded(code)))).toBe(false);
+  it('trong handler: lỗi của handler khi rollback được, dù là lỗi mạng hay 40P01; lỗi khác là của rollback', () => {
+    for (const error of [network('ECONNREFUSED'), server('40P01'), server('40001'), new Error('x'), undefined]) {
+      expect(isInfrastructureOutage(error, { at: 'handler', failure: { error } })).toBe(false);
+      expect(isInfrastructureOutage(new Error('rollback'), { at: 'handler', failure: { error } })).toBe(true);
+    }
   });
 
-  it('08P01: sai số tham số (ERROR) là lỗi của handler, kết nối bị đóng (FATAL) là tạm thời', () => {
-    expect(isInfrastructureOutage(coded('08P01', 'ERROR'))).toBe(false);
-    expect(isInfrastructureOutage(coded('08P01', 'FATAL'))).toBe(true);
-  });
-
-  it('lỗi không nhận diện được là lỗi của handler; chuỗi cause vòng không treo', () => {
-    const cycle = new Error('a');
-    cycle.cause = new Error('b', { cause: cycle });
-    for (const error of [new Error('connection'), cycle, 'ECONNREFUSED', undefined, null]) expect(isInfrastructureOutage(error)).toBe(false);
+  it('lúc COMMIT: server từ chối là lỗi của handler, không có câu trả lời là hạ tầng', () => {
+    for (const code of ['23503', '40001']) expect(isInfrastructureOutage(server(code), { at: 'commit' })).toBe(false);
+    // EPIPE has the shape of a SQLSTATE.
+    for (const error of [network('EPIPE'), network('ECONNRESET'), new Error('x')]) expect(isInfrastructureOutage(error, { at: 'commit' })).toBe(true);
   });
 
   it('khoảng chờ tăng theo thời gian gián đoạn tới trần, về mức đầu khi có message qua được', () => {

@@ -2,46 +2,37 @@
 // Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
 // SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
 
-// Which errors of a handler are an outage of the infrastructure, and how long to wait for it. An error not listed here
-// is an error of the handler: it counts towards the delivery limit, so no message is retried forever by mistake.
+// Whose fault is a failed inbox transaction: the infrastructure, then the consumer waits and the delivery is not
+// counted, or the message and its handler, then it counts towards the delivery limit. Decided by where it failed, not by
+// a list of codes, which would miss some (read-only database, refused login, unknown host).
 
 /** First and longest wait before a message is returned to the queue during an outage. */
 const FIRST_WAIT_MS = 500;
 const LONGEST_WAIT_MS = 10_000;
 
-/** Network errors of Node. */
-const NETWORK_CODES = new Set(['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EPIPE', 'EHOSTUNREACH', 'ENETUNREACH', 'EAI_AGAIN']);
+/** The steps of the inbox transaction; `failure` is what the handler threw. */
+export type InboxStep = { at: 'inbox' } | { at: 'handler'; failure?: { error: unknown } } | { at: 'commit' };
 
 /**
- * SQLSTATE of a server that stops, starts or has no connection left; class 08 (connection) is tested apart. Not here,
- * though a retry may help: 40001, which app.tg_row_version also raises for a wrong row_version, the same at each
- * delivery, and 40P01, where a handler that always deadlocks must end in the dead-letter. Both are redelivered at once.
+ * - `inbox` (connection, BEGIN, insert into app.inbox): the infrastructure, unless PostgreSQL refuses the values of the
+ *   message (class 22 data, 23 constraint), which it would do at each delivery.
+ * - `handler`: Drizzle then rolls back on the same connection. When that works the database is there, and the error
+ *   thrown is the one of the handler, its own network errors (HTTP) and deadlocks (40P01) included. When it fails the
+ *   connection is lost, and the error thrown is the one of the rollback. A handler idle longer than
+ *   `idle_in_transaction_session_timeout` also loses its connection: it is then retried without a limit.
+ * - `commit`: refused by the server (SQLSTATE: deferred constraint, 40001), the fault of the handler. Without an answer
+ *   the connection is lost and the transaction may be committed: redelivered, the inbox drops it if it was.
  */
-const SERVER_CODES = new Set(['57P01', '57P02', '57P03', '53300']);
+export function isInfrastructureOutage(error: unknown, step: InboxStep): boolean {
+  if (step.at === 'handler') return !step.failure || step.failure.error !== error;
+  const state = sqlState(error);
+  return step.at === 'inbox' ? !/^2[23]/.test(state ?? '') : state === undefined;
+}
 
-/** Errors of pg and pg-pool for a lost or unavailable connection: they have no code. */
-const PG_MESSAGES = new Set([
-  'Connection terminated unexpectedly',
-  'Connection terminated due to connection timeout',
-  'Client has encountered a connection error and is not queryable',
-  'timeout exceeded when trying to connect',
-]);
-
-/** True when the error, or one it wraps in `cause` (Drizzle wraps those of pg), is an outage of the infrastructure. */
-export function isInfrastructureOutage(error: unknown): boolean {
-  let current = error;
-  // Bounded: a chain of causes may be a cycle.
-  for (let depth = 0; depth < 10 && current instanceof Error; depth += 1) {
-    const { code, severity } = current as { code?: unknown; severity?: unknown };
-    if (typeof code === 'string') {
-      if (NETWORK_CODES.has(code) || SERVER_CODES.has(code)) return true;
-      // 08P01 is also a query with the wrong number of parameters (ERROR); only FATAL closes the connection.
-      if (/^08[0-9A-Z]{3}$/.test(code) && (code !== '08P01' || severity === 'FATAL')) return true;
-    }
-    if (PG_MESSAGES.has(current.message)) return true;
-    current = current.cause;
-  }
-  return false;
+/** SQLSTATE of an error sent by PostgreSQL (it has a severity, network errors do not), also when Drizzle wraps it. */
+function sqlState(error: unknown): string | undefined {
+  const { code, severity } = ((error instanceof Error && error.cause) || error || {}) as { code?: unknown; severity?: unknown };
+  return typeof code === 'string' && typeof severity === 'string' ? code : undefined;
 }
 
 /** The wait of one consumer: as long as the outage has lasted, so it doubles at each round whatever the prefetch. */
