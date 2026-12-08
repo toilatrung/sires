@@ -1,9 +1,9 @@
 # PID-00002 — Self-QC của Dev
 
-**Kết luận:** Đạt, còn một tác dụng phụ chờ T1xNTH quyết (Lần 6, 08/12/2026): message lỗi vào dead-letter khi hết số lần giao; nhánh `platform/event-consumer-dead-letter`, chưa push
+**Kết luận:** Đạt, còn một tác dụng phụ chờ T1xNTH quyết (Lần 7, 08/12/2026): message lỗi vào dead-letter khi hết số lần giao, database gián đoạn không đẩy message tốt vào đó; nhánh `platform/event-consumer-dead-letter`, chưa push
 
 - **Ticket:** [PID-00002](../../../docs/tickets/issues/PID-00002/index.html) · **Báo cáo:** [report.md](report.md) · **Triển khai:** [implement.md](implement.md)
-- **Cập nhật:** 08/12/2026 (Lần 6: `reject` thay `nack` khi handler lỗi); 25/11/2026 (Lần 5: `stop()` hủy lần kết nối đang dở, `start()` chờ `stop()` đang chạy, theo PC-05 P25, P36; bổ sung test sau QC sires-w3)
+- **Cập nhật:** 08/12/2026 (Lần 7: phân biệt lỗi hạ tầng tạm thời; Lần 6: `reject` thay `nack` khi handler lỗi); 25/11/2026 (Lần 5: `stop()` hủy lần kết nối đang dở, `start()` chờ `stop()` đang chạy, theo PC-05 P25, P36; bổ sung test sau QC sires-w3)
 
 Chỉ ghi kết quả thật của lệnh đã chạy. Không chạy được thì ghi “không chạy — lý do”. Test lỗi là lỗi, không ghi “đạt”. Lần chạy sau cập nhật kết luận và thêm mục `Lần N — dd/mm/yyyy` ở cuối file, không ghi đè.
 
@@ -308,6 +308,51 @@ Số lần giao của các ca không dừng chỉ cho biết message còn đư�
 | L6-G1 | MEDIUM | Quorum queue thiếu dead-letter: message lỗi mất khi hết số lần giao; trước đây ở lại queue. Chưa thấy cấu hình quorum nào trong `apps`, `infra`, `libs` ở `bfa1720` | Đã ghi ở README và `queueArguments`; mã không chặn. Chờ T1xNTH quyết có nhận không |
 | L6-G2 | MEDIUM | Giao lại không có khoảng chờ: lỗi tạm thời có thể dùng hết giới hạn và đẩy sự kiện tốt vào dead-letter. Suy từ 1025 lần giao trong khoảng 5 giây, chưa đo với database gián đoạn | Không thêm cơ chế chờ; đề xuất cho PID-00057 ở [report.md](report.md) Lần 6 |
 | L6-G3 | — | Consumer Python (`messaging.py`) cũng gọi `nack(requeue=True)`, có thể cùng lỗi | Chưa đo, ngoài phạm vi lần này |
+
+## Lần 7 — 08/12/2026
+
+QC của sires-w1 trên `6587f04` chưa đạt: 1 HIGH, 2 LOW. Mã sửa ở `8dfa44e`, cùng nhánh, chưa push.
+
+**HIGH:** database ngắt ngắn thì message tốt vào dead-letter, vì giao lại không chờ nên hết lượt rất nhanh. Số đo của w1 (quorum, DLX, 100 message tốt): ngắt 1 giây, giới hạn 20 → 60 vào dead-letter; 3 giây → cả 100; 3 giây, giới hạn 200 → 20; bản `nack` cũ → 0.
+
+**Sửa** (`inbox/transient.ts`, `inbox/consumer.ts`):
+
+- Lỗi hạ tầng tạm thời → chờ rồi `nack`, không bị đếm; outcome mới `deferred`, log `warn`. Xét cả chuỗi `cause`. Gồm: lỗi mạng của Node; SQLSTATE lớp 08, 57P01–57P03, 53300; bốn lỗi không có mã của `pg`, `pg-pool`, so đúng nguyên văn thông báo.
+- Khoảng chờ bằng thời gian đã gián đoạn, từ 500 ms tới 10 s; `stop()` cắt chờ sau khi hủy consumer.
+- Lỗi khác, gồm lỗi không nhận diện được → `reject` như Lần 6.
+
+| Mã xét riêng | Chọn | Lý do |
+| --- | --- | --- |
+| 40001 | Lỗi của handler | `app.tg_row_version` (00-common.sql) ném mã này khi handler ghi sai `row_version`; lỗi đó lặp lại ở mọi lần giao, coi là tạm thời thì lặp mãi. Xung đột thật vẫn được giao lại ngay, trong giới hạn |
+| 40P01 | Lỗi của handler | Giao lại ngay thường đủ; handler luôn deadlock phải vào dead-letter |
+| 08P01 | Tạm thời chỉ khi `severity` là FATAL | ERROR là câu lệnh sai số tham số, tức lỗi của mã |
+| ENOTFOUND | Lỗi của handler | Có thể do tên host sai, không tự hết |
+
+| Test | Trước sửa (`6587f04`) | Sau sửa |
+| --- | --- | --- |
+| `inbox.spec.ts › database đứt kết nối 3 giây…`: proxy TCP, 100 message tốt | Đỏ, giới hạn 20: 89 vào dead-letter | Đạt với giới hạn 2, chặt hơn: 0 vào dead-letter, mỗi message áp đúng một lần. Thử thêm ngắt 15 giây: đạt |
+| `› stop() lúc đang chờ database…` | Đỏ: 63 dòng log trong 3 giây | Đạt: `stop()` dưới 500 ms, 3 message về queue, `start()` lại áp đủ |
+| `› handler luôn lỗi…` | Đạt | Đạt: 3 lần giao rồi vào dead-letter |
+| `transient.spec.ts`: phân loại, lỗi Drizzle bọc, khoảng chờ | — | Đạt 29/29 |
+
+Đột biến, mỗi cái làm đỏ một ca, đã trả lại: `deferred` dùng `reject`; bỏ khoảng chờ; `stop()` không cắt chờ; `start()` không tạo lại tín hiệu dừng; coi mọi lỗi là tạm thời. Ba ca tích hợp trên chạy lặp 3 lần đều đạt.
+
+**2 LOW:** sửa chú thích "only reject counts" (mất kết nối AMQP khi chưa ack cũng bị đếm, theo w1) và câu về giới hạn thấp ở README, `queueArguments`.
+
+| Lệnh | Kết quả |
+| --- | --- |
+| `pnpm nx run-many -t lint typecheck build test -p @sires/platform @sires/sample-service --skip-nx-cache` | Lần đầu thoát 1: `local-timeouts.spec.ts` chặn `60_000` thừa ở hai ca mới. Bỏ đi, chạy lại thoát 0: platform 24 file, 213/213; sample-service 15/15 |
+| `pnpm nx affected -t lint typecheck test build --base=origin/develop` | Thoát 0, 12 project |
+| `check-drift.mjs`, `git diff --check` | Đạt |
+| `check-tracks.mjs --base origin/develop` | Thoát 0: `platform, repo` (sau commit mã) |
+| `add-license.mjs --check` | Như Lần 6: 3 file `.mypy_cache/.gitignore` không nằm trong git |
+
+L6-G2 đã xử lý cho lỗi hạ tầng. L6-G1 (chờ T1xNTH), L6-G3 (Python) giữ nguyên. Phát hiện thêm, có từ trước, ngoài phạm vi:
+
+| G | Mức | Mô tả | Bằng chứng |
+| --- | --- | --- | --- |
+| L7-G1 | HIGH | Chưa thấy service nào gắn listener `error` cho pool `pg` (tìm trong `apps/*/src`: audit, gateway, planning, workspace). Mất kết nối database khi đó dừng cả tiến trình, consumer không kịp chờ; message chưa ack bị broker đếm | Script riêng, `pg` 8.23.1, `pg_terminate_backend`: pool rảnh và client trong giao dịch đều `Unhandled 'error' event`, thoát 1. Chưa thử trên service thật. Đã ghi yêu cầu ở README |
+| L7-G2 | MEDIUM | Drizzle 0.45.4 không trả client về pool khi `begin` lỗi: mỗi lần mất một chỗ, hết chỗ thì giao dịch treo | Script riêng, pool `max` 1, đứt kết nối ngay trước `begin`: lần sau treo quá 3 giây (dừng đo ở đó) |
 
 ---
 

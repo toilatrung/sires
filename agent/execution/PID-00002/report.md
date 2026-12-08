@@ -4,7 +4,7 @@
 
 - **Ticket:** [PID-00002](../../../docs/tickets/issues/PID-00002/index.html) · **Luồng:** `platform` · **Giai đoạn:** PH-01
 - **Nhánh:** `platform/ts-outbox-inbox` (đã commit, đã push) · **PR:** [#36](https://github.com/toilatrung/sires/pull/36) · đã merge, sửa thêm ở [#70](https://github.com/toilatrung/sires/pull/70)); sửa sau rà 24/11: [#86](https://github.com/toilatrung/sires/pull/86); sửa theo PC-05 P25, P36: [#117](https://github.com/toilatrung/sires/pull/117)
-- **Cập nhật:** 08/12/2026 (Lần 6, chưa có PR); 25/11/2026 (dòng PR sau merge; kết quả rà 24/11/2026 ở `self-qc.md` Lần 4, PC-04 A7; PR #117 theo PC-05 P25, P36, `self-qc.md` Lần 5)
+- **Cập nhật:** 08/12/2026 (Lần 7, chưa có PR); 25/11/2026 (dòng PR sau merge; kết quả rà 24/11/2026 ở `self-qc.md` Lần 4, PC-04 A7; PR #117 theo PC-05 P25, P36, `self-qc.md` Lần 5)
 - **Triển khai:** [implement.md](implement.md) · **Self-QC:** [self-qc.md](self-qc.md)
 
 Lần chạy sau cập nhật trạng thái ở trên và thêm mục `Lần N — dd/mm/yyyy` ở cuối file, không ghi đè.
@@ -128,6 +128,14 @@ Sửa G4 (LOW) của `qc-report.md` Lần 2: `EventConsumer.process` bắt lỗi
   1. Bắt buộc `x-dead-letter-exchange` và queue nhận cho mọi quorum queue `<service>.events`; nên có bước kiểm cấu hình báo lỗi khi thiếu.
   2. Khai `x-delivery-limit` rõ ràng, chọn số có tính tới việc giao lại không có khoảng chờ: handler lỗi nhanh có thể dùng hết 20 lần trong chưa tới một giây. Nếu cần chịu được gián đoạn vài giây thì cần thêm khoảng chờ, không chỉ tăng giới hạn.
   3. Queue classic không có giới hạn: message luôn lỗi vẫn chiếm chỗ trong `prefetch`. Bản sửa này không chữa trường hợp đó.
+
+## Lần 7 — 08/12/2026
+
+- **Đã sửa** HIGH và 2 LOW của QC sires-w1 (`8dfa44e`): database gián đoạn thì consumer chờ rồi trả message về queue mà không bị đếm; lỗi của handler vẫn tới giới hạn rồi vào dead-letter. Chi tiết, số đo: [self-qc.md](self-qc.md) Lần 7.
+- **Đề xuất cho PID-00057, thay mục 2 của Lần 6:** khai `x-delivery-limit` rõ ràng và đừng đặt quá thấp. Database gián đoạn không còn dùng hết giới hạn, nhưng mất kết nối AMQP khi chưa ack, `40001`, `40P01` và lỗi không nhận diện được vẫn bị đếm. Mục 1 và 3 giữ nguyên.
+- **Cần giao việc riêng:** gắn listener `error` cho pool `pg` ở các service (L7-G1, HIGH); Drizzle giữ client khi `begin` lỗi (L7-G2).
+- **PID-00045:** `auditRecordedHandler` thay lỗi database bằng lỗi chỉ nêu SQLSTATE. Khi merge bản này cần giữ `code` trên lỗi đó, nếu không lỗi hạ tầng trong handler có thể bị coi là lỗi của handler.
+- Câu hỏi chờ T1xNTH ở Lần 6 (quorum queue thiếu dead-letter) không đổi.
 
 ---
 
