@@ -95,7 +95,7 @@ export function RevisionDetail({ revision, source, taskKey, onBack, onRestored }
           )}
           {(proposal?.claimIds ?? []).map((claimId, index) => (
             <li key={claimId}>
-              <Link to={`/projects/${project}/evidence/claims/${encodeURIComponent(claimId)}`}>
+              <Link to={`/projects/${project}/claims/${encodeURIComponent(claimId)}`}>
                 {claims[claimId] ? t('history.claim', { statement: claims[claimId] }) : t('history.claimFallback', { n: index + 1 })}
               </Link>
             </li>
