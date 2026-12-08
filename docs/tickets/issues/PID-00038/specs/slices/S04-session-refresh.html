@@ -1,0 +1,57 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S04 của ticket PID-00038.">
+<title>S04 — getSession, làm mới token, hết hạn theo token | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00038</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00038</p><h1>S04 — <code>getSession</code>, làm mới token, hết hạn theo token</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PID-00038-AC02 (phần phiên đang có), INT-OIDC-003-AC01, INT-OIDC-003-AC02</td></tr>
+<tr><th scope="row">Output spec</th><td>O1, O3, O5</td></tr>
+<tr><th scope="row">Bước spec</th><td>B4</td></tr>
+<tr><th scope="row">Edge case</th><td>EC13 (hết hạn), EC14–EC18 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S03</td></tr>
+</tbody></table></div>
+<p>Mã cục bộ của Dev (<code>report.md</code> 22/11/2026): <code>getSession</code> trả <code>accountId</code>, <code>expiresAt</code>, <code>csrfToken</code>; refresh tuần tự qua khóa dòng. Kiểm lại theo H3, H4, H7: refresh phải chạy trong đường kiểm phiên của mọi request đã xác thực, không chỉ ở <code>getSession</code>.</p>
+<h2 id="lam">Làm</h2>
+<ol><li>Route <code>GET /api/v1/auth/session</code> (<code>getSession</code>): trả <code>accountId</code>, <code>csrfToken</code> (<code>SessionService.getCsrfToken</code>), <code>expiresAt</code> = giá trị nhỏ hơn của <code>idle_expires_at</code> sau khi guard gia hạn và <code>absolute_expires_at</code> (H7). Gia hạn 12 giờ đã có ở guard của PID-00014 — file: <code>apps/gateway/src/auth/auth.controller.ts</code></li>
+<li>Làm mới token trong đường kiểm phiên (<code>SessionGuard</code> sau <code>find</code>): giải mã <code>refresh_token_enc</code>; access token đã hết hạn hoặc còn ≤ 30 giây thì trong giao dịch có tenant (<code>withAccountTransaction</code>) khóa dòng phiên <code>SELECT … FOR UPDATE</code>, đọc lại, nếu vẫn cần thì gọi token endpoint với <code>grant_type=refresh_token</code>, ghi refresh token mới và hạn mới vào <code>refresh_token_enc</code>; không đổi <code>last_seen_at</code>, <code>idle_expires_at</code>, <code>absolute_expires_at</code> (EC14, EC15, H3, K10) — file: <code>apps/gateway/src/session/session.guard.ts</code>, <code>session.service.ts</code> (có sẵn), gọi hàm refresh từ <code>apps/gateway/src/auth/oidc-client.ts</code></li>
+<li>Refresh bị từ chối (<code>invalid_grant</code>, 400, 401 từ token endpoint): cùng giao dịch đặt <code>absolute_expires_at = now()</code>, <code>refresh_token_enc = NULL</code>; trả 401 <code>unauthenticated</code> (EC16) — file: <code>session.service.ts</code>, <code>session.guard.ts</code></li>
+<li>IdP không khả dụng khi refresh (phân loại S01): 401 <code>unauthenticated</code>, không đổi dòng phiên, request sau thử lại (EC17, H4) — file: <code>session.guard.ts</code></li>
+<li>Phiên không có refresh token: không refresh; hết <code>absolute_expires_at</code> (= <code>exp</code> của ID token) thì <code>find</code> trả không có phiên → 401 (EC13)</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/gateway:test</code> → đạt, kể cả <code>session.spec.ts</code>, <code>session.guard.spec.ts</code> của PID-00014</li>
+<li>Test: <code>apps/gateway/src/auth/auth.spec.ts › IdP không khả dụng: từ chối đăng nhập mới, giữ phiên đang có</code> (PID-00038-AC02, phần <code>getSession</code> 200)</li>
+<li>Test: <code>apps/gateway/src/session/session.spec.ts › refresh khi token hết hạn</code> (EC14)</li>
+<li>Test: <code>apps/gateway/src/session/session.spec.ts › refresh đồng thời</code> (EC15: hai request song song, FakeOidcProvider ghi nhận một lần refresh, không phát hiện dùng lại token)</li>
+<li>Test: <code>apps/gateway/src/session/session.spec.ts › refresh bị từ chối</code> (INT-OIDC-003-AC01, EC16)</li>
+<li>Test: <code>apps/gateway/src/session/session.spec.ts › refresh khi IdP không khả dụng</code> (PID-00038-AC02, EC17)</li>
+<li>Test: <code>apps/gateway/src/auth/auth.spec.ts › getSession sau 12 giờ</code> (INT-OIDC-003-AC02, EC18; lùi <code>idle_expires_at</code> như PC-06 F1)</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li><code>getSession</code> đúng hợp đồng, <code>expiresAt</code> theo H7.</li>
+<li>Refresh chỉ một lần cho mỗi phiên khi nhiều request cùng cần; refresh không gia hạn phiên; refresh bị từ chối kết thúc phiên; IdP không khả dụng không kết thúc phiên.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00038</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00038 · Slice S04 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Ghi chú thiết kế của ticket PID-00161.">
+<title>PID-00161 — Ghi chú thiết kế | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00161</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00161</p><h1>PID-00161 — Ghi chú thiết kế</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#du-lieu">Dữ liệu</a></li>
+<li><a href="#api-va-su-kien">API và sự kiện</a></li>
+<li><a href="#giao-dien">Giao diện</a></li>
+<li><a href="#agent-va-model">Agent và model</a></li></ul></details>
+
+<p>Chỉ ghi điều spec mục 4 chưa nói và đã chốt khi làm rõ (<code>H&lt;n&gt;</code>). Mục không có gì thì ghi “Không có”. Quyết định kỹ thuật mới cần ADR → ghi “Phải sửa ở nguồn” trên trang ticket. Chi tiết hiện thực Dev tự quyết ghi ở <code>implement.md</code>, không ghi ở đây.</p>
+<h2 id="du-lieu">Dữ liệu</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phiên kết thúc vì</th><th scope="col">PID-00038, PID-00014 ghi</th><th scope="col">Mốc kết thúc Job dùng (H1)</th></tr></thead><tbody>
+<tr><td>12 giờ không hoạt động</td><td><code>idle_expires_at</code> đã qua</td><td><code>idle_expires_at</code></td></tr>
+<tr><td>Hết hạn refresh token, hay không có refresh token</td><td><code>absolute_expires_at</code> đã qua</td><td><code>absolute_expires_at</code></td></tr>
+<tr><td>Refresh bị từ chối</td><td><code>absolute_expires_at = now()</code>, <code>refresh_token_enc</code> NULL (PID-00038 H3)</td><td><code>absolute_expires_at</code></td></tr>
+<tr><td>Đăng xuất, đăng nhập lại (xoay)</td><td><code>revoked_at</code>, <code>revoke_reason</code> <code>logout</code> hay <code>rotated</code> (PID-00038 H5, H6)</td><td><code>revoked_at</code>, hoặc cột hạn nếu sớm hơn</td></tr>
+</tbody></table></div>
+<ul><li>Mốc kết thúc = sớm nhất của <code>revoked_at</code> (khi có), <code>idle_expires_at</code>, <code>absolute_expires_at</code>; xóa khi mốc &lt; <code>now()</code> − thời gian giữ (H1).</li>
+<li>Không index mới: <code>session_expiry_idx</code> chỉ phủ <code>idle_expires_at</code> của dòng chưa thu hồi; Job mỗi ngày một lần, lô 5.000, chấp nhận quét bảng. Cần index thì mở DBQ (H1).</li>
+<li>Phiên hết hạn vì 12 giờ không hoạt động vẫn giữ <code>refresh_token_enc</code> tới khi Job xóa (chỉ đăng xuất và refresh bị từ chối mới xóa cột này). Thời gian giữ ở I1 vì thế quyết định refresh token mã hóa nằm lại bao lâu; phương án C của I1 nêu cách xóa sớm cột này.</li></ul>
+<h2 id="api-va-su-kien">API và sự kiện</h2>
+<ul><li>Không có API, sự kiện.</li>
+<li>Vai trò: <code>DELETE</code> bằng <code>sires_gateway_purge</code> (<code>DATABASE_PURGE_URL</code>); lease <code>session.cleanup</code> trong <code>app.job_lock</code> bằng <code>sires_gateway_system</code> (<code>DATABASE_SYSTEM_URL</code>) nếu I2 chọn lịch trong tiến trình (H2).</li>
+<li>Log: <code>job</code>, <code>deleted</code>, <code>batches</code>, <code>durationMs</code>; lỗi kèm SQLSTATE (H4).</li></ul>
+<h2 id="giao-dien">Giao diện</h2>
+<ul><li>Không có.</li></ul>
+<h2 id="agent-va-model">Agent và model</h2>
+<ul><li>Không có.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00161</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00161 · Ghi chú thiết kế · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

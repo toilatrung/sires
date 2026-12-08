@@ -1,0 +1,55 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S03 của ticket PID-00161.">
+<title>S03 — Lịch chạy, cấu hình, log, kiểm cục bộ | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00161</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00161</p><h1>S03 — Lịch chạy, cấu hình, log, kiểm cục bộ</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>Không AC riêng: PID-00161-AC01–AC03 chạy qua lịch, kiểm tay trên compose</td></tr>
+<tr><th scope="row">Output spec</th><td>O1, O2, O4, O5, O6</td></tr>
+<tr><th scope="row">Bước spec</th><td>B3</td></tr>
+<tr><th scope="row">Edge case</th><td>EC13–EC16 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S02; chặn bởi I1, I2</td></tr>
+</tbody></table></div>
+<p>Slice này chờ PO trả lời <a href="../../others/issues.html#i1">I1</a> (thời gian giữ) và <a href="../../others/issues.html#i2">I2</a> (cách chạy Job). Bước dưới viết theo phương án đề xuất A của I2 (lịch trong tiến trình); PO chọn khác thì spec-clarify-skill viết lại slice trước khi Dev làm.</p>
+<h2 id="lam">Làm</h2>
+<ol><li>Cấu hình: thời gian giữ theo I1 (biến môi trường, mặc định bằng giá trị PO chốt; sai thì dừng khởi động, EC17), <code>DATABASE_PURGE_URL</code>, <code>DATABASE_SYSTEM_URL</code> (lease) — file: <code>apps/gateway/src/session/session-cleanup.ts</code></li>
+<li>Lịch trong tiến trình (I2 phương án A): khi module khởi động, chạy thử một lần rồi <code>setInterval</code> 24 giờ (<code>unref</code>), như <code>startCleanupJobs</code> của platform; mỗi lần lấy lease <code>session.cleanup</code> 24 giờ bằng <code>acquireLease</code> của <code>@sires/platform</code> qua pool <code>_system</code>, không giữ lease thì bỏ qua (EC15); dừng timer, đóng pool khi tắt (H2) — file: <code>apps/gateway/src/session/session-cleanup.ts</code>, <code>session.module.ts</code> (có sẵn)</li>
+<li>Log mỗi lần chạy một dòng JSON: <code>job: 'session.cleanup'</code>, <code>deleted</code>, <code>batches</code>, <code>durationMs</code>; lỗi: log mức error kèm SQLSTATE, không DSN, không thử lại trong lần đó (EC13, EC14, EC16, H4) — file: <code>session-cleanup.ts</code></li>
+<li>Triển khai: biến thời gian giữ và hai DSN nằm trong Secret gateway đọc qua <code>secretName</code> (chart chung chỉ nhận <code>envFrom</code> một Secret); không ghi giá trị bí mật; không deploy staging (PC-08 CH.H1) — file: <code>apps/gateway/deploy/values.yaml</code> (có sẵn)</li>
+<li>README: biến mới, giá trị cục bộ (vai trò của compose PID-00159), cách chạy thử ở máy và đọc log — file: <code>apps/gateway/README.md</code> (có sẵn)</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/gateway:test</code> → đạt</li>
+<li>Test: <code>apps/gateway/src/session/session-cleanup.spec.ts › không chạy chồng</code> (EC15: hai owner cùng gọi, chỉ một lần xóa chạy)</li>
+<li>Test: <code>apps/gateway/src/session/session-cleanup.spec.ts › cấu hình không hợp lệ</code> (EC13), <code>› database lỗi giữa chừng</code> (EC14), <code>› log không lộ dữ liệu phiên</code> (EC16)</li>
+<li><code>helm template gateway infra/helm/sires-service -f apps/gateway/deploy/values.yaml</code> → render được, không có giá trị bí mật</li>
+<li>Thủ công trên compose (<code>pnpm local:up</code>): chèn dòng phiên đã kết thúc quá thời gian giữ, khởi động gateway, thấy log <code>session.cleanup</code> với số dòng đúng và dòng đã xóa; ghi kết quả ở <code>agent/execution/PID-00161/report.md</code></li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Job chạy hằng ngày theo cách PO chọn, với thời gian giữ PO chốt; hai pod không chạy chồng.</li>
+<li>Log đủ để vận hành, không lộ dữ liệu phiên; <code>helm template</code> đạt; README đủ để chạy lại.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00161</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00161 · Slice S03 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

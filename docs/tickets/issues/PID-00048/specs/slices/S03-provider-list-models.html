@@ -1,0 +1,53 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S03 của ticket PID-00048.">
+<title>S03 — Liệt kê model ba provider | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00048</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00048</p><h1>S03 — Liệt kê model ba provider</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PID-00048-AC01, INT-PROVIDER-005-AC01, NFR-TRANSIT-001-AC01, AGENT-PROVIDER-001-AC02 (phần liệt kê model)</td></tr>
+<tr><th scope="row">Output spec</th><td>O1, O3 (<code>pyproject.toml</code>, <code>uv.lock</code>), O4, O5</td></tr>
+<tr><th scope="row">Bước spec</th><td>B3</td></tr>
+<tr><th scope="row">Edge case</th><td>EC01–EC15, EC17 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>— (song song được với S01, S02)</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Thêm SDK <code>anthropic</code>, <code>openai</code>, <code>google-genai</code> vào dependency của agent-core, ghim phiên bản như SPK-01 đã đo (ghi phiên bản ở <code>implement.md</code>), cập nhật <code>uv.lock</code> — file: <code>apps/agent-core/pyproject.toml</code>, <code>uv.lock</code> (có sẵn).</li>
+<li>HTTP client chặn SSRF (H6): chỉ <code>https</code>; phân giải DNS, từ chối nếu một địa chỉ bất kỳ thuộc loopback, link-local, dải private, CGNAT, multicast, không xác định, metadata endpoint, hay địa chỉ IPv6 tương ứng (kể cả IPv4 ánh xạ); nối đúng địa chỉ đã kiểm (giữ SNI, Host theo tên miền); <code>follow_redirects=False</code>; thời hạn 30 giây cho cả lần liệt kê — file: <code>apps/agent-core/src/agent_core/gateway/</code>.</li>
+<li>Ba adapter liệt kê model, mỗi adapter nhận <code>baseUrl</code>, key rõ, HTTP client trên, <code>max_retries=0</code>; base URL theo quy ước SDK (Anthropic, OpenAI kèm <code>/v1</code>, Gemini không kèm phiên bản) như endpoint mặc định của PID-00042, bỏ dấu <code>/</code> cuối; đi hết các trang trong thời hạn; Gemini bỏ tiền tố <code>models/</code>; bỏ id trùng, giữ thứ tự. Theo chữ ký <code>ModelGateway.list_models</code> của <code>sires_common</code> để PID-00070 dùng lại.</li>
+<li>Ánh xạ lỗi theo kiến trúc 8.4, mã trong thân ưu tiên hơn HTTP status, exception của <code>httpx</code> và lỗi giải mã JSON tự ánh xạ thành <code>timeout</code>, <code>network_error</code>, <code>invalid_response</code>; 3xx, 404 của endpoint liệt kê, thân sai dạng → <code>invalid_response</code>; SSRF, http → <code>network_error</code>; phân loại <code>Invalid</code> hay <code>Untested</code> theo H2.</li>
+<li>Bảng thông báo cố định theo mã (tiếng Việt, không chứa dữ liệu từ provider) cho <code>error.message</code>; văn bản lỗi gốc không vào log (log chỉ mã, HTTP status, provider, mã tương quan).</li>
+<li>Máy chủ provider giả cho test, trả đúng định dạng lỗi và danh sách của từng provider (tham khảo <code>spikes/spk-01/base_url.py</code>, không import từ <code>spikes/</code>); test chặn SSRF bằng resolver giả — file: <code>apps/agent-core/tests/stubs/</code>.</li>
+<li>Test — file: <code>apps/agent-core/tests/test_connection.py</code>.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run agent-core:test</code> → các test dưới đạt, không có lời gọi mạng ra ngoài</li>
+<li>Test: <code>test_connection.py › test_wrong_key_per_provider</code> (PID-00048-AC01, EC01–EC03); <code>› test_error_mapping</code> (AGENT-PROVIDER-001-AC02, EC04–EC06, EC08–EC10); <code>› test_provider_timeout</code> (EC07); <code>› test_ssrf_blocked</code> (EC11); <code>› test_http_base_url_rejected</code> (NFR-TRANSIT-001-AC01, EC12); <code>› test_redirect_not_followed</code> (EC13); <code>› test_incompatible_endpoint</code> (INT-PROVIDER-005-AC01, EC14); <code>› test_provider_message_not_echoed</code> (EC15); <code>› test_list_pagination_and_ids</code> (EC17)</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Mỗi định dạng lỗi của ba provider ra đúng mã chuẩn và phân loại theo H2; SSRF bị chặn trước khi gửi byte nào.</li>
+<li>Không có văn bản lỗi gốc của provider trong <code>error.message</code> hay log.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00048</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00048 · Slice S03 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

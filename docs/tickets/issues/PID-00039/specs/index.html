@@ -19,7 +19,7 @@
 <header class="site-header"><a class="brand" href="../../../../tickets/index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00039</span></header>
 <main id="main-content">
 <p class="eyebrow">Spec kỹ thuật · PID-00039</p><h1>PID-00039 — Định tuyến /api/v1, lệnh ghi chuẩn, token actor</h1>
-<p class="meta">Trạng thái biên soạn: Chờ duyệt · Xác nhận: Đề xuất — chờ PO duyệt · Ticket: <a href="../index.html">PID-00039</a> · Luồng: <code>gateway</code> · Giai đoạn: PH-02 · Soạn 05/11/2026 · Dev thực thi theo spec-execution-skill</p>
+<p class="meta">Trạng thái biên soạn: Chờ duyệt · Xác nhận: Đề xuất — chờ PO duyệt · Ticket: <a href="../index.html">PID-00039</a> · Luồng: <code>gateway</code> · Giai đoạn: PH-02 · Soạn 05/11/2026 · Sửa theo làm rõ 08/12/2026 (H1–H10) · Dev thực thi theo spec-execution-skill</p>
 <details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#s-1">1. Phạm vi và căn cứ</a></li>
 <li><a href="#s-2">2. Input</a></li>
 <li><a href="#s-3">3. Output</a></li>
@@ -32,90 +32,116 @@
 <div class="table-wrap"><table><tbody>
 <tr><th scope="row">Mục đích</th><td>Gateway định tuyến mọi API công khai tới service sở hữu. Bảng định tuyến sinh từ OpenAPI nên các lát sau không phải sửa gateway.</td></tr>
 <tr><th scope="row">Luồng, giai đoạn</th><td><code>gateway</code> · PH-02</td></tr>
-<tr><th scope="row">Ô trên FIG-301</th><td>Hội tụ cục bộ · F-01–F-03</td></tr>
-<tr><th scope="row">AC phủ trong spec</th><td>PID-00039-AC01, PID-00039-AC02</td></tr>
-<tr><th scope="row">Căn cứ</th><td><a href="../../../../architecture/sections/04-runtime-flows.html#f-02">F-02</a>, <a href="../../../../architecture/sections/12-decisions-risks-and-open-issues.html#adr-20">ADR-20</a></td></tr>
-<tr><th scope="row">Không làm ở spec này</th><td>Logic nghiệp vụ: gateway không có; Rate limit đầy đủ (<a href="../../PID-00136/index.html">PID-00136</a>)</td></tr>
+<tr><th scope="row">Ô trên FIG-301</th><td>Hội tụ cục bộ · F-01–F-03 (staging hoãn theo DEC-70; kiểm cục bộ — H9)</td></tr>
+<tr><th scope="row">AC phủ trong spec</th><td>PID-00039-AC01, PID-00039-AC02 (viết lại theo H6); phần gateway của NFR-ISOL-001-AC01, NFR-AUTHZ-001-AC01, DATA-CONC-001-AC01; điều kiện phía gateway của PID-00055-AC04 (H10)</td></tr>
+<tr><th scope="row">Căn cứ</th><td><a href="../../../../architecture/sections/04-runtime-flows.html#f-02">F-02</a>, <a href="../../../../architecture/sections/12-decisions-risks-and-open-issues.html#adr-20">ADR-20</a>, <a href="../../../../architecture/sections/10-security-architecture.html#s-10-4">kiến trúc 10.4</a>; làm rõ H1–H10 (<a href="../index.html#s-5">trang ticket mục 5</a>)</td></tr>
+<tr><th scope="row">Không làm ở spec này</th><td>Logic nghiệp vụ, kiểm quyền theo tài nguyên (service sở hữu); Rate limit đầy đủ (<a href="../../PID-00136/index.html">PID-00136</a>); <code>/events</code> (<a href="../../PID-00040/index.html">PID-00040</a>); <code>/auth/*</code> (PID-00014, <a href="../../PID-00038/index.html">PID-00038</a>); <code>/search</code> gộp (<a href="../../PID-00116/index.html">PID-00116</a>); giới hạn kích thước thân, upload (H8); deploy staging (DEC-70)</td></tr>
 </tbody></table></div>
 
 <h2 id="s-2">2. Input</h2>
 <h3 id="s-2-1">2.1. Tài liệu</h3>
 <ul><li><a href="../../../../tickets/sections/03-track-plans.html#s-3-3">Kế hoạch luồng gateway</a></li>
-<li><a href="../../../../tickets/sections/02-phases-and-gates.html#ph-02">Giai đoạn PH-02, cổng ra</a></li>
+<li><a href="../../../../tickets/sections/02-phases-and-gates.html#ph-02">Giai đoạn PH-02, cổng ra</a>; <a href="../../../../tickets/sections/02-phases-and-gates.html#s-2-9">2.9</a> (kiểm thủ công cục bộ)</li>
 <li><a href="../../../../tickets/sections/01-tracks-and-boundaries.html#rule-1-4-1">Quy tắc ranh giới 1.4</a></li>
+<li>Kiến trúc: <a href="../../../../architecture/sections/04-runtime-flows.html#f-02">F-02</a> (lệnh ghi chuẩn), <a href="../../../../architecture/sections/10-security-architecture.html#s-10-4">10.4</a> (token nội bộ, actor), <a href="../../../../architecture/sections/03-system-context-and-containers.html#s-3-2">3.2</a> (service sở hữu)</li>
+<li>Hợp đồng: <code>docs/api-design/README.md</code> (Quy ước nội bộ), <code>docs/api-design/openapi.yaml</code>, <code>docs/api-design/internal/schemas.yaml#/ServiceTokenClaims</code></li>
 <li>Requirement: <a href="../../../../overview/sections/16-non-functional-requirements.html#req-nfr-authz-001">NFR-AUTHZ-001</a>, <a href="../../../../overview/sections/16-non-functional-requirements.html#req-nfr-isol-001">NFR-ISOL-001</a>, <a href="../../../../overview/sections/18-data-and-state-specifications.html#req-data-conc-001">DATA-CONC-001</a></li>
-<li>Kịch bản: <a href="../../../../overview/sections/19-acceptance-criteria-and-test-scenarios.html#ts-12-01">TS-12-01</a></li></ul>
+<li>Kịch bản: <a href="../../../../overview/sections/19-acceptance-criteria-and-test-scenarios.html#ts-12-01">TS-12-01</a> (toàn chặng ở PID-00055)</li>
+<li>Quyết định: <a href="../../../../overview/sections/20-assumptions-constraints-and-open-questions.html#dec-70">DEC-70</a> (staging hoãn); <a href="../../../../tickets/sign-offs/PC-08-sprint-01-clarify.html">PC-08</a> mục CH.H1 (Output triển khai, H9); <a href="../../PID-00042/index.html">PID-00042</a> H5 (identity chờ agent-core 40 giây cho <code>testProviderConnection</code>, gateway ít nhất 45 giây — H10)</li></ul>
 <h3 id="s-2-2">2.2. Mã nguồn</h3>
 <div class="table-wrap"><table><thead><tr><th scope="col">Đường dẫn</th><th scope="col">Đọc để</th></tr></thead><tbody>
 <tr><td><code>apps/gateway/README.md</code></td><td>Phạm vi sở hữu, cổng, hợp đồng</td></tr>
 <tr><td><code>apps/gateway/src/app.module.ts</code></td><td>Nơi gắn module mới</td></tr>
-<tr><td><code>libs/ts/platform/src/index.ts</code></td><td>API thư viện nền</td></tr>
+<tr><td><code>apps/gateway/src/session/session.guard.ts</code>, <code>apps/gateway/src/session/session.interceptor.ts</code></td><td>Phiên, CSRF, gia hạn phiên sau lệnh ghi thành công (PID-00014); <code>request.accountId</code> là tài khoản của token actor</td></tr>
+<tr><td><code>apps/gateway/package.json</code></td><td>Script, phụ thuộc, khai báo Nx của gateway</td></tr>
+<tr><td><code>libs/ts/platform/src/index.ts</code></td><td>API thư viện nền: <code>issueServiceToken</code>, <code>serviceAuthKeysFromEnv</code>, <code>ProblemException</code>, <code>REQUEST_ID_HEADER</code></td></tr>
+<tr><td><code>libs/ts/platform/src/service-auth/token.ts</code>, <code>libs/ts/platform/src/service-auth/client.ts</code></td><td>Cách ký token cho lời gọi đi (một token mỗi lời gọi)</td></tr>
+<tr><td><code>libs/ts/contracts/scripts/generate.mjs</code>, <code>libs/ts/contracts/package.json</code></td><td>Cách bundle hợp đồng và khai target Nx sinh mã (mẫu cho bộ sinh bảng route, H1)</td></tr>
+<tr><td><code>apps/web/src/shell/api/client.ts</code></td><td>Client web gọi <code>/api/v1</code> (PID-00012), không sửa</td></tr>
 </tbody></table></div>
 <h3 id="s-2-3">2.3. Hợp đồng và dữ liệu</h3>
-<p>Không dùng bảng riêng. Hợp đồng (bổ sung 18/11/2026, PO chốt): vượt rate limit trả <code>429 rate_limited</code> kèm header <code>Retry-After</code> (<code>docs/api-design/components/responses.yaml</code> › <code>TooManyRequests</code>, <code>ErrorCode</code> ở <code>components/schemas/common.yaml</code>); khung rate limit trả mã này, không khai ở từng operation. Body có <code>Content-Type</code> không nhận trả <code>415 unsupported_media_type</code> (<code>UnsupportedMediaType</code>).</p>
+<p>Không dùng bảng riêng. Gateway hiện thực theo cách chuyển tiếp mọi operation công khai có <code>x-owner</code> khác <code>gateway</code> (H1; extension thêm vào hợp đồng theo Phải sửa ở nguồn (1)). Token gửi đi theo <code>ServiceTokenClaims</code> (<code>act.type = researcher</code>, H3). Lỗi do gateway tự trả dùng mã có sẵn của <code>ErrorCode</code> (<code>components/schemas/common.yaml</code>): <code>404 not_found</code>, <code>405 method_not_allowed</code>, <code>503 service_unavailable</code> (H5), <code>401 unauthenticated</code> và <code>403</code> CSRF của PID-00014. Hợp đồng (bổ sung 18/11/2026, PO chốt): vượt rate limit trả <code>429 rate_limited</code> kèm header <code>Retry-After</code> (<code>docs/api-design/components/responses.yaml</code> › <code>TooManyRequests</code>); khung rate limit trả mã này, không khai ở từng operation (H7). Body có <code>Content-Type</code> không nhận trả <code>415 unsupported_media_type</code> (<code>UnsupportedMediaType</code>) — với route chuyển tiếp do service trả (H8).</p>
 <h3 id="s-2-4">2.4. Điều kiện tiên quyết</h3>
 <div class="table-wrap"><table><thead><tr><th scope="col">Điều kiện</th><th scope="col">Hiện trạng</th><th scope="col">Chặn?</th></tr></thead><tbody>
-<tr><td><a href="../../PID-00002/index.html">PID-00002</a> Thư viện nền TS: outbox + relay, inbox, idempotency, audit-emit</td><td>Chưa làm</td><td>Có</td></tr>
-<tr><td><a href="../../PID-00003/index.html">PID-00003</a> Thư viện nền TS: service-auth guard và token nội bộ</td><td>Chưa làm</td><td>Có</td></tr>
-<tr><td><a href="../../PID-00004/index.html">PID-00004</a> Thư viện test: Testcontainers, FakeOidcProvider, fake broker, FakeSourceAdapter, LocalKms</td><td>Chưa làm</td><td>Có</td></tr>
-<tr><td><a href="../../PID-00007/index.html">PID-00007</a> Sinh type TS từ AsyncAPI và client Python từ hợp đồng</td><td>Chưa làm</td><td>Có</td></tr>
-<tr><td><a href="../../PID-00014/index.html">PID-00014</a> Gateway: migration, phiên server-side, CSRF</td><td>Chưa làm</td><td>Có</td></tr>
+<tr><td><a href="../../PID-00002/index.html">PID-00002</a> Thư viện nền TS: outbox + relay, inbox, idempotency, audit-emit</td><td>Đã nghiệm thu, có trên <code>develop</code></td><td>Không</td></tr>
+<tr><td><a href="../../PID-00003/index.html">PID-00003</a> Thư viện nền TS: service-auth guard và token nội bộ</td><td>Đã nghiệm thu, có trên <code>develop</code></td><td>Không</td></tr>
+<tr><td><a href="../../PID-00004/index.html">PID-00004</a> Thư viện test: Testcontainers, FakeOidcProvider, fake broker, FakeSourceAdapter, LocalKms</td><td>Đã nghiệm thu, có trên <code>develop</code></td><td>Không</td></tr>
+<tr><td><a href="../../PID-00007/index.html">PID-00007</a> Sinh type TS từ AsyncAPI và client Python từ hợp đồng</td><td>Đã nghiệm thu, có trên <code>develop</code></td><td>Không</td></tr>
+<tr><td><a href="../../PID-00014/index.html">PID-00014</a> Gateway: migration, phiên server-side, CSRF</td><td>Đã nghiệm thu, có trên <code>develop</code></td><td>Không</td></tr>
+<tr><td><code>x-owner</code> trong <code>docs/api-design/paths/*.yaml</code> (H1)</td><td>Chưa có — Phải sửa ở nguồn (1)</td><td>Có, S01 (bước sinh từ hợp đồng thật)</td></tr>
+<tr><td><a href="../../PID-00038/index.html">PID-00038</a> (đăng nhập qua OIDC mock), <a href="../../PID-00044/index.html">PID-00044</a> (workspace)</td><td>Chưa merge</td><td>Không — chỉ cần cho smoke cục bộ đầy đủ</td></tr>
 </tbody></table></div>
 <h3 id="s-2-5">2.5. Môi trường và lệnh</h3>
 <pre>pnpm install
 pnpm local:up
-pnpm --filter @sires/gateway dev</pre>
+pnpm local:migrate
+pnpm local:services</pre>
 
 <h2 id="s-3">3. Output</h2>
 <div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Loại</th><th scope="col">Đường dẫn</th><th scope="col">Mô tả</th><th scope="col">Kiểm bằng</th></tr></thead><tbody>
-<tr><td id="o1">O1</td><td>Module</td><td><code>apps/gateway/src/routing/</code> (tạo mới)</td><td>Hiện thực phần Gồm</td><td>Test ở dòng dưới</td></tr>
-<tr><td id="o2">O2</td><td>Test</td><td><code>apps/gateway/src/routing/routing.spec.ts</code> (tạo mới)</td><td>Test theo Tiêu chí nghiệm thu</td><td>Lệnh ở mục 6</td></tr>
-<tr><td id="o3">O3</td><td>Triển khai</td><td><code>apps/gateway/deploy/values.yaml</code> (có sẵn)</td><td>Giá trị deploy staging của luồng</td><td><code>helm template</code>, smoke cục bộ</td></tr>
+<tr><td id="o1">O1</td><td>Module</td><td><code>apps/gateway/src/routing/</code> (tạo mới)</td><td>Hiện thực phần Gồm: bộ sinh, bảng route sinh ở <code>apps/gateway/src/routing/generated/</code> (không commit), chuyển tiếp, token actor, khung rate limit</td><td>Test ở dòng dưới</td></tr>
+<tr><td id="o2">O2</td><td>Test</td><td><code>apps/gateway/src/routing/routing.spec.ts</code> (tạo mới)</td><td>Test theo Tiêu chí nghiệm thu và edge case</td><td>Lệnh ở mục 6</td></tr>
+<tr><td id="o3">O3</td><td>Triển khai</td><td><code>apps/gateway/deploy/values.yaml</code> (có sẵn)</td><td>Cấu hình mới: URL gốc của service, tham chiếu secret khóa ký (H9)</td><td><code>helm template</code>, smoke cục bộ</td></tr>
+<tr><td id="o4">O4</td><td>Module gốc</td><td><code>apps/gateway/src/app.module.ts</code> (có sẵn)</td><td>Gắn module routing</td><td>Test tích hợp S04</td></tr>
+<tr><td id="o5">O5</td><td>Cấu hình dựng</td><td><code>apps/gateway/package.json</code> (có sẵn), <code>apps/gateway/.gitignore</code> (tạo mới)</td><td>Target Nx sinh bảng route trước <code>build</code>, <code>typecheck</code>, <code>test</code>, <code>lint</code>; devDependency <code>openapi-typescript</code> (catalog); bỏ thư mục sinh khỏi Git (H1)</td><td><code>pnpm nx run @sires/gateway:build</code></td></tr>
+<tr><td id="o6">O6</td><td>Tài liệu</td><td><code>apps/gateway/README.md</code> (có sẵn)</td><td>Cách sinh bảng route, biến môi trường (URL gốc, thời gian chờ, rate limit), quy tắc chuyển tiếp</td><td>Đọc lại</td></tr>
 </tbody></table></div>
 
 <h2 id="s-4">4. Thiết kế kỹ thuật</h2>
 <h3 id="s-4-1">4.1. Dữ liệu</h3>
-<p>Không có bảng mới.</p>
+<p>Không có bảng mới. Tài khoản lấy từ phiên (<code>request.accountId</code> do <code>SessionGuard</code> của PID-00014 đặt).</p>
 <h3 id="s-4-2">4.2. API</h3>
-<p>Không có API mới.</p>
+<p>Không có operation mới. Mọi operation công khai có <code>x-owner</code> khác <code>gateway</code> được phục vụ bằng cách chuyển tiếp (H1, H2); operation <code>x-owner: gateway</code> do controller riêng của gateway phục vụ (PID-00014, PID-00038, PID-00040, PID-00116). Lệnh ghi đi qua kiểm phiên và CSRF của PID-00014 trước khi chuyển; <code>Idempotency-Key</code>, <code>If-Match</code> chuyển nguyên, không tự thêm (H4).</p>
 <h3 id="s-4-3">4.3. Sự kiện</h3>
 <p>Không có sự kiện.</p>
 <h3 id="s-4-4">4.4. Quy tắc và trạng thái</h3>
-<ul><li>Sinh bảng route từ OpenAPI cho mọi path công khai</li>
-<li>Phát token actor Researcher cho lời gọi nội bộ</li>
-<li>Chuyển tiếp <code>Idempotency-Key</code>, <code>If-Match</code>, ánh xạ lỗi</li>
-<li>Khung rate limit</li></ul>
+<ul><li>Bảng route sinh lúc dựng từ <code>x-owner</code> của hợp đồng; thiếu, sai, trùng hay path <code>/internal</code> → lệnh sinh lỗi; đoạn cố định thắng đoạn tham số (H1).</li>
+<li>Đường dẫn gửi đi dựng lại từ khóa path với tham số mã hóa, bỏ <code>/api/v1</code>, giữ query; tham số không an toàn → 404; không bao giờ gửi tới <code>/internal/*</code>, <code>/health</code>; <code>Location</code> thêm <code>/api/v1</code> khi thiếu (H2).</li>
+<li>Mỗi lời gọi một token actor Researcher mới: <code>sub = kid = gateway</code>, <code>aud</code> = service sở hữu, <code>accountId</code> của phiên, không <code>projectId</code> (H3).</li>
+<li>Header theo danh sách cho phép hai chiều (H4); thân chuyển nguyên dạng luồng, không parse (H8).</li>
+<li>Lỗi: 404, 405, 503 do gateway; lỗi của service chuyển nguyên; không thử lại (H5).</li>
+<li>Khung rate limit trước khi chuyển tiếp, mặc định tắt; từ chối → 429 kèm <code>Retry-After</code> (H7).</li>
+<li>Thời hạn chờ upstream: mặc định theo cấu hình (H5); bảng ngoại lệ theo <code>operationId</code>, mặc định <code>testProviderConnection</code> = 45 giây, ghi đè được nhưng không dưới 45 giây; <code>operationId</code> lạ trong bảng ngoại lệ → cảnh báo lúc khởi động (H10).</li>
+<li>Lệnh ghi chuyển tiếp được service chấp nhận (2xx) gia hạn phiên; 4xx, 5xx không gia hạn (PID-00014 H1).</li></ul>
 <h3 id="s-4-5">4.5. Giao diện</h3>
 <p>Không có giao diện.</p>
 <h3 id="s-4-6">4.6. Agent và model</h3>
 <p>Không gọi model trực tiếp.</p>
 <h3 id="s-4-7">4.7. Lỗi và trường hợp biên</h3>
 <div class="table-wrap"><table><thead><tr><th scope="col">Trường hợp</th><th scope="col">Xử lý</th></tr></thead><tbody>
-<tr><td>Service đích không phản hồi</td><td>Trả lỗi có mã ổn định theo `components/responses.yaml</td></tr>
+<tr><td>Service đích không phản hồi, hết thời gian chờ, chưa có URL gốc</td><td><code>503 service_unavailable</code> theo <code>components/responses.yaml</code>, không thử lại (H5)</td></tr>
+<tr><td>Đường dẫn không có trong bảng; method không có</td><td><code>404 not_found</code>; <code>405 method_not_allowed</code> (H5)</td></tr>
+<tr><td>Service trả lỗi problem+json</td><td>Chuyển nguyên status, thân, <code>Content-Type</code> (H5)</td></tr>
+<tr><td>Tham số đường dẫn rỗng, <code>.</code>, <code>..</code>, chứa <code>/</code></td><td><code>404 not_found</code>, không gọi service (H2)</td></tr>
+<tr><td>Bộ giới hạn từ chối</td><td><code>429 rate_limited</code> kèm <code>Retry-After</code> (H7)</td></tr>
+<tr><td><code>POST /api/v1/provider-connections/{connectionId}/test</code> chờ upstream tới 45 giây; route khác quá thời hạn mặc định</td><td>Route kiểm tra chờ tới 45 giây rồi mới 503; route khác 503 ở thời hạn mặc định (H10, H5)</td></tr>
 </tbody></table></div>
+<p>Đủ edge case: <a href="scope.html#edge-case">specs/scope.html</a>.</p>
 
 <h2 id="s-5">5. Các bước thực hiện</h2>
 <ol>
-<li id="b1"><strong>B1</strong> Sinh bảng route từ OpenAPI cho mọi path công khai — Kết quả: Quy tắc miền có test đơn vị — Kiểm tra: pnpm nx run @sires/gateway:test</li>
-<li id="b2"><strong>B2</strong> Phát token actor Researcher cho lời gọi nội bộ — Kết quả: Quy tắc miền có test đơn vị — Kiểm tra: pnpm nx run @sires/gateway:test</li>
-<li id="b3"><strong>B3</strong> Chuyển tiếp <code>Idempotency-Key</code>, <code>If-Match</code>, ánh xạ lỗi — Kết quả: Quy tắc miền có test đơn vị — Kiểm tra: pnpm nx run @sires/gateway:test</li>
-<li id="b4"><strong>B4</strong> Khung rate limit — Kết quả: Quy tắc miền có test đơn vị — Kiểm tra: pnpm nx run @sires/gateway:test</li>
-<li id="b5"><strong>B5</strong> Test tích hợp với Testcontainers — Kết quả: Tiêu chí nghiệm thu đạt — Kiểm tra: pnpm nx run @sires/gateway:test</li>
+<li id="b1"><strong>B1</strong> Bộ sinh bảng route từ OpenAPI theo <code>x-owner</code>, target Nx, khớp đường dẫn (S01) — Kết quả: bảng sinh đúng, lỗi khi hợp đồng sai — Kiểm tra: <code>pnpm nx run @sires/gateway:test</code></li>
+<li id="b2"><strong>B2</strong> Chuyển tiếp request, token actor Researcher, header, <code>Location</code>, lỗi 404/405/503, thời hạn chờ theo route (S02) — Kết quả: AC01 đạt với stub service — Kiểm tra: <code>pnpm nx run @sires/gateway:test</code></li>
+<li id="b3"><strong>B3</strong> Khung rate limit (S03) — Kết quả: 429 kèm <code>Retry-After</code> với bộ giới hạn giả — Kiểm tra: <code>pnpm nx run @sires/gateway:test</code></li>
+<li id="b4"><strong>B4</strong> Cấu hình, <code>app.module.ts</code>, README, <code>values.yaml</code>, test tích hợp với Testcontainers (phiên thật), smoke cục bộ (S04) — Kết quả: Tiêu chí nghiệm thu đạt — Kiểm tra: <code>pnpm nx run @sires/gateway:test</code>, <code>helm template</code></li>
 </ol>
 
 <h2 id="s-6">6. Kiểm tra hoàn thành</h2>
 <pre>pnpm nx run @sires/gateway:test
 pnpm nx affected -t lint typecheck test build
-node scripts/development/check-tracks.mjs
+helm template infra/helm/sires-service -f apps/gateway/deploy/values.yaml
+node scripts/development/check-tracks.mjs --base origin/develop
 node scripts/docs/add-license.mjs --check</pre>
 <div class="table-wrap"><table><thead><tr><th scope="col">AC</th><th scope="col">Test</th><th scope="col">Kết quả mong đợi</th></tr></thead><tbody>
-<tr><td>PID-00039-AC01</td><td><code>apps/gateway/src/routing/routing.spec.ts</code></td><td>Given tài khoản B gọi tài nguyên của A, When qua gateway, Then trả <code>404</code> và không lộ tài nguyên tồn tại.</td></tr>
-<tr><td>PID-00039-AC02</td><td><code>apps/gateway/src/routing/routing.spec.ts</code></td><td>Given service đích thêm path vào OpenAPI, When sinh lại, Then route có mà không sửa mã gateway.</td></tr>
+<tr><td>PID-00039-AC01</td><td><code>apps/gateway/src/routing/routing.spec.ts</code></td><td>Theo AC01 viết lại (H6): 404 của service chuyển nguyên; token mang tài khoản của phiên; <code>Authorization</code> của client bị bỏ.</td></tr>
+<tr><td>PID-00039-AC02</td><td><code>apps/gateway/src/routing/routing.spec.ts</code></td><td>Operation mới có <code>x-owner</code> trong hợp đồng fixture có route sau khi sinh lại, không sửa mã gateway.</td></tr>
+<tr><td>PID-00055-AC04 (điều kiện phía gateway)</td><td><code>apps/gateway/src/routing/routing.spec.ts</code></td><td>Route <code>testProviderConnection</code> chờ upstream trả sau 40 giây và chuyển nguyên phản hồi; route khác 503 ở thời hạn mặc định (H10).</td></tr>
 </tbody></table></div>
+<p>Bảng đầy đủ: <a href="acceptance.html">specs/acceptance.html</a>.</p>
 
 <h2 id="s-7">7. Giới hạn và điểm dừng</h2>
-<ul><li><strong>Không được sửa:</strong> thư mục ngoài luồng <code>gateway</code>; <code>docs/</code>; file sinh tự động (<code>libs/ts/contracts/src/generated/</code>, <code>docs/ui-design/pages/</code>, <code>docs/api-design/dist/</code>); migration đã có.</li>
-<li><strong>Dừng và hỏi khi:</strong> hợp đồng hay DDL thiếu điều cần dùng; gặp hành vi spec không nói tới; cần sửa luồng khác (đề xuất PID riêng, quy tắc 1.4).</li>
+<ul><li><strong>Không được sửa:</strong> thư mục ngoài luồng <code>gateway</code>; <code>docs/</code>; file sinh tự động (<code>libs/ts/contracts/src/generated/</code>, <code>apps/gateway/src/routing/generated/</code>, <code>docs/ui-design/pages/</code>, <code>docs/api-design/dist/</code>); migration đã có; <code>infra/</code>, <code>libs/</code>, <code>scripts/</code>, <code>pnpm-workspace.yaml</code>.</li>
+<li><strong>Dừng và hỏi khi:</strong> hợp đồng chưa có <code>x-owner</code> (S01 dừng ở bộ sinh và test fixture); cần gói chưa có trong catalog; gặp hành vi spec không nói tới; cần sửa luồng khác (đề xuất PID riêng, quy tắc 1.4).</li>
 <li><strong>Câu hỏi đề xuất (chưa cấp mã):</strong> Không có.</li></ul>
 <nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← Ticket PID-00039</a><a href="../../../index.html#pids">Danh sách PID</a></nav>
 </main>

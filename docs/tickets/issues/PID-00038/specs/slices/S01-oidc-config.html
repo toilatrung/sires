@@ -1,0 +1,55 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S01 của ticket PID-00038.">
+<title>S01 — Cấu hình RP, phân loại không khả dụng, mã hóa token | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00038</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00038</p><h1>S01 — Cấu hình RP, phân loại không khả dụng, mã hóa token</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>Nền cho PID-00038-AC01, AC02, AC03 (không AC riêng; kiểm bằng test đơn vị)</td></tr>
+<tr><th scope="row">Output spec</th><td>O1, O3, O6</td></tr>
+<tr><th scope="row">Bước spec</th><td>B1</td></tr>
+<tr><th scope="row">Edge case</th><td>EC06 (phần discovery không cache), EC08, EC24, EC25 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>— (I5 mở: khóa production theo DBQ-08; không chặn slice này)</td></tr>
+</tbody></table></div>
+<p>Mã cục bộ của Dev (<code>report.md</code> 22/11/2026, chưa đẩy lên nhánh): <code>apps/gateway/src/auth/oidc-client.ts</code>, <code>auth.crypto.ts</code> tương ứng slice này. Đưa lên nhánh theo H2, rồi sửa cho khớp các điểm dưới.</p>
+<h2 id="lam">Làm</h2>
+<ol><li>Đọc cấu hình lúc khởi động: <code>OIDC_ISSUER</code>, <code>OIDC_CLIENT_ID</code>, <code>OIDC_CLIENT_SECRET</code>, <code>OIDC_REDIRECT_URI</code>, <code>OIDC_POST_LOGOUT_REDIRECT_URI</code>; tùy chọn cấu hình tĩnh khi IdP không có discovery (K1): authorization, token, JWKS, revocation, end session endpoint (chế độ <code>static</code> của <code>rp.ts</code>; tên biến gợi ý <code>OIDC_AUTHORIZATION_ENDPOINT</code>, <code>OIDC_TOKEN_ENDPOINT</code>, <code>OIDC_JWKS_URI</code>, <code>OIDC_REVOCATION_ENDPOINT</code>, <code>OIDC_END_SESSION_ENDPOINT</code>); hạn refresh token khi IdP không trả <code>refresh_expires_in</code>, mặc định 30 ngày (H3; tên gợi ý <code>OIDC_REFRESH_TOKEN_TTL_SECONDS</code>). Tên chọn ghi ở README (O7) và <code>values.yaml</code> (O4). Thiếu hay sai thì dừng khởi động, không giá trị mặc định cho issuer, client, secret, URI (EC24) — file: <code>apps/gateway/src/auth/auth.config.ts</code> (tạo mới)</li>
+<li>Client RP bằng <code>openid-client</code>: discovery khi không khai endpoint tĩnh; <code>client_secret_basic</code> (K7); timeout 5 giây mỗi request tới IdP; <code>allowInsecureRequests</code> chỉ khi issuer là <code>http://localhost</code> hay <code>http://127.0.0.1</code>; discovery lỗi thì không cache cấu hình lỗi, lần gọi sau thử lại; JWKS tải lại khi gặp <code>kid</code> lạ (K11). Lấy cách làm từ <code>apps/gateway/spikes/spk-02/rp.ts</code> — file: <code>apps/gateway/src/auth/oidc-client.ts</code> (tạo mới)</li>
+<li>Hàm phân loại lỗi: chỉ lỗi kết nối, DNS, timeout, HTTP 5xx từ discovery, JWKS, token endpoint là “không khả dụng”; <code>TypeError</code> của thư viện, đối số sai, phản hồi hỏng, 4xx là lỗi đăng nhập (G4, H6, EC08) — file: <code>apps/gateway/src/auth/oidc-client.ts</code></li>
+<li>Mã hóa: AES-256-GCM với khóa <code>GATEWAY_TOKEN_KEY</code> (32 byte, 64 ký tự hex, đọc như <code>csrfKeyFromEnv</code> của PID-00014; khóa sai thì dừng khởi động); byte đầu ghi phiên bản khóa để đổi khóa sau DBQ-08 (I5). Dùng cho pending login cookie (S02) và <code>refresh_token_enc</code> (S03, S04) — file: <code>apps/gateway/src/auth/auth.crypto.ts</code> (tạo mới)</li>
+<li>Khai <code>AuthModule</code> rỗng route và gắn vào <code>AppModule</code>; chuyển <code>openid-client</code> từ <code>devDependencies</code> sang <code>dependencies</code> — file: <code>apps/gateway/src/auth/auth.module.ts</code> (tạo mới), <code>apps/gateway/src/app.module.ts</code>, <code>apps/gateway/package.json</code> (có sẵn)</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/gateway:test</code> → test mới đạt, test của PID-00014 vẫn đạt</li>
+<li>Test: <code>apps/gateway/src/auth/auth.spec.ts › cấu hình không hợp lệ</code> (EC24: thiếu từng biến, khóa không phải 64 hex, issuer <code>http</code> không phải localhost)</li>
+<li>Test: <code>apps/gateway/src/auth/auth.spec.ts › cấu hình tĩnh</code> (EC25: FakeOidcProvider, khai endpoint tĩnh, không gọi discovery)</li>
+<li>Test: <code>apps/gateway/src/auth/auth.spec.ts › phân loại lỗi</code> (EC08: <code>TypeError</code>, 400 là lỗi đăng nhập; <code>ECONNRESET</code>, timeout, 503 là không khả dụng)</li>
+<li>Test: <code>apps/gateway/src/auth/auth.spec.ts › mã hóa token</code> (giải mã lại được; đổi một byte thì từ chối; bản mã không chứa chuỗi rõ)</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Gateway khởi động với FakeOidcProvider qua discovery và qua cấu hình tĩnh; dừng rõ ràng khi cấu hình sai.</li>
+<li>Phân loại lỗi khớp G4; không có giá trị khóa, secret nào trong log khởi động.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00038</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00038 · Slice S01 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

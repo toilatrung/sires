@@ -1,0 +1,50 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Điều thiết kế đã chốt khi làm rõ ticket PID-00050.">
+<title>PID-00050 — Ghi chú thiết kế | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00050</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00050</p><h1>PID-00050 — Ghi chú thiết kế</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#du-lieu">Dữ liệu</a></li>
+<li><a href="#api-va-su-kien">API và sự kiện</a></li>
+<li><a href="#giao-dien">Giao diện</a></li>
+<li><a href="#agent-va-model">Agent và model</a></li></ul></details>
+
+<p>Chỉ ghi điều spec mục 4 chưa nói và đã chốt khi làm rõ (<code>H&lt;n&gt;</code>). Mục không có gì thì ghi “Không có”. Quyết định kỹ thuật mới cần ADR → ghi “Phải sửa ở nguồn” trên trang ticket. Chi tiết hiện thực Dev tự quyết ghi ở <code>implement.md</code>, không ghi ở đây.</p>
+<h2 id="du-lieu">Dữ liệu</h2>
+<ul><li>Migration <code>0001_discovery_quota.sql</code> theo PC-09 C6 (DBQ-15 mục 3–5); Reference chỉ thêm <code>deleted_at</code>, <code>purge_after</code> (không <code>status_before_deletion</code>); hành vi xóa mềm thuộc PID-00076 — H3.</li>
+<li>Bộ đếm Google Scholar: giữ chỗ trước mỗi trang ở <code>scholar_quota</code> và <code>scholar_run_usage</code> trong một giao dịch; tính lượt khi SerpApi trả HTTP 200 với <code>search_metadata.status = Success</code>, còn lại hoàn lượt; <code>period_start</code> theo Asia/Ho_Chi_Minh — H12, PC-09 C5.</li>
+<li>Chuẩn hóa dùng chung cho khử trùng và khớp thư viện: DOI chữ thường, bỏ tiền tố <code>https://doi.org/</code>, <code>http://dx.doi.org/</code>, <code>doi:</code>; tiêu đề NFKC, chữ thường, bỏ dấu câu, gộp khoảng trắng, giữ dấu tiếng Việt; khóa phụ là tiêu đề cộng năm — H5, H6.</li>
+<li>Khử trùng trong <code>search_workflow_id</code>; khớp thư viện tính lúc đọc, bỏ reference đã xóa mềm hoặc đã gộp, ưu tiên Trusted rồi bản mới nhất — H5, H6.</li>
+<li>Kết quả nguồn thiếu <code>title</code>, <code>identifiers.sourceId</code>, <code>identifiers.url</code> bị bỏ và đếm; thẻ HTML bị bỏ; <code>raw</code> không giữ metadata của lời gọi — H9.</li>
+<li>Rate limiter: store trong bộ nhớ chia theo số replica tới khi có DBQ cho bucket và cache (phiếu I3).</li></ul>
+<h2 id="api-va-su-kien">API và sự kiện</h2>
+<ul><li><code>searchSourcesTool</code>: thêm <code>workflowId</code>, <code>scholarLimit</code> là hạn mức hiệu lực của lần chạy (chờ sửa hợp đồng) — H1; <code>authorCandidates</code> và <code>author</code> nhận id hồ sơ OpenAlex (chờ sửa hợp đồng) — H2; <code>source</code> của response là nguồn gây lỗi khi có <code>unavailable</code> — H4; lấy đủ <code>maxResults</code> trong một lời gọi, Google Scholar 20 mỗi trang — H14.</li>
+<li>Thử lại: lỗi tạm của OpenAlex, Crossref, DataCite tối đa 2 lần (1 rồi 2 giây, jitter), hết giờ 10 giây; 429 → cooldown theo <code>Retry-After</code> (không có thì 60 giây); SerpApi không thử lại — H4. Hàng đợi rate limiter tối đa 30 giây — H13.</li>
+<li><code>PATCH /discovered-results/{id}</code>: cùng trạng thái <code>200</code>; chuyển sai <code>409 invalid_transition</code>; không thấy hay khác tài khoản <code>404</code>; ngoài enum <code>400</code>; không <code>Idempotency-Key</code>, <code>If-Match</code> — H11.</li>
+<li>Audit Event <code>discovered_result.created</code>, <code>discovered_result.status_changed</code> qua outbox <code>audit.recorded</code>, không <code>projectId</code> — H10.</li>
+<li>Truy vấn dạng DOI → tra theo DOI trước — H7. <code>DoiResolver</code> là provider nội bộ của <code>DoiModule</code>, không có operation HTTP — H8.</li></ul>
+<h2 id="giao-dien">Giao diện</h2>
+<ul><li>Không có. Màn Discover thuộc <a href="../../PID-00098/index.html">PID-00098</a>.</li></ul>
+<h2 id="agent-va-model">Agent và model</h2>
+<ul><li>Không gọi model. URL hồ sơ Google Scholar chỉ dùng trong lời gọi SerpApi, không vào log, response hay cột <code>query</code> (ASM-17 Confirmed, PC-09 C8).</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00050</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00050 · Ghi chú thiết kế · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

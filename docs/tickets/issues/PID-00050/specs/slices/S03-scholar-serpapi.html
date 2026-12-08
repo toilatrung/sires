@@ -1,0 +1,51 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S03 của ticket PID-00050.">
+<title>S03 — Adapter Google Scholar qua SerpApi | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00050</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00050</p><h1>S03 — Adapter Google Scholar qua SerpApi</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PID-00050-AC02, DISC-SCHOLAR-001-AC02, INT-SCHOLAR-001-AC01</td></tr>
+<tr><th scope="row">Output spec</th><td>O1, O8, O9</td></tr>
+<tr><th scope="row">Bước spec</th><td>B3</td></tr>
+<tr><th scope="row">Edge case</th><td>EC03, EC07, EC24 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S02; gọi SerpApi thật ở S11 bước 4 (chặn bởi tài khoản và key SerpApi, Vietanhhhhhh2003, PC-07 B4)</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Adapter <code>apps/library/src/sources/adapters/scholar.adapter.ts</code> (tạo mới; key <code>scholar_intermediary</code>, <code>source = google_scholar</code>): <code>search</code> qua engine <code>google_scholar</code> (<code>q</code>, 20 kết quả mỗi trang, trang theo <code>start</code>, năm theo <code>as_ylo</code>, <code>as_yhi</code>); <code>listAuthorPublications</code> qua <code>google_scholar_author</code> với <code>author_id</code> tách từ tham số <code>user=</code> của URL hồ sơ (SPK-03), 20 công bố mỗi trang; mỗi trang một lời gọi; không thử lại tự động (H4).</li>
+<li>Ánh xạ lỗi: 429 hoặc hết lượt của gói SerpApi → <code>rate_limited</code>; nguồn đòi xác minh người dùng, chặn truy cập → <code>terms_restricted</code>; 5xx, hết giờ, lỗi mạng → <code>provider_unavailable</code>; không có kết quả → trang rỗng. Trả kèm cờ “SerpApi đã tính lượt” (HTTP 200 với <code>search_metadata.status = Success</code>) cho S05 hoàn lượt (H12).</li>
+<li>Không có key SerpApi → <code>capabilities().available = false</code>, adapter không gọi mạng (EC03).</li>
+<li>Chuẩn hóa 17.6 bằng <code>normalize.ts</code> của S02: <code>identifiers.sourceId</code> = <code>result_id</code> (với hồ sơ: <code>citation_id</code>), <code>identifiers.url</code> = <code>link</code>; <code>raw</code> giữ mục kết quả, không giữ <code>search_metadata</code>, <code>search_parameters</code> (H9).</li>
+<li>Fixture <code>apps/library/src/sources/__fixtures__/serpapi/</code> (tạo mới) lập theo tài liệu SerpApi; test không gọi mạng.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/library:test</code> → <code>sources/scholar.adapter.spec.ts</code> đạt.</li>
+<li>Test: <code>sources/normalize.spec.ts › hai nguồn cùng schema 17.6</code> (PID-00050-AC02); <code>sources/scholar.adapter.spec.ts › dừng khi nguồn đòi xác minh</code> (DISC-SCHOLAR-001-AC02); <code>› chỉ adapter gọi SerpApi</code> (INT-SCHOLAR-001-AC01: không tệp nào khác dưới <code>apps/library/src</code> chứa host SerpApi); <code>› tắt khi không có key</code> (EC03).</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Adapter đạt test với fixture; không có lời gọi SerpApi nào khi thiếu key.</li>
+<li>Fixture không chứa key, email liên hệ hay URL có tham số key. Nếu fixture có khóa BibTeX hoặc chuỗi giống khóa (ví dụ <code>key: 'huang2024survey'</code>): gitleaks của CI (<code>infra/ci/gitleaks.toml</code>) báo <code>generic-api-key</code> và quét mọi commit của PR, nên đã đổi cách viết fixture trước khi commit (EC24); không sửa cấu hình gitleaks.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00050</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00050 · Slice S03 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

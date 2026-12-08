@@ -1,0 +1,95 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Phạm vi, ngoài phạm vi và edge case của ticket PID-00042.">
+<title>PID-00042 — Phạm vi và edge case | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00042</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00042</p><h1>PID-00042 — Phạm vi, ngoài phạm vi, edge case</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#pham-vi">Phạm vi</a></li>
+<li><a href="#ngoai-pham-vi">Ngoài phạm vi</a></li>
+<li><a href="#edge-case">Edge case</a></li></ul></details>
+
+<p>Dev chỉ làm những gì nằm trong “Phạm vi”. Việc thuộc “Ngoài phạm vi” mà có người yêu cầu trong phiên → ghi mục “Yêu cầu thêm” của <code>report.md</code>, không tự làm. Mỗi dòng dẫn nguồn: mã, đường dẫn#anchor, hoặc <code>H&lt;n&gt;</code> ở <a href="../index.html#s-5">trang ticket mục 5</a>.</p>
+<h2 id="pham-vi">Phạm vi</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Nội dung</th><th scope="col">Nguồn</th><th scope="col">Slice</th></tr></thead><tbody>
+<tr><td>P1</td><td><code>listProviderConnections</code>, <code>getProviderConnection</code> (kèm <code>ETag</code>): chỉ kết nối của tài khoản, key chỉ ở dạng <code>keyHint</code>, <code>assignedAgents</code> suy từ <code>app.agent_model_assignment</code> (tên agent hoặc <code>default</code>)</td><td>hợp đồng paths/08; NFR-SECRETS-002</td><td>S02</td></tr>
+<tr><td>P2</td><td><code>createProviderConnection</code>: mã hóa key bằng <code>ProviderSecretService</code> trong cùng giao dịch, <code>baseUrl</code> trống dùng endpoint chính thức, <code>Untested</code>, <code>201</code> kèm <code>Location</code>, <code>ETag</code></td><td>hợp đồng; AGENT-PROVIDER-002; INT-PROVIDER-005</td><td>S02</td></tr>
+<tr><td>P3</td><td><code>deleteProviderConnection</code>: <code>409 connection_in_use</code> khi đang gán và không có kết nối thay thế; xóa key qua <code>app.delete_provider_secret</code> rồi xóa dòng kết nối trong một giao dịch</td><td>AGENT-PROVIDER-002-AC03; H2, H3</td><td>S02</td></tr>
+<tr><td>P4</td><td><code>updateProviderConnection</code> (merge patch, <code>If-Match</code>): đổi tên, <code>baseUrl</code>, <code>apiKey</code>; thay key qua <code>app.replace_provider_secret</code>; đổi URL, key → <code>Untested</code></td><td>hợp đồng; NFR-SECRETS-003; H3, H7</td><td>S02</td></tr>
+<tr><td>P5</td><td>Hai hàm <code>SECURITY DEFINER</code> của DBD-15: DDL tham chiếu, migration mới, test bằng vai trò thật</td><td>DBD-15 (PC-07 D2); H3</td><td>S01</td></tr>
+<tr><td>P6</td><td>Xóa có <code>replacementConnectionId</code>: kiểm kết nối thay thế, gán lại giữ model qua quy tắc năng lực của PID-00043; kết nối embedding luôn chặn</td><td>AGENT-PROVIDER-002-AC03; PID-00043 Phải sửa ở nguồn mục 9; H6</td><td>S03</td></tr>
+<tr><td>P7</td><td><code>testProviderConnection</code>: gọi agent-core <code>testProviderConnection</code> bằng token nội bộ mang <code>accountId</code>, ghi kết quả theo H4, thời hạn 40 giây (H5)</td><td>AGENT-PROVIDER-002; INT-PROVIDER-001; H4, H5</td><td>S05</td></tr>
+<tr><td>P8</td><td><code>getProviderSecretEnvelope</code> cho agent-core, knowledge</td><td>hợp đồng nội bộ identity; H1</td><td>S04</td></tr>
+<tr><td>P9</td><td><code>getModelCatalog</code> đọc <code>apps/identity/src/providers/model-catalog.json</code>, kiểm khi khởi động</td><td>kiến trúc 8.3; PC-09 E2; H8</td><td>S04</td></tr>
+<tr><td>P10</td><td>Phát <code>provider_connection.changed</code> và <code>audit.recorded</code> (APR-09) qua outbox trong cùng giao dịch</td><td>AsyncAPI; AGENT-PROVIDER-002; H4, H7</td><td>S02, S05</td></tr>
+<tr><td>P11</td><td>Quét chuỗi key mẫu trong log, phản hồi, outbox, Audit Event, <code>lastError</code></td><td>PID-00042-AC01; AGENT-PROVIDER-002-AC04; NFR-SECRETS-001</td><td>S06</td></tr>
+<tr><td>P12</td><td><code>values.yaml</code> khi cần biến mới (URL agent-core, DSN <code>_system</code>), <code>helm template</code>, smoke cục bộ; kiểm tay một kết nối Valid bằng key proxy</td><td>quyết định PO 05/12/2026 (staging sau PH-02), DEC-70; D-KEY</td><td>S06</td></tr>
+</tbody></table></div>
+<h2 id="ngoai-pham-vi">Ngoài phạm vi</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Nội dung</th><th scope="col">Vì sao</th><th scope="col">Ai/ở đâu</th></tr></thead><tbody>
+<tr><td>N1</td><td><code>reportProviderIssue</code>, <code>provider_connection.issue_reported</code></td><td>ticket “Không gồm”; H1 chỉ chuyển <code>getProviderSecretEnvelope</code></td><td><a href="../../PID-00062/index.html">PID-00062</a> (PH-03)</td></tr>
+<tr><td>N2</td><td>Thao tác xóa riêng key, giữ kết nối</td><td>hợp đồng không có; H2</td><td>Không làm ở MVP; cần thì PO thêm operation</td></tr>
+<tr><td>N3</td><td>Gọi provider, giải mã key, chặn SSRF, ánh xạ lỗi 8.6</td><td>identity không có quyền Decrypt (kiến trúc 10.3)</td><td><a href="../../PID-00048/index.html">PID-00048</a> (kiểm tra), <a href="../../PID-00070/index.html">PID-00070</a> (Model Gateway)</td></tr>
+<tr><td>N4</td><td>Readiness RC-08 chặn Task khi kết nối không Valid hay key bị xóa (AGENT-PROVIDER-002-AC05, phần readiness của NFR-SECRETS-003, TASK-READINESS-001)</td><td>thuộc planning; identity chỉ phát sự kiện</td><td>luồng planning</td></tr>
+<tr><td>N5</td><td>Gán model cho agent, kiểm năng lực khi gán (AGENT-PROVIDER-003, INT-PROVIDER-002)</td><td>PID khác; S03 chỉ dùng lại module</td><td><a href="../../PID-00043/index.html">PID-00043</a></td></tr>
+<tr><td>N6</td><td>Model nhập tay ngoài <code>availableModels</code></td><td>OQ-136 mở</td><td>PID sau</td></tr>
+<tr><td>N7</td><td>Xoay KEK</td><td>ticket PID-00062 “Không gồm”</td><td><a href="../../PID-00137/index.html">PID-00137</a></td></tr>
+<tr><td>N8</td><td>Màn Settings › Provider Connections, thông báo NFR-PRIV-001</td><td>luồng web</td><td><a href="../../PID-00036/index.html">PID-00036</a></td></tr>
+<tr><td>N9</td><td>Thời hạn dài cho route kiểm tra ở gateway; biến URL trong <code>infra/local/.env.example</code></td><td>luồng khác (H5)</td><td>gateway (Phải sửa ở nguồn mục 10), infra (mục 12)</td></tr>
+<tr><td>N10</td><td>Deploy staging</td><td>staging chuyển sang sau PH-02 (nhật ký 05/12/2026, DEC-70)</td><td>Khi PO mở lại staging</td></tr>
+<tr><td>N11</td><td>Embedding settings (chọn kết nối, model embedding)</td><td>operation khác của identity</td><td>PID của Settings embedding</td></tr>
+<tr><td>N12</td><td>Kiểm hội tụ với Claude, Gemini thật</td><td>proxy chỉ có kênh OpenAI; PO cấp kênh trước PH-03 (PC-07 B3)</td><td>PID-00055 (một provider Valid đủ cho PH-02)</td></tr>
+</tbody></table></div>
+<h2 id="edge-case">Edge case</h2>
+<p>Quét theo nhóm của file mẫu và spec 4.7. Test ở <code>apps/identity/src/providers/providers.spec.ts</code> trừ khi ghi khác.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Tình huống</th><th scope="col">Xử lý mong đợi</th><th scope="col">Nguồn</th><th scope="col">Test</th><th scope="col">Slice</th></tr></thead><tbody>
+<tr><td>EC01</td><td>Tạo hoặc sửa với <code>baseUrl</code> <code>http://…</code></td><td><code>400 validation_failed</code>, lỗi ở trường <code>baseUrl</code>; không ghi gì</td><td>NFR-TRANSIT-001; pattern <code>^https://</code></td><td><code>providers.spec.ts › base URL http bị từ chối</code></td><td>S02</td></tr>
+<tr><td>EC02</td><td>Tạo không có <code>baseUrl</code></td><td>Lưu endpoint chính thức của provider: <code>https://api.anthropic.com</code>, <code>https://api.openai.com/v1</code>, <code>https://generativelanguage.googleapis.com</code></td><td><code>ProviderConnectionCreate.baseUrl</code></td><td><code>providers.spec.ts › base URL mặc định</code></td><td>S02</td></tr>
+<tr><td>EC03</td><td>Tạo với tên đã có trong tài khoản</td><td><code>409 duplicate_name</code>; key không được lưu (giao dịch rollback)</td><td>DDL <code>provider_connection_name_uq</code>; hợp đồng</td><td><code>providers.spec.ts › tên trùng khi tạo</code></td><td>S02</td></tr>
+<tr><td>EC04</td><td>Đổi tên trùng kết nối khác</td><td><code>409 duplicate_name</code>, không đổi gì (chờ hợp đồng thêm 409, Phải sửa ở nguồn mục 2)</td><td>H7</td><td><code>providers.spec.ts › tên trùng khi sửa</code></td><td>S02</td></tr>
+<tr><td>EC05</td><td><code>apiKey</code> ngắn hơn 8 ký tự; <code>provider</code> ngoài ba giá trị</td><td><code>400 validation_failed</code> theo trường</td><td>hợp đồng</td><td><code>providers.spec.ts › key ngắn, provider lạ</code></td><td>S02</td></tr>
+<tr><td>EC06</td><td>PATCH với <code>If-Match</code> lệch <code>row_version</code></td><td><code>412 precondition_failed</code>, không đổi gì; thiếu header xử lý theo thư viện nền như các lệnh có <code>If-Match</code> khác</td><td>hợp đồng; DATA-CONC-001</td><td><code>providers.spec.ts › If-Match lệch</code></td><td>S02</td></tr>
+<tr><td>EC07</td><td>PATCH chỉ đổi tên</td><td>Giữ <code>testStatus</code>; một sự kiện <code>updated</code>; một Audit Event</td><td>H7</td><td><code>providers.spec.ts › đổi tên giữ trạng thái</code></td><td>S02</td></tr>
+<tr><td>EC08</td><td>PATCH đổi <code>apiKey</code> (hoặc <code>baseUrl</code>)</td><td>Key cũ bị xóa khỏi <code>app.provider_secret</code>, dòng mới có <code>kek_version</code>; <code>keyHint</code> mới; <code>Untested</code>; giữ <code>availableModels</code>; sự kiện <code>key_replaced</code> (hoặc <code>updated</code>) kèm <code>testStatus</code></td><td>NFR-SECRETS-003; H3, H7</td><td><code>providers.spec.ts › thay key xóa key cũ</code></td><td>S02</td></tr>
+<tr><td>EC09</td><td>KMS cục bộ lỗi khi lưu hoặc thay key</td><td>Không ghi dòng nào, không sự kiện; <code>500 internal_error</code> không lộ chi tiết (<code>ProviderSecretError kms_unavailable</code>)</td><td>PID-00016 EC01; ErrorCode</td><td><code>providers.spec.ts › KMS lỗi</code></td><td>S02</td></tr>
+<tr><td>EC10</td><td>Xóa kết nối đang được gán (agent hoặc <code>default</code>), không có <code>replacementConnectionId</code></td><td><code>409 connection_in_use</code>, không đổi gì</td><td>AGENT-PROVIDER-002-AC03</td><td><code>providers.spec.ts › xóa kết nối đang gán</code></td><td>S02</td></tr>
+<tr><td>EC11</td><td>Xóa kết nối là kết nối embedding của tài khoản (<code>account.embedding_provider_connection_id</code>)</td><td><code>409 connection_in_use</code> kể cả có kết nối thay thế; <code>detail</code> nêu embedding</td><td>FK <code>account_embedding_connection_fk</code>; DEC-31; H6</td><td><code>providers.spec.ts › kết nối embedding</code></td><td>S03</td></tr>
+<tr><td>EC12</td><td>Kết nối thay thế không tồn tại, khác tài khoản, trùng kết nối bị xóa, hoặc không <code>Valid</code></td><td><code>409 connection_in_use</code>, <code>detail</code> nêu lý do; không đổi gì</td><td>H6</td><td><code>providers.spec.ts › kết nối thay thế không hợp lệ</code></td><td>S03</td></tr>
+<tr><td>EC13</td><td>Model đang gán không có trong <code>availableModels</code> của kết nối thay thế, hoặc thiếu năng lực bắt buộc của agent</td><td><code>409 connection_in_use</code>, <code>detail</code> nêu agent, model, lý do; không đổi gì</td><td>H6; PID-00043 H2–H4</td><td><code>providers.spec.ts › thay thế thiếu model</code></td><td>S03</td></tr>
+<tr><td>EC14</td><td>Có <code>replacementConnectionId</code> nhưng kết nối không được gán</td><td>Bỏ qua tham số, xóa, <code>204</code></td><td>H6</td><td><code>providers.spec.ts › thay thế khi không gán</code></td><td>S03</td></tr>
+<tr><td>EC15</td><td>Đọc, sửa, xóa, kiểm kết nối của tài khoản khác</td><td><code>404 not_found</code> (RLS theo <code>app.account_id</code>)</td><td>NFR-ISOL; database 11</td><td><code>providers.spec.ts › khác tài khoản</code></td><td>S02, S05</td></tr>
+<tr><td>EC16</td><td><code>getProviderSecretEnvelope</code>: caller ngoài <code>x-callers</code>; <code>accountId</code> của token khác chủ; kết nối không có hoặc đã xóa</td><td><code>403 caller_not_allowed</code>; <code>404</code>; <code>404</code>. Phản hồi luôn <code>Cache-Control: no-store</code>; không log thân</td><td>hợp đồng nội bộ; H1</td><td><code>providers.spec.ts › envelope caller, tài khoản, không có</code></td><td>S04</td></tr>
+<tr><td>EC17</td><td>agent-core không trả lời trong 40 giây, lỗi mạng, trả 5xx hoặc phản hồi sai schema</td><td><code>503 service_unavailable</code>; kết nối không đổi, không sự kiện; log có mã tương quan (chờ hợp đồng thêm 503, Phải sửa ở nguồn mục 1)</td><td>spec 4.7; H4, H5</td><td><code>providers.spec.ts › agent-core không trả lời</code></td><td>S05</td></tr>
+<tr><td>EC18</td><td>agent-core trả <code>status = Untested</code> kèm lỗi tạm thời (<code>rate_limited</code>, <code>timeout</code>, <code>provider_unavailable</code>, <code>network_error</code>)</td><td>Như EC17; <code>detail</code> nêu mã chuẩn</td><td>kiến trúc 8.4; H4</td><td><code>providers.spec.ts › lỗi tạm thời</code></td><td>S05</td></tr>
+<tr><td>EC19</td><td>agent-core trả <code>Invalid</code> (ví dụ <code>auth_failed</code>)</td><td><code>Invalid</code>, <code>lastError {code, message}</code>, <code>lastTestedAt</code>; giữ <code>availableModels</code>; sự kiện khi trạng thái đổi</td><td>AGENT-PROVIDER-002-AC02; H4</td><td><code>providers.spec.ts › key sai thành Invalid</code></td><td>S05</td></tr>
+<tr><td>EC20</td><td>Key hoặc URL đổi trong lúc đang kiểm (<code>row_version</code> khác lúc bắt đầu)</td><td>Bỏ kết quả, trả <code>200</code> trạng thái hiện hành (<code>Untested</code>), không sự kiện</td><td>H4</td><td><code>providers.spec.ts › kết quả cũ bị bỏ</code></td><td>S05</td></tr>
+<tr><td>EC21</td><td>Hai lần kiểm cùng lúc cho một kết nối</td><td>Mỗi lần ghi có điều kiện <code>row_version</code>; không lỗi; tối đa một sự kiện mỗi lần đổi trạng thái</td><td>H4</td><td><code>providers.spec.ts › kiểm đồng thời</code></td><td>S05</td></tr>
+<tr><td>EC22</td><td>agent-core trả <code>404</code> (kết nối bị xóa giữa chừng)</td><td><code>404 not_found</code></td><td>hợp đồng</td><td><code>providers.spec.ts › kết nối bị xóa khi kiểm</code></td><td>S05</td></tr>
+<tr><td>EC23</td><td><code>Valid</code> với danh sách model rỗng</td><td><code>Valid</code>, <code>availableModels = []</code> (web cho nhập tay, OQ-136)</td><td>AGENT-PROVIDER-002 luồng lỗi; H4</td><td><code>providers.spec.ts › Valid không có model</code></td><td>S05</td></tr>
+<tr><td>EC24</td><td>Chuỗi key mẫu đã biết sau toàn bộ bộ test</td><td>Không có trong log, phản hồi, <code>app.outbox</code>, Audit Event, <code>lastError.message</code></td><td>PID-00042-AC01; AGENT-PROVIDER-002-AC04</td><td><code>providers.spec.ts › quét key mẫu</code></td><td>S06</td></tr>
+<tr><td>EC25</td><td><code>model-catalog.json</code> sai schema, <code>modelPattern</code> trùng hoặc có <code>*</code> không ở cuối</td><td>identity không khởi động, thông báo nêu mục sai; test kiểm file thật của repo</td><td>H8</td><td><code>providers.spec.ts › danh mục hợp lệ</code></td><td>S04</td></tr>
+<tr><td>EC26</td><td><code>_app</code> <code>SELECT</code>, <code>UPDATE</code> <code>app.provider_secret</code>; vai trò khác gọi hai hàm; gọi hàm khi thiếu tenant context</td><td>Bị từ chối; bị từ chối; hàm không xóa, không thêm được dòng</td><td>DBD-15; H3</td><td><code>migration.spec.ts › hàm provider secret theo vai trò</code></td><td>S01</td></tr>
+<tr><td>EC27</td><td>Thay key cho kết nối chưa có dòng secret (dữ liệu cũ)</td><td>Hàm xóa 0 dòng rồi thêm dòng mới</td><td>H3</td><td><code>migration.spec.ts › thay key khi chưa có</code></td><td>S01</td></tr>
+<tr><td>EC28</td><td>Ghi outbox lỗi trong lệnh ghi</td><td>Rollback toàn bộ: không kết nối, không secret, không sự kiện</td><td>spec B6</td><td><code>providers.spec.ts › rollback khi outbox lỗi</code></td><td>S02</td></tr>
+<tr><td>EC29</td><td>Relay gửi lại sự kiện (at-least-once)</td><td>Mỗi lệnh đúng một dòng outbox với id sự kiện riêng; bên nghe khử trùng theo id</td><td>spec O3; PID-00002</td><td><code>providers.spec.ts › một sự kiện mỗi lệnh</code></td><td>S02</td></tr>
+</tbody></table></div>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00042</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00042 · Phạm vi và edge case · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

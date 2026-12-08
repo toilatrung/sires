@@ -1,0 +1,51 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S04 của ticket PID-00042.">
+<title>S04 — API nội bộ: envelope, danh mục model | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00042</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00042</p><h1>S04 — API nội bộ: envelope, danh mục model</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PID-00042-AC02 (phần envelope), NFR-SECRETS-001-AC01 (envelope chỉ qua API nội bộ)</td></tr>
+<tr><th scope="row">Output spec</th><td>O1, O4, O8</td></tr>
+<tr><th scope="row">Bước spec</th><td>B4</td></tr>
+<tr><th scope="row">Edge case</th><td>EC16, EC25 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01 (dữ liệu key); song song được với S02</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li><code>getProviderSecretEnvelope</code> (H1): service-auth guard với <code>x-callers [agent-core, knowledge]</code>; đọc bằng DSN <code>_system</code> (BYPASSRLS) nên truy vấn lọc rõ <code>connection_id</code> và <code>account_id</code> bằng <code>accountId</code> của token; không thấy → <code>404</code>; trả <code>ProviderSecretEnvelope</code> (<code>connectionId</code>, <code>provider</code>, <code>baseUrl</code>, <code>ciphertext</code>, <code>nonce</code>, <code>wrappedDek</code> base64, <code>kekKeyId</code> từ <code>kek_version</code>, <code>aad = accountId|connectionId</code>), header <code>Cache-Control: no-store</code>; không log thân — file: <code>apps/identity/src/providers/</code> (tạo mới).</li>
+<li>Tạo <code>model-catalog.json</code> theo H8: <code>version</code> dạng <code>YYYY-MM-DD</code>; mỗi mục <code>provider</code>, <code>modelPattern</code> (id đầy đủ hoặc tiền tố kết thúc bằng một <code>*</code>), <code>capabilities</code> theo <code>ModelCapability</code>, <code>contextWindow</code>, <code>maxOutputTokens</code>, <code>embeddingDimensions</code> khi là model embedding; không điền <code>pricing</code>. Nội dung ban đầu cho model trong <code>apps/agent-core/spikes/spk-08/models.json</code> và họ model hiện hành, số liệu từ trang chính thức của provider; ghi nguồn và ngày đọc ở <code>implement.md</code> — file: <code>apps/identity/src/providers/model-catalog.json</code> (tạo mới).</li>
+<li>Nạp và kiểm file khi khởi động: sai schema, <code>modelPattern</code> trùng trong cùng provider, <code>*</code> không ở cuối → identity không khởi động, thông báo nêu mục sai (EC25).</li>
+<li><code>getModelCatalog</code>: guard với <code>x-callers [agent-core, knowledge]</code>; trả <code>{version, models}</code> từ file đã nạp.</li>
+<li>Test — file: <code>apps/identity/src/providers/providers.spec.ts</code>.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/identity:test</code> → các test dưới đạt</li>
+<li>Test: <code>providers.spec.ts › envelope sau khi xóa</code> (PID-00042-AC02); <code>› envelope caller, tài khoản, không có</code> (NFR-SECRETS-001-AC01, EC16: caller ngoài <code>x-callers</code> → <code>403 caller_not_allowed</code>; <code>accountId</code> khác chủ → <code>404</code>; có <code>Cache-Control: no-store</code>; envelope giải mã được bằng <code>LocalKms</code>); <code>› danh mục hợp lệ</code> (EC25, kiểm file thật của repo và file hỏng)</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Hai operation nội bộ khớp <code>docs/api-design/internal/identity.yaml</code>; envelope không bao giờ trả cho tài khoản khác hay caller ngoài danh sách.</li>
+<li><code>model-catalog.json</code> qua kiểm khi khởi động; mọi <code>capabilities</code> thuộc enum <code>ModelCapability</code>.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00042</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00042 · Slice S04 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

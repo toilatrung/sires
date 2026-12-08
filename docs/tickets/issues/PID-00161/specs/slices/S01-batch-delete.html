@@ -1,0 +1,53 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S01 của ticket PID-00161.">
+<title>S01 — Hàm xóa theo lô, điều kiện xóa | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00161</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00161</p><h1>S01 — Hàm xóa theo lô, điều kiện xóa</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PID-00161-AC01, PID-00161-AC02</td></tr>
+<tr><th scope="row">Output spec</th><td>O1, O2</td></tr>
+<tr><th scope="row">Bước spec</th><td>B1</td></tr>
+<tr><th scope="row">Edge case</th><td>EC01–EC10, EC17 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>— (thời gian giữ là tham số, không chờ I1)</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Hàm <code>purgeEndedSessions(db, { retentionMs, batchSize = 5000 })</code> nhận executor SQL (kiểu <code>SqlExecutor</code> của <code>@sires/platform</code>); <code>retentionMs</code> bắt buộc; hai tham số không phải số nguyên dương thì ném <code>TypeError</code> trước khi gọi database (EC17, H3) — file: <code>apps/gateway/src/session/session-cleanup.ts</code> (tạo mới)</li>
+<li>Mỗi lô một câu tự commit: <code>DELETE FROM app.session WHERE id IN (SELECT id FROM app.session WHERE (revoked_at IS NOT NULL AND revoked_at &lt; now() - $R) OR LEAST(idle_expires_at, absolute_expires_at) &lt; now() - $R LIMIT $n)</code>; <code>$R</code> truyền dạng interval từ <code>retentionMs</code>; lặp tới khi một lô xóa ít hơn <code>n</code>; trả <code>{ deleted, batches }</code> (H1, H3; cách <code>deleteInBatches</code> của <code>libs/ts/platform/src/jobs/cleanup.ts</code>) — file: <code>session-cleanup.ts</code></li>
+<li>Không mở giao dịch bao quanh nhiều lô; không đặt tenant context — file: <code>session-cleanup.ts</code></li>
+<li>Test dựng dữ liệu như bảng ở <a href="../acceptance.html">acceptance.html</a> bằng kết nối superuser của container (chỉ để chèn dữ liệu thử), chạy hàm bằng kết nối <code>_purge</code> của S02; trong lúc S02 chưa xong có thể chạy hàm bằng superuser rồi đổi sang <code>_purge</code> ở S02 — file: <code>apps/gateway/src/session/session-cleanup.spec.ts</code> (tạo mới)</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/gateway:test</code> → đạt, test của PID-00014 vẫn đạt</li>
+<li>Test: <code>apps/gateway/src/session/session-cleanup.spec.ts › chỉ xóa phiên quá thời gian giữ</code> (PID-00161-AC01; EC01–EC07; R = 30 ngày và 1 giờ)</li>
+<li>Test: <code>apps/gateway/src/session/session-cleanup.spec.ts › ranh giới thời gian giữ</code> (EC08; dùng <code>now()</code> của database để tránh lệch đồng hồ)</li>
+<li>Test: <code>apps/gateway/src/session/session-cleanup.spec.ts › xóa theo lô, chạy lại không đổi</code> (PID-00161-AC02; EC09, EC10)</li>
+<li>Test: <code>apps/gateway/src/session/session-cleanup.spec.ts › tham số không hợp lệ</code> (EC17)</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Hàm chỉ xóa dòng có mốc kết thúc + thời gian giữ đã qua, theo lô, chạy lại không đổi.</li>
+<li>Không có giá trị thời gian giữ nào viết cứng trong hàm.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00161</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00161 · Slice S01 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

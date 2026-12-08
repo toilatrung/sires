@@ -1,0 +1,52 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S03 của ticket PID-00040.">
+<title>S03 — Luồng GET /api/v1/events | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00040</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00040</p><h1>S03 — Luồng GET /api/v1/events</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PID-00040-AC01, UX-MONITOR-005-AC01, UX-STATE-001-AC01, NFR-PERF-003-AC01 (phần gateway, trong tiến trình)</td></tr>
+<tr><th scope="row">Output spec</th><td>O1 (controller, luồng SSE), O3</td></tr>
+<tr><th scope="row">Bước spec</th><td>B3</td></tr>
+<tr><th scope="row">Edge case</th><td>EC06–EC15 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S02</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Controller — file: <code>apps/gateway/src/sse/sse.controller.ts</code> (tạo mới): <code>GET /api/v1/events</code> sau <code>SessionGuard</code> (401 khi không có phiên — EC06); đọc <code>request.accountId</code> và id phiên để tra lại ở heartbeat. Không đi qua bảng chuyển tiếp của PID-00039 (<code>x-owner: gateway</code>).</li>
+<li>Tham số <code>projectId</code>: có thì phải là uuid, sai → 400 <code>validation_failed</code> qua <code>ProblemException</code> (EC09).</li>
+<li>Mở luồng trên response thô của Fastify: <code>200</code>, <code>Content-Type: text/event-stream</code>, <code>Cache-Control: no-cache</code>, tắt đệm của proxy (<code>X-Accel-Buffering: no</code>); ghi mỗi bản ghi dạng <code>id: &lt;seq&gt;</code>, <code>event: &lt;type&gt;</code>, <code>data: &lt;JSON của Event có id&gt;</code> rồi một dòng trống.</li>
+<li>Kết nối — file: <code>apps/gateway/src/sse/sse-connection.ts</code> (tạo mới): đăng ký vào hub (S02); lọc <code>projectId</code> chặt (EC10, EC11); nhớ <code>seq</code> cuối đã gửi, chỉ gửi <code>seq</code> lớn hơn (H6); bộ đệm ghi vượt ngưỡng → đóng (EC15); client đóng → gỡ khỏi hub, dừng timer (EC14).</li>
+<li>Heartbeat (H3): timer 15 giây kể từ bản ghi cuối; gửi dòng <code>:</code> (EC12); ở mỗi lần tra <code>SessionService.find</code> (không gọi <code>renew</code>), phiên không còn → đóng luồng (EC07). Không gia hạn phiên khi mở hay giữ luồng (EC08) — test có sẵn của PID-00014 (<code>SSE không gia hạn (EC07)</code> trong <code>session.spec.ts</code>) vẫn đạt.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/gateway:test</code> → các test dưới đạt; client SSE trong test đọc luồng thô; thời gian heartbeat chỉnh nhỏ qua cấu hình trong test.</li>
+<li>Test: <code>apps/gateway/src/sse/sse.spec.ts › sự kiện tới đúng tài khoản trong 5 giây</code>, <code>› tài khoản khác không nhận</code> (PID-00040-AC01)</li>
+<li>Test: <code>› mọi loại trong danh sách được chuyển</code> (UX-MONITOR-005-AC01), <code>› không lọc thì nhận mọi project</code> (UX-STATE-001-AC01, EC11), <code>› hai tab cùng nhận</code> (NFR-PERF-003-AC01, EC13)</li>
+<li>Test: <code>› không có phiên → 401</code> (EC06), <code>› phiên hết hạn thì đóng luồng</code> (EC07), <code>› SSE không gia hạn phiên</code> (EC08), <code>› projectId sai định dạng → 400</code> (EC09), <code>› lọc projectId chặt</code> (EC10), <code>› heartbeat 15 giây</code> (EC12), <code>› đóng kết nối thì gỡ khỏi hub</code> (EC14), <code>› client chậm bị đóng</code> (EC15)</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Mọi test của slice đạt; client SSE của web (<code>apps/web/src/shell/sse.ts</code>) đọc được định dạng bản ghi mà không sửa web.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00040</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00040 · Slice S03 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

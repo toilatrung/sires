@@ -1,0 +1,38 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Tiêu chí nghiệm thu và test của ticket PID-00040.">
+<title>PID-00040 — AC → test | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00040</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00040</p><h1>PID-00040 — Tiêu chí nghiệm thu → test</h1>
+
+<p>Mỗi AC ít nhất một test, gồm AC của ticket và AC của requirement được phủ (phần gateway). Số liệu kiểm lấy từ ticket, spec hoặc câu trả lời <code>H&lt;n&gt;</code>. Test nằm trong <code>apps/gateway/src/sse/sse.spec.ts</code> (O3): Postgres và RabbitMQ của Testcontainers (<code>@sires/testing</code>), phiên tạo bằng <code>SessionService</code> của PID-00014, sự kiện publish lên <code>sires.events</code> bằng envelope mẫu (<code>messaging.testkit.ts</code> của <code>@sires/platform</code>), client SSE trong test đọc luồng thô.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">AC</th><th scope="col">Given–When–Then (đã làm rõ)</th><th scope="col">Test (file › tên)</th><th scope="col">Slice</th><th scope="col">Nguồn số liệu</th></tr></thead><tbody>
+<tr><td>PID-00040-AC01</td><td>Given tài khoản A và B mỗi bên một kết nối <code>GET /api/v1/events</code> đang mở (không lọc), When publish <code>project.lifecycle_changed</code> có <code>accountId</code> = A, <code>projectId</code> = P với routing key <code>project.lifecycle_changed.archived</code>, Then trong ≤ 5 giây kết nối của A nhận đúng một bản ghi <code>event: project.lifecycle_changed</code>, <code>id</code> = <code>seq</code> của dòng log, <code>data.projectId</code> = P, <code>data.at</code> = <code>occurredAt</code>; kết nối của B không nhận bản ghi sự kiện nào trong 5 giây đó.</td><td><code>apps/gateway/src/sse/sse.spec.ts › sự kiện tới đúng tài khoản trong 5 giây</code>, <code>› tài khoản khác không nhận</code>; tích hợp: <code>› tích hợp: publish tới SSE trong 5 giây</code></td><td>S03, S05</td><td>ticket; H7; NFR-PERF-003 (≤ 5 giây)</td></tr>
+<tr><td>PID-00040-AC02</td><td>Given A đã nhận sự kiện <code>id</code> = N rồi đóng kết nối, sau đó publish 3 sự kiện của A và 1 của B, When A nối lại với <code>Last-Event-ID: N</code>, Then A nhận đúng 3 bản ghi của mình theo <code>seq</code> tăng, tất cả <code>seq</code> &gt; N, không trùng, không có <code>replay.unavailable</code>, rồi nhận sự kiện publish sau đó. Given <code>Last-Event-ID</code> có <code>created_at</code> cũ hơn 24 giờ (đặt bằng cách sửa dòng trong test), không có trong log của A, hay là <code>abc</code>, Then bản ghi đầu luồng là <code>replay.unavailable</code> có <code>id</code> = <code>seq</code> lớn nhất của A còn giữ (log của A trống thì <code>0</code>), sau đó chỉ sự kiện mới.</td><td><code>apps/gateway/src/sse/sse.spec.ts › nối lại nhận sự kiện đã lỡ theo thứ tự</code>, <code>› Last-Event-ID không phát lại được → replay.unavailable</code></td><td>S04</td><td>ticket; H2, H7; <code>streamEvents</code> (24 giờ)</td></tr>
+<tr><td>UX-MONITOR-005-AC01</td><td>(phần gateway) Given kết nối của A đang mở, When publish lần lượt một sự kiện của A cho từng loại trong danh sách sinh từ <code>gatewayConsumesForSse</code> (22 loại, có và không có đoạn con trạng thái), Then A nhận đủ 22 bản ghi với <code>event</code> đúng loại, mỗi bản ≤ 5 giây; không cần mở lại kết nối.</td><td><code>apps/gateway/src/sse/sse.spec.ts › mọi loại trong danh sách được chuyển</code></td><td>S03</td><td>PRD; H4; NFR-PERF-003</td></tr>
+<tr><td>NFR-PERF-003-AC01</td><td>(phần gateway) Given A mở hai kết nối (tab A, tab B), When publish 20 sự kiện <code>prompt.status_changed</code> có <code>toState</code> = <code>Answered</code>, Then cả hai kết nối nhận đủ 20 bản ghi; p95 thời gian từ publish tới lúc nhận ≤ 5 giây ở mỗi kết nối.</td><td><code>apps/gateway/src/sse/sse.spec.ts › hai tab cùng nhận</code>; tích hợp: <code>› tích hợp: p95 dưới 5 giây</code></td><td>S03, S05</td><td>PRD (p95 ≤ 5 giây); H6</td></tr>
+<tr><td>UX-MONITOR-001-AC01</td><td>(phần gateway) Given envelope <code>workflow.status_changed</code> có <code>data</code> dạng <code>StateChange</code> (<code>objectType</code> = <code>workflow</code>, <code>objectId</code>, <code>fromState</code> = <code>Running</code>, <code>toState</code> = <code>Waiting for User</code>) và envelope <code>project.lifecycle_changed</code> (không có <code>StateChange</code>), When ánh xạ sang Event, Then Event đầu có đủ bốn trường từ <code>data</code>; Event sau có <code>objectType</code>, <code>objectId</code> = <code>aggregate.type</code>, <code>aggregate.id</code>, không có <code>fromState</code>, <code>toState</code>; cả hai không có trường nào khác của <code>data</code>.</td><td><code>apps/gateway/src/sse/sse.spec.ts › ánh xạ envelope sang Event</code></td><td>S01</td><td>PRD; H1</td></tr>
+<tr><td>UX-STATE-001-AC01</td><td>(phần gateway) Given kết nối của A không lọc <code>projectId</code>, When publish sự kiện của A ở project P1 rồi ở project P2, Then A nhận cả hai — người dùng chuyển project mà kết nối vẫn nhận sự kiện của workflow ở project trước.</td><td><code>apps/gateway/src/sse/sse.spec.ts › không lọc thì nhận mọi project</code></td><td>S03</td><td>PRD; H2</td></tr>
+<tr><td>DATA-PERSIST-001-AC01</td><td>(phần gateway) Given ghi log lỗi (database của gateway bị ngắt trong test), When nhận một sự kiện, Then không kết nối nào nhận bản ghi của sự kiện đó; message được nack để giao lại; khi database trở lại, sự kiện được ghi log một lần và tới kết nối.</td><td><code>apps/gateway/src/sse/sse.spec.ts › lỗi ghi log thì không đẩy</code></td><td>S02</td><td>PRD; H4</td></tr>
+</tbody></table></div>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00040</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00040 · AC → test · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

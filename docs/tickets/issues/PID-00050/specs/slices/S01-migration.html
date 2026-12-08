@@ -1,0 +1,51 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S01 của ticket PID-00050.">
+<title>S01 — Migration và DDL cho DBQ-15 mục 3–5 | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00050</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00050</p><h1>S01 — Migration và DDL cho DBQ-15 mục 3–5</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>— (nền dữ liệu cho S05, S07)</td></tr>
+<tr><th scope="row">Output spec</th><td>O3, O4, O5, O6, O7, O10</td></tr>
+<tr><th scope="row">Bước spec</th><td>B1</td></tr>
+<tr><th scope="row">Edge case</th><td>EC31 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>—</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Tạo migration custom SQL chỉ tiến <code>apps/library/migrations/0001_discovery_quota.sql</code> và cập nhật <code>apps/library/migrations/meta/</code> (journal, snapshot) theo cách của <code>0000_init.sql</code> — tạo mới. Nội dung đúng <a href="../../../../sign-offs/PC-09-blocked-pids.html">PC-09</a> mục C6 và H3:<ul><li>(3) <code>app.discovered_result</code>: <code>search_workflow_id uuid</code>, <code>import_workflow_id uuid</code>, <code>import_status text CHECK (import_status IN ('queued','processing','created','duplicate','failed'))</code>, <code>import_error jsonb</code>, <code>import_updated_at timestamptz</code>; index <code>(account_id, import_workflow_id)</code>.</li><li>(4) <code>app.reference</code>: <code>deleted_at timestamptz</code>, <code>purge_after timestamptz</code>; CHECK cặp (cùng NULL, hoặc <code>purge_after = deleted_at + interval '30 days'</code>); index <code>(account_id, deleted_at)</code> và <code>(purge_after)</code> cùng điều kiện <code>WHERE deleted_at IS NOT NULL</code>; không thêm <code>status_before_deletion</code>.</li><li>(5) <code>app.scholar_quota (account_id uuid NOT NULL, period_start date NOT NULL, used integer NOT NULL DEFAULT 0 CHECK (used &gt;= 0), PRIMARY KEY (account_id, period_start))</code> và <code>app.scholar_run_usage (workflow_id uuid PRIMARY KEY, account_id uuid NOT NULL, used integer NOT NULL DEFAULT 0 CHECK (used &gt;= 0))</code>; RLS theo tài khoản và quyền cho <code>sires_library_app</code>, <code>sires_library_system</code> như bảng khác của library.</li></ul></li>
+<li>Sửa DDL tham chiếu <code>docs/database/ddl/library.sql</code> cùng nội dung và <a href="../../../../../database/sections/07-library-and-knowledge.html#s-7-1">database 7.1</a> (dòng <code>discovered_result</code>, <code>reference</code>, thêm hai bảng đếm) — có sẵn; PO cho phép sửa hai chỗ này trong PR của PID chủ (CH.C1); không sửa mục khác của <code>docs/</code>.</li>
+<li>Thêm cột, bảng vào <code>apps/library/src/db/schema.ts</code> — có sẵn.</li>
+<li><code>apps/library/src/db/migration.spec.ts</code>: <code>MIGRATION_COUNT = 2</code>; so schema sau migration với DDL tham chiếu như hiện có; thêm test dữ liệu cũ (EC31). <code>TRANSITION_ROWS</code> giữ 18; đổi khi PO chốt phương án A của <a href="../../others/issues.html#i2">phiếu I2</a> — có sẵn.</li>
+<li>README của library: mục bảng đếm hạn mức Google Scholar và cột mới — <code>apps/library/README.md</code> (có sẵn).</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/library:test</code> → <code>db/migration.spec.ts</code> đạt (áp dụng 2 migration, schema khớp DDL tham chiếu).</li>
+<li>Test: <code>db/migration.spec.ts › dữ liệu cũ sau migration 0001</code> (EC31).</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Migration chạy trên database trống và trên database đã có <code>0000_init.sql</code> kèm dữ liệu.</li>
+<li>DDL tham chiếu, database 7.1 sửa trong cùng PR; không có thay đổi khác ở <code>docs/</code>.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00050</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00050 · Slice S01 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S02 của ticket PID-00040.">
+<title>S02 — Consumer và hub | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00040</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00040</p><h1>S02 — Consumer và hub</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>DATA-PERSIST-001-AC01 (phần gateway)</td></tr>
+<tr><th scope="row">Output spec</th><td>O2, O3, O6</td></tr>
+<tr><th scope="row">Bước spec</th><td>B2</td></tr>
+<tr><th scope="row">Edge case</th><td>EC01, EC03, EC04, EC05, EC26 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Bộ sinh danh sách loại sự kiện (H4) — file: <code>apps/gateway/src/sse/generate-event-types.mjs</code> (tạo mới, thuộc O1; giữ trong <code>src/sse/</code> theo quy tắc 1.4.13, cần chỗ khác thì dừng, báo PO): đọc <code>docs/api-design/events/asyncapi.yaml</code> theo cách của <code>libs/ts/contracts/scripts/generate.mjs</code>, lấy <code>name</code> của mọi message trong <code>operations.gatewayConsumesForSse.messages</code>; lỗi khi operation không có hay message thiếu <code>name</code>; ghi <code>apps/gateway/src/sse/generated/event-types.ts</code> (mảng hằng, sắp theo tên).</li>
+<li>Target Nx — file: <code>apps/gateway/package.json</code> (có sẵn): target <code>generate-sse-types</code> có inputs <code>{workspaceRoot}/docs/api-design/events/**/*.yaml</code> và script sinh, outputs <code>{projectRoot}/src/sse/generated</code>; <code>build</code>, <code>typecheck</code>, <code>test</code>, <code>lint</code> phụ thuộc target này. Thêm dependency <code>amqplib</code> (và kiểu nếu cần) theo <code>catalog:</code>; gói chưa có trong catalog thì dừng, báo PO.</li>
+<li>File <code>apps/gateway/.gitignore</code> (tạo nếu chưa có — PID-00039 cũng tạo file này): thêm <code>src/sse/generated/</code>.</li>
+<li>Hub — file: <code>apps/gateway/src/sse/hub.ts</code> (tạo mới): sổ kết nối theo tài khoản trong tiến trình; <code>publish(accountId, { seq, event })</code> gửi tới mọi kết nối của tài khoản; <code>closeAll()</code>.</li>
+<li>Consumer (H4) — file: <code>apps/gateway/src/sse/event-consumer.ts</code> (tạo mới), dùng <code>amqplib</code> với <code>RABBITMQ_URL</code>: khai exchange <code>sires.events</code> (topic, bền) dạng kiểm tra; tạo queue exclusive, auto-delete, tên do broker đặt; bind <code>&lt;type&gt;.#</code> cho từng loại trong danh sách sinh; <code>prefetch</code> 1, xử lý tuần tự. Mỗi message: parse, kiểm <code>id</code>, <code>type</code>, <code>accountId</code>, <code>occurredAt</code> và <code>type</code> thuộc danh sách (EC01, EC03 → cảnh báo, ack); ghi log (S01); lỗi ghi → nack requeue sau backoff (EC04); thành công → <code>hub.publish</code> rồi ack. Không dùng <code>EventConsumer</code> hay inbox của <code>@sires/platform</code>; cách nối lại có backoff tham khảo <code>libs/ts/platform/src/inbox/consumer.ts</code>.</li>
+<li>Mất broker (EC05): nối lại, tạo queue mới, bind lại; khi đã nối lại thì <code>hub.closeAll()</code> để client nối lại và phát lại từ log.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/gateway:generate-sse-types</code> → sinh 22 loại; <code>git status</code> không thấy <code>apps/gateway/src/sse/generated/</code>.</li>
+<li><code>pnpm nx run @sires/gateway:test</code> → các test dưới đạt với Postgres và RabbitMQ của Testcontainers.</li>
+<li>Test: <code>apps/gateway/src/sse/sse.spec.ts › lỗi ghi log thì không đẩy</code> (DATA-PERSIST-001-AC01, EC04)</li>
+<li>Test: <code>› message sai định dạng bị bỏ</code> (EC01), <code>› loại sự kiện lạ bị bỏ</code> (EC03), <code>› mất broker thì nối lại và đóng luồng</code> (EC05), <code>› mọi loại trong danh sách được chuyển</code> (EC26, cùng test ở S03)</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Publish một envelope hợp lệ lên <code>sires.events</code> → có một dòng log và <code>hub.publish</code> được gọi đúng một lần với <code>seq</code> của dòng đó.</li>
+<li>Hai tiến trình (hai consumer trong test) cùng nhận một sự kiện → một dòng log, cả hai hub nhận cùng <code>seq</code>.</li>
+<li>Thêm một message vào <code>gatewayConsumesForSse</code> của hợp đồng fixture rồi sinh lại → danh sách có loại mới, không sửa mã gateway ngoài <code>generated/</code>.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00040</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00040 · Slice S02 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

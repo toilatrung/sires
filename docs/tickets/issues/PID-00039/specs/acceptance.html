@@ -1,0 +1,37 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Tiêu chí nghiệm thu và test của ticket PID-00039.">
+<title>PID-00039 — AC → test | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00039</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00039</p><h1>PID-00039 — Tiêu chí nghiệm thu → test</h1>
+
+<p>Mỗi AC ít nhất một test, gồm AC của ticket và AC của requirement được phủ (phần gateway). Số liệu kiểm lấy từ ticket, spec hoặc câu trả lời <code>H&lt;n&gt;</code>. Test nằm trong <code>apps/gateway/src/routing/routing.spec.ts</code> (O2); service đích là stub HTTP trong test, phiên tạo bằng <code>SessionService</code> của PID-00014 trên Postgres của Testcontainers.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">AC</th><th scope="col">Given–When–Then (đã làm rõ)</th><th scope="col">Test (file › tên)</th><th scope="col">Slice</th><th scope="col">Nguồn số liệu</th></tr></thead><tbody>
+<tr><td>PID-00039-AC01</td><td>Given phiên hợp lệ của tài khoản B và stub workspace trả <code>404 not_found</code> cho project của tài khoản A, When B gọi <code>GET /api/v1/projects/{projectId}</code> (id project của A), kể cả khi kèm <code>Authorization: Bearer</code> tự đặt, Then gateway trả <code>404 not_found</code> với đúng thân của stub; stub nhận đúng một lời gọi <code>GET /projects/{projectId}</code> mang token có <code>kid = sub = gateway</code>, <code>aud = workspace</code>, <code>act.type = researcher</code>, <code>act.accountId</code> = <code>accountId</code> = B, không có <code>projectId</code>, hạn ≤ 300 giây, và không mang <code>Authorization</code>, <code>Cookie</code> của client.</td><td><code>apps/gateway/src/routing/routing.spec.ts › tài khoản khác nhận 404 nguyên văn</code>, <code>› token mang tài khoản của phiên</code>, <code>› Authorization của client bị bỏ</code>; tích hợp: <code>› tích hợp: phiên thật tới stub service</code></td><td>S02, S04</td><td>ticket; H3, H6; kiến trúc 10.4 (≤ 5 phút)</td></tr>
+<tr><td>PID-00039-AC02</td><td>Given hợp đồng fixture có thêm operation <code>GET /fixture-items/{itemId}</code> với <code>x-owner: planning</code>, When chạy lại lệnh sinh bảng route trên fixture, Then bảng có route <code>GET /fixture-items/{itemId}</code> → planning; <code>GET /api/v1/fixture-items/42</code> qua gateway tới stub planning ở <code>/fixture-items/42</code>; ngoài thư mục <code>generated/</code> không file mã nào của gateway đổi.</td><td><code>apps/gateway/src/routing/routing.spec.ts › route mới từ hợp đồng</code></td><td>S01</td><td>ticket; H1, H6</td></tr>
+<tr><td>NFR-ISOL-001-AC01</td><td>(phần gateway) Given tài khoản A, When mở URL project của B qua gateway và service trả 404, Then A nhận đúng 404 <code>not_found</code> của service, giống project không tồn tại; gateway không thêm header hay thân khác biệt.</td><td><code>apps/gateway/src/routing/routing.spec.ts › tài khoản khác nhận 404 nguyên văn</code></td><td>S02</td><td>PRD; H5</td></tr>
+<tr><td>NFR-AUTHZ-001-AC01</td><td>(phần gateway) Given stub planning từ chối lệnh nghiệm thu Task In Progress bằng <code>409 invalid_transition</code>, When gọi lệnh đó qua gateway, Then client nhận đúng 409 và thân; gateway không tự thực hiện hay thử lại lệnh. Phần planning: N7.</td><td><code>apps/gateway/src/routing/routing.spec.ts › lỗi của service chuyển nguyên</code></td><td>S02</td><td>PRD; H5</td></tr>
+<tr><td>DATA-CONC-001-AC01</td><td>(phần gateway) Given client gửi lệnh sửa kèm <code>If-Match: "3"</code> và stub service trả <code>412 precondition_failed</code>, When gọi qua gateway, Then stub nhận đúng <code>If-Match: "3"</code> và client nhận nguyên 412; client không gửi <code>If-Match</code> thì gateway không tự thêm. Phần service: N7.</td><td><code>apps/gateway/src/routing/routing.spec.ts › If-Match chuyển nguyên, 412 chuyển nguyên</code></td><td>S02</td><td>PRD; H4</td></tr>
+<tr><td>PID-00055-AC04 (điều kiện phía gateway)</td><td>(H10) Given stub identity trả <code>200</code> cho <code>POST /provider-connections/{connectionId}/test</code> sau 40 giây, When gọi <code>POST /api/v1/provider-connections/{connectionId}/test</code> qua gateway với cấu hình mặc định, Then client nhận nguyên <code>200</code> và thân của stub, không có 503; Given stub trả sau hơn 45 giây, Then 503 <code>service_unavailable</code>; Given stub workspace trả <code>GET /projects/{projectId}</code> sau thời hạn mặc định, Then 503 ở thời hạn mặc định. Test có thể rút ngắn thời gian bằng đồng hồ giả hoặc cấu hình theo cùng tỉ lệ; một test riêng kiểm cấu hình mặc định nạp đúng 45 giây cho <code>testProviderConnection</code>. Toàn chặng (key không có trong log hay phản hồi) ở PID-00055.</td><td><code>apps/gateway/src/routing/routing.spec.ts › thời hạn chờ riêng cho kiểm tra kết nối</code>, <code>› cấu hình thời hạn ngoại lệ</code></td><td>S02, S04</td><td>H10; PID-00042 H5 (identity chờ 40 giây, gateway ≥ 45 giây)</td></tr>
+</tbody></table></div>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00039</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00039 · AC → test · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

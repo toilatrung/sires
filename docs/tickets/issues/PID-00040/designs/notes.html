@@ -1,0 +1,46 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Điều thiết kế đã chốt khi làm rõ ticket PID-00040.">
+<title>PID-00040 — Ghi chú thiết kế | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00040</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00040</p><h1>PID-00040 — Ghi chú thiết kế</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#du-lieu">Dữ liệu</a></li>
+<li><a href="#api-va-su-kien">API và sự kiện</a></li>
+<li><a href="#giao-dien">Giao diện</a></li>
+<li><a href="#agent-va-model">Agent và model</a></li></ul></details>
+
+<p>Chỉ ghi điều spec mục 4 chưa nói và đã chốt khi làm rõ (<code>H&lt;n&gt;</code>). Mục không có gì thì ghi “Không có”. Quyết định kỹ thuật mới cần ADR → ghi “Phải sửa ở nguồn” trên trang ticket. Chi tiết hiện thực Dev tự quyết ghi ở <code>implement.md</code>, không ghi ở đây.</p>
+<h2 id="du-lieu">Dữ liệu</h2>
+<ul><li>Dùng bảng có sẵn <code>app.sse_event_log</code>, không migration mới. <code>seq</code> là SSE <code>id</code> và <code>Last-Event-ID</code>; <code>event_id</code> = <code>id</code> của envelope, chỉ chống trùng; <code>payload</code> chỉ chứa trường của Event (<code>type</code>, <code>at</code>, <code>projectId</code>, <code>objectType</code>, <code>objectId</code>, <code>fromState</code>, <code>toState</code>), không có <code>id</code> và <code>data</code> gốc (H1).</li>
+<li>Ghi bằng <code>sires_gateway_app</code> trong <code>withAccountTransaction</code> của tài khoản trong envelope; đọc phát lại theo tài khoản của phiên; dọn dòng quá 24 giờ hằng giờ bằng <code>sires_gateway_purge</code>, cùng cơ chế với PID-00161 (H5).</li></ul>
+<h2 id="api-va-su-kien">API và sự kiện</h2>
+<ul><li><code>GET /api/v1/events</code>: bản ghi <code>id</code> = <code>seq</code>, <code>event</code> = <code>Event.type</code>, <code>data</code> = Event có <code>data.id</code> = <code>seq</code>; heartbeat là dòng chú thích mỗi 15 giây, tra lại phiên ở mỗi heartbeat, không gia hạn (H3).</li>
+<li><code>Last-Event-ID</code> hợp lệ = <code>0</code> hoặc <code>seq</code> còn trong 24 giờ của tài khoản; không hợp lệ → <code>replay.unavailable</code> với <code>id</code> = <code>seq</code> lớn nhất của tài khoản hoặc <code>0</code>; bộ lọc <code>projectId</code> chặt, sai định dạng → 400 (H2).</li>
+<li>Consumer: queue exclusive, auto-delete mỗi tiến trình, bind <code>&lt;type&gt;.#</code> cho danh sách sinh từ <code>gatewayConsumesForSse</code> (không commit); không inbox; chống trùng theo <code>event_id</code>; đẩy sau commit; nối lại broker thì đóng các luồng của tiến trình (H4).</li>
+<li>Ghép phát lại với sự kiện mới: đăng ký hub trước, giữ hàng đợi, chỉ gửi <code>seq</code> lớn hơn <code>seq</code> cuối đã gửi (H6).</li>
+<li>Rủi ro còn mở: 00040.C1 (mất sự kiện khi không tiến trình nào chạy, thứ tự khi nhiều pod), 00040.C2 (khoảng hở trước sự kiện đầu tiên).</li></ul>
+<h2 id="giao-dien">Giao diện</h2>
+<ul><li>Không có. Client SSE của web (PID-00012) dùng định dạng bản ghi ở trên, không sửa.</li></ul>
+<h2 id="agent-va-model">Agent và model</h2>
+<ul><li>Không có.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00040</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00040 · Ghi chú thiết kế · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

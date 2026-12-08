@@ -1,0 +1,92 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Phạm vi, ngoài phạm vi và edge case của ticket PID-00048.">
+<title>PID-00048 — Phạm vi và edge case | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00048</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00048</p><h1>PID-00048 — Phạm vi, ngoài phạm vi, edge case</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#pham-vi">Phạm vi</a></li>
+<li><a href="#ngoai-pham-vi">Ngoài phạm vi</a></li>
+<li><a href="#edge-case">Edge case</a></li></ul></details>
+
+<p>Dev chỉ làm những gì nằm trong “Phạm vi”. Việc thuộc “Ngoài phạm vi” mà có người yêu cầu trong phiên → ghi mục “Yêu cầu thêm” của <code>report.md</code>, không tự làm. Mỗi dòng dẫn nguồn: mã, đường dẫn#anchor, hoặc <code>H&lt;n&gt;</code>.</p>
+<h2 id="pham-vi">Phạm vi</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Nội dung</th><th scope="col">Nguồn</th><th scope="col">Slice</th></tr></thead><tbody>
+<tr><td>P1</td><td>9 định nghĩa agent khung ở dạng dữ liệu trong <code>registry/</code>: <code>agent</code>, <code>displayName</code>, <code>role</code>, <code>requiredCapabilities</code>, <code>contextScope</code>, <code>writes</code>, <code>version</code>, <code>instances</code> (chỉ <code>analysis</code>)</td><td>AGENT-REGISTRY-001; PRD 8.2; H5</td><td>S01</td></tr>
+<tr><td>P2</td><td>Route <code>GET /internal/agents</code> (<code>listAgentDefinitions</code>), <code>registryVersion</code></td><td>hợp đồng nội bộ; H5</td><td>S01</td></tr>
+<tr><td>P3</td><td>Guard service-auth gắn vào hai route theo <code>x-callers</code>, dựng từ <code>config.py</code></td><td>PID-00020 H1 (“PID-00048 gắn guard vào route”)</td><td>S01, S04</td></tr>
+<tr><td>P4</td><td>Client identity: <code>getProviderSecretEnvelope</code>, <code>getModelCatalog</code> bằng token nội bộ của agent-core mang <code>accountId</code> của lời gọi vào; 2 giây, không thử lại; URL identity từ biến môi trường</td><td>H1, H3</td><td>S02</td></tr>
+<tr><td>P5</td><td>Adapter KMS cục bộ hiện thực <code>sires_common.kms.Kms.decrypt</code> từ <code>IDENTITY_LOCAL_KEK</code>, <code>IDENTITY_LOCAL_KEK_ID</code></td><td>H4</td><td>S02</td></tr>
+<tr><td>P6</td><td>Giải mã key: mở DEK, AES-256-GCM với AAD <code>accountId|connectionId</code>; key chỉ trong bộ nhớ của lời gọi</td><td>H1; PID-00016</td><td>S02</td></tr>
+<tr><td>P7</td><td>HTTP client chặn SSRF: chỉ https, phân giải DNS rồi kiểm mọi địa chỉ, nối đúng địa chỉ đã kiểm, không theo redirect</td><td>NFR-TRANSIT-001; kiến trúc 10.5; H6</td><td>S03</td></tr>
+<tr><td>P8</td><td>Liệt kê model ba provider bằng SDK chính thức (<code>max_retries=0</code>, 30 giây, đi hết trang, bỏ tiền tố <code>models/</code> của Gemini, bỏ trùng)</td><td>kiến trúc 8.4; H3, H6</td><td>S03</td></tr>
+<tr><td>P9</td><td>Ánh xạ lỗi theo kiến trúc 8.4 (mã trong thân ưu tiên), trạng thái theo H2, bảng thông báo cố định theo mã</td><td>kiến trúc 8.4; DEC-62; H2</td><td>S03</td></tr>
+<tr><td>P10</td><td>Khớp danh mục theo <code>modelPattern</code> (id đầy đủ hoặc tiền tố kết thúc <code>*</code>, dài nhất thắng, phân biệt hoa thường)</td><td>kiến trúc 8.3; PID-00042 H8; H1</td><td>S04</td></tr>
+<tr><td>P11</td><td>Route <code>POST /internal/provider-connections/test</code>: <code>200</code> với kết quả, <code>404</code>, <code>503</code>, <code>500</code> theo H2</td><td>hợp đồng nội bộ; H2</td><td>S04</td></tr>
+<tr><td>P12</td><td>Quét key mẫu, README, <code>values.yaml</code> khi cần biến mới, kiểm tay bằng key proxy (OpenAI)</td><td>PID-00048-AC01; D-KEY; DEC-70</td><td>S05</td></tr>
+</tbody></table></div>
+<h2 id="ngoai-pham-vi">Ngoài phạm vi</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Nội dung</th><th scope="col">Vì sao</th><th scope="col">Ai/ở đâu</th></tr></thead><tbody>
+<tr><td>N1</td><td><code>generate</code>, <code>stream</code>, <code>embed</code>, thử lại trong Agent Run, <code>reportProviderIssue</code>; AGENT-PROVIDER-001-AC01, INT-PROVIDER-001-AC01</td><td>ticket “Không gồm”</td><td><a href="../../PID-00070/index.html">PID-00070</a></td></tr>
+<tr><td>N2</td><td>Công cụ, prompt template, kiểm hành động khi chạy (AGENT-SCOPE-001-AC01, AC02), Agent Run <code>invalid_response</code> (AGENT-REGISTRY-001-AC01)</td><td>ticket “Không gồm”</td><td><a href="../../PID-00071/index.html">PID-00071</a>, PID-00070</td></tr>
+<tr><td>N3</td><td>Ghi kết quả kiểm tra vào Provider Connection, trả <code>503</code> cho web</td><td>luồng identity</td><td><a href="../../PID-00042/index.html">PID-00042</a></td></tr>
+<tr><td>N4</td><td>Adapter KMS thật (staging, production)</td><td>H4; <code>sires_common.kms</code> ghi thuộc PID-00035, PID-00153</td><td><a href="../../PID-00035/index.html">PID-00035</a>, <a href="../../PID-00153/index.html">PID-00153</a></td></tr>
+<tr><td>N5</td><td>Con số <code>recommendedContextWindow</code> của Synthesis, Writing</td><td>chờ PO (I7)</td><td>PO; điền sau ở PID-00071 hoặc phiên làm rõ lại</td></tr>
+<tr><td>N6</td><td>Đo Claude, Gemini qua proxy</td><td>kênh chờ PO cấp trước PH-03 (PC-07 B3)</td><td>PID-00070</td></tr>
+<tr><td>N7</td><td>Phiên thảo luận, context manifest (AGENT-ANALYSIS-001-AC01–AC03)</td><td>cần orchestration, Agent Run</td><td>PID giai đoạn sau</td></tr>
+<tr><td>N8</td><td>Thời hạn route kiểm tra ở gateway</td><td>luồng gateway</td><td>PID-00039 hoặc PID gateway (Phải sửa ở nguồn mục 8)</td></tr>
+<tr><td>N9</td><td>Thêm <code>invalid_request</code> vào <code>sires_common.model_gateway</code></td><td>luồng platform</td><td>Phải sửa ở nguồn mục 3</td></tr>
+<tr><td>N10</td><td>Deploy staging</td><td>staging sau PH-02 (DEC-70)</td><td>khi PO mở lại staging</td></tr>
+<tr><td>N11</td><td>Đọc, ghi bảng của agent-core</td><td>PID này không cần dữ liệu riêng</td><td>—</td></tr>
+</tbody></table></div>
+<h2 id="edge-case">Edge case</h2>
+<p>Quét theo nhóm: dữ liệu rỗng và biên; thời gian và chạy lâu; đồng thời; phân quyền (caller, tài khoản); provider và model (sai key, hết quota, mã lỗi 8.6); nội dung nguy hiểm (SSRF, văn bản lỗi có mảnh key). Provider được giả lập bằng máy chủ giả trả đúng định dạng lỗi của từng provider (như <code>spikes/spk-01/base_url.py</code>), không gọi provider thật.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Tình huống</th><th scope="col">Xử lý mong đợi</th><th scope="col">Nguồn</th><th scope="col">Test</th><th scope="col">Slice</th></tr></thead><tbody>
+<tr><td>EC01</td><td>Anthropic trả <code>401 authentication_error</code></td><td><code>Invalid</code>, <code>auth_failed</code></td><td>kiến trúc 8.4; PID-00048-AC01</td><td><code>tests/test_connection.py › test_wrong_key_per_provider</code></td><td>S03</td></tr>
+<tr><td>EC02</td><td>OpenAI trả <code>401 invalid_api_key</code></td><td><code>Invalid</code>, <code>auth_failed</code></td><td>kiến trúc 8.4; PID-00048-AC01</td><td><code>test_connection.py › test_wrong_key_per_provider</code></td><td>S03</td></tr>
+<tr><td>EC03</td><td>Gemini trả <code>400 INVALID_ARGUMENT</code>, reason <code>API_KEY_INVALID</code></td><td><code>Invalid</code>, <code>auth_failed</code> (không phải <code>invalid_request</code>)</td><td>kiến trúc 8.4; PID-00048-AC01</td><td><code>test_connection.py › test_wrong_key_per_provider</code></td><td>S03</td></tr>
+<tr><td>EC04</td><td><code>403</code></td><td><code>Invalid</code>, <code>permission_denied</code></td><td>kiến trúc 8.4</td><td><code>test_connection.py › test_error_mapping</code></td><td>S03</td></tr>
+<tr><td>EC05</td><td><code>429</code> giới hạn tốc độ (Gemini: <code>quotaId</code> theo phút)</td><td><code>Untested</code>, <code>rate_limited</code></td><td>kiến trúc 8.4; AGENT-PROVIDER-001-AC02</td><td><code>test_connection.py › test_error_mapping</code></td><td>S03</td></tr>
+<tr><td>EC06</td><td><code>429</code>/<code>402</code> hết hạn mức thanh toán (OpenAI <code>insufficient_quota</code>, Anthropic <code>402 billing_error</code>, Gemini <code>quotaId</code> theo ngày)</td><td><code>Invalid</code>, <code>quota_exceeded</code></td><td>kiến trúc 8.4</td><td><code>test_connection.py › test_error_mapping</code></td><td>S03</td></tr>
+<tr><td>EC07</td><td>Provider không trả lời trong 30 giây (giả lập bằng thời hạn ngắn trong test)</td><td><code>Untested</code>, <code>timeout</code>; một lần thử</td><td>kiến trúc 8.4; H3</td><td><code>test_connection.py › test_provider_timeout</code></td><td>S03</td></tr>
+<tr><td>EC08</td><td>Lỗi DNS, TLS, từ chối kết nối</td><td><code>Untested</code>, <code>network_error</code></td><td>kiến trúc 8.4</td><td><code>test_connection.py › test_error_mapping</code></td><td>S03</td></tr>
+<tr><td>EC09</td><td><code>5xx</code>, <code>529</code></td><td><code>Untested</code>, <code>provider_unavailable</code>; mã lỗi trong thân (ví dụ <code>model_not_found</code>) ưu tiên hơn status</td><td>kiến trúc 8.4</td><td><code>test_connection.py › test_error_mapping</code></td><td>S03</td></tr>
+<tr><td>EC10</td><td><code>400</code> khác</td><td><code>Invalid</code>, <code>invalid_request</code></td><td>DEC-62</td><td><code>test_connection.py › test_error_mapping</code></td><td>S03</td></tr>
+<tr><td>EC11</td><td>Host của <code>baseUrl</code> phân giải ra <code>127.0.0.1</code>, <code>10.0.0.0/8</code>, <code>172.16.0.0/12</code>, <code>192.168.0.0/16</code>, <code>169.254.169.254</code>, <code>::1</code>, <code>fc00::/7</code>, <code>fe80::/10</code>, IPv4 ánh xạ trong IPv6; một trong nhiều địa chỉ là nội bộ</td><td><code>Invalid</code>, <code>network_error</code>; không gửi yêu cầu nào</td><td>kiến trúc 8.2, 10.5; H2, H6</td><td><code>test_connection.py › test_ssrf_blocked</code></td><td>S03</td></tr>
+<tr><td>EC12</td><td><code>baseUrl</code> <code>http://</code> (dữ liệu cũ)</td><td><code>Invalid</code>, <code>network_error</code>; không gửi yêu cầu</td><td>NFR-TRANSIT-001; H2</td><td><code>test_connection.py › test_http_base_url_rejected</code></td><td>S03</td></tr>
+<tr><td>EC13</td><td>Endpoint trả <code>3xx</code></td><td>Không theo redirect; <code>Invalid</code>, <code>invalid_response</code></td><td>kiến trúc 10.5; H6</td><td><code>test_connection.py › test_redirect_not_followed</code></td><td>S03</td></tr>
+<tr><td>EC14</td><td><code>baseUrl</code> loại <code>openai</code> trỏ tới endpoint không tương thích: <code>404</code>, thân không phải JSON, JSON không đúng dạng danh sách model</td><td><code>Invalid</code>, <code>invalid_response</code></td><td>INT-PROVIDER-005-AC01; H2</td><td><code>test_connection.py › test_incompatible_endpoint</code></td><td>S03</td></tr>
+<tr><td>EC15</td><td>Văn bản lỗi của provider chứa mảnh key (ví dụ “Incorrect API key provided: sk-…”)</td><td><code>error.message</code> lấy từ bảng cố định; mảnh key không có trong phản hồi, log</td><td>NFR-SECRETS-001; H2</td><td><code>test_connection.py › test_provider_message_not_echoed</code></td><td>S03</td></tr>
+<tr><td>EC16</td><td>Provider trả danh sách rỗng</td><td><code>Valid</code>, <code>models = []</code></td><td>H2; PID-00042 EC23</td><td><code>test_connection.py › test_valid_empty_list</code></td><td>S04</td></tr>
+<tr><td>EC17</td><td>Danh sách nhiều trang; Gemini trả id <code>models/…</code>; <code>baseUrl</code> có dấu <code>/</code> cuối; id trùng giữa các trang</td><td>Đủ mọi trang trong 30 giây; id bỏ tiền tố; cùng kết quả có hay không có <code>/</code>; bỏ trùng, giữ thứ tự</td><td>H6</td><td><code>test_connection.py › test_list_pagination_and_ids</code></td><td>S03</td></tr>
+<tr><td>EC18</td><td>Khớp danh mục: id đầy đủ và tiền tố cùng khớp; hai tiền tố cùng khớp; khác hoa thường; không khớp mục nào</td><td>id đầy đủ thắng; tiền tố dài hơn thắng; không khớp khi khác hoa thường; không khớp → <code>{id, verified: true}</code></td><td>kiến trúc 8.3; PID-00042 H8; H1</td><td><code>test_connection.py › test_catalog_matching</code></td><td>S04</td></tr>
+<tr><td>EC19</td><td>identity trả <code>404</code> cho envelope (kết nối vừa bị xóa)</td><td><code>404</code>; không gọi provider</td><td>hợp đồng; H2</td><td><code>test_connection.py › test_envelope_not_found</code></td><td>S04</td></tr>
+<tr><td>EC20</td><td>identity không trả lời trong 2 giây, lỗi mạng hoặc <code>5xx</code> khi lấy envelope hay danh mục</td><td><code>503 service_unavailable</code>; không gọi provider (chờ hợp đồng thêm 503, Phải sửa ở nguồn mục 1)</td><td>H2, H3</td><td><code>test_connection.py › test_identity_unavailable</code></td><td>S04</td></tr>
+<tr><td>EC21</td><td><code>kekKeyId</code> khác id cấu hình; tag GCM sai; AAD không khớp; thiếu biến KEK</td><td><code>500 internal_error</code>; không gọi provider; log không có key hay thân envelope</td><td>H4</td><td><code>test_connection.py › test_decrypt_failure</code></td><td>S02</td></tr>
+<tr><td>EC22</td><td><code>testProviderConnection</code>: thiếu hoặc sai token; caller khác identity; thân thiếu <code>connectionId</code></td><td><code>401</code>; <code>403 caller_not_allowed</code>; <code>400</code></td><td>hợp đồng nội bộ</td><td><code>test_connection.py › test_auth_and_validation</code></td><td>S04</td></tr>
+<tr><td>EC23</td><td><code>listAgentDefinitions</code>: thiếu token; caller ngoài <code>[orchestration, identity, gateway]</code></td><td><code>401</code>; <code>403 caller_not_allowed</code></td><td>hợp đồng nội bộ</td><td><code>tests/test_agent_definitions.py › test_callers</code></td><td>S01</td></tr>
+<tr><td>EC24</td><td>Nội dung registry</td><td>Đúng 9 <code>AgentName</code>; <code>instances</code> chỉ ở <code>analysis</code> và bằng <code>[A, B]</code>; <code>requiredCapabilities</code> theo H5; <code>analysis.writes = [deliberation_entry]</code>; không <code>contextScope</code> nào chứa <code>provider_connection</code>; không có <code>recommendedContextWindow</code> tới khi PO trả lời I7</td><td>AGENT-REGISTRY-001; AGENT-SCOPE-001-AC03; H5</td><td><code>test_agent_definitions.py › test_registry_contents</code></td><td>S01</td></tr>
+<tr><td>EC25</td><td>Test thêm một định nghĩa mẫu vào dữ liệu registry</td><td>Route trả định nghĩa mới mà không sửa mã route hay lõi</td><td>NFR-MAINT-002-AC01</td><td><code>test_agent_definitions.py › test_sample_definition_added</code></td><td>S01</td></tr>
+<tr><td>EC26</td><td>Chuỗi key mẫu đã biết sau toàn bộ bộ test</td><td>Không có trong log đã thu, thân phản hồi, văn bản exception</td><td>PID-00048-AC01; NFR-SECRETS-001</td><td><code>test_connection.py › test_sample_key_never_leaks</code></td><td>S05</td></tr>
+<tr><td>EC27</td><td>Hai lần kiểm cùng lúc cho một kết nối</td><td>Độc lập; không chia sẻ key hay envelope giữa hai lời gọi</td><td>H1</td><td><code>test_connection.py › test_concurrent_tests</code></td><td>S04</td></tr>
+</tbody></table></div>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00048</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00048 · Phạm vi và edge case · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

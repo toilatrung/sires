@@ -1,0 +1,43 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Tiêu chí nghiệm thu và test của ticket PID-00042.">
+<title>PID-00042 — AC → test | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00042</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00042</p><h1>PID-00042 — Tiêu chí nghiệm thu → test</h1>
+
+<p>Mỗi AC ít nhất một test, gồm AC của ticket và phần thuộc luồng identity của AC requirement. Agent-core là stub theo hợp đồng; key trong test là chuỗi mẫu giả, không phải key thật. Số liệu từ ticket, hợp đồng hoặc <code>H&lt;n&gt;</code>.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">AC</th><th scope="col">Given–When–Then (đã làm rõ)</th><th scope="col">Test (file › tên)</th><th scope="col">Slice</th><th scope="col">Nguồn số liệu</th></tr></thead><tbody>
+<tr><td>PID-00042-AC01</td><td>Given kết nối <code>openai</code> vừa tạo với key mẫu <code>sk-test-SAMPLE-0042</code> và stub agent-core trả <code>status = Valid</code>, <code>models = [{id: gpt-5, capabilities: [tool_use, structured_output], contextWindow: 400000, verified: true}]</code>, When <code>POST /provider-connections/{id}/test</code>, Then <code>200</code>, <code>testStatus = Valid</code>, <code>availableModels</code> đúng một phần tử trên, <code>lastTestedAt</code> có giá trị, <code>lastError</code> rỗng, một sự kiện <code>test_status_changed</code>; chuỗi key mẫu không có trong log, mọi phản hồi, <code>app.outbox</code>, Audit Event</td><td><code>apps/identity/src/providers/providers.spec.ts › kiểm tra Valid ghi danh sách model</code>; <code>› quét key mẫu</code></td><td>S05, S06</td><td>ticket; H4</td></tr>
+<tr><td>PID-00042-AC02</td><td>Given kết nối có key (một dòng <code>app.provider_secret</code>), When <code>DELETE /provider-connections/{id}</code> trả <code>204</code> rồi agent-core gọi <code>GET /internal/provider-connections/{id}/secret</code> với token hợp lệ của chủ kết nối, Then <code>404</code> và <code>app.provider_secret</code> không còn dòng nào của <code>connection_id</code> đó</td><td><code>providers.spec.ts › xóa kết nối xóa key</code>; <code>› envelope sau khi xóa</code></td><td>S02, S04</td><td>ticket; H1, H2</td></tr>
+<tr><td>PID-00042-AC03</td><td>Given migration mới đã chạy, When test nối bằng <code>sires_identity_app</code> gọi <code>app.replace_provider_secret</code>, <code>app.delete_provider_secret</code> trong tenant context, Then thành công; cùng vai trò <code>SELECT</code>, <code>UPDATE</code> <code>app.provider_secret</code> → lỗi quyền (42501); <code>sires_identity_system</code> gọi hai hàm → lỗi quyền</td><td><code>apps/identity/src/migration.spec.ts › hàm provider secret theo vai trò</code></td><td>S01</td><td>DBD-15 (PC-07 D2); H3</td></tr>
+<tr><td>AGENT-PROVIDER-002-AC01</td><td>Given kết nối vừa lưu với key 12 ký tự, When <code>GET /provider-connections</code> và <code>GET /provider-connections/{id}</code>, Then chỉ có <code>keyHint</code> 4 ký tự cuối, không trường nào chứa key; không operation nào trả key đầy đủ</td><td><code>providers.spec.ts › key chỉ dạng che</code></td><td>S02</td><td>PRD; NFR-SECRETS-002</td></tr>
+<tr><td>AGENT-PROVIDER-002-AC02</td><td>(phần identity) Given stub agent-core trả <code>status = Invalid</code>, <code>error.code = auth_failed</code>, When kiểm tra, Then <code>testStatus = Invalid</code>, <code>lastError.code = auth_failed</code></td><td><code>providers.spec.ts › key sai thành Invalid</code></td><td>S05</td><td>PRD; H4</td></tr>
+<tr><td>AGENT-PROVIDER-002-AC03</td><td>Given kết nối gán cho <code>writing</code>, When xóa không có kết nối thay thế, Then <code>409 connection_in_use</code>; When xóa với kết nối thay thế <code>Valid</code> có model đó, Then <code>204</code> và dòng gán của <code>writing</code> trỏ sang kết nối thay thế, giữ model</td><td><code>providers.spec.ts › xóa kết nối đang gán</code>; <code>› xóa có kết nối thay thế</code></td><td>S02, S03</td><td>PRD; H6</td></tr>
+<tr><td>AGENT-PROVIDER-002-AC04</td><td>(phần identity) Given bộ test đã chạy với key mẫu, When tìm chuỗi key trong log của identity, Audit Event, outbox, Then không thấy</td><td><code>providers.spec.ts › quét key mẫu</code></td><td>S06</td><td>PRD</td></tr>
+<tr><td>AGENT-PROVIDER-002-AC06</td><td>(phần identity) Given kết nối <code>openai</code> với <code>baseUrl</code> là gateway https tương thích, When kiểm tra và stub trả <code>Valid</code>, Then lưu <code>provider = openai</code>, <code>baseUrl</code> như nhập, <code>Valid</code>. Kiểm thật bằng key proxy ở hội tụ cục bộ (PID-00055-AC04)</td><td><code>providers.spec.ts › base URL gateway tương thích</code>; thao tác tay ở S06</td><td>S05, S06</td><td>PRD; D-KEY</td></tr>
+<tr><td>NFR-SECRETS-001-AC01</td><td>(phần lưu) Given kết nối vừa tạo, When đọc <code>app.provider_secret</code>, Then <code>ciphertext</code> không chứa key rõ, giải mã được bằng <code>LocalKms</code> với AAD <code>accountId|connectionId</code>; envelope chỉ trả qua API nội bộ cho <code>x-callers</code></td><td><code>providers.spec.ts › key lưu dạng mã hóa</code>; <code>› envelope caller, tài khoản, không có</code></td><td>S02, S04</td><td>PRD 16; kiến trúc 10.3</td></tr>
+<tr><td>NFR-SECRETS-002-AC01</td><td>Như AGENT-PROVIDER-002-AC01, kể cả phản hồi của <code>createProviderConnection</code>, <code>updateProviderConnection</code>, <code>testProviderConnection</code></td><td><code>providers.spec.ts › key chỉ dạng che</code></td><td>S02</td><td>PRD 16</td></tr>
+<tr><td>NFR-SECRETS-003-AC01</td><td>(phần identity) Given kết nối có key K1, When PATCH <code>apiKey</code> = K2, Then <code>app.provider_secret</code> chỉ còn bản mã của K2 (giải mã ra K2), không còn bản của K1; When xóa kết nối, Then không còn dòng nào. Phần readiness chặn Task thuộc planning (N4)</td><td><code>providers.spec.ts › thay key xóa key cũ</code>; <code>› xóa kết nối xóa key</code></td><td>S02</td><td>PRD 16; H2, H3</td></tr>
+<tr><td>INT-PROVIDER-005-AC01</td><td>(phần identity) Given <code>provider</code> trong ba giá trị và <code>baseUrl</code> https của proxy, When tạo, Then lưu được; provider ngoài ba giá trị → <code>400</code>; tính tương thích do kiểm tra kết nối quyết (agent-core)</td><td><code>providers.spec.ts › key ngắn, provider lạ</code>; <code>› base URL gateway tương thích</code></td><td>S02</td><td>PRD 17</td></tr>
+</tbody></table></div>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00042</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00042 · AC → test · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

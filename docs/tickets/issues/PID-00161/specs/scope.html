@@ -1,0 +1,72 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Phạm vi, ngoài phạm vi và edge case của ticket PID-00161.">
+<title>PID-00161 — Phạm vi và edge case | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00161</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00161</p><h1>PID-00161 — Phạm vi, ngoài phạm vi, edge case</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#pham-vi">Phạm vi</a></li>
+<li><a href="#ngoai-pham-vi">Ngoài phạm vi</a></li>
+<li><a href="#edge-case">Edge case</a></li></ul></details>
+
+<p>Dev chỉ làm những gì nằm trong “Phạm vi”. Việc thuộc “Ngoài phạm vi” mà có người yêu cầu trong phiên → ghi mục “Yêu cầu thêm” của <code>report.md</code>, không tự làm. Mỗi dòng dẫn nguồn: mã, đường dẫn#anchor, hoặc <code>H&lt;n&gt;</code>.</p>
+<h2 id="pham-vi">Phạm vi</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Nội dung</th><th scope="col">Nguồn</th><th scope="col">Slice</th></tr></thead><tbody>
+<tr><td>P1</td><td>Hàm xóa theo lô: điều kiện xóa theo mốc kết thúc của phiên, thời gian giữ và cỡ lô là tham số, lặp tới khi hết</td><td>database 12.2; H1, H3</td><td>S01</td></tr>
+<tr><td>P2</td><td>Kết nối bằng <code>sires_gateway_purge</code> qua <code>DATABASE_PURGE_URL</code>; test kit cho <code>_purge</code>, <code>_system</code> LOGIN; test RLS với <code>_app</code></td><td>database 3.2, 12.2; H2</td><td>S02</td></tr>
+<tr><td>P3</td><td>Lịch hằng ngày theo cách PO chọn; thời gian giữ PO chốt; chống chạy chồng</td><td>database 12.2, 9.4; I1, I2</td><td>S03</td></tr>
+<tr><td>P4</td><td>Log mỗi lần chạy, xử lý lỗi database</td><td>H4; NFR-OBS-002</td><td>S03</td></tr>
+<tr><td>P5</td><td><code>values.yaml</code> (kiểm bằng <code>helm template</code>), README, chạy thử trên compose</td><td>PC-08 CH.H1; DEC-70</td><td>S03</td></tr>
+</tbody></table></div>
+<h2 id="ngoai-pham-vi">Ngoài phạm vi</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Nội dung</th><th scope="col">Vì sao</th><th scope="col">Ai/ở đâu</th></tr></thead><tbody>
+<tr><td>N1</td><td>Dọn <code>idempotency_key</code>, <code>outbox</code>, <code>inbox</code> của gateway</td><td>Ticket “Không gồm”; job dọn bảng nền ở platform</td><td><a href="../../PID-00002/index.html">PID-00002</a> (<code>startCleanupJobs</code>)</td></tr>
+<tr><td>N2</td><td>Thu hồi refresh token ở IdP khi xóa dòng</td><td>Ticket “Không gồm”: phiên đã kết thúc; đăng xuất đã gọi <code>/revoke</code></td><td><a href="../../PID-00038/index.html">PID-00038</a> (H5)</td></tr>
+<tr><td>N3</td><td>Đổi hạn phiên 12 giờ, cách gia hạn</td><td>INT-OIDC-003</td><td><a href="../../PID-00014/index.html">PID-00014</a></td></tr>
+<tr><td>N4</td><td>Index, cột, quyền hay migration mới cho <code>app.session</code></td><td>H1; cần DBQ</td><td>Tech lead qua PO khi cần</td></tr>
+<tr><td>N5</td><td>Template CronJob trong chart chung</td><td>Luồng infra (quy tắc 1.4); chỉ cần nếu I2 chọn CronJob</td><td>PID luồng infra do PO cấp</td></tr>
+<tr><td>N6</td><td>Deploy staging, Secret staging</td><td>DEC-70; PC-08 CH.H1</td><td><a href="../../PID-00035/index.html">PID-00035</a> khi PO mở lại staging</td></tr>
+<tr><td>N7</td><td>Cách ghi <code>absolute_expires_at</code>, <code>revoked_at</code>, <code>refresh_token_enc</code> khi đăng nhập, refresh, đăng xuất</td><td>Luồng đăng nhập</td><td><a href="../../PID-00038/index.html">PID-00038</a> (H3, H5, H6)</td></tr>
+<tr><td>N8</td><td>Dọn <code>app.sse_event_log</code> quá 24 giờ (hằng giờ, theo lô, bằng <code>sires_gateway_purge</code>)</td><td>Ticket “Không gồm”; PID-00040 H5 nhận việc này. Hai Job dùng chung cơ chế chạy PO chọn ở I2 và cùng biến DSN purge <code>DATABASE_PURGE_URL</code> (H2)</td><td><a href="../../PID-00040/index.html">PID-00040</a> (H5)</td></tr>
+</tbody></table></div>
+<h2 id="edge-case">Edge case</h2>
+<p>Quét theo nhóm: dữ liệu (phiên còn hạn, hết hạn theo từng cột, thu hồi, ranh giới); lô (bội số của lô, chạy lại); phân quyền (<code>_app</code> có và không có tenant context, <code>_purge</code> dưới FORCE RLS); cấu hình (tham số sai, DSN thiếu); vận hành (database lỗi, chạy chồng); bảo mật (log).</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Tình huống</th><th scope="col">Xử lý mong đợi</th><th scope="col">Nguồn</th><th scope="col">Test</th><th scope="col">Slice</th></tr></thead><tbody>
+<tr><td>EC01</td><td>Phiên chưa thu hồi, <code>idle_expires_at</code> và <code>absolute_expires_at</code> còn trong tương lai</td><td>Giữ</td><td>PID-00161-AC01</td><td><code>session-cleanup.spec.ts › chỉ xóa phiên quá thời gian giữ</code></td><td>S01</td></tr>
+<tr><td>EC02</td><td>Phiên hết hạn không hoạt động chưa quá thời gian giữ (<code>idle_expires_at</code> = <code>now()</code> − R + 1 phút)</td><td>Giữ</td><td>PID-00161-AC01; H1</td><td>như EC01</td><td>S01</td></tr>
+<tr><td>EC03</td><td>Phiên hết hạn không hoạt động quá thời gian giữ (<code>idle_expires_at</code> = <code>now()</code> − R − 1 phút)</td><td>Xóa</td><td>database 12.2; H1</td><td>như EC01</td><td>S01</td></tr>
+<tr><td>EC04</td><td>Phiên hết hạn tuyệt đối quá thời gian giữ (refresh bị từ chối đặt <code>absolute_expires_at = now()</code> ở PID-00038 H3, hay hết hạn refresh token) trong khi <code>idle_expires_at</code> còn muộn hơn</td><td>Xóa (theo <code>LEAST</code>)</td><td>H1; PID-00038 H3</td><td>như EC01</td><td>S01</td></tr>
+<tr><td>EC05</td><td>Phiên thu hồi (<code>logout</code>, <code>rotated</code>) quá thời gian giữ tính từ <code>revoked_at</code>, cột hạn còn trong tương lai</td><td>Xóa</td><td>database 12.2; H1</td><td>như EC01</td><td>S01</td></tr>
+<tr><td>EC06</td><td>Phiên hết hạn từ lâu nhưng mới bị thu hồi (đăng xuất thu hồi mọi phiên chưa thu hồi của tài khoản, kể cả phiên đã hết hạn)</td><td>Xóa: mốc kết thúc là giá trị sớm nhất</td><td>H1; PID-00038 H5</td><td>như EC01</td><td>S01</td></tr>
+<tr><td>EC07</td><td>Phiên thu hồi chưa quá thời gian giữ</td><td>Giữ</td><td>PID-00161-AC01</td><td>như EC01</td><td>S01</td></tr>
+<tr><td>EC08</td><td>Mốc kết thúc đúng bằng <code>now()</code> − R</td><td>Giữ (so sánh nghiêm <code>&lt;</code>)</td><td>H1</td><td><code>session-cleanup.spec.ts › ranh giới thời gian giữ</code></td><td>S01</td></tr>
+<tr><td>EC09</td><td>Số dòng cần xóa là bội số của lô</td><td>Lô cuối xóa 0 dòng rồi dừng; tổng đúng</td><td>H3</td><td><code>session-cleanup.spec.ts › xóa theo lô, chạy lại không đổi</code></td><td>S01</td></tr>
+<tr><td>EC10</td><td>Chạy lại ngay sau lần chạy xong</td><td>Xóa 0 dòng, kết quả trả 0</td><td>PID-00161-AC02</td><td>như EC09</td><td>S01</td></tr>
+<tr><td>EC11</td><td><code>sires_gateway_app</code> không đặt tenant context chạy cùng câu xóa</td><td>Xóa 0 dòng (RLS)</td><td>PID-00161-AC03; database 11</td><td><code>session-cleanup.spec.ts › _purge xóa dưới FORCE RLS, _app không xóa được dòng tài khoản khác</code></td><td>S02</td></tr>
+<tr><td>EC12</td><td><code>sires_gateway_app</code> có tenant context tài khoản A xóa dòng của tài khoản B</td><td>0 dòng của B bị xóa</td><td>PID-00161-AC03</td><td>như EC11</td><td>S02</td></tr>
+<tr><td>EC13</td><td><code>DATABASE_PURGE_URL</code> thiếu, sai hay trỏ vai trò không phải <code>_purge</code></td><td>Lịch trong tiến trình: gateway dừng khởi động với thông báo không chứa DSN; CronJob: pod Job lỗi. Câu xóa bằng vai trò thiếu quyền lỗi <code>42501</code>, log SQLSTATE</td><td>H2, H4; cách của <code>DATABASE_URL</code> ở PID-00014</td><td><code>session-cleanup.spec.ts › cấu hình không hợp lệ</code></td><td>S03</td></tr>
+<tr><td>EC14</td><td>Database không khả dụng hay mất kết nối giữa hai lô</td><td>Lần chạy lỗi, log SQLSTATE; lô đã commit giữ; lần sau xóa tiếp</td><td>H4</td><td><code>session-cleanup.spec.ts › database lỗi giữa chừng</code></td><td>S03</td></tr>
+<tr><td>EC15</td><td>Job chạy chồng: hai pod cùng tới giờ, hoặc lần trước chưa xong</td><td>Theo I2: lease <code>session.cleanup</code> trong <code>app.job_lock</code> (pod không giữ lease bỏ qua lần đó) hoặc <code>concurrencyPolicy: Forbid</code></td><td>database 9.4; I2</td><td><code>session-cleanup.spec.ts › không chạy chồng</code> (chặn bởi I2)</td><td>S03</td></tr>
+<tr><td>EC16</td><td>Log của Job</td><td>Chỉ tên job, số dòng, số lô, thời gian; không <code>account_id</code>, <code>sid_hash</code>, <code>oidc_sid</code>, token, DSN</td><td>H4; NFR-OBS-002</td><td><code>session-cleanup.spec.ts › log không lộ dữ liệu phiên</code></td><td>S03</td></tr>
+<tr><td>EC17</td><td>Thời gian giữ hay cỡ lô không phải số nguyên dương (0, âm, không phải số)</td><td>Hàm báo lỗi trước khi chạy câu xóa; cấu hình sai thì dừng khởi động (S03)</td><td>H3</td><td><code>session-cleanup.spec.ts › tham số không hợp lệ</code></td><td>S01</td></tr>
+</tbody></table></div>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00161</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00161 · Phạm vi và edge case · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

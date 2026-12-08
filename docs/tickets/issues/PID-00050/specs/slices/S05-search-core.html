@@ -1,0 +1,52 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S05 của ticket PID-00050.">
+<title>S05 — Dịch vụ tìm: thứ tự nguồn, DOI, khử trùng, hạn mức, lưu | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00050</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00050</p><h1>S05 — Dịch vụ tìm: thứ tự nguồn, DOI, khử trùng, hạn mức, lưu</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>DISC-SCHOLAR-001-AC01, DISC-SCHOLAR-001-AC03, DISC-SCHOLAR-003-AC02–AC05, DISC-SCHOLAR-004-AC01–AC05, INT-SCHOLAR-003-AC01, INT-SCHOLAR-007-AC01, NFR-MAINT-005-AC01</td></tr>
+<tr><th scope="row">Output spec</th><td>O1, O8</td></tr>
+<tr><th scope="row">Bước spec</th><td>B5</td></tr>
+<tr><th scope="row">Edge case</th><td>EC01, EC02, EC04, EC06, EC08–EC16, EC27, EC30 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01, S02, S03, S04; bước 3 chặn bởi Phải sửa ở nguồn mục 1, 3 (H1)</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li><code>apps/library/src/sources/search.service.ts</code> (tạo mới): nhận tài khoản (từ service-auth), project, truy vấn, bộ lọc, <code>maxResults</code>, <code>scholarLimit</code>, <code>workflowId</code>, actor. OpenAlex trước (DOI → <code>getRecord</code>, H7); OpenAlex lỗi sau thử lại → <code>unavailable</code> của OpenAlex, dừng, không gọi Google Scholar (PC-09 C7); OpenAlex có kết quả → không gọi Google Scholar; OpenAlex 0 kết quả hoặc DOI không thấy, <code>scholarLimit</code> &gt; 0 và adapter Google Scholar khả dụng → Google Scholar theo trang (H14).</li>
+<li>Hạn mức tháng <code>apps/library/src/sources/quota/scholar-quota.ts</code> (tạo mới): giữ chỗ 1 lượt ở <code>scholar_quota</code> trước mỗi trang (<code>period_start</code> = ngày 1 của tháng theo Asia/Ho_Chi_Minh) bằng câu <code>INSERT … ON CONFLICT … WHERE used &lt; limit RETURNING used</code> (PC-09 C6); không trả dòng → dừng với <code>monthly_limit</code>; hoàn lượt khi SerpApi không tính (H12); <code>limit</code> từ cấu hình, mặc định 250 (PC-07 B5).</li>
+<li>Chặn bởi Phải sửa ở nguồn mục 1, 3: hạn mức lần chạy ở <code>scholar_run_usage</code> theo <code>workflowId</code>, cùng giao dịch với bước 2; phần còn lại = <code>scholarLimit</code> − <code>used</code> (H1). Trước khi hợp đồng sửa: dùng <code>scholarLimit</code> làm trần số trang của lời gọi (nghĩa hiện hành của hợp đồng), không ghi <code>scholar_run_usage</code>; test EC12 để <code>skip</code> kèm lý do.</li>
+<li><code>limitReached</code>: <code>run_limit</code> hoặc <code>monthly_limit</code> (hết cả hai: <code>monthly_limit</code>), <code>pending</code> = truy vấn hoặc DOI chưa tìm trên Google Scholar; vẫn trả kết quả đã có.</li>
+<li>Lọc và chuẩn hóa (H9), khử trùng trong <code>search_workflow_id</code> bằng <code>apps/library/src/sources/dedupe.ts</code> (H5, tạo mới); lưu Discovered Result <code>New</code> (<code>source</code>, <code>query</code>, <code>metadata</code>, <code>source_url</code>, <code>search_workflow_id</code>, <code>created_by</code> agent kèm <code>agentRunId</code> hoặc System, <code>provenance</code> kèm <code>inputs</code>); phát <code>discovered_result.created</code> qua outbox trong cùng giao dịch, không <code>projectId</code> (H10).</li>
+<li>Hàm khớp reference <code>apps/library/src/sources/library-match.ts</code> (H6, tạo mới; test ở S07) để điền <code>inTrustedLibrary</code> cho từng item.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/library:test</code> → <code>sources/search.service.spec.ts</code>, <code>sources/dedupe.spec.ts</code>, <code>sources/scholar-quota.spec.ts</code> đạt; dịch vụ chạy với <code>FakeSourceAdapter</code> cho cả hai key (NFR-MAINT-005-AC01).</li>
+<li>Test theo bảng AC → test ở <a href="../acceptance.html">acceptance.html</a> (các dòng S05) và EC ở <a href="../scope.html#edge-case">scope.html</a>; <code>sources/scholar-quota.spec.ts › giữ chỗ song song không vượt hạn mức</code> chạy với Testcontainers (EC11).</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>AC của slice đạt bằng nguồn giả; không có lời gọi SerpApi khi <code>scholarLimit</code> bằng 0 hay OpenAlex có kết quả.</li>
+<li>Bước 3 làm xong khi hợp đồng đã sửa; chưa sửa thì <code>report.md</code> ghi bước 3 chờ Phải sửa ở nguồn mục 1, 3.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00050</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00050 · Slice S05 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

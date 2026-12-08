@@ -1,0 +1,68 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Tóm tắt nghiệp vụ đã làm rõ của ticket PID-00040.">
+<title>PID-00040 — Tóm tắt nghiệp vụ | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00040</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00040</p><h1>PID-00040 — Tóm tắt nghiệp vụ (đã làm rõ)</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam-gi">Làm gì</a></li>
+<li><a href="#quy-tac">Quy tắc</a></li>
+<li><a href="#input-da-kiem">Input đã kiểm</a></li>
+<li><a href="#output-phai-tao">Output phải tạo</a></li>
+<li><a href="#thuat-ngu">Thuật ngữ</a></li></ul></details>
+
+<p>Bản tóm tắt theo spec-read-skill (<code>references/brief-template.md</code>), <strong>đã gộp câu trả lời ở mục Làm rõ</strong> của <a href="../index.html#s-5">trang ticket</a>. Mỗi dòng dẫn nguồn: mã, đường dẫn#anchor, hoặc <code>H&lt;n&gt;</code>.</p>
+<h2 id="lam-gi">Làm gì</h2>
+<p>Khi một service đổi trạng thái (project lưu trữ, Task đổi trạng thái, prompt được trả lời…), sự kiện đi qua outbox lên exchange <code>sires.events</code>. Mỗi tiến trình gateway nghe 22 loại sự kiện hiển thị được, ghi mỗi sự kiện một lần vào log 24 giờ của gateway (khóa theo tài khoản, đánh số <code>seq</code> tăng dần) rồi đẩy tới mọi kết nối <code>GET /api/v1/events</code> đang mở của đúng tài khoản trên tiến trình đó. Web nhận sự kiện qua SSE, cập nhật màn hình không cần tải lại. Mất kết nối thì web nối lại với <code>Last-Event-ID</code>; gateway phát lại sự kiện đã lỡ từ log, hoặc báo <code>replay.unavailable</code> để web tải lại bằng GET. Thêm loại sự kiện mới chỉ cần thêm message vào <code>gatewayConsumesForSse</code> của hợp đồng rồi dựng lại gateway.</p>
+<h2 id="quy-tac">Quy tắc</h2>
+<ul><li>SSE <code>id</code> = <code>seq</code> của <code>app.sse_event_log</code>; <code>event_id</code> = <code>id</code> của envelope, chỉ để chống trùng; log lưu Event đã ánh xạ (<code>type</code>, <code>at</code> = <code>occurredAt</code>, <code>projectId</code>, <code>objectType</code>, <code>objectId</code>, <code>fromState</code>, <code>toState</code>), không lưu <code>data</code> đầy đủ — H1; DDL <code>app.sse_event_log</code>; <code>Event</code>.</li>
+<li>Chỉ sự kiện của tài khoản của phiên; bộ lọc <code>projectId</code> chặt cho cả phát lại và sự kiện mới; <code>projectId</code> sai định dạng → 400 <code>validation_failed</code> — H2; <code>streamEvents</code>; NFR-ISOL-001.</li>
+<li><code>Last-Event-ID</code> hợp lệ = <code>0</code> hoặc <code>seq</code> còn trong log 24 giờ của tài khoản → phát lại <code>seq</code> lớn hơn theo thứ tự; không hợp lệ → <code>replay.unavailable</code> đầu luồng với <code>id</code> = <code>seq</code> lớn nhất của tài khoản hoặc <code>0</code>; không có header → không phát lại, không tín hiệu — H2; <code>streamEvents</code>; PC-05 P2.</li>
+<li>Heartbeat là dòng chú thích mỗi 15 giây; tra lại phiên ở mỗi heartbeat, không gia hạn; phiên hết → đóng luồng, nối lại nhận 401 — H3; F-03; PID-00014 H1; ADR-27.</li>
+<li>Mỗi tiến trình một queue exclusive, auto-delete, bind <code>&lt;type&gt;.#</code> cho các loại sinh từ <code>gatewayConsumesForSse</code>; không dùng inbox chung; chống trùng theo <code>event_id</code>; xử lý tuần tự; đẩy sau khi ghi log commit; message hỏng → cảnh báo, ack, bỏ; lỗi ghi log → nack requeue, không đẩy — H4; F-03; DATA-PERSIST-001.</li>
+<li>Ghép phát lại với sự kiện mới: đăng ký hub trước, giữ hàng đợi trong lúc phát lại, chỉ gửi <code>seq</code> lớn hơn <code>seq</code> cuối đã gửi; client chậm → đóng kết nối — H6.</li>
+<li>Dọn dòng quá 24 giờ hằng giờ bằng vai trò <code>sires_gateway_purge</code>, cùng cơ chế chạy với PID-00161; phát lại luôn lọc 24 giờ — H5; database 12.2.</li>
+<li>Rủi ro còn mở, hồ sơ chưa xử lý: mất sự kiện khi không tiến trình gateway nào chạy, lệch thứ tự khi nhiều pod (00040.C1); khoảng hở trước sự kiện đầu tiên (00040.C2).</li>
+<li>Bất biến: agent đề xuất, System kiểm soát, Researcher quyết định; bảo toàn provenance; cách ly context theo project và task; artifact draft/accepted. Ở PID này: luồng SSE chỉ đọc, không đổi trạng thái; sự kiện chỉ tới đúng tài khoản (cách ly tài khoản).</li></ul>
+<h2 id="input-da-kiem">Input đã kiểm</h2>
+<ul><li><code>streamEvents</code> (<code>paths/14-shared-context-and-orchestration-architecture.yaml</code>) và <code>Event</code> (<code>components/schemas/orchestration.yaml</code>) — có; mô tả chưa nói <code>id</code> là số, heartbeat, quy tắc lọc (Phải sửa ở nguồn (2), không chặn).</li>
+<li><code>events/asyncapi.yaml</code> › <code>gatewayConsumesForSse</code> (22 message có <code>name</code>), exchange <code>sires.events</code>, quy ước routing key có đoạn con — có.</li>
+<li><code>internal/schemas.yaml#/EventEnvelope</code> — có; mô tả <code>id</code> nói dùng cho <code>Last-Event-ID</code>, mâu thuẫn DDL (Phải sửa ở nguồn (1), không chặn; hồ sơ theo DDL, H1).</li>
+<li>Bảng <code>app.sse_event_log</code> trong <code>apps/gateway/migrations/0000_init.sql</code> — có, RLS, quyền <code>_app</code> và <code>_purge</code> đủ.</li>
+<li><code>@sires/platform</code>: <code>withAccountTransaction</code>, logging, <code>ProblemException</code> — có; <code>amqplib</code> có trong catalog.</li>
+<li><code>apps/gateway/src/session/</code>: <code>SessionGuard</code>, <code>SessionService.find</code> (PID-00014) — có.</li>
+<li>Client SSE của web <code>apps/web/src/shell/sse.ts</code> (PID-00012) — có; gửi <code>Last-Event-ID</code>, bỏ dòng chú thích, xử lý <code>replay.unavailable</code>.</li></ul>
+<h2 id="output-phai-tao">Output phải tạo</h2>
+<ul><li>O1 module <code>apps/gateway/src/sse/</code> (log, ánh xạ, hub, controller, phát lại, dọn) → S01, S03, S04, S05</li>
+<li>O2 consumer trong <code>apps/gateway/src/sse/</code>, danh sách sinh ở <code>apps/gateway/src/sse/generated/</code> → S02</li>
+<li>O3 <code>apps/gateway/src/sse/sse.spec.ts</code> → S01–S05</li>
+<li>O4 <code>apps/gateway/deploy/values.yaml</code> → S05</li>
+<li>O5 <code>apps/gateway/src/app.module.ts</code> → S05</li>
+<li>O6 <code>apps/gateway/package.json</code>, <code>apps/gateway/.gitignore</code> → S02</li>
+<li>O7 <code>apps/gateway/README.md</code> → S05</li></ul>
+<h2 id="thuat-ngu">Thuật ngữ</h2>
+<ul><li>sự kiện = message trên <code>sires.events</code> (envelope <code>EventEnvelope</code>); Event = dạng gửi qua SSE (<code>orchestration.yaml#/Event</code>)</li>
+<li>log sự kiện = bảng <code>app.sse_event_log</code> của gateway, giữ 24 giờ</li>
+<li><code>seq</code> = số thứ tự của dòng log, dùng làm SSE <code>id</code> và <code>Last-Event-ID</code></li>
+<li>hub = sổ kết nối SSE đang mở trong một tiến trình gateway, theo tài khoản</li>
+<li>phát lại = gửi lại các dòng log có <code>seq</code> lớn hơn <code>Last-Event-ID</code> khi client nối lại</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00040</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00040 · Tóm tắt nghiệp vụ · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

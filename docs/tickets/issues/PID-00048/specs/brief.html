@@ -1,0 +1,67 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Tóm tắt nghiệp vụ đã làm rõ của ticket PID-00048.">
+<title>PID-00048 — Tóm tắt nghiệp vụ | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00048</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00048</p><h1>PID-00048 — Tóm tắt nghiệp vụ (đã làm rõ)</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam-gi">Làm gì</a></li>
+<li><a href="#quy-tac">Quy tắc</a></li>
+<li><a href="#input-da-kiem">Input đã kiểm</a></li>
+<li><a href="#output-phai-tao">Output phải tạo</a></li>
+<li><a href="#thuat-ngu">Thuật ngữ</a></li></ul></details>
+
+<p>Bản tóm tắt theo spec-read-skill, <strong>đã gộp câu trả lời ở mục Làm rõ</strong> của <a href="../index.html#s-5">trang ticket</a> (H1–H6 chốt theo đề xuất, PO ủy quyền 04/12/2026, chờ PO xem PC-10; I7 mở). Dev đọc bản này để hiểu việc; khi làm, theo <a href="index.html">spec</a> và từng slice.</p>
+<h2 id="lam-gi">Làm gì</h2>
+<p>Khi Researcher bấm “Kiểm tra kết nối”, identity (PID-00042) gọi agent-core. agent-core lấy envelope của key và danh mục model từ identity, giải mã key, gọi thao tác liệt kê model của provider qua SDK chính thức, gắn năng lực theo danh mục rồi trả <code>Valid</code>, <code>Invalid</code> hoặc <code>Untested</code> kèm lỗi chuẩn hóa; identity ghi kết quả. agent-core cũng trả registry 9 định nghĩa agent để identity (PID-00043) kiểm năng lực khi gán model. Cổng PH-02 cần ít nhất một provider <code>Valid</code> bằng key proxy PO cấp, hiện chỉ OpenAI đo được qua proxy (D-KEY, PC-07 B3).</p>
+<h2 id="quy-tac">Quy tắc</h2>
+<ul><li>Key rõ chỉ tồn tại trong bộ nhớ của agent-core trong một lời gọi; không log, không trả, không cache, không gửi đi đâu ngoài endpoint của provider; identity không có quyền Decrypt — NFR-SECRETS-001, kiến trúc 10.3, ADR-10, H1.</li>
+<li>Giải mã: DEK bọc bằng KEK (cục bộ: <code>IDENTITY_LOCAL_KEK</code>, nonce 12 byte rồi bản mã có tag, không AAD); key mã hóa AES-256-GCM với AAD <code>accountId|connectionId</code> — PID-00016, H4.</li>
+<li>Base URL chỉ https; chặn loopback, link-local, dải private, metadata endpoint sau khi phân giải DNS; không theo redirect — NFR-TRANSIT-001, kiến trúc 8.2, 10.5, H6.</li>
+<li>Ánh xạ lỗi theo kiến trúc 8.4: mã lỗi trong thân ưu tiên hơn HTTP status; 401 → <code>auth_failed</code>; 403 → <code>permission_denied</code>; 429 → <code>rate_limited</code>; 429/402 hết quota hay billing → <code>quota_exceeded</code>; Gemini 400 <code>API_KEY_INVALID</code> → <code>auth_failed</code>; 400 khác → <code>invalid_request</code> (DEC-62); 5xx, 529 → <code>provider_unavailable</code>; DNS, TLS, từ chối kết nối → <code>network_error</code>; quá hạn → <code>timeout</code>.</li>
+<li>Trạng thái: liệt kê được → <code>Valid</code>; lỗi cố định → <code>Invalid</code>; lỗi tạm thời → <code>Untested</code> kèm <code>error</code> (identity trả 503, không ghi) — H2, PID-00042 H4.</li>
+<li><code>error.message</code> lấy từ bảng thông báo cố định theo mã, không chép văn bản lỗi của provider (có thể chứa mảnh key) — H2.</li>
+<li>Thời hạn: liệt kê model 30 giây một lần thử, <code>max_retries=0</code>; mỗi lời gọi tới identity 2 giây — kiến trúc 8.4, 3, H3.</li>
+<li>Năng lực: model khớp <code>modelPattern</code> của danh mục (id đầy đủ hoặc tiền tố kết thúc <code>*</code>, dài nhất thắng) nhận <code>capabilities</code>, <code>contextWindow</code>; không khớp → chỉ <code>id</code>, <code>verified = true</code> (chưa xác định) — kiến trúc 8.3, PC-09 E2, PID-00042 H8.</li>
+<li>Registry: đúng 9 định nghĩa; <code>structured_output</code> bắt buộc với mọi agent, <code>tool_use</code> với agent có công cụ; Researcher không sửa registry; Agent Run ghi phiên bản định nghĩa — AGENT-REGISTRY-001, AGENT-PROVIDER-003, H5.</li>
+<li>Bất biến: không agent nào có quyền đọc Provider Connection (AGENT-SCOPE-001-AC03); agent không thực hiện APR.</li></ul>
+<h2 id="input-da-kiem">Input đã kiểm</h2>
+<ul><li>Hợp đồng nội bộ <code>docs/api-design/internal/agent-core.yaml</code> (<code>testProviderConnection</code>, <code>listAgentDefinitions</code>) — có; thiếu 503, mô tả <code>Untested</code> (Phải sửa ở nguồn mục 1).</li>
+<li>Hợp đồng nội bộ <code>docs/api-design/internal/identity.yaml</code> (<code>getProviderSecretEnvelope</code>, <code>getModelCatalog</code>) và <code>internal/schemas.yaml#/ProviderSecretEnvelope</code> — có; cú pháp <code>modelPattern</code> chưa mô tả (mục 2).</li>
+<li>Schema <code>components/schemas/account.yaml</code> (<code>ModelCapability</code>, <code>ModelInfo</code>, <code>AgentDefinition</code>, <code>ConnectionTestStatus</code>), <code>common.yaml</code> (<code>ProviderErrorCode</code>, <code>AgentName</code>, <code>AgentInstance</code>) — có.</li>
+<li>Mã: <code>apps/agent-core/src/agent_core/config.py</code> (verifier, issuer), <code>main.py</code>, <code>gateway/</code>, <code>registry/</code> (khung rỗng); <code>libs/py/sires_common</code> (<code>service_auth</code>, <code>kms.Kms</code>, <code>model_gateway</code>, <code>testing.LocalKms</code>); <code>apps/identity/src/envelope/local-kms.ts</code>, <code>provider-secret.service.ts</code> (định dạng mã hóa); <code>apps/agent-core/spikes/spk-01/</code> (tham khảo, chỉ đọc) — có. <code>sires_common.model_gateway.ProviderErrorCode</code> thiếu <code>invalid_request</code> (mục 3).</li>
+<li>PRD 8.2 (bảng agent), AGENT-PROVIDER-003 (quy tắc năng lực) — có, cột “Năng lực model cần” lệch quy tắc (mục 4).</li>
+<li>PID phụ thuộc PID-00005, PID-00007, PID-00020 — đã merge.</li></ul>
+<h2 id="output-phai-tao">Output phải tạo</h2>
+<ul><li>O1 module <code>apps/agent-core/src/agent_core/gateway/</code> → S02, S03, S04</li>
+<li>O2 module <code>apps/agent-core/src/agent_core/registry/</code> → S01</li>
+<li>O3 mã có sẵn phải sửa (<code>main.py</code>, <code>config.py</code>, <code>pyproject.toml</code>, <code>uv.lock</code>, <code>README.md</code>) → S01–S05</li>
+<li>O4 test <code>apps/agent-core/tests/test_connection.py</code>, <code>tests/test_agent_definitions.py</code> → S01–S05</li>
+<li>O5 stub <code>apps/agent-core/tests/stubs/</code> → S02, S03, S04</li>
+<li>O6 <code>apps/agent-core/deploy/values.yaml</code> → S05</li></ul>
+<h2 id="thuat-ngu">Thuật ngữ</h2>
+<ul><li>Envelope = <code>ProviderSecretEnvelope</code>: ciphertext, nonce, wrapped DEK, <code>kekKeyId</code>, AAD <code>accountId|connectionId</code>.</li>
+<li>Danh mục model = <code>getModelCatalog</code> của identity (kiến trúc 8.3); <code>modelPattern</code> theo PID-00042 H8.</li>
+<li>Lỗi tạm thời = <code>rate_limited</code>, <code>timeout</code>, <code>provider_unavailable</code>, <code>network_error</code> (8.6).</li>
+<li>Registry khung = 9 định nghĩa agent ở dạng dữ liệu, chưa có công cụ, prompt (PID-00071 làm tiếp).</li>
+<li>Key proxy = key do PO cấp qua proxy tương thích API chính thức, tính là key provider (D-KEY).</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00048</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00048 · Tóm tắt nghiệp vụ · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

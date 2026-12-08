@@ -1,0 +1,56 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Ghi chú thiết kế của ticket PID-00038.">
+<title>PID-00038 — Ghi chú thiết kế | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00038</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00038</p><h1>PID-00038 — Ghi chú thiết kế</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#du-lieu">Dữ liệu</a></li>
+<li><a href="#api-va-su-kien">API và sự kiện</a></li>
+<li><a href="#giao-dien">Giao diện</a></li>
+<li><a href="#agent-va-model">Agent và model</a></li></ul></details>
+
+<p>Chỉ ghi điều spec mục 4 chưa nói và đã chốt khi làm rõ (<code>H&lt;n&gt;</code>). Mục không có gì thì ghi “Không có”. Quyết định kỹ thuật mới cần ADR → ghi “Phải sửa ở nguồn” trên trang ticket. Chi tiết hiện thực Dev tự quyết ghi ở <code>implement.md</code>, không ghi ở đây.</p>
+<h2 id="du-lieu">Dữ liệu</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">Cột <code>app.session</code></th><th scope="col">Ghi khi</th><th scope="col">Giá trị</th><th scope="col">Nguồn</th></tr></thead><tbody>
+<tr><td><code>absolute_expires_at</code></td><td>Đăng nhập (S03)</td><td>Lúc đăng nhập + <code>refresh_expires_in</code> của IdP, không có thì cấu hình (mặc định 30 ngày); không refresh token thì <code>exp</code> của ID token. Không đổi khi refresh</td><td>H3</td></tr>
+<tr><td><code>absolute_expires_at</code></td><td>Refresh bị từ chối (S04)</td><td><code>now()</code> — phiên kết thúc, <code>find_session</code> không trả nữa</td><td>H3</td></tr>
+<tr><td><code>refresh_token_enc</code></td><td>Đăng nhập, mỗi lần refresh (S03, S04)</td><td>Bản mã AES-256-GCM (khóa <code>GATEWAY_TOKEN_KEY</code>, byte đầu là phiên bản khóa) của refresh token và hạn access token. Không lưu access token, ID token</td><td>H3, I5, database 11.3</td></tr>
+<tr><td><code>refresh_token_enc</code></td><td>Đăng xuất, refresh bị từ chối (S04, S05)</td><td>NULL</td><td>H3, H5, database 11.3</td></tr>
+<tr><td><code>oidc_sid</code></td><td>Đăng nhập (S03)</td><td>Claim <code>sid</code> của ID token khi có; để dùng khi có back-channel logout (N4)</td><td>H6</td></tr>
+<tr><td><code>revoked_at</code>, <code>revoke_reason</code></td><td>Đăng xuất (S05)</td><td><code>now()</code>, <code>'logout'</code> cho mọi phiên chưa thu hồi của tài khoản</td><td>H5, database 4.2</td></tr>
+<tr><td><code>revoked_at</code>, <code>revoke_reason</code></td><td>Đăng nhập lại trên cùng trình duyệt (S03)</td><td><code>now()</code>, <code>'rotated'</code> cho phiên của cookie cũ</td><td>H6</td></tr>
+<tr><td><code>last_seen_at</code>, <code>idle_expires_at</code></td><td>Không đổi ở PID này</td><td>Do guard, interceptor của PID-00014 gia hạn; refresh và đăng xuất không gia hạn</td><td>H3, H5; ADR-27</td></tr>
+</tbody></table></div>
+<ul><li>Không bảng, cột, index hay migration mới. Dọn phiên hết hạn, thu hồi thuộc PID-00161 (điều kiện xóa dùng <code>LEAST(idle_expires_at, absolute_expires_at)</code> và <code>revoked_at</code>, khớp với cách ghi ở trên).</li>
+<li>Pending login không ở database: cookie riêng mã hóa cùng khóa, hạn 10 phút, dùng một lần (H6, G5).</li></ul>
+<h2 id="api-va-su-kien">API và sự kiện</h2>
+<ul><li><code>SessionGuard</code>: thêm <code>POST /api/v1/auth/logout</code> vào nhóm công khai (không đòi cookie, không kiểm header CSRF), handler tự kiểm phiên và trường <code>csrfToken</code> (H5). <code>SessionActivityInterceptor</code> không gia hạn ở route này.</li>
+<li><code>SessionGuard</code>: làm mới token sau <code>find</code> cho mọi request có phiên, tuần tự hóa bằng <code>SELECT … FOR UPDATE</code> trên dòng phiên (H3, K10); IdP không khả dụng → 401, phiên giữ (H4).</li>
+<li>Mã lỗi: route có phiên trả 401 <code>unauthenticated</code> khi phiên hết hạn theo token (không dùng <code>session_expired</code> của F-01, Phải sửa ở nguồn (1)); ba route điều hướng dùng <code>login_cancelled</code>, <code>oidc_unavailable</code>, <code>login_failed</code> như hợp đồng.</li>
+<li><code>getSession.expiresAt</code> = <code>LEAST(idle_expires_at, absolute_expires_at)</code> sau gia hạn (H7).</li>
+<li>Không phát sự kiện.</li></ul>
+<h2 id="giao-dien">Giao diện</h2>
+<ul><li>Không có. Màn đăng nhập và thông báo theo mã lỗi: PID-00036; form đăng xuất: PID-00012.</li></ul>
+<h2 id="agent-va-model">Agent và model</h2>
+<ul><li>Không có.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00038</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00038 · Ghi chú thiết kế · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

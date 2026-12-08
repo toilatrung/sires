@@ -1,0 +1,297 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Phiếu vấn đề chưa chốt của ticket PID-00161.">
+<title>PID-00161 — Vấn đề chưa chốt | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+<style>
+  .issue { border: 1px solid var(--line); padding: 4px 16px 16px; margin: 16px 0; }
+  .issue h2 { margin-top: 12px; }
+  .answer { background: var(--wash); padding: 12px; margin-top: 12px; }
+  .answer fieldset { border: 0; margin: 0; padding: 0; }
+  .answer legend { font-weight: 600; margin-bottom: 4px; }
+  .answer label { display: block; margin: 4px 0; }
+  .answer textarea, .answer input[type="text"] { width: 100%; max-width: 100%; font: inherit; padding: 6px; box-sizing: border-box; }
+  .answer .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin-top: 8px; }
+  #out { width: 100%; min-height: 8em; font: 13px/1.4 ui-monospace, monospace; box-sizing: border-box; }
+  @media print { .no-print { display: none; } }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00161</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00161</p><h1>PID-00161 — Vấn đề chưa chốt · Phiếu trả lời</h1>
+
+<p>spec-clarify-skill lập trang này khi còn vấn đề <strong>chưa chốt</strong>: PO chưa trả lời ngay trong phiên, cần hỏi thêm người khác (Tech lead với AQ, DBQ; đội eTroy OIDC với ETR), đã hết 5 lượt hỏi, hay cổng sẵn sàng chưa đạt. Hồ sơ vẫn được lập đủ; mỗi vấn đề là một phiếu <code>I&lt;n&gt;</code> (nhãn cục bộ của hồ sơ).</p>
+<ol><li>PO mở trang bằng trình duyệt, đánh dấu phương án, ghi điều kiện, người trả lời, ngày.</li>
+<li>Bấm <em>Sao chép câu trả lời</em> rồi dán vào phiên agent kèm lệnh <code>spec-clarify-skill PID-00161</code> (hoặc sửa thẳng dòng “Câu trả lời đã ghi” trong file).</li>
+<li>Agent chuyển mỗi câu trả lời thành <code>H&lt;n&gt;</code> ở mục 5 của trang ticket, cập nhật hồ sơ, đổi trạng thái phiếu thành “Đã chuyển vào hồ sơ (H<i>n</i>)”.</li></ol>
+<p>Câu hỏi nghiệp vụ chỉ PO trả lời; phiếu chưa phải câu trả lời khi “Câu trả lời đã ghi” còn trống. Phiên 08/12/2026 không hỏi PO: phiếu có đề xuất bám nguồn đã chốt theo đề xuất (PO ủy quyền 04/12/2026) và gom vào PC-10 để PO xem lại; PO chọn khác thì sửa phiếu, agent cập nhật hồ sơ.</p>
+
+<div class="table-wrap"><table><thead><tr><th scope="col">Phiếu</th><th scope="col">Vấn đề</th><th scope="col">Chặn</th><th scope="col">Trạng thái</th></tr></thead><tbody>
+<tr><td><a href="#i1">I1</a></td><td>Thời gian giữ phiên đã kết thúc trước khi xóa</td><td>có — S03</td><td>Mở</td></tr>
+<tr><td><a href="#i2">I2</a></td><td>Cách chạy Job: lịch trong tiến trình hay CronJob</td><td>có — S03</td><td>Mở</td></tr>
+<tr><td><a href="#i3">I3</a></td><td>Mốc “hết hạn” và điều kiện xóa</td><td>không</td><td>Đã chuyển vào hồ sơ (H1)</td></tr>
+<tr><td><a href="#i4">I4</a></td><td>Vai trò, DSN của Job; lease khi <code>_purge</code> không ghi được <code>job_lock</code></td><td>không</td><td>Đã chuyển vào hồ sơ (H2)</td></tr>
+<tr><td><a href="#i5">I5</a></td><td>Cách xóa theo lô, tham số</td><td>không</td><td>Đã chuyển vào hồ sơ (H3)</td></tr>
+<tr><td><a href="#i6">I6</a></td><td>Log và xử lý lỗi</td><td>không</td><td>Đã chuyển vào hồ sơ (H4)</td></tr>
+<tr><td><a href="#i7">I7</a></td><td>Tên file của Đầu ra</td><td>không</td><td>Đã chuyển vào hồ sơ (H5)</td></tr>
+</tbody></table></div>
+
+<article class="issue" id="i1" data-issue="I1">
+<h2>I1 — Dòng <code>app.session</code> đã kết thúc (thu hồi hoặc hết hạn) được giữ bao lâu trước khi Job xóa?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Dữ liệu · Phân quyền</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Quyết định giá trị cấu hình của Job, dấu vết còn lại để điều tra sự cố đăng nhập, và refresh token mã hóa của phiên hết hạn vì không hoạt động nằm lại bao lâu (INT-OIDC-003: token không giữ quá cần thiết).</td></tr>
+<tr><th scope="row">Nguồn</th><td><a href="../../../../database/sections/12-operations-retention-and-capacity.html#s-12-2">Database 12.2</a>: “<code>gateway.session</code> hết hạn hoặc thu hồi — 30 ngày sau hết hạn — Hằng ngày — Đề xuất (điều tra sự cố đăng nhập)”. Trang ticket bản 27/11/2026 mục 3: thời gian giữ “còn nhãn Đề xuất … PO trả lời khi làm rõ”. Database 11.3: refresh token xóa khi thu hồi; PID-00038 H3, H5: đăng xuất và refresh bị từ chối xóa <code>refresh_token_enc</code>, hết hạn vì không hoạt động thì không.</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>P3; S03 (giá trị cấu hình); Phải sửa ở nguồn (1)</td></tr>
+<tr><th scope="row">Chặn</th><td>có — S03</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Mở</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>30 ngày sau khi phiên kết thúc, như đề xuất của database 12.2</td><td>Giữ đủ dấu vết điều tra; refresh token mã hóa của phiên hết hạn vì không hoạt động nằm lại tới 30 ngày (token ở IdP tự hết hạn 30 ngày sau đăng nhập, K8); database 12.2 bỏ nhãn Đề xuất</td></tr>
+<tr><td>B</td><td>7 ngày</td><td>Bảng nhỏ hơn, token cũ nằm lại ngắn hơn; ít dấu vết cho sự cố được báo muộn; sửa database 12.2</td></tr>
+<tr><td>C</td><td>30 ngày như A, thêm bước Job đặt <code>refresh_token_enc = NULL</code> cho phiên đã kết thúc ngay lần chạy đầu sau khi kết thúc</td><td>Token không nằm lại sau khi phiên kết thúc; bước này cần <code>UPDATE</code>, <code>_purge</code> không có, phải chạy bằng <code>_system</code>; mở rộng phạm vi ticket (thêm slice), sửa database 11.3, 12.2</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — đúng giá trị database 12.2 đã đề xuất có lý do; token lưu đã mã hóa và hết hạn ở IdP sau 30 ngày kể từ đăng nhập. Nếu PO muốn token không nằm lại sau khi phiên kết thúc thì chọn C. Hồ sơ hiện lập theo: thời gian giữ là tham số (S01, S02 làm được); S03 chặn tới khi PO trả lời.</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I1" value="A"> A — 30 ngày sau khi phiên kết thúc</label>
+<label><input type="radio" name="I1" value="B"> B — 7 ngày</label>
+<label><input type="radio" name="I1" value="C"> C — 30 ngày, xóa sớm refresh token của phiên đã kết thúc</label>
+<label><input type="radio" name="I1" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> — </p>
+</article>
+
+<article class="issue" id="i2" data-issue="I2">
+<h2>I2 — Job dọn phiên chạy theo lịch bằng cách nào: lịch trong tiến trình gateway (lease <code>app.job_lock</code>) hay CronJob của Kubernetes?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Ranh giới luồng · Phân quyền · Kiểm thử và eval</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Quyết định mã của S03, pod nào giữ DSN <code>_purge</code>, có cần PID luồng infra không, và Job có kiểm được ở cổng PH-02 cục bộ không. Phương án PO chọn cũng áp cho Job dọn <code>app.sse_event_log</code> của PID-00040 (H5 của PID đó: hằng giờ, theo lô, bằng <code>sires_gateway_purge</code>), để hai PID của gateway dùng một cơ chế chạy và một biến DSN purge.</td></tr>
+<tr><th scope="row">Nguồn</th><td>Kiến trúc <a href="../../../../architecture/sections/02-technology-stack.html#s-2-3">2.3</a>: “Job định kỳ — <code>@nestjs/schedule</code> + khóa leader trong PostgreSQL — Sweeper, purge, KPI”; <a href="../../../../architecture/sections/05-workflow-engine-and-orchestration.html#s-5-2">5.2</a>: dọn dẹp thuộc service sở hữu dữ liệu; database <a href="../../../../database/sections/09-audit-and-platform.html#s-9-4">9.4</a>: lease <code>job_lock</code> cho “purge, dọn retention”; <code>libs/ts/platform/src/jobs/cleanup.ts</code> (<code>startCleanupJobs</code>: <code>setInterval</code> + lease, chạy bằng <code>_system</code>); chart chung <code>infra/helm/sires-service/templates/</code> không có CronJob; DEC-70: staging hoãn, cổng PH-02 trên compose (PID-00159, không có bộ lập lịch); trang ticket bản 27/11/2026 mục 3 để PO trả lời.</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>P3; EC13, EC15; S03; O4, O5; Phải sửa ở nguồn (2), (3); N8 (Job dọn <code>sse_event_log</code> của <a href="../../PID-00040/index.html">PID-00040</a>, H5 và mục 00040.D số 4)</td></tr>
+<tr><th scope="row">Chặn</th><td>có — S03</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Mở</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Lịch trong tiến trình gateway: chạy khi khởi động rồi mỗi 24 giờ; lease <code>session.cleanup</code> trong <code>app.job_lock</code> bằng <code>_system</code> (<code>acquireLease</code> của platform); xóa bằng <code>_purge</code></td><td>Theo kiến trúc 2.3, 5.2, database 9.4 và mẫu của platform; chạy và kiểm được trên compose ở PH-02; không cần luồng infra. Pod gateway (nhận request từ internet) giữ thêm DSN <code>_purge</code> (BYPASSRLS, xóa mọi bảng) và <code>_system</code></td></tr>
+<tr><td>B</td><td>CronJob của Kubernetes chạy entrypoint riêng (<code>node dist/session-cleanup.js</code>), lịch hằng ngày, <code>concurrencyPolicy: Forbid</code></td><td>DSN <code>_purge</code> chỉ ở pod Job; không cần lease. Chart chung chưa có template CronJob → PID luồng infra trước S03 (quy tắc 1.4); compose không có lịch nên PH-02 chỉ chạy tay; lịch thật kiểm được khi PO mở lại staging (PID-00035)</td></tr>
+<tr><td>C</td><td>Bây giờ chỉ làm hàm và entrypoint chạy tay; chốt lịch khi mở lại staging</td><td>Không chặn ai; PH-02 không có Job tự chạy, ý “lịch chạy hằng ngày” của ticket chưa xong, phải mở lại hồ sơ sau</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — khớp kiến trúc 2.3, 5.2 và database 9.4, dùng lại mã platform, kiểm được ở cổng PH-02 cục bộ (DEC-70), không chờ luồng infra. Rủi ro giữ DSN <code>_purge</code> trong pod gateway có thể giảm sau bằng B khi có production. Hồ sơ hiện lập theo: S03 viết theo A, chặn tới khi PO trả lời; S01, S02 không phụ thuộc phương án. Câu trả lời của phiếu này áp luôn cho Job dọn <code>sse_event_log</code> của PID-00040; với A, Job đó không cần lease (PID-00040 H5), chỉ dùng chung lịch và <code>DATABASE_PURGE_URL</code>.</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I2" value="A"> A — lịch trong tiến trình gateway, lease job_lock</label>
+<label><input type="radio" name="I2" value="B"> B — CronJob của Kubernetes</label>
+<label><input type="radio" name="I2" value="C"> C — chạy tay bây giờ, lịch sau</label>
+<label><input type="radio" name="I2" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> — </p>
+</article>
+
+<article class="issue" id="i3" data-issue="I3">
+<h2>I3 — “30 ngày sau hết hạn” của database 12.2 tính từ mốc nào, khi phiên có ba cột kết thúc (<code>revoked_at</code>, <code>idle_expires_at</code>, <code>absolute_expires_at</code>)?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Dữ liệu</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Sai mốc thì xóa phiên còn dùng được hoặc giữ phiên đã kết thúc quá lâu.</td></tr>
+<tr><th scope="row">Nguồn</th><td>Database 12.2; DDL <code>gateway.sql</code>; spec bản 27/11/2026 mục 4.1 (điều kiện <code>OR</code>); PID-00038 H3 (refresh bị từ chối đặt <code>absolute_expires_at = now()</code>), H5 (đăng xuất thu hồi mọi phiên chưa thu hồi, kể cả phiên đã hết hạn).</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>P1; EC01–EC08; S01</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H1)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Mốc = sớm nhất của ba cột; xóa khi mốc &lt; <code>now()</code> − thời gian giữ; không index mới</td><td>Một câu SQL; khớp PID-00038; test EC01–EC08</td></tr>
+<tr><td>B</td><td>Phiên thu hồi tính từ <code>revoked_at</code> dù đã hết hạn trước đó</td><td>Phiên hết hạn từ lâu bị giữ thêm chỉ vì lần đăng xuất sau</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — phiên kết thúc ở mốc sớm nhất. Hồ sơ hiện lập theo: A (H1).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I3" value="A"> A — mốc sớm nhất của ba cột</label>
+<label><input type="radio" name="I3" value="B"> B — ưu tiên revoked_at</label>
+<label><input type="radio" name="I3" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — mốc kết thúc là giá trị sớm nhất của <code>revoked_at</code>, <code>idle_expires_at</code>, <code>absolute_expires_at</code>, so sánh nghiêm, không index mới — chốt theo đề xuất (PO ủy quyền 04/12/2026), PO xem lại ở PC-10 mục 00161.I3 — phiên do PO giao, 08/12/2026 → H1</p>
+</article>
+
+<article class="issue" id="i4" data-issue="I4">
+<h2>I4 — Job xóa bằng vai trò nào và lấy DSN từ đâu, khi database 12.2 nói “chạy bằng <code>_purge</code>” còn lease <code>app.job_lock</code> cần quyền ghi mà <code>_purge</code> không có?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Phân quyền · Mâu thuẫn tài liệu</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Sai vai trò thì Job không xóa được (<code>_system</code> không có <code>DELETE</code> trên <code>session</code>) hoặc không lấy được lease (<code>_purge</code> chỉ <code>SELECT</code>, <code>DELETE</code>).</td></tr>
+<tr><th scope="row">Nguồn</th><td>Database 3.2, 12.2, 9.4; <code>app.grant_standard</code> trong <code>apps/gateway/migrations/0000_init.sql</code>; <code>libs/ts/platform/src/jobs/lease.ts</code> (“Runs with the <code>_system</code> role”); <code>apps/agent-core/src/agent_core/config.py</code> (<code>DATABASE_SYSTEM_URL</code>); test kit gateway (<code>_system</code>, <code>_purge</code> NOLOGIN).</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>P2; EC11–EC13; S02, S03; Phải sửa ở nguồn (2)</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H2)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td><code>DELETE</code> bằng <code>_purge</code> qua <code>DATABASE_PURGE_URL</code>; lease (nếu I2 chọn lịch trong tiến trình) bằng <code>_system</code> qua <code>DATABASE_SYSTEM_URL</code>; test kit cho hai vai trò LOGIN</td><td>Đúng quyền hiện có, không đổi migration; database 3.2, 9.4, 12.2 ghi rõ cách chia</td></tr>
+<tr><td>B</td><td>Cấp <code>DELETE</code> trên <code>session</code> cho <code>_system</code>, chạy cả Job bằng <code>_system</code></td><td>Cần DBQ, migration; trái database 12.2 (Job dọn chạy bằng <code>_purge</code>) và AC03</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A. Hồ sơ hiện lập theo: A (H2).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I4" value="A"> A — xóa bằng _purge, lease bằng _system</label>
+<label><input type="radio" name="I4" value="B"> B — cấp DELETE cho _system</label>
+<label><input type="radio" name="I4" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — <code>DELETE</code> bằng <code>_purge</code> (<code>DATABASE_PURGE_URL</code>), lease bằng <code>_system</code> (<code>DATABASE_SYSTEM_URL</code>) nếu lịch trong tiến trình, test kit cho hai vai trò LOGIN — chốt theo đề xuất (PO ủy quyền 04/12/2026), PO xem lại ở PC-10 mục 00161.I4 — phiên do PO giao, 08/12/2026 → H2</p>
+</article>
+
+<article class="issue" id="i5" data-issue="I5">
+<h2>I5 — Xóa theo lô cụ thể thế nào: cỡ lô, giao dịch, thời gian giữ là cấu hình hay tham số?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Dữ liệu · Kiểm thử và eval</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Quyết định AC02 kiểm được không và S01 có phải chờ I1 không.</td></tr>
+<tr><th scope="row">Nguồn</th><td>Database 12.2 (“xóa theo lô (ví dụ 5.000 dòng mỗi giao dịch)”); <code>deleteInBatches</code> trong <code>libs/ts/platform/src/jobs/cleanup.ts</code>; PID-00161-AC02.</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>P1; EC09, EC10, EC17; S01</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H3)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Mỗi lô một câu <code>DELETE … WHERE id IN (SELECT id … LIMIT n)</code> tự commit, lặp tới khi lô &lt; <code>n</code>; <code>n</code> mặc định 5.000, là tham số; thời gian giữ là tham số bắt buộc, giá trị đặt ở cấu hình S03</td><td>Test dùng lô nhỏ; S01 không chờ I1</td></tr>
+<tr><td>B</td><td>Một giao dịch xóa hết</td><td>Giữ khóa lâu, phình WAL; trái database 12.2</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A. Hồ sơ hiện lập theo: A (H3).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I5" value="A"> A — lô 5.000 tự commit, tham số cho test</label>
+<label><input type="radio" name="I5" value="B"> B — một giao dịch</label>
+<label><input type="radio" name="I5" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — mỗi lô một câu tự commit, mặc định 5.000 dòng, thời gian giữ là tham số bắt buộc — chốt theo đề xuất (PO ủy quyền 04/12/2026), PO xem lại ở PC-10 mục 00161.I5 — phiên do PO giao, 08/12/2026 → H3</p>
+</article>
+
+<article class="issue" id="i6" data-issue="I6">
+<h2>I6 — Job ghi log gì, và khi database lỗi giữa chừng thì xử lý thế nào?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Kiểm thử và eval · Phân quyền</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Log là cách duy nhất thấy Job chạy; không được lộ dữ liệu phiên.</td></tr>
+<tr><th scope="row">Nguồn</th><td>Spec bản 27/11/2026 mục 4.7 (“Lần chạy lỗi, ghi log; lần sau chạy lại”); NFR-OBS-002; <code>startCleanupJobs</code> của platform (log <code>job</code> và kết quả); README gateway (lệnh migrate in SQLSTATE, không in DSN).</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>P4; EC14, EC16; S03</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H4)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Một dòng log JSON mỗi lần chạy (job, số dòng, số lô, thời gian); lỗi: log SQLSTATE, không thử lại trong lần đó, lô đã commit giữ, lần sau làm tiếp; không metric mới</td><td>Test EC14, EC16</td></tr>
+<tr><td>B</td><td>Thử lại ngay với backoff trong cùng lần chạy</td><td>Thêm mã; Job hằng ngày nên không cần</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A. Hồ sơ hiện lập theo: A (H4).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I6" value="A"> A — một dòng log, lỗi để lần sau</label>
+<label><input type="radio" name="I6" value="B"> B — thử lại ngay</label>
+<label><input type="radio" name="I6" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — một dòng log JSON mỗi lần chạy, không dữ liệu phiên; lỗi database log SQLSTATE, lần sau làm tiếp — chốt theo đề xuất (PO ủy quyền 04/12/2026), PO xem lại ở PC-10 mục 00161.I6 — phiên do PO giao, 08/12/2026 → H4</p>
+</article>
+
+<article class="issue" id="i7" data-issue="I7">
+<h2>I7 — Đầu ra ghi “file Job tạo mới, tên chốt khi làm rõ”: đặt tên và vị trí nào?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Phạm vi · Cổng sẵn sàng</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Quy tắc 1.4.13: đường dẫn ở Đầu ra là bắt buộc; QC ghi lệch là <code>contradicts</code>.</td></tr>
+<tr><th scope="row">Nguồn</th><td>Trang ticket bản 27/11/2026 mục Đầu ra; <code>libs/ts/platform/src/jobs/cleanup.ts</code>; <code>apps/gateway/src/session/</code>; <code>apps/gateway/src/db/database.testkit.ts</code>.</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>Đầu ra trang ticket; spec mục 3</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H5)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td><code>apps/gateway/src/session/session-cleanup.ts</code>, <code>session-cleanup.spec.ts</code>; test kit ở <code>apps/gateway/src/db/database.testkit.ts</code></td><td>Cạnh module phiên có sẵn; tên theo <code>cleanup.ts</code> của platform</td></tr>
+<tr><td>B</td><td>Module riêng <code>apps/gateway/src/jobs/</code></td><td>Thêm module cho một job; tách khỏi bảng nó dọn</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A. Hồ sơ hiện lập theo: A (H5).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I7" value="A"> A — session-cleanup.ts trong module phiên</label>
+<label><input type="radio" name="I7" value="B"> B — module jobs riêng</label>
+<label><input type="radio" name="I7" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — <code>apps/gateway/src/session/session-cleanup.ts</code>, <code>session-cleanup.spec.ts</code>, test kit ở <code>database.testkit.ts</code> — chốt theo đề xuất (PO ủy quyền 04/12/2026), PO xem lại ở PC-10 mục 00161.I7 — phiên do PO giao, 08/12/2026 → H5</p>
+</article>
+
+<section class="no-print">
+<h2 id="xuat">Sao chép câu trả lời</h2>
+<p><button type="button" id="copy">Sao chép câu trả lời</button> <button type="button" id="clear">Xoá phiếu đã điền</button></p>
+<textarea id="out" readonly aria-label="Câu trả lời để dán vào phiên agent"></textarea>
+</section>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00161</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00161 · Vấn đề chưa chốt · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+<script>
+// Gom phiếu đã điền thành văn bản để dán vào phiên agent. Lưu tạm trong trình duyệt của người điền.
+(function () {
+  var pkg = document.title.split(' ')[0];
+  var key = 'sires-issues-' + location.pathname;
+  var forms = Array.prototype.slice.call(document.querySelectorAll('article.issue form.answer'));
+  function state() {
+    return forms.map(function (f) {
+      var id = f.closest('article').getAttribute('data-issue');
+      var r = f.querySelector('input[type=radio]:checked');
+      return { id: id, choice: r ? r.value : '', label: r ? r.parentNode.textContent.trim() : '',
+        note: f.note.value.trim(), who: f.who.value.trim(), date: f.date.value.trim() };
+    });
+  }
+  function render() {
+    var lines = [pkg + ' — câu trả lời phiếu vấn đề'];
+    state().forEach(function (s) {
+      if (!s.choice && !s.note) return;
+      lines.push(s.id + ': ' + (s.label || 'Khác') + (s.note ? ' — ' + s.note : '') + ' — ' + (s.who || '(chưa ghi người trả lời)') + (s.date ? ', ' + s.date : ''));
+    });
+    document.getElementById('out').value = lines.length > 1 ? lines.join('\n') : '';
+  }
+  function save() { try { localStorage.setItem(key, JSON.stringify(state())); } catch (e) {} }
+  function load() {
+    var saved; try { saved = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { saved = []; }
+    (saved || []).forEach(function (s) {
+      var f = forms.filter(function (x) { return x.closest('article').getAttribute('data-issue') === s.id; })[0];
+      if (!f) return;
+      var r = f.querySelector('input[type=radio][value="' + s.choice + '"]'); if (r) r.checked = true;
+      f.note.value = s.note || ''; f.who.value = s.who || ''; f.date.value = s.date || '';
+    });
+  }
+  forms.forEach(function (f) { f.addEventListener('input', function () { save(); render(); }); f.addEventListener('change', function () { save(); render(); }); });
+  document.getElementById('copy').addEventListener('click', function () {
+    render(); var o = document.getElementById('out'); o.select();
+    try { navigator.clipboard.writeText(o.value); } catch (e) { document.execCommand('copy'); }
+  });
+  document.getElementById('clear').addEventListener('click', function () {
+    forms.forEach(function (f) { f.reset(); }); try { localStorage.removeItem(key); } catch (e) {} render();
+  });
+  load(); render();
+})();
+</script>
+</body>
+</html>

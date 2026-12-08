@@ -1,0 +1,586 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Phiếu vấn đề của ticket PID-00050: 3 phiếu còn mở, 14 phiếu chốt theo đề xuất.">
+<title>PID-00050 — Vấn đề chưa chốt | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+<style>
+  .issue { border: 1px solid var(--line); padding: 4px 16px 16px; margin: 16px 0; }
+  .issue h2 { margin-top: 12px; }
+  .answer { background: var(--wash); padding: 12px; margin-top: 12px; }
+  .answer fieldset { border: 0; margin: 0; padding: 0; }
+  .answer legend { font-weight: 600; margin-bottom: 4px; }
+  .answer label { display: block; margin: 4px 0; }
+  .answer textarea, .answer input[type="text"] { width: 100%; max-width: 100%; font: inherit; padding: 6px; box-sizing: border-box; }
+  .answer .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin-top: 8px; }
+  #out { width: 100%; min-height: 8em; font: 13px/1.4 ui-monospace, monospace; box-sizing: border-box; }
+  @media print { .no-print { display: none; } }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00050</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00050</p><h1>PID-00050 — Vấn đề chưa chốt · Phiếu trả lời</h1>
+
+<p>spec-clarify-skill lập trang này khi còn vấn đề <strong>chưa chốt</strong>: PO chưa trả lời ngay trong phiên, cần hỏi thêm người khác (Tech lead với AQ, DBQ; đội eTroy OIDC với ETR), đã hết 5 lượt hỏi, hay cổng sẵn sàng chưa đạt. Hồ sơ vẫn được lập đủ; mỗi vấn đề là một phiếu <code>I&lt;n&gt;</code> (nhãn cục bộ của hồ sơ).</p>
+<ol><li>PO mở trang bằng trình duyệt, đánh dấu phương án, ghi điều kiện, người trả lời, ngày.</li>
+<li>Bấm <em>Sao chép câu trả lời</em> rồi dán vào phiên agent kèm lệnh <code>spec-clarify-skill PID-00050</code> (hoặc sửa thẳng dòng “Câu trả lời đã ghi” trong file).</li>
+<li>Agent chuyển mỗi câu trả lời thành <code>H&lt;n&gt;</code> ở mục 5 của trang ticket, cập nhật hồ sơ, đổi trạng thái phiếu thành “Đã chuyển vào hồ sơ (H<i>n</i>)”.</li></ol>
+<p><strong>Phiên 08/12/2026 (phiên do PO giao, PH-02 đợt R-02):</strong> không hỏi PO trong phiên. Phiếu I4–I17 có đề xuất cụ thể, có căn cứ nên chốt theo đề xuất (PO ủy quyền 04/12/2026), đã chuyển vào hồ sơ thành H1–H14 ở <a href="../index.html#s-5">mục 5</a>. Phiếu I1–I3 cần mã mới (AQ, DBQ) nên còn mở, hồ sơ lập theo cách an toàn nêu ở từng phiếu; PO xem ở phiếu chốt PC-10.</p>
+<p>Câu hỏi nghiệp vụ chỉ PO trả lời; phiếu chưa phải câu trả lời khi “Câu trả lời đã ghi” còn trống.</p>
+
+<div class="table-wrap"><table><thead><tr><th scope="col">Phiếu</th><th scope="col">Vấn đề</th><th scope="col">Chặn</th><th scope="col">Trạng thái</th></tr></thead><tbody>
+<tr><td><a href="#i1">I1</a></td><td>Ai tạo Workflow cho <code>startDiscoverySearch</code>, <code>startAuthorSearch</code> và ai chạy lần tìm trực tiếp ở Discover</td><td>không</td><td>Mở · Cần AQ</td></tr>
+<tr><td><a href="#i2">I2</a></td><td>Discovered Result <code>Rejected</code> có chọn lại thành <code>Selected</code> được không</td><td>không</td><td>Mở · Cần DBQ</td></tr>
+<tr><td><a href="#i3">I3</a></td><td>Lưu token bucket của rate limiter và cache kết quả 24 giờ ở đâu</td><td>không</td><td>Mở · Cần DBQ</td></tr>
+<tr><td><a href="#i4">I4</a></td><td>library đếm hạn mức lần chạy theo workflow thế nào</td><td>không</td><td>Đã chuyển vào hồ sơ (H1)</td></tr>
+<tr><td><a href="#i5">I5</a></td><td>Bước chọn hồ sơ tác giả qua <code>searchSourcesTool</code></td><td>không</td><td>Đã chuyển vào hồ sơ (H2)</td></tr>
+<tr><td><a href="#i6">I6</a></td><td>Hai điểm PC-09 C6 chưa nói: cột của Reference và ai làm hành vi xóa mềm</td><td>không</td><td>Đã chuyển vào hồ sơ (H3)</td></tr>
+<tr><td><a href="#i7">I7</a></td><td>Chính sách thử lại của adapter và cách nêu nguồn lỗi</td><td>không</td><td>Đã chuyển vào hồ sơ (H4)</td></tr>
+<tr><td><a href="#i8">I8</a></td><td>Khử trùng kết quả: phạm vi và cách chuẩn hóa</td><td>không</td><td>Đã chuyển vào hồ sơ (H5)</td></tr>
+<tr><td><a href="#i9">I9</a></td><td>Xác định kết quả “đã có trong thư viện”</td><td>không</td><td>Đã chuyển vào hồ sơ (H6)</td></tr>
+<tr><td><a href="#i10">I10</a></td><td>Nhận diện truy vấn là DOI để tra tài liệu</td><td>không</td><td>Đã chuyển vào hồ sơ (H7)</td></tr>
+<tr><td><a href="#i11">I11</a></td><td>Bộ phân giải DOI: nguồn, giao diện, khi không phân giải được</td><td>không</td><td>Đã chuyển vào hồ sơ (H8)</td></tr>
+<tr><td><a href="#i12">I12</a></td><td>Kiểm và làm sạch kết quả nguồn trước khi lưu</td><td>không</td><td>Đã chuyển vào hồ sơ (H9)</td></tr>
+<tr><td><a href="#i13">I13</a></td><td>Audit Event của Discovered Result</td><td>không</td><td>Đã chuyển vào hồ sơ (H10)</td></tr>
+<tr><td><a href="#i14">I14</a></td><td>Hành vi của <code>PATCH /discovered-results/{id}</code></td><td>không</td><td>Đã chuyển vào hồ sơ (H11)</td></tr>
+<tr><td><a href="#i15">I15</a></td><td>Giữ chỗ và hoàn lượt Google Scholar</td><td>không</td><td>Đã chuyển vào hồ sơ (H12)</td></tr>
+<tr><td><a href="#i16">I16</a></td><td>Xếp hàng khi vượt giới hạn tốc độ</td><td>không</td><td>Đã chuyển vào hồ sơ (H13)</td></tr>
+<tr><td><a href="#i17">I17</a></td><td>Lấy nhiều trang trong một lời gọi</td><td>không</td><td>Đã chuyển vào hồ sơ (H14)</td></tr>
+</tbody></table></div>
+
+<article class="issue" id="i1" data-issue="I1">
+<h2>I1 — Hai operation <code>POST /discovery/searches</code> và <code>POST /discovery/author-searches</code> trả <code>202 WorkflowAccepted</code> (một Workflow của orchestration), nhưng library không có operation hay sự kiện nào để tạo Workflow, và lần tìm trực tiếp ở Discover không có Agent Run. Ai nhận hai request này, ai tạo Workflow discovery và ai gọi source adapter khi tìm trực tiếp?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Ranh giới luồng</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Quyết định service nào hiện thực hai operation, có thêm sự kiện hay x-callers mới không, và slice S10 có tồn tại trong PID này không.</td></tr>
+<tr><th scope="row">Nguồn</th><td><code>docs/api-design/paths/10-academic-discovery-and-trusted-library.yaml</code> (hai path trả <code>202</code> <code>WorkflowAccepted</code>); <a href="../../../../architecture/sections/03-system-context-and-containers.html#scholar-quota">kiến trúc 3.3</a> (“library không ghi Workflow”, hạn mức lần chạy ở <code>Workflow.scholarSearch</code> của orchestration); <a href="../../../../overview/sections/10-academic-discovery-and-trusted-library.html#disc-scholar-004">DISC-SCHOLAR-004</a> (“Tìm trực tiếp ở Discover (không có Agent Run)”); DISC-SCHOLAR-001 bước 2 (“System gọi adapter với truy vấn của Researcher”); <code>internal/library.yaml</code> <code>searchSourcesTool</code> chỉ có <code>x-callers: [agent-core]</code>.</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>S10; DATA-IDEMP-001-AC01; N2</td></tr>
+<tr><th scope="row">Chặn</th><td>không — S10 chỉ làm sau khi PO chốt (A: làm ở PID này; B: bỏ S10); S01–S09, S11 không phụ thuộc</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Mở · Cần AQ</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>library nhận hai request, sinh <code>workflowId</code> trước, phát một sự kiện mới để orchestration tạo Workflow discovery rồi gọi lại library</td><td>Thêm sự kiện AsyncAPI, consumer ở orchestration; library giữ bản ghi request; S10 làm ở PID này</td></tr>
+<tr><td>B</td><td>Gateway định tuyến hai path về orchestration; orchestration tạo Workflow discovery (ghi <code>scholarSearch.limit</code>); tìm trực tiếp thì một bước hệ thống của orchestration gọi <code>searchSourcesTool</code> (thêm orchestration vào <code>x-callers</code>), tìm qua agent thì giao Discovery Agent như hiện nay</td><td>Sửa hợp đồng path 10 (chủ sở hữu), <code>x-callers</code>, định tuyến gateway; PID orchestration nhận phần tạo workflow; bỏ S10 của PID này</td></tr>
+<tr><td>C</td><td>library tự chạy lần tìm trực tiếp đồng bộ, không tạo Workflow</td><td>Trái hợp đồng <code>202 WorkflowAccepted</code> và hạn mức lần chạy theo workflow (PC-09 C5)</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án B — giữ nguyên tắc “library không ghi Workflow” của kiến trúc 3.3, không thêm sự kiện; library chỉ cần <code>searchSourcesTool</code>, vốn đã có trong PID này. Hồ sơ hiện lập theo: S10 hoãn; PID này hiện thực <code>searchSourcesTool</code> (S06) đủ cho cả hai cách. Cần AQ (kiến trúc) và sửa hợp đồng trước khi chốt — không cấp mã ở phiên này.</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I1" value="A"> A — library nhận hai request, sinh workflowId trước, phát một sự kiện mới để orchestration tạo Workflow discovery rồi gọi lại library</label>
+<label><input type="radio" name="I1" value="B"> B — Gateway định tuyến hai path về orchestration; orchestration tạo Workflow discovery (ghi scholarSearch.limit); tìm trực tiếp thì một bước hệ thống của orchestration gọi searchSourcesTool (thêm orchestration vào x-callers), tìm qua agent thì giao Discovery Agent như hiện nay</label>
+<label><input type="radio" name="I1" value="C"> C — library tự chạy lần tìm trực tiếp đồng bộ, không tạo Workflow</label>
+<label><input type="radio" name="I1" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> — <!-- ghi: “B — <ghi chú> — <người>, dd/mm/yyyy → H<n>” --></p>
+</article>
+
+<article class="issue" id="i2" data-issue="I2">
+<h2>I2 — DISC-REVIEW-001 cho Researcher đổi ý: kết quả <code>Rejected</code> chọn lại thành <code>Selected</code> khi chưa nhập; PRD 18.2, DDL và state machine của library không có chuyển <code>Rejected → Selected</code>. Theo bên nào?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Mâu thuẫn tài liệu</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Đổi tập chuyển trạng thái của <code>setDiscoveredResultStatus</code>, dòng <code>app.state_transition</code> trong migration và test 409.</td></tr>
+<tr><th scope="row">Nguồn</th><td><a href="../../../../overview/sections/10-academic-discovery-and-trusted-library.html#disc-review-001">DISC-REVIEW-001</a>, luồng thay thế: “Đổi ý: Rejected có thể chọn lại thành Selected khi chưa nhập.” — <a href="../../../../overview/sections/18-data-and-state-specifications.html#s-18-2">PRD 18.2</a>, <code>docs/database/ddl/library.sql</code> (khối <code>state_transition</code>) và <code>apps/library/src/domain/state-machines.ts</code>: DiscoveredResult chỉ có New → Selected, New → Rejected, Selected → New, Selected → Imported.</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>EC20; S01 (dòng state_transition), S07</td></tr>
+<tr><th scope="row">Chặn</th><td>không — S07 lập theo PRD 18.2 hiện hành</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Mở · Cần DBQ</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Thêm <code>Rejected → Selected</code> vào PRD 18.2, state machine, DDL và migration <code>0001</code> của PID này</td><td>PO sửa 18.2; cần DBQ library mới (CH.C1); <code>TRANSITION_ROWS</code> 18 → 19; S07 cho chuyển này</td></tr>
+<tr><td>B</td><td>Giữ 18.2 (Rejected là trạng thái cuối trước nhập); sửa DISC-REVIEW-001 bỏ câu “Đổi ý”</td><td>Không đổi mã; PO sửa PRD 10</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — requirement Confirmed nói rõ; chi phí thấp vì PID này đã có migration mới. Hồ sơ hiện lập theo: PRD 18.2 hiện hành — <code>Rejected → Selected</code> trả <code>409 invalid_transition</code> (EC20). PO chốt A trước khi merge thì thêm dòng state_transition vào migration <code>0001</code>.</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I2" value="A"> A — Thêm Rejected → Selected vào PRD 18.2, state machine, DDL và migration 0001 của PID này</label>
+<label><input type="radio" name="I2" value="B"> B — Giữ 18.2 (Rejected là trạng thái cuối trước nhập); sửa DISC-REVIEW-001 bỏ câu “Đổi ý”</label>
+<label><input type="radio" name="I2" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> — <!-- ghi: “B — <ghi chú> — <người>, dd/mm/yyyy → H<n>” --></p>
+</article>
+
+<article class="issue" id="i3" data-issue="I3">
+<h2>I3 — Kiến trúc 8.7 đặt token bucket theo adapter (toàn hệ thống) và theo tài khoản, cùng cache kết quả tìm 24 giờ, trong database của library; <code>library.sql</code> không có bảng nào cho hai việc này và library chạy 2 replica. Lưu thế nào, giới hạn mặc định bao nhiêu?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Dữ liệu</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Không có chỗ lưu chung thì hai replica cộng lại có thể vượt giới hạn nguồn (INT-SCHOLAR-005); cache đổi số lời gọi tới nguồn.</td></tr>
+<tr><th scope="row">Nguồn</th><td><a href="../../../../architecture/sections/08-model-gateway-and-integrations.html#s-8-7">kiến trúc 8.7</a> (rate limit, cache 24 giờ theo adapter, truy vấn chuẩn hóa, trang); kiến trúc 2 (không Redis ở MVP); <code>apps/library/deploy/values.yaml</code> (<code>replicas: 2</code>); <code>docs/database/ddl/library.sql</code>; CH.C1 ở <a href="../../../sign-offs/PC-08-sprint-01-clarify.html">PC-08</a> (mỗi service một DBQ cho thay đổi DDL); SPK-03 (<code>agent/execution/PID-00025/report.md</code>: OpenAlex có key 10000 credit/ngày, mỗi lượt tìm 10 credit; SerpApi gói Free 50 lượt/giờ).</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>S04 (bước store PostgreSQL, cache); EC23</td></tr>
+<tr><th scope="row">Chặn</th><td>không — S04 lập theo B</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Mở · Cần DBQ</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>DBQ library mới: bảng bucket (<code>adapter_key</code>, <code>account_id</code> có thể NULL cho bucket hệ thống, số token, mốc nạp) và bảng cache (<code>adapter_key</code>, băm truy vấn chuẩn hóa, trang, response, <code>expires_at</code>); DDL và migration trong PR của PID này. Mặc định (cấu hình): OpenAlex 10 yêu cầu/giây và 1000 lượt tìm/ngày toàn hệ thống; SerpApi 50 lượt/giờ toàn hệ thống; theo tài khoản OpenAlex 100 lượt tìm/ngày</td><td>Theo kiến trúc 8.7; cần Tech lead trả lời DBQ; S04 có store PostgreSQL và cache</td></tr>
+<tr><td>B</td><td>Không lưu database: bucket trong bộ nhớ mỗi replica, giới hạn hệ thống chia đều theo số replica (cấu hình); không cache</td><td>Không vượt giới hạn tổng; mỗi replica dùng một phần giới hạn; mỗi lời gọi tới nguồn</td></tr>
+<tr><td>C</td><td>Khóa tư vấn (advisory lock) PostgreSQL quanh một bảng đếm</td><td>Vẫn cần bảng mới, tức vẫn cần DBQ</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — đúng kiến trúc 8.7 và CH.C1; số mặc định lấy từ SPK-03; giới hạn theo tài khoản là đề xuất để PO đặt. Hồ sơ hiện lập theo: B ở S04 (store trong bộ nhớ sau một interface, chia theo số replica); bước store PostgreSQL và cache chờ DBQ — không cấp mã ở phiên này.</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I3" value="A"> A — DBQ library mới: bảng bucket (adapter_key, account_id có thể NULL cho bucket hệ thống, số token, mốc nạp) và bảng cache (adapter_key, băm truy vấn chuẩn hóa, trang, response, expires_at); DDL và migration trong PR của PID này. Mặc định (cấu hình): OpenAlex 10 yêu cầu/giây và 1000 lượt tìm/ngày toàn hệ thống; SerpApi 50 lượt/giờ toàn hệ thống; theo tài khoản OpenAlex 100 lượt tìm/ngày</label>
+<label><input type="radio" name="I3" value="B"> B — Không lưu database: bucket trong bộ nhớ mỗi replica, giới hạn hệ thống chia đều theo số replica (cấu hình); không cache</label>
+<label><input type="radio" name="I3" value="C"> C — Khóa tư vấn (advisory lock) PostgreSQL quanh một bảng đếm</label>
+<label><input type="radio" name="I3" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> — <!-- ghi: “B — <ghi chú> — <người>, dd/mm/yyyy → H<n>” --></p>
+</article>
+
+<article class="issue" id="i4" data-issue="I4">
+<h2>I4 — <code>searchSourcesTool</code> không có <code>workflowId</code> và <code>scholarLimit</code> đang là “phần còn lại do agent-core trừ dần”, trong khi PC-09 C5 chốt library đếm lượt theo <code>workflowId</code> và từ chối khi đủ hạn mức. library lấy <code>workflowId</code> và hạn mức ở đâu?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>API và sự kiện</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Không có <code>workflowId</code> thì không ghi được <code>app.scholar_run_usage</code> (PC-09 C6 mục 5) và Agent Run mới sau gián đoạn có thể dùng quá hạn mức.</td></tr>
+<tr><th scope="row">Nguồn</th><td><a href="../../../sign-offs/PC-09-blocked-pids.html">PC-09</a> mục C5, C6; <code>internal/library.yaml</code> <code>searchSourcesTool.scholarLimit</code>; <code>internal/schemas.yaml</code> <code>AgentRunWorkOrder.scholarLimit</code>; <a href="../../../../architecture/sections/03-system-context-and-containers.html#scholar-quota">kiến trúc 3.3</a>.</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>S05 bước 3; S06; EC09, EC12; Phải sửa ở nguồn mục 1, 3, 4</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H1)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Request thêm <code>workflowId</code> (bắt buộc khi <code>scholarLimit</code> &gt; 0, thiếu thì <code>400 validation_failed</code>); <code>scholarLimit</code> đổi nghĩa thành hạn mức hiệu lực của lần chạy (<code>Workflow.scholarSearch.limit</code>), <code>AgentRunWorkOrder.scholarLimit</code> cũng vậy, agent-core chuyển nguyên, không trừ; library tính phần còn lại = <code>scholarLimit</code> − <code>scholar_run_usage.used</code></td><td>Sửa hợp đồng nội bộ; orchestration, agent-core đọc lại nghĩa mới; library là nơi duy nhất giữ số lượt thật</td></tr>
+<tr><td>B</td><td>Thêm claim <code>workflowId</code> vào token Agent Run, giữ <code>scholarLimit</code> là phần còn lại</td><td>Sửa platform (service-auth); vẫn lệch khi Agent Run gián đoạn</td></tr>
+<tr><td>C</td><td>Giữ hợp đồng, library chỉ đếm tháng</td><td>Trái PC-09 C5</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — không chạm platform; Agent Run mới sau gián đoạn dùng đúng phần còn lại như PC-09 C5. Hồ sơ hiện lập theo: A (H1). S05 bước 3 chờ hợp đồng sửa (Phải sửa ở nguồn mục 1, 3).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I4" value="A"> A — Request thêm workflowId (bắt buộc khi scholarLimit &gt; 0, thiếu thì 400 validation_failed); scholarLimit đổi nghĩa thành hạn mức hiệu lực của lần chạy (Workflow.scholarSearch.limit), AgentRunWorkOrder.scholarLimit cũng vậy, agent-core chuyển nguyên, không trừ; library tính phần còn lại = scholarLimit − scholar_run_usage.used</label>
+<label><input type="radio" name="I4" value="B"> B — Thêm claim workflowId vào token Agent Run, giữ scholarLimit là phần còn lại</label>
+<label><input type="radio" name="I4" value="C"> C — Giữ hợp đồng, library chỉ đếm tháng</label>
+<label><input type="radio" name="I4" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — chốt theo đề xuất (PO ủy quyền 04/12/2026) — phiên do PO giao, 08/12/2026 → H1</p>
+</article>
+
+<article class="issue" id="i5" data-issue="I5">
+<h2>I5 — DISC-AUTHOR-001 đòi trả hồ sơ ứng viên trước khi tải công bố (AC01), PC-07 C8 chốt ứng viên đi qua Interactive Agent Prompt <code>choice</code>; <code>searchSourcesTool</code> không có trường ứng viên, port 8.7 và fake chung không có <code>searchAuthor</code> (DISC-ADAPTER-001 có). library trả ứng viên thế nào?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>API và sự kiện</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Quyết định response của tool, nguồn tìm theo tên và cách tính lượt Google Scholar khi tìm theo tác giả.</td></tr>
+<tr><th scope="row">Nguồn</th><td><a href="../../../../overview/sections/10-academic-discovery-and-trusted-library.html#disc-author-001">DISC-AUTHOR-001</a> (AC01, AC05), DISC-ADAPTER-001; <code>components/schemas/library.yaml#/AuthorSearchRequest</code> (tên → <code>openalex</code>, URL hồ sơ → <code>google_scholar</code>); <a href="../../../sign-offs/PC-07-consolidated.html">PC-07</a> mục C8; SPK-03 (hồ sơ Google Scholar qua URL, engine <code>google_scholar_author</code>, <code>author_id</code> lấy từ tham số <code>user=</code>); <code>libs/ts/testing/src/fakes/source-adapter.fake.ts</code>.</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>S02, S08; DISC-AUTHOR-001-AC01, AC02, AC04, AC05; EC17, EC18; Phải sửa ở nguồn mục 2, 5</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H2)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Response thêm <code>authorCandidates[]</code> (id hồ sơ OpenAlex, tên hiển thị, đơn vị, số công bố); <code>author</code> là tên → chỉ trả ứng viên OpenAlex, không tạo Discovered Result, không gọi SerpApi; <code>author</code> là id hoặc URL hồ sơ OpenAlex (ứng viên đã chọn) → tải công bố từ OpenAlex; URL hồ sơ Google Scholar → <code>google_scholar_author</code>, 20 công bố mỗi trang, mỗi trang một lượt; adapter OpenAlex có thêm <code>searchAuthor</code> qua một interface riêng của library, không sửa fake chung</td><td>Sửa hợp đồng nội bộ; S08 bước tên và id OpenAlex chờ hợp đồng</td></tr>
+<tr><td>B</td><td>Operation nội bộ riêng cho ứng viên</td><td>Thêm operation, x-callers</td></tr>
+<tr><td>C</td><td>Tự chọn ứng viên đầu tiên</td><td>Trái DISC-AUTHOR-001-AC01</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — khớp <code>AuthorSearchRequest</code> (tên đi OpenAlex, URL đi Google Scholar) và SPK-03 (chỉ xác nhận hồ sơ Google Scholar qua URL); một operation cho cả bước chọn và bước tải. Hồ sơ hiện lập theo: A (H2). S08 bước 1, 2 chờ hợp đồng (Phải sửa ở nguồn mục 2); bước URL hồ sơ Google Scholar không chờ.</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I5" value="A"> A — Response thêm authorCandidates[] (id hồ sơ OpenAlex, tên hiển thị, đơn vị, số công bố); author là tên → chỉ trả ứng viên OpenAlex, không tạo Discovered Result, không gọi SerpApi; author là id hoặc URL hồ sơ OpenAlex (ứng viên đã chọn) → tải công bố từ OpenAlex; URL hồ sơ Google Scholar → google_scholar_author, 20 công bố mỗi trang, mỗi trang một lượt; adapter OpenAlex có thêm searchAuthor qua một interface riêng của library, không sửa fake chung</label>
+<label><input type="radio" name="I5" value="B"> B — Operation nội bộ riêng cho ứng viên</label>
+<label><input type="radio" name="I5" value="C"> C — Tự chọn ứng viên đầu tiên</label>
+<label><input type="radio" name="I5" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — chốt theo đề xuất (PO ủy quyền 04/12/2026) — phiên do PO giao, 08/12/2026 → H2</p>
+</article>
+
+<article class="issue" id="i6" data-issue="I6">
+<h2>I6 — PC-09 C6 giao DDL mục 3–5 của DBQ-15 cho PID-00050 và nói Reference thêm <code>deleted_at</code>, <code>purge_after</code> “theo mẫu research_project”. Mẫu đó có thêm <code>status_before_deletion</code>; có thêm cho Reference không, và PID nào làm xóa, khôi phục, purge?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Dữ liệu</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Đổi migration <code>0001</code>, DDL tham chiếu và ranh giới với PID-00076.</td></tr>
+<tr><th scope="row">Nguồn</th><td><a href="../../../sign-offs/PC-09-blocked-pids.html">PC-09</a> mục C6; <a href="../../../../database/sections/13-decisions-risks-and-open-issues.html#dbq-15">DBQ-15</a>; <a href="../../../../database/sections/13-decisions-risks-and-open-issues.html#dbd-13">DBD-13</a>; <code>docs/database/ddl/workspace.sql</code> (<code>research_project</code>); <a href="../../PID-00076/index.html">PID-00076</a>.</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>S01; Phải sửa ở nguồn mục 9, 10</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H3)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Migration <code>0001</code> của PID này thêm đúng cột, bảng của C6; Reference chỉ <code>deleted_at</code>, <code>purge_after</code>, CHECK cặp (cùng NULL, hoặc <code>purge_after = deleted_at + 30 ngày</code>) và hai index một phần như <code>research_project</code>; không thêm <code>status_before_deletion</code> vì xóa Reference không đổi <code>approval_status</code>; hành vi xóa, khôi phục, purge thuộc PID-00076; hai bảng đếm bật RLS theo tài khoản như bảng khác</td><td>Một migration cho cả C6; PID-00076 dùng cột có sẵn</td></tr>
+<tr><td>B</td><td>Thêm cả <code>status_before_deletion</code></td><td>Cột thừa khi trạng thái không đổi lúc xóa</td></tr>
+<tr><td>C</td><td>Để mục 4 cho PID-00076</td><td>Trái phần “Thực hiện” của PC-09 C6</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — đúng PC-09 C6, giữ ranh giới hành vi với PID-00076. Hồ sơ hiện lập theo: A (H3) ở S01.</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I6" value="A"> A — Migration 0001 của PID này thêm đúng cột, bảng của C6; Reference chỉ deleted_at, purge_after, CHECK cặp (cùng NULL, hoặc purge_after = deleted_at + 30 ngày) và hai index một phần như research_project; không thêm status_before_deletion vì xóa Reference không đổi approval_status; hành vi xóa, khôi phục, purge thuộc PID-00076; hai bảng đếm bật RLS theo tài khoản như bảng khác</label>
+<label><input type="radio" name="I6" value="B"> B — Thêm cả status_before_deletion</label>
+<label><input type="radio" name="I6" value="C"> C — Để mục 4 cho PID-00076</label>
+<label><input type="radio" name="I6" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — chốt theo đề xuất (PO ủy quyền 04/12/2026) — phiên do PO giao, 08/12/2026 → H3</p>
+</article>
+
+<article class="issue" id="i7" data-issue="I7">
+<h2>I7 — PC-09 C7 nói OpenAlex lỗi thì “thử lại theo chính sách của source adapter”, vẫn lỗi thì báo nêu nguồn; chính sách chưa có, và <code>unavailable</code> của <code>searchSourcesTool</code> không có trường nguồn. Thử lại thế nào, nêu nguồn ở đâu?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Phạm vi</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Đổi số lời gọi tới nguồn (chi phí SerpApi, credit OpenAlex) và cách agent, giao diện báo lỗi.</td></tr>
+<tr><th scope="row">Nguồn</th><td><a href="../../../sign-offs/PC-09-blocked-pids.html">PC-09</a> mục C7; <a href="../../../../overview/sections/20-assumptions-constraints-and-open-questions.html#oq-120">OQ-120</a>; <a href="../../../../overview/sections/17-integrations-and-external-dependencies.html#req-int-scholar-002">INT-SCHOLAR-002</a>; OOS-06; <a href="../../../../architecture/sections/08-model-gateway-and-integrations.html#s-8-7">kiến trúc 8.7</a> (tôn trọng thời gian chờ adapter khai báo); SPK-03 (OpenAlex 429 kèm <code>Retry-After</code> 32 giây).</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>S02, S03, S05, S09; PID-00050-AC01; EC04–EC07, EC26</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H4)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>OpenAlex, Crossref, DataCite: lỗi tạm (hết giờ 10 giây, 5xx, lỗi mạng → <code>provider_unavailable</code>) thử lại tối đa 2 lần, chờ 1 rồi 2 giây có jitter; 429 không thử lại, trả <code>rate_limited</code> và <code>retryAfterSeconds</code> (theo <code>Retry-After</code>, không có thì 60) và giữ cooldown của adapter tới hết khoảng chờ; 4xx khác không thử lại. SerpApi không thử lại tự động; nguồn đòi xác minh người dùng hay chặn truy cập → <code>terms_restricted</code>, dừng. Khi có <code>unavailable</code>, <code>source</code> của response là nguồn gây lỗi; không có thì là nguồn <code>primary</code></td><td>Không đổi hợp đồng (chỉ thêm mô tả); test đếm số lần gọi bằng <code>FakeSourceAdapter.attempts()</code></td></tr>
+<tr><td>B</td><td>Thử lại cả SerpApi một lần</td><td>Tốn lượt SerpApi; dễ chạm giới hạn</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — SerpApi tính tiền mỗi lượt và OOS-06 cấm thử vượt; lỗi tạm của nguồn miễn phí thử lại ít lần là đủ. Hồ sơ hiện lập theo: A (H4).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I7" value="A"> A — OpenAlex, Crossref, DataCite: lỗi tạm (hết giờ 10 giây, 5xx, lỗi mạng → provider_unavailable) thử lại tối đa 2 lần, chờ 1 rồi 2 giây có jitter; 429 không thử lại, trả rate_limited và retryAfterSeconds (theo Retry-After, không có thì 60) và giữ cooldown của adapter tới hết khoảng chờ; 4xx khác không thử lại. SerpApi không thử lại tự động; nguồn đòi xác minh người dùng hay chặn truy cập → terms_restricted, dừng. Khi có unavailable, source của response là nguồn gây lỗi; không có thì là nguồn primary</label>
+<label><input type="radio" name="I7" value="B"> B — Thử lại cả SerpApi một lần</label>
+<label><input type="radio" name="I7" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — chốt theo đề xuất (PO ủy quyền 04/12/2026) — phiên do PO giao, 08/12/2026 → H4</p>
+</article>
+
+<article class="issue" id="i8" data-issue="I8">
+<h2>I8 — GS-A7 chốt khử trùng theo DOI rồi tiêu đề và năm, giữ OpenAlex. Khử trùng trong phạm vi nào (một lời gọi, một workflow, cả tài khoản) và chuẩn hóa DOI, tiêu đề thế nào?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Dữ liệu</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Đổi số Discovered Result được tạo và test DISC-SCHOLAR-004-AC04.</td></tr>
+<tr><th scope="row">Nguồn</th><td><a href="../../../../overview/sections/10-academic-discovery-and-trusted-library.html#disc-scholar-004">DISC-SCHOLAR-004</a> (AC04: “trong cùng lần chạy”); <a href="../../../sign-offs/PC-05-ph01-final.html">PC-05</a> mục GS-A7; <code>library.sql</code> (<code>reference.doi</code> chữ thường, không tiền tố).</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>S05; DISC-SCHOLAR-004-AC04; EC15, EC16</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H5)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Phạm vi: Discovered Result cùng <code>search_workflow_id</code> (kể cả lời gọi trước của cùng workflow; không có workflowId thì trong một lời gọi). Khóa: DOI chuẩn hóa (chữ thường, bỏ <code>https://doi.org/</code>, <code>doi:</code>); không có DOI thì tiêu đề chuẩn hóa (NFKC, chữ thường, bỏ dấu câu, gộp khoảng trắng, giữ dấu tiếng Việt) cộng năm. Trùng thì không tạo bản ghi mới; bản đã có được trả lại trong <code>items</code></td><td>Một hàm chuẩn hóa dùng chung với H6</td></tr>
+<tr><td>B</td><td>Khử trùng trên mọi Discovered Result của tài khoản</td><td>Kết quả lần tìm sau biến mất khỏi workflow mới</td></tr>
+<tr><td>C</td><td>Chỉ trong một lời gọi</td><td>Truy vấn khác nhau của cùng workflow tạo bản trùng</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — đúng “cùng lần chạy” của DISC-SCHOLAR-004-AC04; OpenAlex chạy trước nên bản giữ lại là OpenAlex. Hồ sơ hiện lập theo: A (H5).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I8" value="A"> A — Phạm vi: Discovered Result cùng search_workflow_id (kể cả lời gọi trước của cùng workflow; không có workflowId thì trong một lời gọi). Khóa: DOI chuẩn hóa (chữ thường, bỏ https://doi.org/, doi:); không có DOI thì tiêu đề chuẩn hóa (NFKC, chữ thường, bỏ dấu câu, gộp khoảng trắng, giữ dấu tiếng Việt) cộng năm. Trùng thì không tạo bản ghi mới; bản đã có được trả lại trong items</label>
+<label><input type="radio" name="I8" value="B"> B — Khử trùng trên mọi Discovered Result của tài khoản</label>
+<label><input type="radio" name="I8" value="C"> C — Chỉ trong một lời gọi</label>
+<label><input type="radio" name="I8" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — chốt theo đề xuất (PO ủy quyền 04/12/2026) — phiên do PO giao, 08/12/2026 → H5</p>
+</article>
+
+<article class="issue" id="i9" data-issue="I9">
+<h2>I9 — Hợp đồng có <code>duplicateOfReferenceId</code>, <code>duplicateOfReferenceStatus</code> (tính lúc đọc, khớp reference ở mọi trạng thái) và <code>inTrustedLibrary</code> ở response của tool, nhưng chưa nói khớp theo khóa nào. Khớp thế nào?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Dữ liệu</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Đổi nhãn “Đã có trong Trusted Library” trên giao diện (UX-REF-001) và cảnh báo trùng trước khi nhập.</td></tr>
+<tr><th scope="row">Nguồn</th><td><code>components/schemas/library.yaml#/DiscoveredResult</code>; <a href="../../../../overview/sections/10-academic-discovery-and-trusted-library.html#disc-scholar-001">DISC-SCHOLAR-001</a>-AC04; UX-REF-001-AC01; <code>library.sql</code> (<code>reference_doi_idx</code>, cột <code>title</code>, <code>year</code>, <code>merged_into_id</code>).</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>S05, S07; DISC-SCHOLAR-001-AC04, UX-REF-001-AC01</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H6)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Tính lúc đọc, không lưu: khớp reference của tài khoản chưa xóa mềm và chưa gộp (<code>merged_into_id</code> NULL) theo DOI chuẩn hóa; không có DOI thì tiêu đề chuẩn hóa (như H5) cộng năm. Nhiều reference khớp thì ưu tiên Trusted, rồi bản mới nhất. <code>inTrustedLibrary</code> = khớp reference Trusted</td><td>Cùng hàm chuẩn hóa với H5; truy vấn dùng index sẵn có</td></tr>
+<tr><td>B</td><td>Chỉ khớp theo DOI</td><td>Kết quả Google Scholar thường không có DOI nên không được đánh dấu</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — cùng khóa với khử trùng (GS-A7); kết quả Google Scholar ít khi có DOI. Hồ sơ hiện lập theo: A (H6).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I9" value="A"> A — Tính lúc đọc, không lưu: khớp reference của tài khoản chưa xóa mềm và chưa gộp (merged_into_id NULL) theo DOI chuẩn hóa; không có DOI thì tiêu đề chuẩn hóa (như H5) cộng năm. Nhiều reference khớp thì ưu tiên Trusted, rồi bản mới nhất. inTrustedLibrary = khớp reference Trusted</label>
+<label><input type="radio" name="I9" value="B"> B — Chỉ khớp theo DOI</label>
+<label><input type="radio" name="I9" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — chốt theo đề xuất (PO ủy quyền 04/12/2026) — phiên do PO giao, 08/12/2026 → H6</p>
+</article>
+
+<article class="issue" id="i10" data-issue="I10">
+<h2>I10 — GS-A4 coi là “OpenAlex không có” khi truy vấn trả 0 kết quả hoặc một tài liệu cụ thể (theo DOI hay tiêu đề) không tìm thấy; DISC-SCHOLAR-004-AC03 tìm theo DOI. Request không có trường DOI riêng. library nhận ra lần tra theo DOI thế nào?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Phạm vi</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Đổi lời gọi OpenAlex (lọc theo DOI tốn 1 credit, tìm từ khóa tốn 10) và điều kiện gọi Google Scholar.</td></tr>
+<tr><th scope="row">Nguồn</th><td><a href="../../../../overview/sections/10-academic-discovery-and-trusted-library.html#disc-scholar-004">DISC-SCHOLAR-004</a> (AC03); PC-05 GS-A4; <code>DiscoverySearchRequest.query</code>; SPK-03 (credit OpenAlex).</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>S02, S05; DISC-SCHOLAR-004-AC03; EC14</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H7)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td><code>query</code> sau khi bỏ <code>https://doi.org/</code>, <code>http://dx.doi.org/</code>, <code>doi:</code> khớp mẫu <code>^10\.\d{4,9}/\S+$</code> → tra theo DOI: OpenAlex <code>getRecord</code>; không thấy là “OpenAlex không có” → tìm DOI đó trên Google Scholar khi còn lượt. Tra theo tiêu đề không nhận diện riêng: tìm như truy vấn thường</td><td>Không đổi hợp đồng</td></tr>
+<tr><td>B</td><td>Không nhận diện; DOI là truy vấn thường</td><td>Tìm từ khóa theo DOI cho kết quả nhiễu, tốn credit</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — đủ cho DISC-SCHOLAR-004-AC03, không cần trường mới. Hồ sơ hiện lập theo: A (H7).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I10" value="A"> A — query sau khi bỏ https://doi.org/, http://dx.doi.org/, doi: khớp mẫu ^10\.\d{4,9}/\S+$ → tra theo DOI: OpenAlex getRecord; không thấy là “OpenAlex không có” → tìm DOI đó trên Google Scholar khi còn lượt. Tra theo tiêu đề không nhận diện riêng: tìm như truy vấn thường</label>
+<label><input type="radio" name="I10" value="B"> B — Không nhận diện; DOI là truy vấn thường</label>
+<label><input type="radio" name="I10" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — chốt theo đề xuất (PO ủy quyền 04/12/2026) — phiên do PO giao, 08/12/2026 → H7</p>
+</article>
+
+<article class="issue" id="i11" data-issue="I11">
+<h2>I11 — PRD 17.2 còn ghi nguồn phân giải DOI là Assumption (“ví dụ Crossref, DataCite”), kiến trúc 8.7 đã chọn Crossref trước, DataCite khi Crossref không có; không có operation HTTP nào cho DOI. PID này làm gì ở <code>src/doi/</code>?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Phạm vi</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Quyết định đầu ra của <code>DoiModule</code> và cách PID-00076 nhập reference theo DOI (LIB-IMPORT-002).</td></tr>
+<tr><th scope="row">Nguồn</th><td><a href="../../../../overview/sections/17-integrations-and-external-dependencies.html#s-17-2">PRD 17.2</a> (dòng “Phân giải metadata DOI”), INT-SCHOLAR-006; <a href="../../../../architecture/sections/08-model-gateway-and-integrations.html#s-8-7">kiến trúc 8.7</a>; <code>apps/library/src/doi/doi.module.ts</code> (khung rỗng).</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>S09; EC25, EC26; Phải sửa ở nguồn mục 8, 10</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H8)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td><code>DoiModule</code> xuất provider <code>DoiResolver.resolve(doi)</code>, không có operation HTTP; Crossref trước, không thấy thì DataCite; kết quả chuẩn hóa 17.6 (<code>identifiers.doi</code>, <code>identifiers.url</code> = <code>https://doi.org/</code> + DOI); không phân giải được → kết quả <code>not_found</code> để PID-00076 cho nhập tay; User-Agent kèm email liên hệ đọc từ cấu hình; thử lại theo H4</td><td>PRD 17.2 đổi Assumption thành nguồn đã chọn (PO); PID-00076 gọi provider</td></tr>
+<tr><td>B</td><td>Chỉ Crossref</td><td>DOI của DataCite (dữ liệu, luận văn) không phân giải được</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — theo kiến trúc 8.7; không cần hợp đồng mới vì chỉ dùng trong library. Hồ sơ hiện lập theo: A (H8).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I11" value="A"> A — DoiModule xuất provider DoiResolver.resolve(doi), không có operation HTTP; Crossref trước, không thấy thì DataCite; kết quả chuẩn hóa 17.6 (identifiers.doi, identifiers.url = https://doi.org/ + DOI); không phân giải được → kết quả not_found để PID-00076 cho nhập tay; User-Agent kèm email liên hệ đọc từ cấu hình; thử lại theo H4</label>
+<label><input type="radio" name="I11" value="B"> B — Chỉ Crossref</label>
+<label><input type="radio" name="I11" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — chốt theo đề xuất (PO ủy quyền 04/12/2026) — phiên do PO giao, 08/12/2026 → H8</p>
+</article>
+
+<article class="issue" id="i12" data-issue="I12">
+<h2>I12 — Spec cũ ghi “kết quả thiếu tiêu đề thì bỏ và đếm”. Schema 17.6 còn bắt buộc <code>identifiers.sourceId</code>, <code>identifiers.url</code>, DDL bắt buộc <code>source_url</code>; snippet nguồn có thể chứa thẻ HTML. Bỏ, đếm, làm sạch thế nào?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Dữ liệu</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Đổi số Discovered Result được lưu và nội dung hiển thị.</td></tr>
+<tr><th scope="row">Nguồn</th><td><a href="../../../../overview/sections/17-integrations-and-external-dependencies.html#s-17-6">PRD 17.6</a>; INT-SCHOLAR-003-AC01; <code>library.sql</code> (<code>source_url text NOT NULL</code>); spec mục 4.7 bản cũ.</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>S02, S03, S05; INT-SCHOLAR-003-AC01; EC01, EC02, EC28</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H9)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Bỏ kết quả thiếu <code>title</code>, <code>identifiers.sourceId</code> hoặc <code>identifiers.url</code>; đếm bằng log có cấu trúc và một metric đếm theo nguồn và lý do, không lưu. Thiếu venue, tác giả, năm vẫn lưu. Bỏ thẻ HTML trong <code>title</code>, <code>abstractOrSnippet</code> (lưu văn bản thuần); <code>raw</code> giữ mục kết quả gốc, không gồm phần metadata của lời gọi (URL, tham số)</td><td>Không đổi hợp đồng</td></tr>
+<tr><td>B</td><td>Sinh <code>sourceId</code> tạm khi thiếu</td><td>Không truy được bản ghi nguồn (DISC-SCHOLAR-001-AC01)</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — đúng trường bắt buộc của 17.6 và DDL; không lưu key hay URL có tham số vào <code>raw</code>. Hồ sơ hiện lập theo: A (H9).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I12" value="A"> A — Bỏ kết quả thiếu title, identifiers.sourceId hoặc identifiers.url; đếm bằng log có cấu trúc và một metric đếm theo nguồn và lý do, không lưu. Thiếu venue, tác giả, năm vẫn lưu. Bỏ thẻ HTML trong title, abstractOrSnippet (lưu văn bản thuần); raw giữ mục kết quả gốc, không gồm phần metadata của lời gọi (URL, tham số)</label>
+<label><input type="radio" name="I12" value="B"> B — Sinh sourceId tạm khi thiếu</label>
+<label><input type="radio" name="I12" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — chốt theo đề xuất (PO ủy quyền 04/12/2026) — phiên do PO giao, 08/12/2026 → H9</p>
+</article>
+
+<article class="issue" id="i13" data-issue="I13">
+<h2>I13 — CTX-AUDIT-001 ghi Audit Event cho mỗi lần tạo, đổi trạng thái của entity; PC-08 (mục 00045.D dòng 4) giao PID-00050 phát Audit Event của tài nguyên cấp tài khoản không kèm <code>projectId</code>. Phát action nào, actor nào?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Provenance</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Đổi số sự kiện outbox và nội dung Activity and History.</td></tr>
+<tr><th scope="row">Nguồn</th><td><a href="../../../../overview/sections/14-shared-context-and-orchestration-architecture.html#req-ctx-audit-001">CTX-AUDIT-001</a>; <a href="../../../sign-offs/PC-08-sprint-01-clarify.html">PC-08</a> mục 00045.D; <a href="../../PID-00045/index.html">PID-00045</a> H2; sự kiện <code>audit.recorded</code> (AsyncAPI).</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>S05, S07; EC27</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H10)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Mỗi Discovered Result tạo → <code>discovered_result.created</code> (actor = <code>createdBy</code>: agent kèm <code>agentRunId</code> khi qua tool, System khi tìm trực tiếp); mỗi lần đổi trạng thái qua PATCH → <code>discovered_result.status_changed</code> (actor Researcher, trạng thái trước, sau); không kèm <code>projectId</code>; phát qua outbox <code>audit.recorded</code> trong cùng giao dịch ghi; không phát khi PATCH cùng trạng thái</td><td>Mỗi lời gọi tool tối đa 100 sự kiện</td></tr>
+<tr><td>B</td><td>Một Audit Event cho cả lô kết quả của một lời gọi</td><td>Không truy được từng Discovered Result</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — đúng “mỗi entity” của CTX-AUDIT-001 và H2 của PID-00045. Hồ sơ hiện lập theo: A (H10).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I13" value="A"> A — Mỗi Discovered Result tạo → discovered_result.created (actor = createdBy: agent kèm agentRunId khi qua tool, System khi tìm trực tiếp); mỗi lần đổi trạng thái qua PATCH → discovered_result.status_changed (actor Researcher, trạng thái trước, sau); không kèm projectId; phát qua outbox audit.recorded trong cùng giao dịch ghi; không phát khi PATCH cùng trạng thái</label>
+<label><input type="radio" name="I13" value="B"> B — Một Audit Event cho cả lô kết quả của một lời gọi</label>
+<label><input type="radio" name="I13" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — chốt theo đề xuất (PO ủy quyền 04/12/2026) — phiên do PO giao, 08/12/2026 → H10</p>
+</article>
+
+<article class="issue" id="i14" data-issue="I14">
+<h2>I14 — Hợp đồng PATCH chỉ có <code>CsrfToken</code>, response <code>200</code>, <code>409</code>; spec cũ ghi thêm <code>Idempotency-Key</code>, <code>If-Match</code>. Gửi cùng trạng thái, gửi cho kết quả không tồn tại hay của tài khoản khác thì trả gì?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>API và sự kiện</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Đổi mã lỗi, test và việc phát Audit Event.</td></tr>
+<tr><th scope="row">Nguồn</th><td><code>paths/10-academic-discovery-and-trusted-library.yaml</code> <code>setDiscoveredResultStatus</code>, <code>getDiscoveredResult</code>; <code>components/responses.yaml</code>; spec mục 4.2 bản cũ.</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>S07; DISC-REVIEW-001-AC01; EC19–EC21; Phải sửa ở nguồn mục 6</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H11)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Cùng trạng thái → <code>200</code>, không đổi <code>row_version</code>, không Audit Event; chuyển không có trong 18.2 (từ Imported, <code>Rejected → Selected</code> khi I2 chưa chốt) → <code>409 invalid_transition</code>; không tồn tại hoặc thuộc tài khoản khác → <code>404 not_found</code>; <code>status</code> ngoài enum → <code>400 validation_failed</code>. Không dùng <code>Idempotency-Key</code>, <code>If-Match</code></td><td>Hợp đồng thiếu 404, 400 → sửa nguồn, không chặn</td></tr>
+<tr><td>B</td><td>Cùng trạng thái → <code>409</code></td><td>Bấm hai lần trên giao diện báo lỗi</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — PATCH đặt trạng thái là idempotent tự nhiên; 404 không lộ tài nguyên tài khoản khác. Hồ sơ hiện lập theo: A (H11).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I14" value="A"> A — Cùng trạng thái → 200, không đổi row_version, không Audit Event; chuyển không có trong 18.2 (từ Imported, Rejected → Selected khi I2 chưa chốt) → 409 invalid_transition; không tồn tại hoặc thuộc tài khoản khác → 404 not_found; status ngoài enum → 400 validation_failed. Không dùng Idempotency-Key, If-Match</label>
+<label><input type="radio" name="I14" value="B"> B — Cùng trạng thái → 409</label>
+<label><input type="radio" name="I14" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — chốt theo đề xuất (PO ủy quyền 04/12/2026) — phiên do PO giao, 08/12/2026 → H11</p>
+</article>
+
+<article class="issue" id="i15" data-issue="I15">
+<h2>I15 — PC-09 C6 mục 5 chốt bảng và câu tăng bộ đếm; hợp đồng nói lượt SerpApi không tính thì không đếm. Giữ chỗ lúc nào, hoàn lượt khi nào, biết SerpApi tính lượt thế nào?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Dữ liệu</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Đổi số lượt tháng và lượt lần chạy bị trừ khi SerpApi lỗi.</td></tr>
+<tr><th scope="row">Nguồn</th><td><a href="../../../sign-offs/PC-09-blocked-pids.html">PC-09</a> mục C5, C6; <code>internal/library.yaml</code> <code>scholarUsed</code>; PC-05 GS-A2 (mỗi trang một lượt); <a href="../../../sign-offs/PC-07-consolidated.html">PC-07</a> mục B5 (250 lượt/tháng mỗi tài khoản cho dev, staging).</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>S05, S11; DISC-SCHOLAR-003-AC03, AC05; EC10, EC11, EC13</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H12)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Trước mỗi trang SerpApi, trong một giao dịch giữ 1 lượt ở <code>scholar_quota</code> (<code>period_start</code> = ngày 1 của tháng theo Asia/Ho_Chi_Minh) và 1 lượt ở <code>scholar_run_usage</code> bằng câu <code>INSERT … ON CONFLICT … WHERE used &lt; hạn mức RETURNING used</code>; không trả dòng → dừng với <code>monthly_limit</code> hoặc <code>run_limit</code> (hết cả hai: <code>monthly_limit</code>). Tính lượt khi SerpApi trả HTTP 200 với <code>search_metadata.status = Success</code>; còn lại (không tới SerpApi, lỗi) hoàn 1 lượt ở cả hai bảng. S11 đối chiếu với Account API của SerpApi khi có key thật</td><td>Không vượt hạn mức khi chạy song song; lệch với cách SerpApi tính thì sửa quy tắc hoàn lượt</td></tr>
+<tr><td>B</td><td>Đếm sau lời gọi, không giữ chỗ</td><td>Hai lần chạy song song có thể vượt hạn mức</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — đúng câu tăng bộ đếm của PC-09 C6; giữ chỗ trước là cách duy nhất không vượt khi song song. Hồ sơ hiện lập theo: A (H12).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I15" value="A"> A — Trước mỗi trang SerpApi, trong một giao dịch giữ 1 lượt ở scholar_quota (period_start = ngày 1 của tháng theo Asia/Ho_Chi_Minh) và 1 lượt ở scholar_run_usage bằng câu INSERT … ON CONFLICT … WHERE used &lt; hạn mức RETURNING used; không trả dòng → dừng với monthly_limit hoặc run_limit (hết cả hai: monthly_limit). Tính lượt khi SerpApi trả HTTP 200 với search_metadata.status = Success; còn lại (không tới SerpApi, lỗi) hoàn 1 lượt ở cả hai bảng. S11 đối chiếu với Account API của SerpApi khi có key thật</label>
+<label><input type="radio" name="I15" value="B"> B — Đếm sau lời gọi, không giữ chỗ</label>
+<label><input type="radio" name="I15" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — chốt theo đề xuất (PO ủy quyền 04/12/2026) — phiên do PO giao, 08/12/2026 → H12</p>
+</article>
+
+<article class="issue" id="i16" data-issue="I16">
+<h2>I16 — INT-SCHOLAR-005-AC01 đòi truy vấn vượt giới hạn được xếp hàng, không vượt giới hạn; lời gọi HTTP không chờ vô hạn được. Xếp hàng bao lâu, quá thì trả gì?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Phạm vi</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Đổi thời gian chờ của <code>searchSourcesTool</code> và mã lỗi trả agent.</td></tr>
+<tr><th scope="row">Nguồn</th><td><a href="../../../../overview/sections/17-integrations-and-external-dependencies.html#req-int-scholar-005">INT-SCHOLAR-005</a>; <a href="../../../../architecture/sections/08-model-gateway-and-integrations.html#s-8-7">kiến trúc 8.7</a>; <code>DiscoverySource.rateLimit</code>.</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>S04; INT-SCHOLAR-005-AC01, INT-SCHOLAR-002-AC01; EC22</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H13)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Adapter khai báo giới hạn (cấu hình, hiện ở <code>DiscoverySource.rateLimit</code>); token bucket theo adapter và theo tài khoản; yêu cầu vượt giới hạn chờ trong hàng đợi FIFO tối đa 30 giây; quá 30 giây trả <code>unavailable.code = rate_limited</code> kèm <code>retryAfterSeconds</code>, không gọi nguồn; cooldown sau 429 (H4) chặn mọi yêu cầu của adapter tới hết khoảng chờ</td><td>Chỗ lưu bucket theo phiếu I3</td></tr>
+<tr><td>B</td><td>Không xếp hàng, trả <code>rate_limited</code> ngay</td><td>Trái INT-SCHOLAR-005-AC01</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — đáp ứng INT-SCHOLAR-005-AC01 mà lời gọi tool vẫn có hạn. Hồ sơ hiện lập theo: A (H13); chỗ lưu theo I3.</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I16" value="A"> A — Adapter khai báo giới hạn (cấu hình, hiện ở DiscoverySource.rateLimit); token bucket theo adapter và theo tài khoản; yêu cầu vượt giới hạn chờ trong hàng đợi FIFO tối đa 30 giây; quá 30 giây trả unavailable.code = rate_limited kèm retryAfterSeconds, không gọi nguồn; cooldown sau 429 (H4) chặn mọi yêu cầu của adapter tới hết khoảng chờ</label>
+<label><input type="radio" name="I16" value="B"> B — Không xếp hàng, trả rate_limited ngay</label>
+<label><input type="radio" name="I16" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — chốt theo đề xuất (PO ủy quyền 04/12/2026) — phiên do PO giao, 08/12/2026 → H13</p>
+</article>
+
+<article class="issue" id="i17" data-issue="I17">
+<h2>I17 — <code>searchSourcesTool</code> trả <code>nextPage</code> nhưng request không có tham số trang; <code>maxResults</code> tới 100 trong khi Google Scholar trả 20 kết quả mỗi trang và mỗi trang là một lượt. Một lời gọi lấy bao nhiêu trang?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>API và sự kiện</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Đổi số lượt Google Scholar mỗi lời gọi (DISC-SCHOLAR-003-AC05, DISC-AUTHOR-001-AC05).</td></tr>
+<tr><th scope="row">Nguồn</th><td><code>internal/library.yaml</code> <code>searchSourcesTool</code> (<code>nextPage</code>); <code>DiscoverySearchRequest.maxResults</code> (1–100, mặc định 20); PC-05 GS-A2; DISC-AUTHOR-001-AC05 (20 công bố mỗi trang).</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>S02, S03, S05, S08; DISC-SCHOLAR-003-AC05, DISC-AUTHOR-001-AC05; Phải sửa ở nguồn mục 7</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H14)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Tìm: OpenAlex một yêu cầu với <code>per-page = maxResults</code>; Google Scholar 20 kết quả mỗi trang, lấy tối đa ⌈<code>maxResults</code>/20⌉ trang, dừng khi hết lượt. Hồ sơ tác giả Google Scholar: 20 công bố mỗi trang tới khi hết công bố hoặc hết lượt; hồ sơ OpenAlex: một trang 100 công bố mới nhất. Còn nữa thì <code>completeness = partial</code> và <code>nextPage</code> là con trỏ mờ; hợp đồng thêm tham số nhận lại con trỏ ở lần sửa sau</td><td>Không chặn; tham số trang là sửa nguồn không chặn</td></tr>
+<tr><td>B</td><td>Mỗi lời gọi một trang</td><td>Agent không lấy tiếp được vì request không có tham số trang</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — khớp DISC-AUTHOR-001-AC05 (40 công bố, 2 lượt) và DISC-SCHOLAR-003-AC05 mà không chờ hợp đồng. Hồ sơ hiện lập theo: A (H14).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I17" value="A"> A — Tìm: OpenAlex một yêu cầu với per-page = maxResults; Google Scholar 20 kết quả mỗi trang, lấy tối đa ⌈maxResults/20⌉ trang, dừng khi hết lượt. Hồ sơ tác giả Google Scholar: 20 công bố mỗi trang tới khi hết công bố hoặc hết lượt; hồ sơ OpenAlex: một trang 100 công bố mới nhất. Còn nữa thì completeness = partial và nextPage là con trỏ mờ; hợp đồng thêm tham số nhận lại con trỏ ở lần sửa sau</label>
+<label><input type="radio" name="I17" value="B"> B — Mỗi lời gọi một trang</label>
+<label><input type="radio" name="I17" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — chốt theo đề xuất (PO ủy quyền 04/12/2026) — phiên do PO giao, 08/12/2026 → H14</p>
+</article>
+
+<section class="no-print">
+<h2 id="xuat">Sao chép câu trả lời</h2>
+<p><button type="button" id="copy">Sao chép câu trả lời</button> <button type="button" id="clear">Xoá phiếu đã điền</button></p>
+<textarea id="out" readonly aria-label="Câu trả lời để dán vào phiên agent"></textarea>
+</section>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00050</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00050 · Vấn đề chưa chốt · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+<script>
+// Gom phiếu đã điền thành văn bản để dán vào phiên agent. Lưu tạm trong trình duyệt của người điền.
+(function () {
+  var pkg = document.title.split(' ')[0];
+  var key = 'sires-issues-' + location.pathname;
+  var forms = Array.prototype.slice.call(document.querySelectorAll('article.issue form.answer'));
+  function state() {
+    return forms.map(function (f) {
+      var id = f.closest('article').getAttribute('data-issue');
+      var r = f.querySelector('input[type=radio]:checked');
+      return { id: id, choice: r ? r.value : '', label: r ? r.parentNode.textContent.trim() : '',
+        note: f.note.value.trim(), who: f.who.value.trim(), date: f.date.value.trim() };
+    });
+  }
+  function render() {
+    var lines = [pkg + ' — câu trả lời phiếu vấn đề'];
+    state().forEach(function (s) {
+      if (!s.choice && !s.note) return;
+      lines.push(s.id + ': ' + (s.label || 'Khác') + (s.note ? ' — ' + s.note : '') + ' — ' + (s.who || '(chưa ghi người trả lời)') + (s.date ? ', ' + s.date : ''));
+    });
+    document.getElementById('out').value = lines.length > 1 ? lines.join('\n') : '';
+  }
+  function save() { try { localStorage.setItem(key, JSON.stringify(state())); } catch (e) {} }
+  function load() {
+    var saved; try { saved = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { saved = []; }
+    (saved || []).forEach(function (s) {
+      var f = forms.filter(function (x) { return x.closest('article').getAttribute('data-issue') === s.id; })[0];
+      if (!f) return;
+      var r = f.querySelector('input[type=radio][value="' + s.choice + '"]'); if (r) r.checked = true;
+      f.note.value = s.note || ''; f.who.value = s.who || ''; f.date.value = s.date || '';
+    });
+  }
+  forms.forEach(function (f) { f.addEventListener('input', function () { save(); render(); }); f.addEventListener('change', function () { save(); render(); }); });
+  document.getElementById('copy').addEventListener('click', function () {
+    render(); var o = document.getElementById('out'); o.select();
+    try { navigator.clipboard.writeText(o.value); } catch (e) { document.execCommand('copy'); }
+  });
+  document.getElementById('clear').addEventListener('click', function () {
+    forms.forEach(function (f) { f.reset(); }); try { localStorage.removeItem(key); } catch (e) {} render();
+  });
+  load(); render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Tóm tắt nghiệp vụ đã làm rõ của ticket PID-00050.">
+<title>PID-00050 — Tóm tắt nghiệp vụ | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00050</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00050</p><h1>PID-00050 — Tóm tắt nghiệp vụ (đã làm rõ)</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam-gi">Làm gì</a></li>
+<li><a href="#quy-tac">Quy tắc</a></li>
+<li><a href="#input-da-kiem">Input đã kiểm</a></li>
+<li><a href="#output-phai-tao">Output phải tạo</a></li>
+<li><a href="#thuat-ngu">Thuật ngữ</a></li></ul></details>
+
+<p>Bản tóm tắt theo spec-read-skill (<code>references/brief-template.md</code>), <strong>đã gộp câu trả lời ở mục Làm rõ</strong> của <a href="../index.html#s-5">trang ticket</a>. Mỗi dòng dẫn nguồn: mã, đường dẫn#anchor, hoặc <code>H&lt;n&gt;</code>.</p>
+<h2 id="lam-gi">Làm gì</h2>
+<p>library có source adapter cho hai nguồn discovery: OpenAlex (nguồn <code>primary</code>, mặc định) và Google Scholar qua SerpApi (nguồn thứ hai, chỉ khi Researcher chọn và còn lượt), cùng bộ phân giải DOI (Crossref, rồi DataCite). Discovery Agent gọi <code>searchSourcesTool</code> để tìm theo từ khóa, theo DOI hoặc theo tác giả; library gọi nguồn qua rate limiter, chuẩn hóa kết quả theo schema 17.6, khử trùng, lưu Discovered Result <code>New</code>, đếm lượt Google Scholar theo lần chạy và theo tháng. Researcher xem, chọn, loại kết quả qua API công khai của path 10. Hai operation khởi chạy workflow (<code>startDiscoverySearch</code>, <code>startAuthorSearch</code>) chờ PO chốt phiếu I1.</p>
+<h2 id="quy-tac">Quy tắc</h2>
+<ul><li>OpenAlex chạy trước mọi truy vấn và mọi lần tra tài liệu; Google Scholar chỉ khi <code>scholarLimit</code> &gt; 0 và OpenAlex không có: truy vấn trả 0 kết quả hoặc tài liệu theo DOI không thấy — <a href="../../../../overview/sections/20-assumptions-constraints-and-open-questions.html#dec-60">DEC-60</a>, <a href="../../../../overview/sections/20-assumptions-constraints-and-open-questions.html#dec-61">DEC-61</a>, <a href="../../../../overview/sections/10-academic-discovery-and-trusted-library.html#disc-scholar-004">DISC-SCHOLAR-004</a>, PC-05 GS-A4, H7.</li>
+<li>OpenAlex lỗi: thử lại theo chính sách adapter; vẫn lỗi thì báo lỗi nguồn OpenAlex, không gọi Google Scholar, không trừ lượt — <a href="../../../sign-offs/PC-09-blocked-pids.html">PC-09</a> mục C7, H4.</li>
+<li>Thử lại: OpenAlex, Crossref, DataCite tối đa 2 lần cho lỗi tạm; 429 không thử lại, trả <code>rate_limited</code> và giữ cooldown; SerpApi không thử lại; nguồn đòi xác minh người dùng → <code>terms_restricted</code>, dừng (OOS-06) — H4, <a href="../../../../overview/sections/17-integrations-and-external-dependencies.html#req-int-scholar-002">INT-SCHOLAR-002</a>.</li>
+<li>Rate limiter: token bucket theo adapter và theo tài khoản; vượt giới hạn thì xếp hàng tối đa 30 giây, quá thì <code>rate_limited</code> — <a href="../../../../architecture/sections/08-model-gateway-and-integrations.html#s-8-7">kiến trúc 8.7</a>, <a href="../../../../overview/sections/17-integrations-and-external-dependencies.html#req-int-scholar-005">INT-SCHOLAR-005</a>, H13; chỗ lưu bucket và cache 24 giờ: phiếu I3 (đang lập theo bộ nhớ, chia theo số replica).</li>
+<li>Hạn mức Google Scholar: một lượt là một trang SerpApi (PC-05 GS-A2); hạn mức lần chạy đếm theo <code>workflowId</code> ở <code>app.scholar_run_usage</code>, hạn mức tháng theo tài khoản ở <code>app.scholar_quota</code>, giữ chỗ trước mỗi trang bằng <code>INSERT … ON CONFLICT … WHERE used &lt; hạn mức</code>, hoàn lượt khi SerpApi không tính — PC-09 C5, C6, H1, H12.</li>
+<li>Hạn mức tháng mặc định 250 lượt mỗi tài khoản cho dev, staging (cấu hình) — <a href="../../../sign-offs/PC-07-consolidated.html">PC-07</a> mục B5; đặt lại lúc 00:00 ngày 1 theo Asia/Ho_Chi_Minh, <code>resetsAt</code> trả mốc đó — PC-09 C5.</li>
+<li>Hết hạn mức: dừng gọi Google Scholar, trả <code>200</code> với <code>limitReached</code> (<code>run_limit</code> | <code>monthly_limit</code>, hết cả hai thì <code>monthly_limit</code>) và <code>pending</code>; không báo lỗi — <code>internal/library.yaml</code>, PC-05 GS-A5.</li>
+<li>Khử trùng trong cùng <code>search_workflow_id</code>: DOI chuẩn hóa, không có DOI thì tiêu đề chuẩn hóa cộng năm; giữ bản đã có (OpenAlex) — PC-05 GS-A7, H5.</li>
+<li>“Đã có trong thư viện”: tính lúc đọc, khớp reference chưa xóa, chưa gộp theo cùng khóa; <code>inTrustedLibrary</code> khi khớp Trusted — H6, UX-REF-001.</li>
+<li>Kết quả thiếu <code>title</code>, <code>identifiers.sourceId</code> hoặc <code>identifiers.url</code> bị bỏ và đếm; thiếu venue, tác giả, năm vẫn lưu; bỏ thẻ HTML — H9, <a href="../../../../overview/sections/17-integrations-and-external-dependencies.html#s-17-6">PRD 17.6</a>.</li>
+<li>Tìm theo tác giả: tên → ứng viên OpenAlex, không tải công bố trước khi chọn; id hồ sơ OpenAlex → công bố OpenAlex; URL hồ sơ Google Scholar → <code>google_scholar_author</code>, mỗi trang 20 công bố là một lượt; danh sách công bố luôn <code>completeness = partial</code> — H2, <a href="../../../../overview/sections/10-academic-discovery-and-trusted-library.html#disc-author-001">DISC-AUTHOR-001</a>, PC-07 C8. URL hồ sơ chỉ dùng trong lời gọi SerpApi, không vào context agent — <a href="../../../../overview/sections/20-assumptions-constraints-and-open-questions.html#asm-17">ASM-17</a> (Confirmed, PC-09 C8).</li>
+<li>Trạng thái và chuyển trạng thái: Discovered Result New → Selected, New → Rejected, Selected → New, Selected → Imported (Imported chỉ do luồng nhập của PID-00076) — <a href="../../../../overview/sections/18-data-and-state-specifications.html#s-18-2">PRD 18.2</a>; <code>Rejected → Selected</code> chờ phiếu I2, hiện trả <code>409</code>. PATCH cùng trạng thái trả <code>200</code>, không tồn tại hay khác tài khoản trả <code>404</code> — H11.</li>
+<li>Audit Event: <code>discovered_result.created</code>, <code>discovered_result.status_changed</code>, không kèm <code>projectId</code> (tài nguyên cấp tài khoản), qua outbox — <a href="../../../../overview/sections/14-shared-context-and-orchestration-architecture.html#req-ctx-audit-001">CTX-AUDIT-001</a>, PC-08 mục 00045.D, H10.</li>
+<li>DOI: <code>DoiResolver</code> trong <code>src/doi/</code>, Crossref trước, DataCite sau, không có operation HTTP; PID-00076 dùng khi nhập theo DOI — kiến trúc 8.7, H8.</li>
+<li>Không key, không host thật trong repo: key OpenAlex (PC-07 B6), key SerpApi (PC-07 B4), email liên hệ của Crossref đọc từ biến môi trường ngoài Git.</li>
+<li>Bất biến: agent đề xuất, System kiểm soát, Researcher quyết định; Discovered Result không phải Trusted Reference và không vào References and Evidence; Discovered Result do agent tạo có provenance (<code>discovered_result_agent_ck</code>); cách ly theo tài khoản bằng RLS.</li></ul>
+<h2 id="input-da-kiem">Input đã kiểm</h2>
+<ul><li><code>docs/api-design/paths/10-academic-discovery-and-trusted-library.yaml</code> — có: <code>listDiscoverySources</code>, <code>startDiscoverySearch</code>, <code>startAuthorSearch</code>, <code>listDiscoveredResults</code>, <code>getDiscoveredResult</code>, <code>setDiscoveredResultStatus</code>; thiếu 404, 400 cho PATCH và mô tả bước chọn ứng viên (Phải sửa ở nguồn mục 5, 6).</li>
+<li><code>docs/api-design/internal/library.yaml</code> <code>searchSourcesTool</code> — có; thiếu <code>workflowId</code>, <code>authorCandidates</code>, <code>400</code>, tham số trang (Phải sửa ở nguồn mục 1, 2, 7).</li>
+<li><code>docs/api-design/components/schemas/library.yaml</code> — có: <code>DiscoverySource</code> (<code>monthlyQuota</code>), <code>GoogleScholarRunOption</code>, <code>DiscoverySearchRequest</code>, <code>AuthorSearchRequest</code>, <code>DiscoveredResult</code> (<code>importState</code>, <code>searchWorkflowId</code>, <code>duplicateOfReferenceId</code>, <code>duplicateOfReferenceStatus</code>).</li>
+<li><code>docs/api-design/components/schemas/identity.yaml</code> <code>Preferences.googleScholarDiscovery</code> — có; library không đọc (hạn mức lần chạy đến qua <code>scholarLimit</code>).</li>
+<li><code>docs/database/ddl/library.sql</code> — có <code>discovered_result</code>, <code>reference</code>; thiếu cột, bảng của DBQ-15 mục 3–5 (PC-09 C6) → S01; thiếu bảng bucket, cache → phiếu I3.</li>
+<li><code>libs/ts/testing/src/fakes/source-adapter.fake.ts</code> — có <code>FakeSourceAdapter</code>, <code>SourceAdapterError</code> (mã của <code>unavailable.code</code>), <code>failNext</code>, <code>attempts</code>; không có <code>searchAuthor</code> (H2: interface riêng của library).</li>
+<li><code>apps/library/src/sources/sources.module.ts</code>, <code>apps/library/src/doi/doi.module.ts</code> — khung rỗng, đã gắn vào <code>app.module.ts</code>.</li>
+<li>PID phụ thuộc <a href="../../PID-00002/index.html">PID-00002</a>, <a href="../../PID-00003/index.html">PID-00003</a>, <a href="../../PID-00004/index.html">PID-00004</a>, <a href="../../PID-00007/index.html">PID-00007</a>, <a href="../../PID-00024/index.html">PID-00024</a>, <a href="../../PID-00025/index.html">PID-00025</a> — đã merge ở PH-01.</li>
+<li>Key OpenAlex của hệ thống (PO, PC-07 B6) và tài khoản, key SerpApi (Vietanhhhhhh2003, PC-07 B4) — chưa có; chỉ chặn bước kiểm nguồn thật.</li></ul>
+<h2 id="output-phai-tao">Output phải tạo</h2>
+<ul><li>O1 module <code>apps/library/src/sources/</code> → S02–S08, S10.</li>
+<li>O2 module <code>apps/library/src/doi/</code> → S09.</li>
+<li>O3 migration <code>apps/library/migrations/0001_discovery_quota.sql</code> và <code>migrations/meta/</code>; O4 <code>apps/library/src/db/schema.ts</code>; O5 <code>apps/library/src/db/migration.spec.ts</code> → S01.</li>
+<li>O6 <code>docs/database/ddl/library.sql</code>; O7 <code>docs/database/sections/07-library-and-knowledge.html</code> mục 7.1 → S01 (CH.C1).</li>
+<li>O8 test <code>apps/library/src/sources/*.spec.ts</code>, <code>apps/library/src/doi/doi.spec.ts</code>; O9 fixture <code>apps/library/src/sources/__fixtures__/</code>, <code>apps/library/src/doi/__fixtures__/</code> → S02–S11.</li>
+<li>O10 <code>apps/library/README.md</code> (biến môi trường, hạn mức, nguồn) → S01, S11.</li></ul>
+<h2 id="thuat-ngu">Thuật ngữ</h2>
+<ul><li><code>openalex</code> (adapter key, <code>source</code>) = OpenAlex, nguồn <code>primary</code>.</li>
+<li><code>scholar_intermediary</code> (adapter key trong port 8.7 và fake) = <code>google_scholar</code> (<code>source</code> trong hợp đồng) = Google Scholar qua SerpApi.</li>
+<li><code>DiscoveredResult</code> = Discovered Result (glossary 1.5); <code>Reference</code> Trusted = Trusted Reference.</li>
+<li>lượt (<code>scholarUsed</code>) = một lần tìm SerpApi, tức một trang kết quả.</li>
+<li>lần chạy = một workflow discovery (PC-05 GS-A1), định danh bằng <code>workflowId</code>.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00050</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00050 · Tóm tắt nghiệp vụ · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>
