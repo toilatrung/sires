@@ -83,6 +83,15 @@ describe('Replica vòng đời project và outbox', () => {
     await deliver(make(6, 'restored', 'Active'));
     expect(await replica()).toEqual([{ status: 'Active', deleted_at: null, version: 6 }]);
     await expect(write()).resolves.toEqual(expect.any(String));
+
+    await deliver(make(7, 'deleted', 'Active'));
+    await deliver(make(9, 'archived', 'Archived'));
+    await deliver(make(8, 'restored', 'Active'));
+    expect(await replica()).toEqual([{ status: 'Archived', deleted_at: null, version: 9 }]);
+
+    await deliver(make(10, 'unarchived', 'Active'));
+    await deliver(make(7, 'deleted', 'Active'));
+    expect(await replica()).toEqual([{ status: 'Active', deleted_at: null, version: 10 }]);
   });
 
   it('relay publish và consumer ghi inbox rồi cập nhật replica', async () => {

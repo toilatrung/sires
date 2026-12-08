@@ -188,7 +188,8 @@ export class InternalRevisionsController {
     const { paths = [] } = object(body);
     if (!Array.isArray(paths)) return validation('paths');
     return this.service.contextBundle(
-      requestScope(auth, id),
+      auth,
+      uuid(id, 'projectId'),
       paths.map((name, index) => path(name, `paths.${index}`)),
     );
   }

@@ -7,12 +7,14 @@ import type { PublicApi } from '@sires/contracts';
 import {
   assertIfMatch,
   emitAudit,
+  eventEnvelopeSchema,
   parseIdempotencyKey,
   ProblemException,
   runIdempotent,
   uuidv7,
   withAccountTransaction,
   writeEvent,
+  type ServiceAuthContext,
   type TenantDatabase,
   type TenantTransaction,
 } from '@sires/platform';
@@ -30,6 +32,8 @@ import { BlobStore, blobRef, type BlobInfo } from './blob-store';
 import { fileType, path, validation, type Change, type Compiler, type Researcher } from './revision-input';
 import { ResearchUploads } from './research-uploads';
 import { templateFiles } from './templates';
+
+const MANUSCRIPT_READ_SCOPE = 'manuscript_file';
 
 interface Scope {
   accountId: string;
@@ -88,11 +92,16 @@ function decodeText(bytes: Buffer): string | undefined {
   }
 }
 
-async function checkProject(tx: TenantTransaction, scope: Scope, write = false) {
+async function findProjectState(tx: TenantTransaction, scope: Scope) {
   const [project] = await tx
     .select()
     .from(projectState)
     .where(and(eq(projectState.projectId, scope.projectId), eq(projectState.accountId, scope.accountId)));
+  return project;
+}
+
+async function checkProject(tx: TenantTransaction, scope: Scope, write = false) {
+  const project = await findProjectState(tx, scope);
   if (!project || project.deletedAt) throw new ProblemException('not_found');
   if (write && project.status === 'Archived') throw new ProblemException('project_archived');
 }
@@ -427,8 +436,34 @@ export class RevisionsService {
     });
   }
 
-  contextBundle(scope: Scope, paths: string[]) {
-    return this.readTransaction(scope, async (tx, row) => {
+  async contextBundle(auth: ServiceAuthContext | undefined, projectId: string, paths: string[]) {
+    if (!auth?.accountId) throw new ProblemException('invalid_service_token');
+    const actor = eventEnvelopeSchema.shape.actor.safeParse(auth.actor).data;
+    if (!actor) throw new ProblemException('invalid_service_token');
+
+    const scope = { accountId: auth.accountId.toLowerCase(), projectId };
+    const mayRead =
+      actor.type === 'agent' &&
+      auth.projectId?.toLowerCase() === projectId &&
+      auth.agentScope?.read?.includes(MANUSCRIPT_READ_SCOPE);
+
+    const result = await withAccountTransaction(this.database, scope.accountId, async (tx) => {
+      const project = mayRead ? await findProjectState(tx, scope) : undefined;
+      if (!project) {
+        // Commit the denial in the caller's account. The requested project may belong to another account.
+        await emitAudit(tx, {
+          producer: 'manuscript',
+          accountId: scope.accountId,
+          actor,
+          action: 'manuscript.access_denied',
+          objectType: 'research_project',
+          objectId: projectId,
+          summary: 'Từ chối đọc bản thảo ngoài phạm vi của token',
+        });
+        return undefined;
+      }
+      if (project.deletedAt) throw new ProblemException('not_found');
+      const row = await getManuscript(tx, scope);
       const revision = await getRevision(tx, row);
       const { files } = await this.fileSnapshot(tx, row, revision);
       const byPath = new Map(files.map((file) => [file.path, file]));
@@ -463,6 +498,8 @@ export class RevisionsService {
         .orderBy(asc(bibliographyEntries.bibtexKey));
       return { revisionId: revision.id, fileTree: files.map((file) => file.path), bundle: { entries }, citationKeys };
     });
+    if (!result) throw new ProblemException('not_found');
+    return result;
   }
 
   private readTransaction<T>(scope: Scope, work: (tx: TenantTransaction, row: Manuscript) => Promise<T>) {

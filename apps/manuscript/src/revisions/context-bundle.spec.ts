@@ -42,9 +42,19 @@ describe('Manuscript context bundle', () => {
       [revokedId],
     );
 
-    const send = (payload: unknown, caller: 'agent-core' | 'planning' = 'agent-core') =>
-      stack.request(scope, '/context-bundle', { method: 'POST', payload, internal: true, caller });
-    expect((await send({}, 'planning')).status).toBe(403);
+    const token = await stack.agentRunToken(scope, ['manuscript_file']);
+    const send = (payload: unknown) =>
+      stack.request(scope, '/context-bundle', { method: 'POST', payload, internal: true, token });
+    expect(
+      (
+        await stack.request(scope, '/context-bundle', {
+          method: 'POST',
+          payload: {},
+          internal: true,
+          caller: 'planning',
+        })
+      ).status,
+    ).toBe(403);
     expect((await send({ paths: ['../elsewhere.tex'] })).status).toBe(400);
     const initial = await send({});
     expect(initial.status).toBe(200);
@@ -63,5 +73,53 @@ describe('Manuscript context bundle', () => {
         scope.accountId,
       ]),
     ).toEqual([{ count: 2 }]);
+  });
+
+  it('từ chối đọc ngoài phạm vi Agent Run và ghi audit vào tài khoản của token (CTX-ISOLATION-001)', async () => {
+    const project = await stack.project();
+    await stack.init(project);
+    const sameAccount = await stack.project(undefined, project.accountId);
+    const otherAccount = await stack.project();
+    const tokenWithoutRead = await stack.agentRunToken(project, ['evidence']);
+    const tokenWithoutProject = await stack.agentRunToken({ accountId: project.accountId }, ['manuscript_file']);
+    const tokenForOtherProject = await stack.agentRunToken(sameAccount, ['manuscript_file']);
+    const tokenForOtherAccount = await stack.agentRunToken(
+      { accountId: otherAccount.accountId, projectId: project.projectId },
+      ['manuscript_file'],
+    );
+
+    for (const token of [
+      tokenWithoutRead,
+      tokenWithoutProject,
+      tokenForOtherProject,
+      tokenForOtherAccount,
+      undefined,
+    ]) {
+      const response = await stack.request(project, '/context-bundle', {
+        method: 'POST',
+        payload: {},
+        internal: true,
+        caller: 'agent-core',
+        token,
+      });
+      expect(response.status).toBe(404);
+      expect(await response.json()).toMatchObject({ code: 'not_found' });
+    }
+
+    const audit = await stack.pg.admin(
+      stack.database,
+      `SELECT account_id, count(*)::int AS count FROM app.outbox
+       WHERE kind = 'audit' AND payload->'data'->>'action' = 'manuscript.access_denied'
+         AND payload->'data'->>'objectId' = $1
+       GROUP BY account_id`,
+      [project.projectId],
+    );
+    expect(audit).toHaveLength(2);
+    expect(audit).toEqual(
+      expect.arrayContaining([
+        { account_id: project.accountId, count: 4 },
+        { account_id: otherAccount.accountId, count: 1 },
+      ]),
+    );
   });
 });

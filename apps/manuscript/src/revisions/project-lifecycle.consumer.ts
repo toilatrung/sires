@@ -25,11 +25,8 @@ export const projectLifecycleHandler: EventHandler = {
         account_id: event.accountId,
         status,
         purge_after: purgeAfter ?? null,
-        ...(change === 'deleted'
-          ? { deleted_at: event.occurredAt }
-          : change === 'restored'
-            ? { deleted_at: null }
-            : {}),
+        // An event newer than restored can arrive first and must clear the old deletion itself.
+        deleted_at: change === 'deleted' ? event.occurredAt : null,
         synced_at: new Date(),
       },
       version: event.aggregate.version,

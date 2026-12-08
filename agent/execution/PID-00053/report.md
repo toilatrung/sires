@@ -45,6 +45,14 @@ Không có.
 - Hợp đồng không giới hạn số file hay tổng dung lượng của một lần gửi. Mã chỉ còn trần kỹ thuật 536.870.888 byte cho thân JSON, vì bộ đọc JSON giữ cả thân trong một chuỗi. Với giới hạn 50 MiB mỗi file (H13), lô từ 11 file 50 MiB trở lên sẽ chạm trần này và nhận 413; nội dung có nhiều ký tự phải escape thì chạm sớm hơn. Nếu cần giới hạn lô theo số file hay tổng byte, PO chốt và cập nhật hợp đồng.
 - Self-QC và chi tiết triển khai đi cùng mã của ticket.
 
+## Lần 5 — 08/12/2026
+
+Đã xử lý hai phát hiện QC độc lập của PR #182 trên S02 và S08.
+
+- G1: Context bundle kiểm Agent Run thuộc đúng project và quyền đọc `manuscript_file`. Khi từ chối, service ghi Audit Event trong tài khoản gọi và trả `404 not_found`.
+- G2: Consumer cập nhật `deleted_at` đầy đủ theo version mới nhất. Bản sao giữ đúng trạng thái Archived khi sự kiện khôi phục có version thấp hơn đến sau.
+- Suite Manuscript đạt 45/45 test. Lint, typecheck và build đạt. Chi tiết kiểm hồi quy ở [Self-QC Lần 5](self-qc.md#lần-5--08122026).
+
 ---
 
 <!-- SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 -->

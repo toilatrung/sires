@@ -5,7 +5,13 @@
 import { randomUUID } from 'node:crypto';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
-import { deriveDevServiceKeys, issueServiceToken, ProblemJsonFilter, type ServiceName } from '@sires/platform';
+import {
+  deriveDevServiceKeys,
+  issueAgentRunToken,
+  issueServiceToken,
+  ProblemJsonFilter,
+  type ServiceName,
+} from '@sires/platform';
 import { startMinio } from '@sires/testing';
 import { Client } from 'minio';
 import { vi } from 'vitest';
@@ -67,6 +73,14 @@ export async function startRevisionsTest() {
       accountId,
       projectId: await pg.asRole(DATABASE, 'system', undefined, (client) => seedProject(client, accountId, state)),
     });
+    const agentRunToken = (scope: { accountId: string; projectId?: string }, read: string[]) =>
+      issueAgentRunToken(keys.signer('orchestration'), {
+        ...scope,
+        audience: ['manuscript'],
+        agent: 'writing',
+        agentRunId: randomUUID(),
+        agentScope: { read },
+      });
     const request = async (
       scope: Awaited<ReturnType<typeof project>>,
       route = '',
@@ -76,19 +90,22 @@ export async function startRevisionsTest() {
         key?: string;
         ifMatch?: string;
         caller?: ServiceName;
+        token?: string;
         internal?: boolean;
       } = {},
     ) => {
       const caller = options.caller ?? 'gateway';
-      const token = await issueServiceToken(keys.signer(caller), {
-        audience: 'manuscript',
-        actor:
-          caller === 'gateway'
-            ? { type: 'researcher', accountId: scope.accountId }
-            : { type: 'system', component: caller },
-        accountId: scope.accountId,
-        projectId: scope.projectId,
-      });
+      const token =
+        options.token ??
+        (await issueServiceToken(keys.signer(caller), {
+          audience: 'manuscript',
+          actor:
+            caller === 'gateway'
+              ? { type: 'researcher', accountId: scope.accountId }
+              : { type: 'system', component: caller },
+          accountId: scope.accountId,
+          projectId: scope.projectId,
+        }));
       const headers = new Headers({ Authorization: `Bearer ${token}` });
       if (options.payload !== undefined) headers.set('Content-Type', 'application/json');
       if (options.key) headers.set('Idempotency-Key', options.key);
@@ -111,7 +128,7 @@ export async function startRevisionsTest() {
       }
       return total;
     };
-    return { stop, request, project, init, blobCount, pg, database: DATABASE };
+    return { stop, request, project, init, agentRunToken, blobCount, pg, database: DATABASE };
   } catch (error) {
     await stop();
     throw error;

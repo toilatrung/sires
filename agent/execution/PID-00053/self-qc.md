@@ -106,6 +106,24 @@ Người làm: phiên do PO `toilatrung` giao, làm thay assignee `Vietanhhhhhh2
 | G4 | contradicts | HIGH đã xử lý | Giới hạn tổng thân chặn lô nhiều file dưới ngưỡng, trái H9 và hợp đồng | `manuscript-http.ts`, `revisions.service.ts`; ba test ở trên | Sửa ở lần này |
 | G5 | partial | LOW cần PO | Hợp đồng không giới hạn lô; còn trần kỹ thuật 536.870.888 byte của thân JSON, lô từ 11 file 50 MiB trở lên nhận 413 | `manuscript-http.ts` | Ghi ở `report.md` mục 6 để PO quyết có giới hạn lô trong hợp đồng hay không |
 
+## Lần 5 — 08/12/2026
+
+Sửa theo hai phát hiện QC độc lập của PR #182 tại `ff89ac7`.
+
+| QC | Cách xử lý | Bằng chứng kiểm hồi quy |
+| --- | --- | --- |
+| G1 · CRITICAL | Context bundle yêu cầu Agent Run có đúng project và `manuscript_file` trong `agentScope.read`. Kiểm tài khoản theo RLS. Ghi sự kiện từ chối trong tài khoản của token trước khi trả 404. | `context-bundle.spec.ts` kiểm bundle có nội dung khi đúng quyền, 404 khi token ngoài phạm vi và audit theo tài khoản. |
+| G2 · HIGH | Consumer luôn cập nhật `deleted_at`, kể cả khi version mới nhất là `archived` và `restored` đến sau. Phiên bản xóa cũ bị bỏ. | `project-lifecycle.consumer.spec.ts` kiểm dấu xóa được xóa khi `archived` đến trước `restored`, rồi kiểm sự kiện `deleted` cũ đến sau khi mở lại. |
+
+| Lệnh | Kết quả |
+| --- | --- |
+| `pnpm --filter @sires/manuscript run test --reporter=dot` | 45/45 test trong 11 file đạt, gồm ca Agent Run và EC24 trên PostgreSQL. |
+| `pnpm exec nx run-many -t lint typecheck build -p @sires/manuscript --excludeTaskDependencies --skip-nx-cache` | Đạt sau khi sinh contract TypeScript và build Contracts, Testing, Platform. |
+| `nx affected -t lint typecheck test build --files=… --excludeTaskDependencies --skip-nx-cache` | Project chịu ảnh hưởng là `@sires/manuscript`. Cả bốn target đạt, gồm 45/45 test trên bản sửa cuối. |
+| `git diff --check`, `check-tracks.mjs --stdin` và `add-license.mjs --check` | Sạch khoảng trắng, các luồng `manuscript` và `repo`, 0 file thiếu thông báo giấy phép. |
+
+S10 tiếp tục kiểm bằng research stub theo PC-09 B4. Lượt hội tụ với endpoint research thật thuộc PID-00106.
+
 ---
 
 <!-- SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 -->

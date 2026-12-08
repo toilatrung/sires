@@ -6,13 +6,13 @@
 
 ## 1. Luồng đã triển khai
 
-Gateway gọi các route công khai của Manuscript bằng token service. Planning gửi Task Manual và agent-core đọc context bundle qua hai route nội bộ. Các route kiểm token và caller, giới hạn project theo claim và truy cập PostgreSQL bằng vai trò ứng dụng với RLS.
+Gateway gọi các route công khai của Manuscript bằng token service. Planning gửi Task Manual qua route nội bộ. Context bundle yêu cầu token Agent Run của project đang hỏi và quyền `manuscript_file` trong `agentScope.read`. PostgreSQL áp RLS theo tài khoản của token. Nếu truy cập ngoài phạm vi, Manuscript ghi `manuscript.access_denied` vào outbox của tài khoản gọi rồi trả `404 not_found`.
 
 Khởi tạo Default tạo 8 file, còn Blank tạo `main.tex` rỗng. Commit khóa Manuscript và dùng revision hiện hành để kiểm base. Task Manual dùng hash của từng file để quyết định add hoặc modify. Bản ghi file, revision bất biến, con trỏ hiện hành, audit và sự kiện revision được ghi trong cùng giao dịch. `Idempotency-Key` giúp trả lại revision đã lưu khi client gửi lại cùng yêu cầu.
 
 Truy vấn lịch sử dùng cây SHA-256 của revision được yêu cầu. Đổi tên tạo dòng file mới và đánh dấu dòng cũ Deleted để giữ đúng định danh file ở hai thời điểm. PATCH cấu hình build so `If-Match` với row version trước khi ghi. Bundle dùng revision hiện hành và lọc citation key qua bản sao Reference Trusted.
 
-Consumer vòng đời project dùng inbox và chỉ cập nhật bản sao khi version sự kiện mới hơn. OutboxRelay chạy cùng tiến trình, dùng lease mặc định của platform và RabbitMQ theo `RABBITMQ_URL`. Nest dừng consumer và relay trước khi đóng pool.
+Consumer vòng đời project dùng inbox và chỉ cập nhật bản sao khi version sự kiện mới hơn. Mỗi sự kiện `project.lifecycle_changed` cập nhật `deleted_at`. Sự kiện `deleted` đặt mốc xóa và các sự kiện còn lại xóa mốc đó. Khi `archived` đến trước `restored` cũ hơn, replica vẫn ở trạng thái Archived và có thể đọc. OutboxRelay chạy cùng tiến trình, dùng lease mặc định của platform và RabbitMQ theo `RABBITMQ_URL`. Nest dừng consumer và relay trước khi đóng pool.
 
 ## 2. Hàm, thuật toán, class ảnh hưởng cao
 
