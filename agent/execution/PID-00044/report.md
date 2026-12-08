@@ -4,7 +4,7 @@
 
 - **Ticket:** [PID-00044](../../../docs/tickets/issues/PID-00044/index.html) · **Luồng:** `workspace` · **Giai đoạn:** PH-02
 - **Nhánh:** `workspace/pid-00044-project-lifecycle` (từ `develop` 0ac99ed, đã commit) · **PR:** chưa mở
-- **Cập nhật:** 07/12/2026
+- **Cập nhật:** 08/12/2026
 - **Triển khai:** [implement.md](implement.md) · **Self-QC:** [self-qc.md](self-qc.md)
 
 ## 1. Tóm tắt
@@ -37,7 +37,7 @@
 
 ## 4. Việc còn lại
 
-Không có trong phạm vi. Ba điểm ở mục 6 chờ PO.
+Không có trong phạm vi. Các điểm Còn mở ở mục 6 chờ PO.
 
 ## 5. Yêu cầu thêm
 
@@ -51,8 +51,20 @@ Không có.
   1. Thiếu `If-Match` ở `updateProject` — lệch câu chữ hồ sơ, theo hợp đồng, chờ PO xác nhận. Hồ sơ (S02, EC01) ghi `400 validation_failed`; hợp đồng (`components/responses.yaml#/PreconditionRequired`, PO 11/11/2026) và `@sires/platform` là `428 precondition_required`. Mã đang trả 428; test riêng `› thiếu If-Match trả 428`.
   2. Token không phải Researcher do gateway ký ở `archiveProject`, `deleteProject` (`x-apr`) — lệch câu chữ hồ sơ, chờ PO xác nhận. Hồ sơ (S03, EC11) ghi `403 caller_not_allowed`; PID-00003 H4 (PO 11/11/2026), guard `@ApprovalEndpoint` và PID-00049 EC09 là `401 invalid_service_token`. Mã đang trả 401; test riêng `› lưu trữ và xóa với token không phải Researcher qua gateway trả 401`.
   3. Workflow ở Created: hồ sơ S07 tính Created là đang hoạt động, nhưng workspace chỉ nghe `workflow.status_changed`; lúc tạo, orchestration phát `workflow.created` (`x-consumers: [planning]`). Làm đúng hồ sơ: workflow vừa tạo chưa chuyển trạng thái thì bản sao chưa biết, project vẫn lưu trữ hay xóa được. Muốn lấp thì hợp đồng thêm workspace vào `x-consumers` của `workflow.created`.
-- **Bước tiếp theo:** sires-lead push, mở PR; QC chạy `spec-converge-skill PID-00044`.
+  4. Đua giữa lưu trữ, xóa và sự kiện workflow đang xử lý: `archive`, `softDelete` (`projects/projects.service.ts:184`, `:201`) đọc bản sao trong giao dịch của mình, nên không thấy trạng thái mà consumer chưa commit. Workflow vừa chuyển sang đang hoạt động đúng lúc đó thì project vẫn lưu trữ hay xóa được. Đây là hệ quả của H1 (workspace không gọi orchestration, chỉ giữ bản sao cập nhật sau); không sửa mã (QC G2).
+  5. Idempotency-Key: mã dùng `runIdempotent` thay cho `IdempotencyModule` mà S02, O7 nêu, vì lưu trữ và xóa không có body nên phải băm cả `projectId`; chờ PO xác nhận (QC G3).
+- **Bước tiếp theo:** sires-lead push, mở PR; PO trả lời các điểm Còn mở.
 - **Tài liệu đi kèm:** không có.
+
+## Lần 2 — 08/12/2026
+
+Sửa theo QC của phiên w4 trên `5e966e1` (đạt; 0 CRITICAL, HIGH, MEDIUM; 3 LOW; PC-05 P37). Mã sửa ở `be78bc1`; đã merge `origin/develop` `bfa1720` vào nhánh ở `5f1a926`, không xung đột.
+
+| QC | Mức | Phát hiện | Xử lý |
+| --- | --- | --- | --- |
+| G1 | LOW | `toState` lạ được ghi vào bản sao, làm lưu trữ trả `200` thay vì `409`; `toState` có U+0000 làm message giao lại liên tục | Đã sửa ở `src/workflow-replica/workflow-replica.ts`: chỉ nhận trạng thái Workflow của hợp đồng; giá trị lạ thì log định danh, bỏ qua, giữ bản sao cũ |
+| G2 | LOW | Đua giữa lưu trữ, xóa và giao dịch consumer chưa commit | Không sửa mã, ghi Còn mở 4 |
+| G3 | LOW | Dùng `runIdempotent` thay `IdempotencyModule` | Giữ, ghi Còn mở 5 |
 
 ---
 

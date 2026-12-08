@@ -3,7 +3,7 @@
 **Kết luận:** Đạt ở luồng `workspace`. `nx affected` còn đỏ một test của `@sires/web`, ở mã nhánh này không đổi (mục 1).
 
 - **Ticket:** [PID-00044](../../../docs/tickets/issues/PID-00044/index.html) · **Báo cáo:** [report.md](report.md) · **Triển khai:** [implement.md](implement.md)
-- **Cập nhật:** 07/12/2026
+- **Cập nhật:** 08/12/2026
 
 ## 1. Lệnh
 
@@ -107,6 +107,26 @@ Test không ghi tên file nằm ở `projects/projects.spec.ts`.
 | G4 | contradicts | MEDIUM | Lưu trữ, xóa với token sai loại trả 401, EC11 ghi 403; mã theo guard của platform | `projects/projects.controller.ts:79`, `:90` | Để PO quyết; làm tạm theo sires-lead |
 | G5 | partial | MEDIUM | Workflow vừa tạo chưa có trong bản sao vì chỉ nghe `workflow.status_changed` | `workflow-replica/workflow-replica.ts:20` | Làm đúng hồ sơ S07; để PO quyết |
 | G6 | contradicts | LOW | S02, O7 nêu `IdempotencyModule`; mã dùng `runIdempotent` | `projects/projects.service.ts:335` | Giữ; lý do ở implement.md mục 3 |
+
+## Lần 2 — 08/12/2026
+
+Người chạy: Dev T1xNTH. Kiểm phần sửa theo QC của phiên w4 (PC-05 P37), trên `5f1a926` (mã sửa `be78bc1`, đã merge `origin/develop` `bfa1720`), Node 22.23.3. Mã G dưới đây là của QC.
+
+| Lệnh | Kết quả |
+| --- | --- |
+| `pnpm nx run @sires/workspace:test --skip-nx-cache` | 12 file, 101 test đạt |
+| `pnpm nx run-many -t lint typecheck build -p @sires/workspace --skip-nx-cache` | Đạt |
+| `pnpm nx run @sires/contracts:check-drift --skip-nx-cache` | Đạt |
+| `node scripts/development/check-tracks.mjs --base origin/develop` | Mã thoát 0: `tracks touched: docs, repo, workspace` |
+| `node scripts/docs/add-license.mjs --check` | Ngay sau `check-drift` báo 3 file `.mypy_cache/.gitignore` (cache do mypy sinh, bị gitignore); xóa cache rồi chạy lại: 0 file thiếu |
+
+Không chạy lại `nx affected`, `helm template`, smoke cục bộ: lần sửa chỉ đổi handler của bản sao và test.
+
+| QC | Mức | Kiểm | Đã thấy test lỗi khi nào |
+| --- | --- | --- | --- |
+| G1 | LOW | `workflow-replica.spec.ts › toState lạ … bị bỏ qua, bản sao giữ Running` (5 ca: `Weird`, rỗng, `running`, `toString`, `Running` kèm U+0000); sau giá trị lạ lưu trữ vẫn `409` | Trước khi sửa: cả 5 ca lỗi |
+| G2 | LOW | Không có test: không sửa mã, report.md Còn mở 4 | — |
+| G3 | LOW | Không đổi mã, report.md Còn mở 5 | — |
 
 ---
 
