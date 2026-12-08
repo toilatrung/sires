@@ -1,9 +1,9 @@
 # PID-00002 — Self-QC của Dev
 
-**Kết luận:** Đạt (Lần 5, 25/11/2026) — 0 CRITICAL, 0 HIGH, 0 MEDIUM; QC-G8, QC-G9 sửa theo PC-05 P25, P36 ở nhánh `platform/consumer-stop-start`
+**Kết luận:** Đạt, còn một tác dụng phụ chờ T1xNTH quyết (Lần 6, 08/12/2026): message lỗi vào dead-letter khi hết số lần giao; nhánh `platform/event-consumer-dead-letter`, chưa push
 
 - **Ticket:** [PID-00002](../../../docs/tickets/issues/PID-00002/index.html) · **Báo cáo:** [report.md](report.md) · **Triển khai:** [implement.md](implement.md)
-- **Cập nhật:** 25/11/2026 (Lần 5: `stop()` hủy lần kết nối đang dở, `start()` chờ `stop()` đang chạy, theo PC-05 P25, P36; bổ sung test sau QC sires-w3)
+- **Cập nhật:** 08/12/2026 (Lần 6: `reject` thay `nack` khi handler lỗi); 25/11/2026 (Lần 5: `stop()` hủy lần kết nối đang dở, `start()` chờ `stop()` đang chạy, theo PC-05 P25, P36; bổ sung test sau QC sires-w3)
 
 Chỉ ghi kết quả thật của lệnh đã chạy. Không chạy được thì ghi “không chạy — lý do”. Test lỗi là lỗi, không ghi “đạt”. Lần chạy sau cập nhật kết luận và thêm mục `Lần N — dd/mm/yyyy` ở cuối file, không ghi đè.
 
@@ -264,6 +264,50 @@ QC nhánh này ĐẠT, có 1 LOW (G1): không test nào giữ dòng `consumer.ts
 | G | Loại | Mức | Mô tả | Bằng chứng | Sau sửa |
 | --- | --- | --- | --- | --- | --- |
 | QC-w3-G1 | test | LOW | Dòng `consumer.ts:149` không có test giữ; biến `opened` không được assert | Bỏ dòng `:149` thì 4 test vẫn xanh (QC sires-w3) | Đã thêm assert như trên; bỏ `:149` thì test đỏ |
+
+## Lần 6 — 08/12/2026
+
+Sửa lỗi PID-00045 phát hiện (EC04, EC06): handler luôn lỗi thì message không bao giờ vào dead-letter. Nhánh `platform/event-consumer-dead-letter` từ `origin/develop` `bfa1720`, mã ở `e75ba7c`.
+
+**Nguyên nhân:** `process()` trả message bằng `nack(message, false, true)`; số đo dưới đây cho thấy quorum queue không đếm cách trả này vào `x-delivery-limit`. **Sửa:** `reject(message, true)`. Vỏ sai vẫn `nack` không requeue (EC08).
+
+### Số đo trên broker
+
+07/12/2026, RabbitMQ 4.4.1 (image `rabbitmq:4-management`), một message, consumer amqplib luôn trả lại sau 20 ms, 4 giây mỗi ca, mỗi ca một lần. Mỗi ô: số lần giao / vào dead-letter / còn trong queue.
+
+| Cấu hình queue | Trước: `nack` | Sau: `reject` |
+| --- | --- | --- |
+| quorum, `x-delivery-limit` 2, có DLX | 169 / 0 / 1 | 3 / 1 / 0 |
+| quorum, không khai giới hạn, có DLX | 59 / 0 / 1 | 21 / 1 / 0 |
+| quorum, không khai giới hạn, không DLX | 160 / 0 / 1 | 21 / 0 / 0: **mất message** |
+| quorum, `x-delivery-limit` -1, không DLX | 51 / 0 / 1 | 76 / 0 / 1 |
+| classic, không giới hạn | 190 / 0 / 1 | 189 / 0 / 1 |
+
+Số lần giao của các ca không dừng chỉ cho biết message còn được giao lại, không dùng để so tốc độ. Chưa đo phiên bản RabbitMQ khác.
+
+### Test
+
+| Test mới ở `inbox.spec.ts` | Với `nack` | Với `reject` |
+| --- | --- | --- |
+| `handler luôn lỗi: giao lại tới x-delivery-limit rồi vào dead-letter` | Đỏ: chờ 5 giây, 1025 lần giao, dead-letter trống | Đạt: 3 lần giao, 1 message ở dead-letter, không có dòng inbox |
+| `prefetch > 1: chỉ message lỗi được giao lại…` | Đạt | Đạt |
+| `queue classic không có x-delivery-limit: giao lại tới khi handler thành công` | Đạt | Đạt: 25 lần lỗi rồi áp một lần |
+
+| Lệnh | Kết quả |
+| --- | --- |
+| `pnpm nx run-many -t lint typecheck build test -p @sires/platform @sires/sample-service --skip-nx-cache` | Thoát 0; platform 23 file, 182/182; sample-service 4 file, 15/15 |
+| `pnpm nx affected -t lint typecheck test build --base=origin/develop` | Thoát 0, 12 project |
+| `node libs/ts/contracts/scripts/check-drift.mjs` | Đạt |
+| `node scripts/development/check-tracks.mjs --base origin/develop` | Thoát 0: `platform` (chạy sau commit mã) |
+| `node scripts/docs/add-license.mjs --check` | Báo 3 file `.mypy_cache/.gitignore` do công cụ Python sinh, không nằm trong git |
+
+### Còn lại
+
+| G | Mức | Mô tả | Xử lý |
+| --- | --- | --- | --- |
+| L6-G1 | MEDIUM | Quorum queue thiếu dead-letter: message lỗi mất khi hết số lần giao; trước đây ở lại queue. Chưa thấy cấu hình quorum nào trong `apps`, `infra`, `libs` ở `bfa1720` | Đã ghi ở README và `queueArguments`; mã không chặn. Chờ T1xNTH quyết có nhận không |
+| L6-G2 | MEDIUM | Giao lại không có khoảng chờ: lỗi tạm thời có thể dùng hết giới hạn và đẩy sự kiện tốt vào dead-letter. Suy từ 1025 lần giao trong khoảng 5 giây, chưa đo với database gián đoạn | Không thêm cơ chế chờ; đề xuất cho PID-00057 ở [report.md](report.md) Lần 6 |
+| L6-G3 | — | Consumer Python (`messaging.py`) cũng gọi `nack(requeue=True)`, có thể cùng lỗi | Chưa đo, ngoài phạm vi lần này |
 
 ---
 
