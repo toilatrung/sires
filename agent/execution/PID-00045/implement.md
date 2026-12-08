@@ -1,7 +1,7 @@
 # PID-00045 — Triển khai
 
 - **Ticket:** [PID-00045](../../../docs/tickets/issues/PID-00045/index.html) · **Báo cáo:** [report.md](report.md)
-- **Cập nhật:** 07/12/2026
+- **Cập nhật:** 08/12/2026
 
 Đường dẫn dưới đây tính từ `apps/audit/src/`.
 
@@ -9,9 +9,9 @@
 
 **Nhận.** Service nguồn phát `audit.recorded`; audit lưu mỗi `id` một dòng, không sửa, không xóa.
 
-1. `AuditConsumerLifecycle` tạo consumer khi Nest dựng module, gọi `start()` mà không chờ broker, `stop()` trước khi pool database đóng — `events/events.module.ts:16`.
+1. `AuditConsumerLifecycle` tạo consumer khi Nest dựng module, gọi `start()` mà không chờ broker, `stop()` trước khi pool database đóng — `events/events.module.ts:17`.
 2. `EventConsumer` của platform đọc queue `audit.events` (chỉ bind `audit.recorded`), kiểm vỏ, mở giao dịch `_system`, ghi `app.inbox` — `events/audit-recorded.consumer.ts:25`.
-3. `toAuditEventRow` kiểm `data` theo `AuditEvent`, so `id`, `accountId`, `projectId` với vỏ, bỏ `category` và trường lạ, cắt `summary` — `events/audit-recorded.ts:44`.
+3. `toAuditEventRow` kiểm `data` theo `AuditEvent`, so `id`, `accountId`, `projectId` với vỏ, bỏ `category` và trường lạ, cắt `summary` — `events/audit-recorded.ts:50`.
 4. `INSERT … ON CONFLICT (id) DO NOTHING`, `source_service` = `producer` của vỏ — `events/audit-recorded.consumer.ts:11`.
 
 **Đọc.** Gateway gọi `GET /projects/{projectId}/audit-events` hoặc `GET /me/audit-events`.
@@ -27,7 +27,7 @@
 
 | Thành phần | Loại | Vị trí | Làm gì | Vì sao ảnh hưởng cao | Giữ bất biến gì | Test |
 | --- | --- | --- | --- | --- | --- | --- |
-| `toAuditEventRow` | hàm | `events/audit-recorded.ts:44` | Kiểm và đổi sự kiện thành dòng | Điểm nối với mọi service nguồn | Có actor hợp lệ; khớp vỏ; không lưu trường lạ | `events.spec.ts › nhận › thiếu actor không lưu…`, `› dữ liệu không khớp vỏ`, `› bỏ category…` |
+| `toAuditEventRow` | hàm | `events/audit-recorded.ts:50` | Kiểm và đổi sự kiện thành dòng | Điểm nối với mọi service nguồn | Có actor hợp lệ; khớp vỏ; không lưu trường lạ | `events.spec.ts › nhận › thiếu actor không lưu…`, `› dữ liệu không khớp vỏ`, `› bỏ category…` |
 | `auditRecordedHandler` | handler | `events/audit-recorded.consumer.ts:11` | Ghi trong giao dịch inbox | Ghi dữ liệu không sửa được | Một dòng mỗi `id`; lỗi ra log không mang payload | `› trùng id chỉ một dòng`, `› không log payload` |
 | `AuditEventsService.list` | hàm | `events/audit-events.service.ts:48` | Truy vấn hai operation | Cách ly tài khoản, project | RLS và điều kiện `account_id`; `/me` chỉ `project_id IS NULL` | `› api › cách ly tài khoản`, `› /me chỉ cấp tài khoản`, `› phân trang ổn định` |
 | `categoryExpression` | hàm | `events/audit-category.ts:45` | Bảng nhóm → một biểu thức SQL | Bộ lọc của Activity and History | Trả và lọc cùng kết quả; mỗi sự kiện nhiều nhất một nhóm | `› category ›` (5 ca) |
@@ -58,6 +58,8 @@
 - Lỗi database trong handler được thay bằng lỗi chỉ có SQLSTATE: thông báo của Drizzle mang tham số câu lệnh và platform ghi lỗi của handler ra log.
 - Tham số controller khai bằng type, pipe nêu DTO rõ: nếu khai bằng lớp DTO, bản build kiểm lần hai trên giá trị đã đổi.
 - `from`, `to` đổi sang UTC trước khi vào SQL, vì PostgreSQL không nhận độ lệch múi giờ từ 16 giờ trở lên mà date-time cho phép.
+- Giá trị hợp đồng cho phép mà PostgreSQL không lưu được (U+0000, `objectVersion` quá int32, `at` năm 0000 hay độ lệch từ 16 giờ, surrogate lẻ trong `actor.component`) bị từ chối ở schema: log nêu tên trường thay vì chỉ SQLSTATE.
+- `ignoreBody` (`events/events.module.ts:39`) bỏ header mô tả body trên hai đường dẫn: không operation nào dùng body, nên method ghi luôn qua guard rồi nhận 405, không bị Fastify trả 415 hay 400 trước.
 - `provider`, `model` được lưu như nguồn gửi, kể cả khi actor không phải agent; DDL và hồ sơ chỉ ràng buộc cùng có hoặc cùng vắng.
 - Thêm phụ thuộc có sẵn trong catalog: `zod`, `nestjs-zod`; `amqplib` chỉ cho test.
 - `values.yaml` không đổi: biến môi trường lấy từ Secret của chart chung, chưa có tên Secret để đặt.

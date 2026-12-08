@@ -3,7 +3,7 @@
 **Kết luận:** Chưa đạt — phần "vào dead-letter" của EC04, EC06 chờ sửa `EventConsumer` của platform (G1). Mọi AC đạt ở mức cục bộ.
 
 - **Ticket:** [PID-00045](../../../docs/tickets/issues/PID-00045/index.html) · **Báo cáo:** [report.md](report.md) · **Triển khai:** [implement.md](implement.md)
-- **Cập nhật:** 07/12/2026 · mã ở `194a22e`
+- **Cập nhật:** 08/12/2026 (Lần 2, mã ở `9c84287`; mục 1–5 là Lần 1, mã ở `194a22e`)
 - **Môi trường:** Linux, Node 22.23.3 (repo ghi Node 24 ở `.nvmrc`); PostgreSQL 16 và RabbitMQ 4.4.1 thật qua Testcontainers.
 
 ## 1. Lệnh
@@ -93,6 +93,27 @@ Sự kiện do test tự đăng lên broker, không qua service nguồn hay gate
 | G1 | partial | HIGH | EC04, EC06, spec 4.7: message bị handler từ chối được giao lại mãi, không vào dead-letter theo `x-delivery-limit` | `libs/ts/platform/src/inbox/consumer.ts` (`process()`, `nack` giao lại); số đo ở report.md mục 6 | Chưa. Sửa ở PR riêng của platform; merge xong thì thay hai `it.todo` bằng test dead-letter thật |
 | G2 | partial | MEDIUM | S05 yêu cầu action mẫu cho mỗi nhóm; `decision`, `change` chưa có mục trong bảng thật | `audit-category.ts:29`; không có `emitAudit(` nào trong `apps/` của `develop` | Không tự đặt tên. Cơ chế hai nhóm kiểm bằng bảng thử; để PO và luồng nguồn cho tên |
 | G3 | partial | LOW | Ca EC04 đang chạy có tên khác `acceptance`/`scope` ("thiếu actor không lưu, được giao lại"); tên đúng spec đang là `it.todo` | `events.spec.ts` | Về đúng tên khi đóng G1 |
+
+## Lần 2 — 08/12/2026
+
+Sửa theo QC độc lập của sires-w2 trên `0c00090` (4 LOW; dead-letter vẫn là HIGH, G1 ở mục 5). Mã ở `9c84287`.
+
+| Phát hiện | Đã sửa | Test và cách thử |
+| --- | --- | --- |
+| QC-G1 LOW: U+0000, `objectVersion` 2147483648, `at` "+18:00" và năm 0000 qua schema, PostgreSQL mới từ chối | Từ chối ở schema (`audit-recorded.ts`); kết quả vẫn là không lưu, log nêu tên trường. Thêm surrogate lẻ trong `actor.component` (jsonb không nhận) | `nhận › giá trị PostgreSQL không lưu được…`: đỏ trên mã cũ; `nhận › giá trị ở biên vẫn được lưu` |
+| QC-G2 LOW: PATCH merge-patch trả 415, JSON hỏng hay DELETE không body trả 400 | Middleware của module bỏ header mô tả body (`events.module.ts`), không đụng platform | `api › method ghi trả 405 dù body…`: đỏ trên mã cũ (415). Thử thêm qua HTTP thật bằng test tạm (body 3 MB, chunked, dùng lại kết nối): 405, request sau 200 |
+| QC-G3 LOW: hai lớp cách ly che cho nhau | Thêm hai test, mã không đổi | Đọc bằng `_system` → `đọc bằng _app…` đỏ; bỏ điều kiện tài khoản → `truy vấn tự lọc…` đỏ |
+| QC-G4 LOW: bỏ `consumer.stop()` không test nào đỏ | Thêm một test, mã không đổi | Bỏ lời gọi → `service dừng thì consumer rời queue` đỏ (`consumerCount` 1) |
+
+Mỗi đột biến làm đỏ đúng một ca, đã trả lại mã.
+
+| Lệnh | Kết quả |
+| --- | --- |
+| `pnpm nx run-many -t lint typecheck build test -p @sires/audit --skip-nx-cache` | Thoát 0; test: 80 passed | 2 todo (82) |
+| `node scripts/development/check-tracks.mjs --base 0ac99ed` | `audit, docs, repo`, như Lần 1 |
+| `pnpm nx affected` | Không chạy lại: lần này chỉ đổi `apps/audit/src/events` |
+
+Chưa đạt, như Lần 1: EC04, EC06 phần vào dead-letter (hai `it.todo`).
 
 ---
 
