@@ -3,8 +3,8 @@
 **Trạng thái:** Bị chặn — dead-letter của EC04, EC06 chờ sửa `EventConsumer` của platform
 
 - **Ticket:** [PID-00045](../../../docs/tickets/issues/PID-00045/index.html) · **Luồng:** `audit` · **Giai đoạn:** PH-02
-- **Nhánh:** `audit/pid-00045-audit-events` (từ `origin/develop` `0ac99ed`) · **PR:** chưa mở
-- **Cập nhật:** 08/12/2026 (Lần 2)
+- **Nhánh:** `audit/pid-00045-audit-events` (từ `origin/develop` `0ac99ed`, đã merge `bfa1720`) · **PR:** chưa mở
+- **Cập nhật:** 08/12/2026 (Lần 3)
 - **Triển khai:** [implement.md](implement.md) · **Self-QC:** [self-qc.md](self-qc.md)
 
 Lần chạy sau cập nhật trạng thái ở trên và thêm mục `Lần N — dd/mm/yyyy` ở cuối file, không ghi đè.
@@ -90,14 +90,19 @@ const { startRabbitMq } = r('@sires/testing'); const { connect } = r('amqplib');
   `evidence.cross_account_denied` của agent (khớp "hành động agent bị từ chối" → `agent_event`); `evidence.excluded`, `evidence.restored`
   (không khớp rõ mô tả nào, để trống `category`). Chưa thấy `action` cụ thể nào cho `decision` và `change`, trong khi S05 yêu cầu test mẫu mỗi nhóm:
   bảng thật để trống hai nhóm này, cơ chế kiểm bằng bảng thử. Cần PO cho biết ai bổ sung bảng khi service nguồn đặt tên `action`.
-- **Còn mở 3 — U+0000 trong `summary`.** PostgreSQL không lưu được ký tự này nên audit từ chối cả sự kiện. Hồ sơ chỉ nói `summary` quá dài thì cắt (H4),
-  không nói ký tự không lưu được. Cần PO chọn: giữ từ chối (đang làm, mất Audit Event đó), hay bỏ ký tự rồi lưu.
+- **Còn mở 3 — U+0000 trong `summary`.** `app.outbox.payload` là jsonb và PostgreSQL không nhận ký tự này (22P05, QC sires-w1): `emitAudit` lỗi ngay ở service nguồn
+  và hủy cả giao dịch nghiệp vụ, sự kiện không tới audit. Câu hỏi cho PO: `emitAudit` (platform) có nên bỏ ký tự này khỏi `summary` không? Audit vẫn từ chối nếu nhận được.
 - **Tài liệu còn lệch:** mô tả `provider`, `model` ở `orchestration.yaml` và `auditRecorded` ở `asyncapi.yaml` vẫn ghi chờ DBQ-21, dù đã đóng (PC-09 B5).
 
 ## Lần 2 — 08/12/2026
 
 - Sửa 4 LOW của QC sires-w2 (`9c84287`): từ chối ở schema giá trị PostgreSQL không lưu được; method ghi trả 405 với mọi body; test riêng cho hai lớp cách ly và cho việc dừng consumer. Chi tiết: [self-qc.md](self-qc.md) Lần 2.
 - Thêm vào mục 6: số đo nghẽn của QC, Còn mở 3.
+- Trạng thái không đổi: bị chặn ở dead-letter của EC04, EC06.
+## Lần 3 — 08/12/2026
+
+- Sửa 4 LOW của QC sires-w1 (`1111ac8`): method ghi có body thì đóng kết nối sau 405; thêm ca chunked; `at` kiểm năm sau khi đổi sang UTC; viết lại Còn mở 3. Chi tiết: [self-qc.md](self-qc.md) Lần 3.
+- Merge `origin/develop` `bfa1720`, không xung đột.
 - Trạng thái không đổi: bị chặn ở dead-letter của EC04, EC06.
 
 ---
