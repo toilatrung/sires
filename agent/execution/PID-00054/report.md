@@ -3,13 +3,14 @@
 **Trạng thái:** Xong — chờ QC
 
 - **Ticket:** [PID-00054](../../../docs/tickets/issues/PID-00054/index.html) · **Luồng:** `sandbox-runner` · **Giai đoạn:** PH-02
-- **Nhánh:** `sandbox-runner/pid-00054-images` từ `origin/develop` · **Cập nhật:** 05/12/2026
+- **Nhánh:** `sandbox-runner/pid-00054-images` từ `origin/develop` · **Cập nhật:** 08/12/2026
 - [Triển khai](implement.md) · [Self-QC](self-qc.md)
 
 ## 1. Tóm tắt
 
-Đã build hai image và đạt cả 5 AC trên runc và runsc. LaTeX đạt 15/15 ca
-trên mỗi runtime. Mermaid đạt 7/7 trên runc và 8/8 trên runsc với cấu hình nghiệm thu.
+Đã build hai image và đạt cả 5 AC trên runc và runsc, chạy bằng lệnh trong
+README với cấu hình container của acceptance (lần 6). LaTeX đạt 15/15 và Mermaid
+đạt 8/8 trên mỗi runtime, gồm EC14 theo H10.
 
 ## 2. Trạng thái công việc
 
@@ -26,7 +27,8 @@ trên mỗi runtime. Mermaid đạt 7/7 trên runc và 8/8 trên runsc với c�
 - LaTeX dùng TeX Live 2022, XeLaTeX và pdfLaTeX. Luận văn tiếng Việt nhúng đủ
   bốn kiểu DejaVu Serif. Manifest Debian trùng sau build lại không cache.
 - Mermaid xuất SVG/PDF, chuyển sang PNG 300 dpi khi lỗi PDF và chặn tải ảnh
-  ngoài. Chromium dùng `--no-sandbox` khi chạy sản phẩm theo H2.
+  ngoài. Chromium dùng `--no-sandbox` ở mọi runtime theo H2. Dưới runsc/KVM
+  Chromium bỏ cờ vẫn dựng được sandbox riêng; dưới runc thì không (EC14, H10).
 - Hai bản build cuối qua smoke test trên cả hai runtime, có manifest trùng
   với bản chạy bộ kiểm đầy đủ, và dùng `apt-get update --error-on=any`. Log offline xác
   nhận build thất bại khi nguồn snapshot mất kết nối. `fontconfig` dùng để
@@ -36,7 +38,8 @@ trên mỗi runtime. Mermaid đạt 7/7 trên runc và 8/8 trên runsc với c�
 
 ## 4. Việc còn lại
 
-Chờ QC độc lập kiểm tra bằng chứng và cấu hình nghiệm thu.
+Chờ QC độc lập lần 2. Hồ sơ theo H10 nằm ở PR #189 vào `develop`; PR đó cần
+merge trước, rồi nhánh này cập nhật theo `develop` để QC đối chiếu đúng hồ sơ.
 
 ## 5. Yêu cầu thêm
 
@@ -44,10 +47,15 @@ Không có.
 
 ## 6. Cần PO và tài liệu đi kèm
 
-- EC14/H2 giữ điều kiện nghiệm thu theo PID. PID-00080 phụ trách pool và deadline.
+- EC14 theo H10 (PO chốt 08/12/2026, hồ sơ ở PR #189). Node pool có bỏ
+  `--no-sandbox` hay không là AQ-14, PID-00112 trả lời. PID-00080 phụ trách pool và deadline.
   PID-00096 nối hợp đồng job/kết quả. PID-00112 phụ trách node pool gVisor.
   CI, registry và tích hợp image thuộc ticket infra riêng.
-- Log LaTeX [runc](evidence/latex-runc-complete.txt) và [runsc](evidence/latex-runsc-complete.txt).
+- Lượt nghiệm thu lần 6: LaTeX [runc](evidence/qc1-latex-runc.txt),
+  [runsc](evidence/qc1-latex-runsc.txt); Mermaid [runc](evidence/qc1-mermaid-runc.txt),
+  [runsc](evidence/qc1-mermaid-runsc.txt); [runtime](evidence/qc1-runtime.txt);
+  [image và manifest](evidence/qc1-images.txt).
+- Lần 1: log LaTeX [runc](evidence/latex-runc-complete.txt) và [runsc](evidence/latex-runsc-complete.txt).
 - Log Mermaid [runc](evidence/mermaid-runc-acceptance.txt) và [runsc](evidence/mermaid-runsc-acceptance.txt).
 - [Runtime](evidence/runtime.txt), [probe Chromium](evidence/chromium-sandbox-status.txt)
   và [kích thước, tag, phiên bản](evidence/images.txt).
@@ -104,6 +112,46 @@ và không có capability sau bước khởi tạo.
 
 Tổng 45/45 ca, gồm ca EC14 và cả 5 AC. S05 hoàn tất ở mức tự QC và
 chờ QC độc lập xác nhận cấu hình nghiệm thu. [Script chạy lại](evidence/s05-runsc-suites.sh).
+
+
+## Lần 6 — 08/12/2026
+
+Sửa theo QC độc lập của PR #181 (07/12/2026), phiên do PO giao. QC kết luận
+Chưa đạt ở S05, EC14: lệnh chuẩn `mermaid/test.sh --runtime runsc` trượt ca
+`chromium-sandbox-probe`, còn kết quả 45/45 của lần 5 dựa vào cấu hình
+namespace riêng. PO chốt H10 trong phiên: ghi đúng thực tế. Hồ sơ PID sửa ở
+PR #189.
+
+- `mermaid/test.sh`, lượt runsc: `chromium-sandbox-probe` render khi bỏ
+  `--no-sandbox`, rồi `fixtures/sandbox-status.mjs` in trang `chrome://sandbox`.
+  Ca kiểm lớp Namespace và Seccomp-BPF.
+- Lượt runc: thêm `chromium-sandbox-control`. Bỏ cờ thì render trả mã 3, log
+  có `No usable sandbox` và không có artifact.
+- Hai ca dùng cờ container như mọi ca khác và không qua lớp gọi Docker riêng.
+  Image, `render.mjs` và bộ kiểm LaTeX không đổi.
+- README image Mermaid và README service ghi lý do giữ cờ (H2, H10) và AQ-14.
+
+Chạy lại bằng lệnh trong README, trên commit `2509100`. Máy chạy: WSL kernel
+6.18.58.1, runsc release-20261116.0, platform KVM, `oci-seccomp` mặc định.
+Hai image build lại từ nhánh, manifest trùng hai file TSV đã ghi (EC20).
+
+| Bộ kiểm | runc | runsc |
+| --- | --- | --- |
+| LaTeX | [15/15](evidence/qc1-latex-runc.txt) | [15/15](evidence/qc1-latex-runsc.txt) |
+| Mermaid | [8/8](evidence/qc1-mermaid-runc.txt) | [8/8](evidence/qc1-mermaid-runsc.txt) |
+
+Tổng 46/46 ca, gồm 5 AC và EC14 trên cả hai runtime.
+
+Bộ LaTeX runc phải chạy hai lần. Lần đầu, ca `default-xelatex` trượt: latexmk
+trả mã 12 và báo "didn't generate the expected log file"
+([log](evidence/qc1-latex-runc-try1.txt)). Lỗi xảy ra đúng lúc đồng hồ WSL lùi
+lúc 11:05:23 UTC, trong khi latexmk chỉ cho lệch 2 giây (`$filetime_slop`).
+Trên máy này đồng hồ WSL lùi khoảng 1,98 giây mỗi 30 giây
+([journal và số đo](evidence/qc1-wsl-clock.txt)). Lần hai đạt 15/15. Đây là lỗi
+của máy chạy kiểm, không phải của image.
+
+Các bằng chứng lần 4 và 5 (`s05-namespace-limit.*`, `s05-runsc-suites.sh`,
+`s05-profile-*`) chỉ còn giá trị lịch sử, không dùng để nghiệm thu nữa.
 
 ---
 

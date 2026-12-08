@@ -1,6 +1,6 @@
 # PID-00054 — Self-QC
 
-**Kết luận:** Đạt — 45/45 ca trên ma trận nghiệm thu ở lần 5.
+**Kết luận:** Đạt — 46/46 ca bằng lệnh trong README ở lần 6; EC14 theo H10.
 
 ## 1. Kiểm tra
 
@@ -37,14 +37,17 @@
 | EC08, EC09 | PDF tiếng Việt nhúng đủ bốn kiểu DejaVu Serif. IEEEtran xuất PDF và bibliography. |
 | EC10, EC11 | UID/GID 65532, rootfs và `/tmp` chỉ đọc. LuaLaTeX và compiler ngoài danh sách bị từ chối. |
 | EC12, EC13 | Puppeteer ghi URL bị chặn. HTML label được xuất dưới dạng text đã escape. |
-| EC14 | Đạt trên runsc/KVM với giới hạn user namespace. Lượt có cờ xuất PDF, lượt bỏ cờ lỗi khởi động Chromium. |
+| EC14 | Đạt theo H10 (lần 6). Dưới runsc/KVM, bỏ cờ vẫn render được và `chrome://sandbox` báo Namespace cùng Seccomp-BPF. Dưới runc, bỏ cờ thì Chromium báo `No usable sandbox` và render trả mã 3. |
 | EC15, EC16, EC17 | Cú pháp sai trả dòng 3. Lỗi chuyển PDF cho PNG 300 dpi. Hyperlink nằm trong SVG và PDF. |
 | EC18, EC19, EC20 | Base digest và hai nguồn APT snapshot được ghim. Build offline thất bại như dự kiến. Test checkout Windows và đối chiếu manifest đã chạy. |
 | EC21, EC22, EC23 | README ghi giới hạn tái lập từng byte. Context build nằm trong thư mục từng image. Kích thước nằm trong [images.txt](evidence/images.txt). |
 
 ## 4. Bằng chứng
 
-- LaTeX [runc](evidence/latex-runc-complete.txt), [runsc](evidence/latex-runsc-complete.txt).
+- Lần 6: LaTeX [runc](evidence/qc1-latex-runc.txt), [runsc](evidence/qc1-latex-runsc.txt);
+  Mermaid [runc](evidence/qc1-mermaid-runc.txt), [runsc](evidence/qc1-mermaid-runsc.txt);
+  [runtime](evidence/qc1-runtime.txt), [image và manifest](evidence/qc1-images.txt).
+- Lần 1: LaTeX [runc](evidence/latex-runc-complete.txt), [runsc](evidence/latex-runsc-complete.txt).
 - Mermaid [runc](evidence/mermaid-runc-acceptance.txt), [runsc](evidence/mermaid-runsc-acceptance.txt).
 - [Cấu hình runtime](evidence/runtime.txt) và
   [trạng thái sandbox của Chromium](evidence/chromium-sandbox-status.txt).
@@ -54,7 +57,7 @@
 
 | Gap | Mức độ | Bằng chứng |
 | --- | --- | --- |
-| G1 · S05/H2 | Đã xử lý | Toàn bộ ca runsc đạt trong hồ sơ nghiệm thu ở lần 5, gồm probe EC14. |
+| G1 · S05/H2 | Đã xử lý ở lần 6 | QC độc lập tính lần 5 là Chưa đạt vì dùng cấu hình namespace riêng. Lần 6 sửa theo H10, lệnh chuẩn đạt 46/46. |
 
 ## Lần 2 — 05/12/2026
 
@@ -97,6 +100,38 @@ và không có capability sau bước khởi tạo.
 
 Tổng 45/45 ca, gồm ca EC14 và cả 5 AC. S05 hoàn tất ở mức tự QC và
 chờ QC độc lập xác nhận cấu hình nghiệm thu. [Script chạy lại](evidence/s05-runsc-suites.sh).
+
+
+## Lần 6 — 08/12/2026
+
+Sửa theo QC độc lập của PR #181 (07/12/2026), phiên do PO giao.
+
+| Phát hiện QC | Sửa | Kết quả |
+| --- | --- | --- |
+| S05/EC14: lệnh chuẩn `mermaid/test.sh --runtime runsc` trượt `chromium-sandbox-probe`; 45/45 dựa vào cấu hình namespace riêng | PO chốt H10 (hồ sơ ở PR #189). Lượt runsc: probe render khi bỏ cờ và kiểm trạng thái sandbox. Lượt runc: thêm ca đối chứng `chromium-sandbox-control`. Bỏ lớp gọi Docker riêng | Lệnh chuẩn đạt 46/46 |
+
+Lệnh đã chạy lại:
+
+- Bốn lượt theo README trên commit `2509100`, image build lại từ nhánh:
+
+| Bộ kiểm | runc | runsc |
+| --- | --- | --- |
+| LaTeX | [15/15](evidence/qc1-latex-runc.txt) | [15/15](evidence/qc1-latex-runsc.txt) |
+| Mermaid | [8/8](evidence/qc1-mermaid-runc.txt) | [8/8](evidence/qc1-mermaid-runsc.txt) |
+
+  LaTeX runc phải chạy hai lần. Lần đầu `default-xelatex` trượt (latexmk mã 12)
+  đúng lúc đồng hồ WSL lùi khoảng 2 giây. Lần hai đạt 15/15
+  ([log lần đầu](evidence/qc1-latex-runc-try1.txt), [đồng hồ](evidence/qc1-wsl-clock.txt)).
+- Manifest hai image build lại trùng `sires-sandbox-*-packages.tsv` ([log](evidence/qc1-images.txt)).
+- `node scripts/development/check-tracks.mjs --base origin/develop`: luồng
+  `repo` (hồ sơ thực thi) và `sandbox-runner`.
+- `node agent/skills/dev/spec-execution-skill/scripts/check-pid.mjs PID-00054`: đủ,
+  một cảnh báo (trạng thái `Xong — chờ QC`).
+- `node scripts/docs/add-license.mjs --check` và `node scripts/docs/update-index.mjs --check`: đạt.
+- `bash -n` cho `mermaid/test.sh`: đạt.
+- Chưa chạy trên máy: `pnpm nx affected -t lint typecheck test build` (worktree chưa
+  cài `node_modules`, lần 6 không đổi mã TypeScript), giao cho CI của PR.
+  Chưa chạy lại spec-converge-skill ở chế độ tự QC.
 
 ---
 

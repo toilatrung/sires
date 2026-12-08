@@ -11,9 +11,16 @@ cú pháp trước khi khởi động trình duyệt.
 
 - TeX Live đọc `texmf.cnf` ở mức image. `latexmk -norc` bỏ qua rc của job.
   Build tạo trước format, font cache, manifest Debian và file phiên bản.
-- Mermaid khởi tạo Puppeteer với cấu hình Chromium dành cho gVisor. Handler
-  request chạy trước điều hướng, giới hạn file về bundle đã cài và ghi URL
-  bị từ chối. Mermaid dùng cấu hình strict và khóa cấu hình HTML label.
+- Mermaid khởi tạo Puppeteer với Chromium chạy `--no-sandbox` ở mọi runtime
+  (H2). Handler request chạy trước điều hướng, giới hạn file về bundle đã cài
+  và ghi URL bị từ chối. Mermaid dùng cấu hình strict và khóa cấu hình HTML
+  label. Cờ `--chromium-sandbox-probe` của `mermaid_render` chỉ dùng cho ca
+  kiểm: bỏ `--no-sandbox`, các cờ còn lại giữ nguyên.
+- Ca EC14 theo H10 dùng cùng cờ container với các ca khác. Lượt runsc chạy
+  `chromium-sandbox-probe`: render bỏ cờ, rồi `fixtures/sandbox-status.mjs`
+  mở `chrome://sandbox` và ca kiểm lớp Namespace cùng Seccomp-BPF. Lượt runc
+  chạy `chromium-sandbox-control`: render bỏ cờ phải trả mã 3, báo
+  `No usable sandbox` và không có artifact.
 - `rsvg-convert` chuyển SVG sang PDF. Nếu lỗi, Chromium render lại ở mật
   độ 300 dpi và lệnh thêm metadata `pHYs` vào PNG trước khi ghi kết quả.
 - Hai script kiểm chạy fixture đọc từ mount chỉ đọc và chép chúng vào
@@ -25,7 +32,7 @@ cú pháp trước khi khởi động trình duyệt.
 | --- | --- | --- |
 | LaTeX | TeX Live 2022, `texlive2022-1`, DejaVu Serif đủ bốn kiểu và `pdffonts` | Default, luận văn, IEEEtran |
 | Cô lập TeX | `shell_escape=f`, `openin_any=p`, `openout_any=p`, tắt `MKTEX*` | Gọi trực tiếp engine, file rc, tài nguyên ngoài workspace |
-| Mermaid | `mermaid11.12.0-1`, npm lock theo SPK-07, Chromium từ Debian snapshot | SVG/PDF, ảnh và liên kết ngoài, HTML label, lỗi cú pháp, PNG |
+| Mermaid | `mermaid11.12.0-1`, npm lock theo SPK-07, Chromium từ Debian snapshot | SVG/PDF, ảnh và liên kết ngoài, HTML label, lỗi cú pháp, PNG, bỏ `--no-sandbox` (probe runsc, đối chứng runc) |
 | Runtime | UID/GID 65532, rootfs chỉ đọc, mạng none, RAM 2 GiB, tmpfs 500 MB, deadline 120 s | Cùng script trên runc và runsc |
 
 ---
