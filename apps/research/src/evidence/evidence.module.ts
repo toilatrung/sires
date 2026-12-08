@@ -5,11 +5,8 @@
 import { Inject, Injectable, Module, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { EventConsumer, OutboxRelay, ServiceTokenClient, type TenantDatabase } from '@sires/platform';
 import { HttpKnowledgeClient } from '../clients/knowledge.client';
-import { HttpLibraryClient } from '../clients/library.client';
 import { APP_DB, SYSTEM_DB } from '../db/database.module';
-import { EvidenceBatch } from './evidence.batch';
-import { EvidenceContext } from './evidence.context';
-import { EvidenceBatchController, EvidenceController } from './evidence.controller';
+import { EvidenceController } from './evidence.controller';
 import { EvidenceService } from './evidence.service';
 import { researchReplicaHandler } from './replica.consumers';
 
@@ -44,7 +41,7 @@ function dependencyTimeout(): number {
 }
 
 @Module({
-  controllers: [EvidenceController, EvidenceBatchController],
+  controllers: [EvidenceController],
   providers: [
     EvidenceMessaging,
     {
@@ -55,28 +52,9 @@ function dependencyTimeout(): number {
       ),
     },
     {
-      provide: HttpLibraryClient,
-      inject: [ServiceTokenClient],
-      useFactory: (token: ServiceTokenClient) => new HttpLibraryClient(
-        token, process.env.LIBRARY_BASE_URL ?? 'http://127.0.0.1:3105', dependencyTimeout(),
-      ),
-    },
-    {
       provide: EvidenceService,
       inject: [APP_DB, HttpKnowledgeClient],
       useFactory: (db: TenantDatabase, knowledge: HttpKnowledgeClient) => new EvidenceService(db, knowledge),
-    },
-    {
-      provide: EvidenceContext,
-      inject: [APP_DB, HttpKnowledgeClient, HttpLibraryClient],
-      useFactory: (db: TenantDatabase, knowledge: HttpKnowledgeClient, library: HttpLibraryClient) =>
-        new EvidenceContext(db, knowledge, library),
-    },
-    {
-      provide: EvidenceBatch,
-      inject: [APP_DB, SYSTEM_DB, HttpKnowledgeClient],
-      useFactory: (appDb: TenantDatabase, systemDb: TenantDatabase, knowledge: HttpKnowledgeClient) =>
-        new EvidenceBatch(appDb, systemDb, knowledge),
     },
   ],
 })

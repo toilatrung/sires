@@ -2,13 +2,11 @@
 // Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
 // SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
 
-import { Body, Controller, Get, Headers, HttpCode, Inject, Param, Post, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query, UseGuards } from '@nestjs/common';
 import {
-  serviceTokenClaimsSchema, InternalCallers, isUuid, parseIdempotencyKey, ProblemException,
+  InternalCallers, isUuid, ProblemException,
   ServiceAuth, ServiceAuthGuard, type ServiceAuthContext,
 } from '@sires/platform';
-import { EvidenceBatch, type EvidenceBatchInput } from './evidence.batch';
-import { EvidenceContext } from './evidence.context';
 import { EvidenceService } from './evidence.service';
 
 export function parseId(value: string): string {
@@ -33,10 +31,7 @@ function requestAccount(auth: ServiceAuthContext | undefined, projectId: string)
 @UseGuards(ServiceAuthGuard)
 @InternalCallers('gateway')
 export class EvidenceController {
-  constructor(
-    @Inject(EvidenceService) private readonly evidence: EvidenceService,
-    @Inject(EvidenceContext) private readonly context: EvidenceContext,
-  ) {}
+  constructor(@Inject(EvidenceService) private readonly evidence: EvidenceService) {}
 
   @Get()
   list(
@@ -77,11 +72,6 @@ export class EvidenceController {
     return this.evidence.retrieve(requestAccount(auth, projectId), parseId(projectId), auth.actor, input);
   }
 
-  @Get(':evidenceId')
-  get(@ServiceAuth() auth: ServiceAuthContext, @Param('projectId') projectId: string, @Param('evidenceId') id: string) {
-    return this.context.get(requestAccount(auth, projectId), parseId(projectId), parseId(id));
-  }
-
   @Post(':evidenceId/exclude')
   @HttpCode(200)
   exclude(
@@ -98,34 +88,5 @@ export class EvidenceController {
   @HttpCode(200)
   restore(@ServiceAuth() auth: ServiceAuthContext, @Param('projectId') projectId: string, @Param('evidenceId') id: string) {
     return this.evidence.changeStatus(requestAccount(auth, projectId), parseId(projectId), parseId(id), auth.actor, 'Active');
-  }
-}
-
-@Controller('internal/projects/:projectId/evidence')
-@UseGuards(ServiceAuthGuard)
-@InternalCallers('orchestration')
-export class EvidenceBatchController {
-  constructor(@Inject(EvidenceBatch) private readonly batch: EvidenceBatch) {}
-
-  @Post()
-  create(
-    @ServiceAuth() auth: ServiceAuthContext,
-    @Param('projectId') projectId: string,
-    @Headers('idempotency-key') key: string | undefined,
-    @Body() input: EvidenceBatchInput,
-  ) {
-    const meta = input?.meta;
-    if (!meta || !isUuid(meta.agentRunId) || !Number.isInteger(meta.outputIndex) ||
-        !serviceTokenClaimsSchema.shape.act.safeParse(meta.provenance?.createdBy).success ||
-        !Array.isArray(meta.provenance.inputs) || !meta.provenance.inputs.every((item) =>
-          item && typeof item.type === 'string' && isUuid(item.id) && (item.version === undefined || Number.isInteger(item.version))) ||
-        !Array.isArray(input.items) || input.items.length > 100 || !input.items.every((item) =>
-          item && isUuid(item.referenceId) && isUuid(item.chunkId) && typeof item.quote === 'string' &&
-          (item.taskId === undefined || isUuid(item.taskId)) &&
-          (item.retrievalQuery === undefined || typeof item.retrievalQuery === 'string') &&
-          (item.relevanceScore === undefined || Number.isFinite(item.relevanceScore)))) {
-      throw new ProblemException('validation_failed');
-    }
-    return this.batch.create(requestAccount(auth, projectId), parseId(projectId), parseIdempotencyKey(key), input);
   }
 }

@@ -45,7 +45,7 @@ test('AC01: adding a message produces an exported payload type after regeneratio
   assert.match(output, /export type SecondMessage/);
   assert.match(output, /count\?: number/);
   const src = path.join(options.workspace, 'libs/ts/contracts/src');
-  for (const file of ['index.ts', 'code-point.ts', 'messages.check.ts']) {
+  for (const file of ['index.ts', 'messages.check.ts']) {
     fs.copyFileSync(fileURLToPath(new URL(`../src/${file}`, import.meta.url)), path.join(src, file));
   }
   const program = ts.createProgram([path.join(src, 'messages.check.ts')], {

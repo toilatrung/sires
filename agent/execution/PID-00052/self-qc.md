@@ -1,9 +1,11 @@
 # PID-00052 — Self-QC của Dev
 
-**Kết luận:** Đạt kiểm thử cục bộ trên nhánh tích hợp
+**Kết luận:** Kiểm thử cục bộ đạt cho các slice độc lập. S07 và S08 chờ PID-00163 merge theo H11.
 
 - **Ticket:** [PID-00052](../../../docs/tickets/issues/PID-00052/index.html) · **Báo cáo:** [report.md](report.md) · **Triển khai:** [implement.md](implement.md)
-- **Cập nhật:** 07/12/2026
+- **Cập nhật:** 08/12/2026
+
+## Lần 1 — 07/12/2026
 
 ## 1. Lệnh
 
@@ -96,6 +98,14 @@
 | --- | --- | --- | --- | --- | --- |
 | G1 | partial | MEDIUM | Fixture chưa bao phủ riêng đủ 45 EC và chưa chạy hội tụ với Knowledge/Library thật. | `specs/scope.html`, `specs/acceptance.html`, các suite Research | Kiểm luồng Research với stub và PostgreSQL. |
 | G2 | partial | MEDIUM | Quyết định tạm S07/S08 chờ PO xác nhận để cập nhật nguồn. | `report.md` mục 5 và 6 | Mã triển khai theo quyết định tạm, trên commit phụ thuộc PID-00163. |
+
+## Lần 2 — 08/12/2026
+
+- Theo QC #186, rút S07/S08 và helper PID-00163 khỏi diff. Kiểm HTTP xác nhận hai endpoint chưa được đăng ký khi còn chờ H11.
+- Diff với `develop` chỉ còn mã Research và hồ sơ PID-00052. Bản vá cross-spawn đã vào `develop` qua #184. Cấu hình Vitest trong CI theo `develop`.
+- `pnpm nx run-many -p @sires/research -t lint typecheck test build --parallel=1 --skip-nx-cache` đạt. Vitest chạy 61/61 test trong 11 file với PostgreSQL và stub cho các lời gọi phụ thuộc.
+- Kiểm hồ sơ PID-00052 và `--result` đạt, 0 cảnh báo. Kiểm giấy phép và chỉ mục tài liệu đều đạt.
+- Kiểm tra hội tụ với Knowledge và Library thật vẫn mở. QC ghi nhận các đường gọi thật trả 404.
 
 ---
 

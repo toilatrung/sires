@@ -44,9 +44,7 @@ function fixture(t) {
   }));
   const contracts = path.join(workspace, 'libs/ts/contracts');
   fs.mkdirSync(path.join(contracts, 'src'), { recursive: true });
-  for (const file of ['index.ts', 'code-point.ts']) {
-    fs.copyFileSync(path.join(ROOT, 'libs/ts/contracts/src', file), path.join(contracts, 'src', file));
-  }
+  fs.copyFileSync(path.join(ROOT, 'libs/ts/contracts/src/index.ts'), path.join(contracts, 'src/index.ts'));
   fs.writeFileSync(path.join(contracts, 'tsconfig.json'), JSON.stringify({ extends: '../../../tsconfig.base.json', include: ['src'] }));
   fs.mkdirSync(path.join(contracts, 'scripts'), { recursive: true });
   fs.cpSync(FIXTURES, path.join(contracts, 'scripts/__fixtures__'), { recursive: true });
