@@ -1,9 +1,9 @@
 # PID-00002 — Self-QC của Dev
 
-**Kết luận:** Đạt, còn một tác dụng phụ chờ T1xNTH quyết (Lần 7, 08/12/2026): message lỗi vào dead-letter khi hết số lần giao, database gián đoạn không đẩy message tốt vào đó; nhánh `platform/event-consumer-dead-letter`, chưa push
+**Kết luận:** Đạt, còn một tác dụng phụ chờ T1xNTH quyết (Lần 8, 08/12/2026): message lỗi vào dead-letter khi hết số lần giao, database gián đoạn không đẩy message tốt vào đó; nhánh `platform/event-consumer-dead-letter`, chưa push
 
 - **Ticket:** [PID-00002](../../../docs/tickets/issues/PID-00002/index.html) · **Báo cáo:** [report.md](report.md) · **Triển khai:** [implement.md](implement.md)
-- **Cập nhật:** 08/12/2026 (Lần 7: phân biệt lỗi hạ tầng tạm thời; Lần 6: `reject` thay `nack` khi handler lỗi); 25/11/2026 (Lần 5: `stop()` hủy lần kết nối đang dở, `start()` chờ `stop()` đang chạy, theo PC-05 P25, P36; bổ sung test sau QC sires-w3)
+- **Cập nhật:** 08/12/2026 (Lần 8: xếp lỗi theo chỗ lỗi; Lần 7: phân biệt lỗi hạ tầng tạm thời; Lần 6: `reject` thay `nack` khi handler lỗi); 25/11/2026 (Lần 5: `stop()` hủy lần kết nối đang dở, `start()` chờ `stop()` đang chạy, theo PC-05 P25, P36; bổ sung test sau QC sires-w3)
 
 Chỉ ghi kết quả thật của lệnh đã chạy. Không chạy được thì ghi “không chạy — lý do”. Test lỗi là lỗi, không ghi “đạt”. Lần chạy sau cập nhật kết luận và thêm mục `Lần N — dd/mm/yyyy` ở cuối file, không ghi đè.
 
@@ -353,6 +353,38 @@ L6-G2 đã xử lý cho lỗi hạ tầng. L6-G1 (chờ T1xNTH), L6-G3 (Python) 
 | --- | --- | --- | --- |
 | L7-G1 | HIGH | Chưa thấy service nào gắn listener `error` cho pool `pg` (tìm trong `apps/*/src`: audit, gateway, planning, workspace). Mất kết nối database khi đó dừng cả tiến trình, consumer không kịp chờ; message chưa ack bị broker đếm | Script riêng, `pg` 8.23.1, `pg_terminate_backend`: pool rảnh và client trong giao dịch đều `Unhandled 'error' event`, thoát 1. Chưa thử trên service thật. Đã ghi yêu cầu ở README |
 | L7-G2 | MEDIUM | Drizzle 0.45.4 không trả client về pool khi `begin` lỗi: mỗi lần mất một chỗ, hết chỗ thì giao dịch treo | Script riêng, pool `max` 1, đứt kết nối ngay trước `begin`: lần sau treo quá 3 giây (dừng đo ở đó) |
+
+## Lần 8 — 08/12/2026
+
+QC của sires-w1 trên `8494680`: đạt, HIGH của Lần 6 đã hết; còn 2 MEDIUM, 3 LOW. Mã sửa ở `a76cd00`, cùng nhánh, chưa push. Các danh sách mã, thông báo lỗi của Lần 7 bị bỏ: `isInfrastructureOutage` xét giao dịch inbox lỗi ở đâu.
+
+| Chỗ lỗi | Hạ tầng: chờ, `nack`, không bị đếm | Message hay handler: `reject`, bị đếm |
+| --- | --- | --- |
+| Lấy kết nối, BEGIN, ghi `app.inbox` | Mọi lỗi khác, bất kể mã | PostgreSQL từ chối dữ liệu của message: SQLSTATE lớp 22, 23 |
+| Handler | `rollback` của Drizzle cũng lỗi: kết nối database đã mất | `rollback` xong, tức database còn đó: mọi lỗi handler ném, gồm lỗi mạng của HTTP, 40001, 40P01 |
+| COMMIT | Không có câu trả lời của server. Giao dịch có thể đã commit; giao lại thì inbox bỏ trùng | Server từ chối bằng SQLSTATE (ràng buộc DEFERRED, 40001): do dữ liệu handler ghi |
+
+Cách xét ở bước handler dựa vào việc Drizzle 0.45.4 ném lỗi của `rollback` thay cho lỗi của handler khi `rollback` lỗi. Nâng Drizzle mà điều này đổi thì test `mất kết nối database lúc handler chạy…` đỏ.
+
+| G của w1 | Mức | Xử lý | Test ở `inbox.spec.ts` |
+| --- | --- | --- | --- |
+| G1 | MEDIUM | Xét theo chỗ lỗi | `lỗi trước khi handler chạy là hạ tầng…`: database chỉ đọc (25006), sai mật khẩu, host không có, pool hết chỗ, server không trả lời; mỗi ca 4 lần giao trở lên với giới hạn 2, 0 vào dead-letter. Đỏ trên `8494680`. `app.inbox từ chối dữ liệu của message`: routing key có U+0000 → 3 lần giao rồi dead-letter (`id` sai dạng đã bị vỏ sự kiện chặn trước) |
+| G2 | MEDIUM | Lỗi mạng của handler là lỗi của handler | `handler gọi HTTP bị từ chối kết nối`: 10 message lỗi vào dead-letter, message tốt vẫn được áp. Đỏ trên `8494680`. COMMIT: `mất kết nối database lúc handler chạy hay lúc COMMIT` (`deferred` rồi `duplicate`, áp một lần), `COMMIT bị từ chối vì ràng buộc DEFERRED` |
+| G3 | LOW | Ghi chú ở README và `transient.ts`: quá `idle_in_transaction_session_timeout` thì mất kết nối và được giao lại không giới hạn | — |
+| G4 | LOW | Không còn so thông báo của `pg`, `pg-pool`. Lỗi do `pg`, `pg-pool` tạo thật: hết chỗ, hết giờ kết nối, đứt lúc đang truy vấn, đứt lúc rảnh | Hai ca `lỗi trước khi handler chạy…`, `mất kết nối database…` |
+| G5 | LOW | 40P01 giữ `reject`, ghi chú ở `transient.ts`, README | `transient.spec.ts` |
+
+Sáu đột biến của `isInfrastructureOutage` (mỗi bước: luôn là hạ tầng, luôn là lỗi handler) đều làm đỏ `inbox.spec.ts`; đã trả lại. `vitest run src/inbox` chạy lặp 3 lần: 30/30 mỗi lần.
+
+| Lệnh | Kết quả |
+| --- | --- |
+| `pnpm nx run-many -t lint typecheck build test -p @sires/platform @sires/sample-service --skip-nx-cache` | Thoát 0; platform 24 file, 193/193 (ít hơn Lần 7 vì bỏ các ca theo từng mã lỗi); sample-service 15/15 |
+| `pnpm nx affected -t lint typecheck test build --base=origin/develop` | Thoát 0, 12 project |
+| `check-drift.mjs`, `git diff --check` | Đạt |
+| `check-tracks.mjs --base origin/develop` | `platform, repo` (sau commit mã) |
+| `add-license.mjs --check` | Như Lần 6 |
+
+Còn lại: L6-G1 (chờ T1xNTH), L6-G3, L7-G1, L7-G2 giữ nguyên; L7-G1, L7-G2 làm ở việc riêng.
 
 ---
 
