@@ -29,8 +29,34 @@ function* sourceFiles(directory) {
   for (const entry of readdirSync(resolve(ROOT, directory), { withFileTypes: true })) {
     const file = `${directory}/${entry.name}`;
     if (entry.isDirectory()) yield* sourceFiles(file);
-    else if (/\.(ts|tsx|py)$/.test(entry.name) && !/\.(spec|test)\./.test(entry.name)) yield file;
+    else if (/\.(ts|tsx|py)$/.test(entry.name) && !/\.(spec|test)\.|^test_|_test\.py$/.test(entry.name)) yield file;
   }
+}
+
+function routeKey(method, ...parts) {
+  const path = parts.join('/').split('/').filter(Boolean).map((segment) =>
+    /^\{[^/{}]+\}$|^:[\w]+$/.test(segment) ? '{}' : segment,
+  ).join('/');
+  return `${method.toUpperCase()} /${path}`;
+}
+
+// Match literal route declarations. Runtime registration and dynamic prefixes need runtime evidence.
+export function declaredRoutes(file, text) {
+  if (file.endsWith('.py')) {
+    const prefixes = new Map([...text.matchAll(/^\s*(\w+)\s*=\s*APIRouter\(\s*prefix\s*=\s*(['"])(.*?)\2/gm)]
+      .map(([, router, , prefix]) => [router, prefix]));
+    return [...text.matchAll(/^\s*@(\w+)\.(get|post|put|patch|delete|head|options)\(\s*(['"])(.*?)\3(?=\s*[,)])/gm)]
+      .map(([, router, method, , path]) => routeKey(method, prefixes.get(router) ?? '', path));
+  }
+  const controllers = [...text.matchAll(/^\s*@Controller\(([^\n]*)\)/gm)];
+  return controllers.flatMap((controller, index) => {
+    const argument = controller[1].trim();
+    const prefix = /^(['"])(.*?)\1$/.exec(argument)?.[2];
+    if (argument && prefix === undefined) return [];
+    const body = text.slice(controller.index + controller[0].length, controllers[index + 1]?.index);
+    return [...body.matchAll(/^\s*@(Get|Post|Put|Patch|Delete|Head|Options)\(\s*(?:(['"])(.*?)\2)?\s*\)/gm)]
+      .map(([, method, , path]) => routeKey(method, prefix ?? '', path ?? ''));
+  });
 }
 
 export function resolveItem(item, file, load, seen = new Set()) {
@@ -75,13 +101,16 @@ export function buildInventory() {
       }
     })
     .map((file) => ({ file, text: read(file) }));
-  // Conservative: finding a handler/router never proves that its dependencies or data are real.
-  const candidates = sources.filter(
-    ({ text }) =>
-      /@(Controller|Get|Post|Put|Patch|Delete|Head|Options)\s*\(|@\w+\.(get|post|put|patch|delete)\s*\(|\.include_router\((?!health_router)/.test(
-        text,
-      ),
-  );
+  const routeSources = new Map();
+  for (const { file, text } of sources) {
+    const service = file.split('/')[1];
+    for (const route of declaredRoutes(file, text)) {
+      const key = `${service}:${route}`;
+      const files = routeSources.get(key) ?? new Set();
+      files.add(file);
+      routeSources.set(key, files);
+    }
+  }
   const rows = [];
   const browserRegistry = 'apps/web/src/shell/mock/runtime.ts';
   const browserEntry = 'apps/web/src/mocks/index.ts';
@@ -112,7 +141,8 @@ export function buildInventory() {
       const resolved = resolveItem(rawItem, file, load);
       for (const [method, operation] of Object.entries(resolved.item)) {
         if (!METHODS.has(method)) continue;
-        const handlers = candidates.filter((source) => source.file.startsWith(`apps/${service}/`));
+        const route = routeKey(method, scope === 'public' ? '/api/v1' : '', path);
+        const handlers = [...(routeSources.get(`${service}:${route}`) ?? [])];
         const row = {
           scope,
           service,
@@ -130,7 +160,7 @@ export function buildInventory() {
           reason: handlers.length
             ? 'Có handler/router cần đối chiếu đăng ký, dependency và nguồn dữ liệu.'
             : 'Có hợp đồng; chưa thấy handler nghiệp vụ trong src của service ở lần quét này.',
-          evidence: [resolved.file, ...handlers.map((source) => source.file)],
+          evidence: [resolved.file, ...handlers],
           servers: (operation.servers ?? resolved.item.servers ?? doc.servers ?? []).map((server) => server.url),
         };
         rows.push(row);

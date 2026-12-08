@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { applyRuntimeReport, buildInventory, renderHtml, resolveItem } from '../src/api-explorer.mjs';
+import { applyRuntimeReport, buildInventory, declaredRoutes, renderHtml, resolveItem } from '../src/api-explorer.mjs';
 
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 
@@ -26,6 +26,25 @@ test('reject broken and circular refs rather than silently omitting endpoints', 
   const doc = { a: { $ref: '#/b' }, b: { $ref: '#/a' } };
   assert.throws(() => resolveItem({ $ref: '#/a' }, 'api.yaml', () => doc), /vòng/);
   assert.throws(() => resolveItem({ $ref: '#/missing' }, 'api.yaml', () => doc), /Không tìm/);
+});
+
+test('match literal routes by method and path, including controller prefixes and parameters', () => {
+  assert.deepEqual(declaredRoutes('projects.controller.ts', `
+@Controller('api/v1/projects')
+class ProjectsController {
+  @Get(':projectId') getProject() {}
+  @Post() createProject() {}
+}
+@Controller('api/v1/accounts')
+class AccountsController {
+  @Get() listAccounts() {}
+}
+`), ['GET /api/v1/projects/{}', 'POST /api/v1/projects', 'GET /api/v1/accounts']);
+  assert.deepEqual(declaredRoutes('routes.py', `
+router = APIRouter(prefix="/internal")
+@router.get("/projects/{projectId}", response_model=Project)
+def get_project(projectId: str): ...
+`), ['GET /internal/projects/{}']);
 });
 
 test('keep SIRes auth contracts separate from mock provider endpoints and health', () => {

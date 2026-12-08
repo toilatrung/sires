@@ -4,6 +4,8 @@ Trang tĩnh liệt kê mọi endpoint của SIRes và cho biết endpoint đang 
 
 Nguồn: `docs/api-design/openapi.yaml` và `docs/api-design/internal/*.yaml`, mã nguồn `apps/*/src` (bỏ file test), `mocks.config.json` của từng khu vực web, registry route của `infra/local/oidc-mock`. Danh mục chỉ đọc checkout, không gọi mạng; tìm thấy handler không chứng minh endpoint chạy đúng hợp đồng.
 
+Explorer dò khai báo route tĩnh theo từng HTTP method và mẫu đường dẫn. Route dựng động có thể cần kiểm tra qua runtime.
+
 ## Chạy
 
 ```powershell
@@ -17,6 +19,8 @@ Trang có bộ lọc theo trạng thái, phạm vi (gateway công khai, service 
 ## Đối chiếu Mock với gateway
 
 `pnpm api:compare <cases.json> <report.json>` mở web `dev:mock` bằng Chromium của Playwright (hoặc kênh trong `SIRES_COMPARE_BROWSER`, ví dụ `msedge`), gọi từng ca GET qua MSW rồi qua gateway local, so HTTP status và các trường JSON đã khai báo. Cả hai origin phải là loopback và khác nhau. Cookie thử cho gateway đặt qua `SIRES_GATEWAY_TEST_COOKIE`. Mã thoát 1 khi có ca lệch hoặc bị chặn.
+
+Lệnh kiểm tra phiên demo và đăng nhập qua giao diện web mock nếu cần.
 
 ```json
 {

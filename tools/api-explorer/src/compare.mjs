@@ -56,6 +56,25 @@ function compare(mock, actual, checks) {
   return assertions;
 }
 
+async function prepareMockPage(page, origin) {
+  await page.goto(origin, { waitUntil: 'domcontentloaded', timeout });
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), undefined, { timeout });
+  const session = () => page.evaluate(async (timeout) => {
+    const response = await fetch('/api/v1/auth/session', { signal: AbortSignal.timeout(timeout) });
+    if (response.headers.get('x-sires-mock') !== 'getSession') throw new Error('MSW không xác nhận phiên demo.');
+    return response.status;
+  }, timeout);
+  const status = await session();
+  if (status === 200) return;
+  if (status === 401) {
+    await page.goto(new URL('/sign-in', origin).href, { waitUntil: 'domcontentloaded', timeout });
+    await page.getByRole('button', { name: /^(Đăng nhập bằng eTroy|Sign in with eTroy)$/ }).click({ timeout });
+    await page.waitForURL(new URL('/dashboard', origin).href, { timeout });
+    if (await session() === 200) return;
+  }
+  throw new Error('MSW không tạo được phiên demo.');
+}
+
 async function main() {
   const [configPath, outputPath, ...extra] = process.argv.slice(2);
   if (!configPath || !outputPath || extra.length) throw new Error('Dùng: pnpm api:compare <cases.json> <report.json>');
@@ -84,8 +103,7 @@ async function main() {
   const browser = await chromium.launch({ channel: process.env.SIRES_COMPARE_BROWSER });
   try {
     const page = await browser.newPage();
-    await page.goto(mockBase, { waitUntil: 'domcontentloaded', timeout });
-    await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), undefined, { timeout });
+    await prepareMockPage(page, mockBase);
     for (const { name, operationId, path, checks, captureResponse } of cases) {
       try {
         const mock = await page.evaluate(async ({ path, timeout }) => {
