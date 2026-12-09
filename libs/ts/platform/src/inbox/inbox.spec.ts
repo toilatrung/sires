@@ -646,6 +646,33 @@ describe('consumer có inbox và helper replica trên PostgreSQL và RabbitMQ th
     }
   });
 
+  it('40001 của app.tg_row_version là lỗi handler: vào dead-letter, message khác vẫn được áp (QC PR #188)', async () => {
+    const dead = await recordQueue(stack.rabbit.amqpUrl, { queue: 'version.dead' });
+    // As many as the prefetch: held, they would stop the queue.
+    const bad = Array.from({ length: 10 }, () => projectEvent());
+    const badIds = new Set(bad.map((event) => event.id));
+    const results: { outcome: ConsumeOutcome; id: string | undefined }[] = [];
+    const handler: EventHandler = {
+      routingKeys: ['project.lifecycle_changed.*'],
+      handle: async (event, tx) => {
+        await tx.execute(sql`INSERT INTO app.note (id, account_id, body) VALUES (${uuidv7()}, ${event.accountId}, ${event.id})`);
+        if (badIds.has(event.id)) await tx.execute(sql`UPDATE app.note SET row_version = row_version + 2 WHERE body = ${event.id}`);
+      },
+    };
+    const consumer = await startConsumer('version', { handlers: [handler], queueArguments: quorum('version.dead', 2), onOutcome: (outcome, id) => results.push({ outcome, id }) });
+    try {
+      const good = projectEvent();
+      [...bad, good].forEach((event) => publishEvent(event));
+      await waitUntil(() => results.some(({ id, outcome }) => id === good.id && outcome === 'applied'), 'good event applied', 5_000);
+      await dead.waitFor(10);
+      expect(new Set(dead.messages.map((message) => message.properties.messageId))).toEqual(badIds);
+      expect(results.filter(({ outcome }) => outcome === 'deferred')).toEqual([]);
+    } finally {
+      await consumer.stop();
+      await dead.close();
+    }
+  });
+
   it('deadlock thật giữa hai message: message bị hủy được giao lại, cả hai áp đúng một lần (QC PR #188)', async () => {
     const dead = await recordQueue(stack.rabbit.amqpUrl, { queue: 'deadlock.dead' });
     const events = [projectEvent(), projectEvent()];

@@ -47,8 +47,8 @@ export interface EventHandler {
   routingKeys: readonly string[];
   /**
    * Applies the event in the inbox transaction; throw to roll back and get the message again, up to the limit of the
-   * queue. An error thrown in place of one of PostgreSQL keeps it as `cause`, or copies its `code` and `severity` when
-   * the query and its parameters must not reach the log: without them a conflict (40001, 40P01) is counted.
+   * queue. An error thrown in place of one of PostgreSQL keeps it as `cause`, or copies its `code`, `severity` and
+   * `where` when the query and its parameters must not reach the log: without them a conflict (40001, 40P01) is counted.
    */
   handle(event: EventEnvelope, tx: TenantTransaction, delivery: EventDelivery): Promise<void>;
 }

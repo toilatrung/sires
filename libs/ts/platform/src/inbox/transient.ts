@@ -14,12 +14,18 @@ const LONGEST_WAIT_MS = 10_000;
 /** PostgreSQL cancelled a valid transaction because of another one: serialization failure, deadlock. Running it again is the remedy. */
 const CONFLICTS: readonly (string | undefined)[] = ['40001', '40P01'];
 
+/**
+ * This trigger of docs/database/ddl/00-common.sql also raises 40001, when the handler writes a row_version other than the
+ * old one + 1: an error of the handler, the same at each delivery. Only the context of the error tells them apart.
+ */
+const ROW_VERSION_TRIGGER = 'app.tg_row_version()';
+
 /** The steps of the inbox transaction; `failure` is what the handler threw. */
 export type InboxStep = { at: 'inbox' } | { at: 'handler'; failure?: { error: unknown } } | { at: 'commit' };
 
 /**
  * True when the delivery must wait and not be counted. A conflict (40001, 40P01) is, at any step: a handler that throws
- * an error of its own keeps the one of the database as `cause`, or its `code` and `severity`. Otherwise:
+ * an error of its own keeps the one of the database as `cause`, or its `code`, `severity` and `where`. Otherwise:
  * - `inbox` (connection, BEGIN, insert into app.inbox): the infrastructure, unless PostgreSQL refuses the values of the
  *   message (class 22 data, 23 constraint), which it would do at each delivery.
  * - `handler`: Drizzle then rolls back on the same connection. When that works the database is there, and the error
@@ -30,21 +36,21 @@ export type InboxStep = { at: 'inbox' } | { at: 'handler'; failure?: { error: un
  *   the connection is lost and the transaction may be committed: redelivered, the inbox drops it if it was.
  */
 export function isTransient(error: unknown, step: InboxStep): boolean {
-  const state = sqlState(error);
-  if (CONFLICTS.includes(state)) return true;
+  const { code: state, where } = serverError(error);
+  if (CONFLICTS.includes(state) && !where?.includes(ROW_VERSION_TRIGGER)) return true;
   if (step.at === 'handler') return !step.failure || step.failure.error !== error;
   return step.at === 'inbox' ? !/^2[23]/.test(state ?? '') : state === undefined;
 }
 
-/** SQLSTATE of an error sent by PostgreSQL (it has a severity, network errors do not), also when Drizzle and the handler wrap it. */
-function sqlState(error: unknown): string | undefined {
+/** SQLSTATE and context of an error sent by PostgreSQL (it has a severity, network errors do not), also when Drizzle and the handler wrap it. */
+function serverError(error: unknown): { code?: string; where?: string } {
   // Bounded: a chain of causes may be a loop.
   for (let current = error, depth = 0; current && depth < 10; depth += 1) {
-    const { code, severity, cause } = current as { code?: unknown; severity?: unknown; cause?: unknown };
-    if (typeof code === 'string' && typeof severity === 'string') return code;
+    const { code, severity, where, cause } = current as { code?: unknown; severity?: unknown; where?: unknown; cause?: unknown };
+    if (typeof code === 'string' && typeof severity === 'string') return { code, where: typeof where === 'string' ? where : undefined };
     current = cause;
   }
-  return undefined;
+  return {};
 }
 
 /** The wait of one consumer: as long as the outage has lasted, so it doubles at each round whatever the prefetch. */
