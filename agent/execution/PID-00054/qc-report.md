@@ -1,6 +1,6 @@
 # PID-00054 — Báo cáo QC độc lập
 
-**Kết luận mới nhất:** Còn việc — 0 CRITICAL, 1 HIGH (G6, Lần 1, 09/12/2026, PR #181, commit 3e9e10eda6254fd0aad65c4429787a5f89b9f0f0). Runtime runc/runsc đạt 46/46; lint, typecheck, test và build đã chạy độc lập và đạt. Còn đồng bộ hồ sơ H10 trước nghiệm thu.
+**Kết luận mới nhất:** Có thể nghiệm thu PID-00054 — 0 CRITICAL, 0 HIGH, 0 MEDIUM, 0 LOW (Lần 2, 09/12/2026, PR #181, commit 6585a4384f35cf7d30dac1c5ff7e5764d38832f0). G6 đã đóng sau khi PR #189 merge và nhánh #181 đồng bộ develop. Kiểm hồi quy Mermaid runc/runsc đạt 16/16; lint, typecheck, test và build đạt. Kết quả LaTeX Lần 1 được duy trì vì source không đổi.
 
 - **Ticket:** [PID-00054](../../../docs/tickets/issues/PID-00054/index.html)
 - **Kết quả của Dev:** [report.md](report.md), [implement.md](implement.md), [self-qc.md](self-qc.md) trên nhánh `sandbox-runner/pid-00054-images`.
@@ -100,3 +100,64 @@ Chưa chốt nghiệm thu PR #181 khi G6 còn mở. Kiểm độc lập runtime 
 
 <!-- SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 -->
 SIRes — Copyright © 2026 The eTroy development team · eTroy One platform. Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited. See [LICENSES.md](../../../LICENSES.md).
+
+## Lần 2 — 09/12/2026 · spec-converge-skill — cập nhật develop và PR #181
+
+Người chạy: congminh1705. Nhánh `sandbox-runner/pid-00054-images`, commit `6585a4384f35cf7d30dac1c5ff7e5764d38832f0`. GitHub API xác nhận đây là head PR #181. `origin/develop` ở `de4c87f7`, là ancestor của head PR. PR #189 đã merged; hồ sơ H10 hiện có trong checkout của PR #181.
+
+QC trên Git worktree `D:/sires/.sires/worktrees/pid-00054`, gắn đúng nhánh PID-00054. Checkout chính vẫn ở nhánh manuscript, có báo cáo PID-00053 chưa commit; không di chuyển, sửa hoặc đưa báo cáo đó vào nhánh PID-00054.
+
+### Khoảng trống và kết quả xử lý lần trước
+
+**Đã hội tụ trong phạm vi PID-00054.** Không còn khoảng trống CRITICAL/HIGH/MEDIUM/LOW được xác định qua lần kiểm này.
+
+| Mã | Mức trước | Trạng thái | Bằng chứng hiện tại |
+| --- | --- | --- | --- |
+| G6 | HIGH | Đã đóng | PR #189 đã merge vào develop và nhánh #181 đã đồng bộ. `docs/tickets/issues/PID-00054/index.html:122` ghi H10; `specs/scope.html:68` yêu cầu runsc bỏ cờ vẫn render và ghi trạng thái sandbox, runc bỏ cờ ghi lỗi. `specs/slices/S05-runsc-evidence.html:37` và `:41` yêu cầu lệnh chuẩn, không cấu hình container riêng. Acceptance, S04, spec B5 và designs/notes cũng đã đồng bộ. Test hiện tại phù hợp tiêu chí mới và đã chạy lại đạt. |
+
+G6 được đóng nhờ thay đổi hồ sơ được PO chốt và đã merge, không phải do đổi test để tạo lỗi nhân tạo. Giữ --no-sandbox ở đường chạy thường theo H2/H10; quyết định bỏ cờ trên node pool thuộc AQ-14/PID-00112, ngoài phạm vi image của PID này.
+
+### Phạm vi hồi quy và AC
+
+So b74bd245 (báo cáo Lần 1 đã push) với head mới: trong phạm vi PID-00054 chỉ có bảy file hồ sơ cập nhật H10; không đổi apps/sandbox-runner hoặc các thư viện TS platform/contracts/testing. Hai lệnh `git rev-parse b74bd245:apps/sandbox-runner HEAD:apps/sandbox-runner` cùng trả tree `e467982a541d52c135c7aa97f81d89849d5e9239`, bao gồm source, Dockerfile, fixture và test. Vì vậy chạy lại Mermaid cho tiêu chí EC14/H10 được thay đổi và bốn target Nx theo lockfile hiện tại; không chạy lặp hai suite LaTeX có source và tiêu chí giữ nguyên.
+
+| AC | Trạng thái | Bằng chứng và mức kiểm |
+| --- | --- | --- |
+| PID-00054-AC01 | Đạt, duy trì từ Lần 1 | Default pdfLaTeX dưới runc/runsc ở Lần 1; tree source LaTeX không đổi, không chạy lại trong Lần 2 |
+| PID-00054-AC02 | Đạt, duy trì từ Lần 1 | write18 trên hai engine dưới runc/runsc đã đạt; source/fixture/texmf.cnf không đổi |
+| INT-LATEX-001-AC01 | Đạt, duy trì từ Lần 1 | XeLaTeX/BibTeX/natbib đã đạt trên cả hai runtime; không đổi source/tiêu chí |
+| INT-LATEX-002-AC01 | Đạt, duy trì từ Lần 1 | write18 và texmf-hardening đã đạt trên cả hai runtime; không đổi source/tiêu chí |
+| INT-DIAGRAM-002-AC01 | Đạt, kiểm lại Lần 2 | external-image bị chặn, ghi URL, không để artifact; suite Mermaid chạy trực tiếp từ worktree head mới trên cả runc/runsc |
+
+EC14/H10 kiểm lại: runc `chromium-sandbox-control` đạt (bỏ cờ thì lỗi No usable sandbox, không artifact). Runsc/KVM `chromium-sandbox-probe` đạt (bỏ cờ vẫn tạo PDF, Chromium báo Layer 1 Sandbox = Namespace, PID/Network namespaces = Yes, Seccomp-BPF sandbox = Yes). Không wrapper Docker, không chỉnh namespace hoặc cờ container riêng cho nghiệm thu.
+
+Lần này chạy mới 16 ca Mermaid (8 runc + 8 runsc), không ghi là đã chạy mới 46 ca. Bằng chứng tổng 46/46 của Lần 1 vẫn áp dụng cho source image không đổi; kết quả hồi quy xác nhận tiêu chí Mermaid theo H10 và các target service trên head mới. Không kiểm controller, pool, node pool hoặc staging của PID khác; ticket không có UI.
+
+### Lệnh đã chạy
+
+Môi trường: Windows Node v24.22.3/pnpm 10.34.9; Docker trong WSL Ubuntu; runsc release-20261116.0, spec 1.2.1, runtimeArgs duy nhất --platform=kvm, không bật --oci-seccomp. Image Mermaid vẫn là `sha256:81e155345aac5389d3f7a9a8a1f8ac9b720603812b64cba30ee7038715cb7d6c`, đúng image đã build và kiểm manifest ở Lần 1.
+
+| Lệnh/kiểm | Kết quả thật |
+| --- | --- |
+| GitHub API pulls/181 và pulls/189; git fetch origin develop sandbox-runner/pid-00054-images | PR #181 open, head 6585a438; PR #189 merged; đã lấy cập nhật trước khi kiểm |
+| `git merge-base --is-ancestor origin/develop HEAD` | Exit 0: nhánh PR chứa develop de4c87f7 |
+| `git diff b74bd245 HEAD -- apps/sandbox-runner libs/ts/platform libs/ts/contracts libs/ts/testing` | Rỗng; không thay mã trong phạm vi này |
+| `pnpm.cmd install --frozen-lockfile` trong worktree | Exit 0, lockfile khớp; không sửa manifest/lockfile |
+| `wsl -d Ubuntu -- bash /mnt/d/sires/.sires/worktrees/pid-00054/apps/sandbox-runner/sandbox/mermaid/test.sh --runtime runc` | Exit 0, 8 PASS, 0 failing cases |
+| `wsl -d Ubuntu -- bash /mnt/d/sires/.sires/worktrees/pid-00054/apps/sandbox-runner/sandbox/mermaid/test.sh --runtime runsc` | Exit 0, 8 PASS, 0 failing cases; probe Chromium 156.0.8078.79 báo Namespace và Seccomp-BPF như H10 |
+| `pnpm.cmd nx run-many -t lint typecheck test build --projects=@sires/sandbox-runner --skip-nx-cache --outputStyle=static` | Exit 0; cả bốn target và bốn task phụ thuộc đạt, không dùng cache. Vitest 4.1.12: 1 test file, 1 test passed. NX_DAEMON=false và NX_ISOLATE_PLUGINS=false |
+| `node agent/skills/dev/spec-execution-skill/scripts/check-pid.mjs PID-00054 --result` | KẾT QUẢ ĐỦ, 0 cảnh báo |
+| `node scripts/docs/add-license.mjs --check` trong worktree | 0 file thiếu thông báo giấy phép |
+| `node scripts/docs/update-index.mjs --check` trong worktree | Chỉ mục và taskboard khớp |
+| `node scripts/development/check-tracks.mjs --base origin/develop` | tracks touched: repo, sandbox-runner |
+| GitHub check-runs đúng head 6585a438, đọc khi hoàn tất QC | build, typescript, docs và tracks đều completed/success. Head PR #181 vẫn là 6585a438; đây là kết quả CI, tách biệt các lệnh tự chạy cục bộ |
+
+Log đầy đủ lưu cục bộ: `.sires/qc2-pid54-mermaid-runc.log`, `.sires/qc2-pid54-mermaid-runsc.log`, `.sires/qc2-pid54-nx.log` ở checkout chính. Đây là log QC, không ghi đè evidence hoặc Self-QC của Dev. Không chạy lại nx affected toàn monorepo vì source và thư viện liên quan không đổi; không coi kết quả các project khác là đã tự chạy trong lượt này.
+
+### Lệch với Self-QC
+
+Self-QC trước đây ghi phải chờ PR #189 merge để đối chiếu H10. Điều kiện đó nay đã hoàn tất và QC đã xác nhận trực tiếp trên head #181 có develop mới. Kết quả hồi quy Mermaid và Nx khớp kết luận Dev; không phát hiện lệch mới. Giữ lịch sử G6 ở Lần 1; trạng thái mới nhất của G6 là đã đóng theo bảng trên.
+
+### Việc còn lại và đề xuất cho PO
+
+Không còn việc khắc phục bắt buộc trong phạm vi PID-00054 được tìm thấy ở Lần 2. PO có thể xem xét merge/nghiệm thu ticket theo H10 và phạm vi image đã chốt. Công việc controller/pool, node pool và CI/registry của PID khác không chuyển thành điều kiện mới cho ticket này. QC chỉ cập nhật qc-report.md, không sửa code/docs/hồ sơ Dev và không tự merge, commit/push hoặc đăng comment PR.
