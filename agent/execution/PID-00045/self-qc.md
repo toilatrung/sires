@@ -3,7 +3,7 @@
 **Kết luận:** Chưa đạt — phần "vào dead-letter" của EC04, EC06 chờ sửa `EventConsumer` của platform (G1). Mọi AC đạt ở mức cục bộ.
 
 - **Ticket:** [PID-00045](../../../docs/tickets/issues/PID-00045/index.html) · **Báo cáo:** [report.md](report.md) · **Triển khai:** [implement.md](implement.md)
-- **Cập nhật:** 08/12/2026 (Lần 3, mã ở `1111ac8`; mục 1–5 là Lần 1, mã ở `194a22e`)
+- **Cập nhật:** 09/12/2026 (Lần 4, mã ở `01f4394`; mục 1–5 là Lần 1, mã ở `194a22e`)
 - **Môi trường:** Linux, Node 22.23.3 (repo ghi Node 24 ở `.nvmrc`); PostgreSQL 16 và RabbitMQ 4.4.1 thật qua Testcontainers.
 
 ## 1. Lệnh
@@ -135,6 +135,26 @@ Sửa theo QC của sires-w1 trên `60ff43d` (đạt, 4 LOW). Mã ở `1111ac8`;
 | `pnpm nx affected` | Không chạy lại |
 
 Chưa đạt, như Lần 1: EC04, EC06 phần vào dead-letter (hai `it.todo`).
+
+## Lần 4 — 09/12/2026
+
+PO QC PR #188 yêu cầu 40001, 40P01 không trừ lượt giao. Bản sửa của platform nhận ra hai mã này qua `code` và `severity`, còn audit ném `Error` chỉ có SQLSTATE trong câu thông báo.
+Merge `origin/develop` `c475651` (`8b00708`, chỉ tài liệu), mã ở `01f4394`.
+
+| Việc | Đã sửa | Test và cách thử |
+| --- | --- | --- |
+| Tranh chấp bị đếm như lỗi handler | `audit-recorded.consumer.ts`: lỗi ném ra chép `code`, `severity` của lỗi PostgreSQL; không có câu lệnh, tham số, `cause` | `nhận › lỗi ghi database giữ code … và severity…` (40001, 40P01; trigger thử ném lỗi có `summary` trong thông báo và detail): đỏ trên mã cũ. Gắn lại `cause` → ca này và `không log payload (EC09…)` đỏ; bỏ `severity` → ca này đỏ |
+
+Thử tạm với `libs/ts/platform/src/inbox` của `f5f1d3b1` (đã trả lại, không commit), quorum queue, `x-delivery-limit` 2, bốn lần ghi đầu bị 40001 hoặc 40P01:
+mã mới `deferred` 4 lần rồi `applied`, lưu 1 dòng; mã cũ `failed` 3 lần, không lưu. Trên platform của `develop` hai mã này vẫn là `failed`, giao lại.
+
+| Lệnh | Kết quả |
+| --- | --- |
+| `pnpm nx run-many -t lint typecheck build test -p @sires/audit --skip-nx-cache` | Thoát 0; 5 file, 83 đạt, 2 `todo` |
+| `node scripts/development/check-tracks.mjs --base origin/develop`, `git diff --check` | Thoát 0: `audit, docs, repo` |
+| `pnpm nx affected` | Không chạy lại |
+
+Chưa đạt, như Lần 1: EC04, EC06 phần vào dead-letter (hai `it.todo`), chờ PR #188 vào `develop`.
 
 ---
 
