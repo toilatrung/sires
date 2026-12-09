@@ -17,7 +17,7 @@ File này mô tả mã **đang thật sự chạy**, đọc từ mã sau khi là
 
 **Đọc nội bộ:** `projects/internal.controller.ts` → `projects/internal-projects.service.ts` (`:44` context bundle, `:66` danh bạ, `:88` tìm kiếm). Truy cập ngoài phạm vi token commit Audit Event `*.access_denied` rồi mới trả 404 (bundle) hay danh sách rỗng (danh bạ).
 
-**Bản sao workflow:** `workflow.created`, `workflow.status_changed.*` → `EventConsumer` (`workflow-replica/workflow-replica.module.ts:26`) → `workflowCreatedHandler` (`workflow-replica/workflow-replica.ts:40`, ghi Created), `workflowStatusHandler` (`:52`, ghi `toState`) → `replica.workflow_state` → cổng `replicaActiveWorkflows` (`:66`) cho lưu trữ, xóa và `summary.activeWorkflows`.
+**Bản sao workflow:** `workflow.created`, `workflow.status_changed.*` → `EventConsumer` (`workflow-replica/workflow-replica.module.ts:26`) → `workflowCreatedHandler` (`workflow-replica/workflow-replica.ts:47`, ghi Created), `workflowStatusHandler` (`:61`, ghi `toState`) → `replica.workflow_state` → cổng `replicaActiveWorkflows` (`:75`) cho lưu trữ, xóa và `summary.activeWorkflows`.
 
 ## 2. Hàm, thuật toán, class ảnh hưởng cao
 
@@ -29,7 +29,7 @@ File này mô tả mã **đang thật sự chạy**, đọc từ mã sau khi là
 | `idempotent` | hàm | `projects/projects.service.ts:335` | Chạy lệnh có Idempotency-Key | Bốn lệnh ghi dùng | Cùng khóa cho project khác là 422 | `projects.spec.ts › Idempotency-Key của lưu trữ và xóa` |
 | `restoreProject` | hàm | `projects/project-rules.ts:69` | Khôi phục khi now < purgeAfter | Dữ liệu sau hạn bị purge | Về `statusBeforeDeletion` | `project-rules.spec.ts`, `projects.spec.ts › khôi phục quá hạn và trong hạn` |
 | `mayReadProject` | hàm | `projects/internal-projects.service.ts:119` | Quyết định token nào đọc được bundle | Cách ly context giữa project | Agent Run chỉ đọc project của mình, có `research_context` | `internal.spec.ts › bundle chỉ của project trong token` |
-| `workflowCreatedHandler`, `workflowStatusHandler` | consumer | `workflow-replica/workflow-replica.ts:40`, `:52` | Ghi trạng thái workflow | Điểm nối với orchestration; sai thì chặn nhầm hay bỏ lọt | Bỏ bản có version không lớn hơn | `workflow-replica.spec.ts › sự kiện trùng và cũ`, `› workflow.created đến muộn` |
+| `workflowCreatedHandler`, `workflowStatusHandler` | consumer | `workflow-replica/workflow-replica.ts:47`, `:61` | Ghi trạng thái workflow | Điểm nối với orchestration; sai thì chặn nhầm hay bỏ lọt | Bỏ bản có version không lớn hơn | `workflow-replica.spec.ts › sự kiện trùng và cũ`, `› workflow.created đến muộn` |
 | `0003_workflow_replica.sql` | migration | `apps/workspace/migrations/` | Bảng bản sao, index, RLS, quyền | Đổi schema | Khớp DDL tham chiếu theo `pg_dump` | `db/migration.spec.ts` |
 
 ## 3. Quyết định kỹ thuật trong phạm vi
@@ -44,7 +44,7 @@ File này mô tả mã **đang thật sự chạy**, đọc từ mã sau khi là
 - Tên Audit Event: `research_project.created|updated|archived|unarchived|deleted|restored|access_denied`, `research_context_version.created`, `project_directory.access_denied`. Xóa và khôi phục ghi `deleted` ở `toState`, `fromState` vì cột `status` không đổi.
 - Bundle: token do `agent-core` tự ký (không phải Agent Run) bị từ chối; token của `planning` có `projectId` thì phải là project được đọc. Project đã xóa của chính tài khoản trả 404, không ghi Audit Event từ chối.
 - Tên index `workflow_state_active_idx` do Dev đặt (DBQ-17 không nêu tên). Migration viết RLS và quyền riêng cho bảng mới, không gọi lại `grant_standard` vì hàm đó cấp lại UPDATE trên bảng bất biến.
-- Nghe thêm `workflow.created` (PO chốt 09/12/2026, QC PR #187): ghi `Created` theo `aggregate.version`; thiếu `projectId` thì bỏ qua như EC24, Workflow đó chỉ được biết từ `workflow.status_changed` đầu tiên. Hợp đồng chưa có `workspace` trong `x-consumers` của sự kiện này; PO cập nhật sau.
+- Nghe thêm `workflow.created` (PO chốt 09/12/2026, QC PR #187): ghi `Created` theo `aggregate.version`; thiếu `projectId` thì ghi với `project_id` = UUID nil (`UNKNOWN_PROJECT_ID`) và cổng đếm cả Workflow đó cho mọi project của tài khoản, tới khi `workflow.status_changed` đầu tiên ghi project thật (chặn thừa thay cho bỏ lọt; không đổi DDL). Hợp đồng chưa có `workspace` trong `x-consumers` của sự kiện này; PO cập nhật sau.
 - Sự kiện `workflow.status_changed` thiếu `toState`, hoặc `toState` không phải trạng thái Workflow của hợp đồng (PRD 18.2), xử lý như thiếu `projectId` (EC24): log định danh, bỏ qua, xác nhận; bản sao giữ trạng thái cũ.
 
 ---

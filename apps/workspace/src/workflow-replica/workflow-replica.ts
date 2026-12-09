@@ -9,7 +9,7 @@
 import { Logger } from '@nestjs/common';
 import type { PublicApi, WorkflowStatusChangedMessage } from '@sires/contracts';
 import { applyReplica, type EventEnvelope, type EventHandler, type TenantTransaction } from '@sires/platform';
-import { and, count, eq, inArray } from 'drizzle-orm';
+import { and, count, inArray } from 'drizzle-orm';
 import { workflowState } from '../db/schema';
 import { ACTIVE_WORKFLOW_STATUSES, type ActiveWorkflows } from '../projects/active-workflows';
 
@@ -24,6 +24,13 @@ const WORKFLOW_STATUSES: Record<WorkflowStatus, true> = {
 
 const isWorkflowStatus = (value: unknown): value is WorkflowStatus => typeof value === 'string' && Object.hasOwn(WORKFLOW_STATUSES, value);
 
+/**
+ * project_id của workflow mà workflow.created thiếu projectId: chưa biết project nên chặn mọi project của tài khoản tới khi
+ * workflow.status_changed (luôn có projectId, PC-08) ghi project thật (PO chốt 09/12/2026, QC PR #187). Không đổi DDL: cột
+ * vẫn NOT NULL, UUID nil không trùng id project nào.
+ */
+export const UNKNOWN_PROJECT_ID = '00000000-0000-0000-0000-000000000000';
+
 /** Ghi trạng thái của workflow; version không lớn hơn bản đang giữ thì bỏ (EC19). */
 const applyStatus = (tx: TenantTransaction, event: EventEnvelope, projectId: string, status: WorkflowStatus) =>
   applyReplica(tx, {
@@ -35,16 +42,18 @@ const applyStatus = (tx: TenantTransaction, event: EventEnvelope, projectId: str
 
 /**
  * Workflow vừa tạo ở Created và orchestration không phát workflow.status_changed cho trạng thái đầu (QC PR #187). Đến sau
- * workflow.status_changed thì version nhỏ hơn, bị bỏ.
+ * workflow.status_changed thì version nhỏ hơn, bị bỏ. Thiếu projectId thì ghi với UNKNOWN_PROJECT_ID.
  */
 export const workflowCreatedHandler: EventHandler = {
   routingKeys: ['workflow.created'],
   async handle(event, tx) {
     if (!event.projectId) {
-      logger.warn({ event_id: event.id, workflow_id: event.aggregate.id }, 'workflow.created thiếu projectId, bỏ qua');
-      return;
+      logger.warn(
+        { event_id: event.id, workflow_id: event.aggregate.id },
+        'workflow.created thiếu projectId, chặn mọi project của tài khoản tới khi biết project',
+      );
     }
-    await applyStatus(tx, event, event.projectId, 'Created');
+    await applyStatus(tx, event, event.projectId ?? UNKNOWN_PROJECT_ID, 'Created');
   },
 };
 
@@ -62,13 +71,18 @@ export const workflowStatusHandler: EventHandler = {
   },
 };
 
-/** Cổng kiểm Workflow hoạt động đọc bản sao. */
+/** Cổng kiểm Workflow hoạt động đọc bản sao; tính cả workflow chưa biết project của tài khoản (RLS). */
 export const replicaActiveWorkflows: ActiveWorkflows = {
   async count(tx: TenantTransaction, projectId: string): Promise<number> {
     const [row] = await tx
       .select({ active: count() })
       .from(workflowState)
-      .where(and(eq(workflowState.projectId, projectId), inArray(workflowState.status, [...ACTIVE_WORKFLOW_STATUSES])));
+      .where(
+        and(
+          inArray(workflowState.projectId, [projectId, UNKNOWN_PROJECT_ID]),
+          inArray(workflowState.status, [...ACTIVE_WORKFLOW_STATUSES]),
+        ),
+      );
     return row?.active ?? 0;
   },
 };

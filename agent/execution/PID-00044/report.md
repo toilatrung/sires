@@ -79,17 +79,18 @@ Sửa theo QC độc lập của PO ở PR #187 (08/12/2026; 1 HIGH). Mã sửa 
 
 **PO chốt 09/12/2026:** workspace bổ sung cơ chế nghe `workflow.created`. Dev cập nhật mã và ghi vào execution. PO chốt, cập nhật tài liệu và hợp đồng sau, rồi QC lại.
 
-Cơ chế nghe như mã hiện có:
+Cơ chế nghe (mã ở commit này):
 
 - Queue `workspace.events` (consumer duy nhất của workspace) bind thêm routing key `workflow.created` cạnh `workflow.status_changed.*`.
-- `workflowCreatedHandler` (`apps/workspace/src/workflow-replica/workflow-replica.ts:40`) ghi `replica.workflow_state` với trạng thái `Created`, `source_version` = `aggregate.version`. Inbox bỏ message trùng theo id. Bản có version không lớn hơn bản đang giữ bị bỏ, nên sự kiện tạo đến sau `workflow.status_changed` không ghi đè.
-- Envelope thiếu `projectId`: bỏ qua, log cảnh báo chỉ có `event_id`, `workflow_id`, xác nhận message, như EC24. Workflow đó chưa chặn lưu trữ, xóa tới khi có `workflow.status_changed` đầu tiên, vốn bắt buộc có `projectId`. Hết khoảng hở khi hợp đồng bắt buộc `projectId` ở `workflow.created`.
-- Không đổi bảng, migration hay DDL.
+- `workflowCreatedHandler` (`apps/workspace/src/workflow-replica/workflow-replica.ts:47`) ghi `replica.workflow_state` với trạng thái `Created`, `source_version` = `aggregate.version`. Inbox bỏ message trùng theo id. Bản có version không lớn hơn bản đang giữ bị bỏ, nên sự kiện tạo đến sau `workflow.status_changed` không ghi đè.
+- Envelope thiếu `projectId`: vẫn ghi `Created`, với `project_id` = UUID nil (`UNKNOWN_PROJECT_ID`, `:32`), log cảnh báo chỉ có `event_id`, `workflow_id`. Cổng `replicaActiveWorkflows` (`:75`) đếm Workflow hoạt động của project cộng Workflow chưa biết project của cùng tài khoản (RLS), nên **mọi project của tài khoản bị chặn** lưu trữ, xóa và `summary.activeWorkflows` tính cả Workflow đó. `workflow.status_changed` đầu tiên (bắt buộc có `projectId`, PC-08) ghi project thật: từ đó chỉ project của Workflow bị chặn; Workflow kết thúc thì thôi chặn. Tài khoản khác không bị ảnh hưởng.
+- Đánh đổi: chặn thừa project khác của tài khoản trong khoảng từ `workflow.created` tới `workflow.status_changed` đầu tiên; Workflow thiếu `projectId` mà kẹt ở `Created` thì chặn cả tài khoản tới khi kết thúc. Chọn chặn thừa thay cho bỏ lọt (EC19).
+- Không đổi bảng, migration hay DDL: cột `project_id` vẫn `NOT NULL`, UUID nil không trùng id project nào. Nếu PO muốn cột cho phép `NULL` thì cần sửa DDL tham chiếu trước, Dev viết migration theo.
 
 **Cần PO** (cập nhật tài liệu theo quyết định trên):
 
-1. Hợp đồng `docs/api-design/events/asyncapi.yaml`, `workflow.created`: thêm `workspace` vào `x-consumers`; thêm `required: [projectId]` ở envelope như `workflow.status_changed`, vì sự kiện tạo thiếu `projectId` bị bỏ qua và Workflow đó chưa chặn. Dev không sửa hợp đồng (OQ-103).
-2. Hồ sơ S07, EC19, EC24, database 4.3 và chú thích ở `docs/database/ddl/workspace.sql` mới nêu `workflow.status_changed`; cần thêm `workflow.created`.
+1. Hợp đồng `docs/api-design/events/asyncapi.yaml`, `workflow.created`: thêm `workspace` vào `x-consumers`; thêm `required: [projectId]` ở envelope như `workflow.status_changed`; khi đó trường hợp chặn cả tài khoản ở trên không còn xảy ra. Dev không sửa hợp đồng (OQ-103).
+2. Hồ sơ S07, EC19, EC24, database 4.3 và chú thích ở `docs/database/ddl/workspace.sql` mới nêu `workflow.status_changed`; cần thêm `workflow.created` và cách chặn khi thiếu `projectId` ở trên.
 3. Hồ sơ EC01 (`428`), EC11 (`401`) đồng bộ theo mã như PO đã nêu.
 4. Khi triển khai: Secret của Deployment phải có `DATABASE_APP_URL`, `DATABASE_SYSTEM_URL`, `RABBITMQ_URL`, `SERVICE_AUTH_PUBLIC_KEYS` (nên có `LOG_ACCOUNT_HASH_KEY`); Secret của Job migration có `DATABASE_MIGRATOR_URL`. Phải truyền `secretName` và `migration.secretName`: mặc định của chart là rỗng.
 

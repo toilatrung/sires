@@ -12,6 +12,7 @@ import { startRabbitMq, type StartedRabbitMq } from '@sires/testing';
 import { type ChannelModel, type ConfirmChannel, connect } from 'amqplib';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { type ProjectsApp, startProjectsApp } from '../projects/projects.testkit';
+import { UNKNOWN_PROJECT_ID } from './workflow-replica';
 import { WorkflowReplicaModule } from './workflow-replica.module';
 
 const EXCHANGE = 'sires.events';
@@ -209,6 +210,49 @@ describe('bản sao trạng thái workflow (PID-00044 S07)', () => {
     expect((await project.archive()).status).toBe(200);
   });
 
+  it('workflow.created thiếu projectId: chặn mọi project của tài khoản tới khi biết project (PO chốt 09/12/2026)', async () => {
+    const project = await setup();
+    const sibling = { accountId: project.accountId, id: (await t.createProject(project.accountId)).id };
+    const stranger = await setup();
+    const workflowId = randomUUID();
+    const warn = vi.spyOn(Logger.prototype, 'warn');
+    try {
+      const eventId = await publishCreated({ accountId: project.accountId, workflowId, version: 1 });
+      await handled(eventId);
+      // Log chỉ có định danh.
+      expect(warn.mock.calls).toEqual([[{ event_id: eventId, workflow_id: workflowId }, expect.stringContaining('chặn')]]);
+    } finally {
+      warn.mockRestore();
+    }
+    expect(await replica(workflowId)).toEqual([
+      { account_id: project.accountId, project_id: UNKNOWN_PROJECT_ID, status: 'Created', version: 1 },
+    ]);
+    for (const command of [project.archive, project.remove]) {
+      const response = await command();
+      expect([response.status, response.body.code]).toEqual([409, 'active_workflow_exists']);
+    }
+    expect(await project.read()).toMatchObject({ status: 'Active', rowVersion: 1, summary: { activeWorkflows: 1 } });
+    // Tài khoản khác không bị chặn (RLS).
+    expect((await stranger.archive()).status).toBe(200);
+
+    // workflow.status_changed đầu tiên ghi project thật: chỉ project đó còn bị chặn.
+    await send({ accountId: project.accountId, projectId: sibling.id, workflowId, version: 2, toState: 'Running' });
+    expect(await replica(workflowId)).toMatchObject([{ project_id: sibling.id, status: 'Running', version: 2 }]);
+    expect((await project.archive()).status).toBe(200);
+    const token = await t.researcher(project.accountId);
+    const blocked = await t.call('POST', `/projects/${sibling.id}/archive`, { token, headers: { 'idempotency-key': randomUUID() } });
+    expect([blocked.status, blocked.body.code]).toEqual([409, 'active_workflow_exists']);
+  });
+
+  it('workflow.created thiếu projectId rồi kết thúc: thôi chặn (PO chốt 09/12/2026)', async () => {
+    const project = await setup();
+    const workflowId = randomUUID();
+    await handled(await publishCreated({ accountId: project.accountId, workflowId, version: 1 }));
+    expect((await project.archive()).status).toBe(409);
+    await send({ accountId: project.accountId, projectId: randomUUID(), workflowId, version: 2, toState: 'Cancelled' });
+    expect((await project.archive()).status).toBe(200);
+  });
+
   it('thiếu projectId (EC24)', async () => {
     const warn = vi.spyOn(Logger.prototype, 'warn');
     try {
@@ -222,12 +266,6 @@ describe('bản sao trạng thái workflow (PID-00044 S07)', () => {
         expect(await replica(workflowId)).toEqual([]);
         expect(warn).toHaveBeenCalledWith(expect.objectContaining({ event_id: eventId }), expect.stringContaining('bỏ qua'));
       }
-      const workflowId = randomUUID();
-      warn.mockClear();
-      const eventId = await publishCreated({ accountId, workflowId, version: 1 });
-      await handled(eventId);
-      expect(await replica(workflowId)).toEqual([]);
-      expect(warn.mock.calls).toEqual([[{ event_id: eventId, workflow_id: workflowId }, expect.stringContaining('bỏ qua')]]);
     } finally {
       warn.mockRestore();
     }

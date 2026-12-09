@@ -150,6 +150,20 @@ Người chạy: Dev T1xNTH. Kiểm phần sửa theo QC của PO ở PR #187 (P
 
 Chưa kiểm: Secret thật, cluster, staging (DEC-70), sự kiện do orchestration thật phát (PID-00046 chưa có mã). Không chạy lại `nx affected` trên máy; CI của PR chạy.
 
+## Lần 4 — 09/12/2026
+
+PO chốt bổ sung cơ chế nghe `workflow.created` (QC PR #187: "Sự kiện tạo thiếu projectId bị bỏ qua, Workflow đó chưa chặn được").
+
+| Nguồn | Mức | Phát hiện | Xử lý |
+| --- | --- | --- | --- |
+| PO | — | `workflow.created` thiếu `projectId` bị bỏ qua, Workflow đó chưa chặn lưu trữ, xóa | Ghi `Created` với `project_id` = UUID nil; cổng đếm cả Workflow chưa biết project của tài khoản; `workflow.status_changed` đầu tiên ghi project thật. Không đổi DDL |
+
+Lệnh và kết quả:
+
+- `npx tsc --noEmit -p tsconfig.json` (apps/workspace): thoát 0.
+- `npx vitest run src/workflow-replica`: 15/15 đạt, có hai ca mới `› workflow.created thiếu projectId: chặn mọi project của tài khoản tới khi biết project`, `› workflow.created thiếu projectId rồi kết thúc: thôi chặn`; ca `› thiếu projectId (EC24)` chỉ còn `workflow.status_changed`.
+- `npx vitest run` (apps/workspace): 12 file, 105/105 đạt.
+
 ---
 
 <!-- SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 -->

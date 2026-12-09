@@ -49,7 +49,7 @@ Ghi vào `app.outbox` trong giao dịch của lệnh; `OutboxRelay` của `@sire
 
 ## Bản sao trạng thái workflow
 
-Workspace không gọi orchestration. Consumer ở `src/workflow-replica/` (queue `workspace.events`, bind `workflow.created` và `workflow.status_changed.*`, vai trò `_system`) giữ trạng thái mới nhất của từng workflow trong `replica.workflow_state`: bỏ sự kiện trùng theo id (inbox) và bản có `aggregate.version` không lớn hơn `source_version`; sự kiện thiếu `projectId` bị bỏ qua kèm log cảnh báo. Còn workflow ở `Created`, `Running`, `Waiting for User`, `Paused` hoặc `Interrupted` thì lưu trữ và xóa project trả `409 active_workflow_exists`; `summary.activeWorkflows` dùng cùng truy vấn. Bản sao bắt đầu rỗng và trễ theo sự kiện. Service chỉ có một consumer: PID sau thêm handler vào module này.
+Workspace không gọi orchestration. Consumer ở `src/workflow-replica/` (queue `workspace.events`, bind `workflow.created` và `workflow.status_changed.*`, vai trò `_system`) giữ trạng thái mới nhất của từng workflow trong `replica.workflow_state`: bỏ sự kiện trùng theo id (inbox) và bản có `aggregate.version` không lớn hơn `source_version`; `workflow.status_changed` thiếu `projectId` bị bỏ qua kèm log cảnh báo; `workflow.created` thiếu `projectId` vẫn được ghi với project chưa biết (UUID nil) và chặn mọi project của tài khoản tới khi `workflow.status_changed` đầu tiên cho biết project. Còn workflow ở `Created`, `Running`, `Waiting for User`, `Paused` hoặc `Interrupted` thì lưu trữ và xóa project trả `409 active_workflow_exists`; `summary.activeWorkflows` dùng cùng truy vấn. Bản sao bắt đầu rỗng và trễ theo sự kiện. Service chỉ có một consumer: PID sau thêm handler vào module này.
 
 ## State machine
 
