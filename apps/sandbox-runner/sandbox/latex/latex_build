@@ -1,0 +1,33 @@
+#!/bin/sh
+# SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+# Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+# SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+set -eu
+printf 'imageVersion=%s\n' "$(cat /opt/sires/image-version)"
+
+if [ "$#" -ne 2 ]; then
+    echo 'Usage: latex_build COMPILER MAIN_FILE' >&2
+    exit 2
+fi
+case "$1" in
+    pdflatex) engine=-pdf ;;
+    xelatex) engine=-xelatex ;;
+    *) printf 'Unsupported compiler: %s\n' "$1" >&2; exit 2 ;;
+esac
+
+cd /work
+case "$2" in
+    /*|../*|*/../*|*/..)
+        echo 'MAIN_FILE must be a relative .tex path inside /work' >&2
+        exit 2 ;;
+    *.tex) ;;
+    *) echo 'MAIN_FILE must be a relative .tex path inside /work' >&2; exit 2 ;;
+esac
+main_file=$(realpath -e -- "./$2")
+case "$main_file" in
+    /work/*) test -f "$main_file" ;;
+    *) echo 'MAIN_FILE must be inside /work' >&2; exit 2 ;;
+esac
+mkdir -p "$TMPDIR"
+exec latexmk -norc "$engine" -no-shell-escape -interaction=nonstopmode \
+    -halt-on-error -file-line-error "./$2"
