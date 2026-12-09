@@ -386,6 +386,27 @@ Sáu đột biến của `isInfrastructureOutage` (mỗi bước: luôn là hạ
 
 Còn lại: L6-G1 (chờ T1xNTH), L6-G3, L7-G1, L7-G2 giữ nguyên; L7-G1, L7-G2 làm ở việc riêng.
 
+## Lần 9 — 09/12/2026
+
+QC độc lập của PO trên PR #188 (`7812ed9`): 1 HIGH, `40001`, `40P01` trừ lượt giao nên sự kiện hợp lệ vào dead-letter. Sửa ở `bf836a11`; phiên w1 QC bản đó: chưa đạt, 1 HIGH (G1); sửa tiếp ở `05d10d0a`. `isInfrastructureOutage` đổi tên thành `isTransient`.
+
+| Phát hiện | Mức | Xử lý | Test ở `inbox.spec.ts` |
+| --- | --- | --- | --- |
+| PO | HIGH | `40001`, `40P01` là tạm thời ở mọi bước, tìm cả trong chuỗi `cause` | `40001, 40P01 ở handler hay lúc COMMIT…`: quorum, giới hạn 2, lỗi 3 lần, gồm handler bọc lỗi → `deferred` ×3 rồi `applied`, một note. `deadlock thật giữa hai message…`: giới hạn 0. Cả hai đỏ trước khi sửa |
+| w1 G1 | HIGH | `40001` có ngữ cảnh `app.tg_row_version()` là lỗi của handler. Trên `bf836a11` nó được hoãn mãi và làm đứng queue | `40001 của app.tg_row_version là lỗi handler…`: 10 message lỗi vào dead-letter, message tốt được áp. Đỏ trên `bf836a11` |
+| w1 G2 | MEDIUM | Handler của audit (nhánh PID-00045) bỏ mã lỗi: đã chép `code`, `severity` ở `01f4394a` của nhánh đó | — |
+| w1 G3 | LOW | `AggregateError`, hoặc nuốt `40001` rồi chạy câu tiếp, vẫn bị đếm: ghi ở README | — |
+| w1 G4 | LOW | Khoảng chờ không về 500 ms khi consumer khác áp message đã hoãn: lần sau có thể chờ tới 10 s. Có từ Lần 7, không sửa | — |
+
+Tranh chấp kéo dài trên số message bằng `prefetch` giữ các message khác lại tới khi hết tranh chấp (w1 đo). Ca SERIALIZABLE thật của w1: 30 message, 30 được áp, 0 vào dead-letter.
+
+| Lệnh | Kết quả |
+| --- | --- |
+| `pnpm nx run-many -t lint typecheck build test -p @sires/platform @sires/sample-service --skip-nx-cache` | Thoát 0; platform 24 file, 197/197; sample-service 15/15 |
+| `vitest run src/inbox/inbox.spec.ts src/inbox/transient.spec.ts`, lặp 3 lần | 31/31 mỗi lần |
+
+Không chạy lại `nx affected` trên máy; CI của PR chạy.
+
 ---
 
 <!-- SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 -->

@@ -4,7 +4,7 @@
 
 - **Ticket:** [PID-00002](../../../docs/tickets/issues/PID-00002/index.html) · **Luồng:** `platform` · **Giai đoạn:** PH-01
 - **Nhánh:** `platform/ts-outbox-inbox` (đã commit, đã push) · **PR:** [#36](https://github.com/toilatrung/sires/pull/36) · đã merge, sửa thêm ở [#70](https://github.com/toilatrung/sires/pull/70)); sửa sau rà 24/11: [#86](https://github.com/toilatrung/sires/pull/86); sửa theo PC-05 P25, P36: [#117](https://github.com/toilatrung/sires/pull/117)
-- **Cập nhật:** 08/12/2026 (Lần 8, chưa có PR); 25/11/2026 (dòng PR sau merge; kết quả rà 24/11/2026 ở `self-qc.md` Lần 4, PC-04 A7; PR #117 theo PC-05 P25, P36, `self-qc.md` Lần 5)
+- **Cập nhật:** 09/12/2026 (Lần 9, PR [#188](https://github.com/toilatrung/sires/pull/188)); 25/11/2026 (dòng PR sau merge; kết quả rà 24/11/2026 ở `self-qc.md` Lần 4, PC-04 A7; PR #117 theo PC-05 P25, P36, `self-qc.md` Lần 5)
 - **Triển khai:** [implement.md](implement.md) · **Self-QC:** [self-qc.md](self-qc.md)
 
 Lần chạy sau cập nhật trạng thái ở trên và thêm mục `Lần N — dd/mm/yyyy` ở cuối file, không ghi đè.
@@ -142,6 +142,15 @@ Sửa G4 (LOW) của `qc-report.md` Lần 2: `EventConsumer.process` bắt lỗi
 - **Đã sửa** 2 MEDIUM, 3 LOW của QC sires-w1 (`a76cd00`): consumer xếp lỗi theo chỗ lỗi thay cho danh sách mã. Chi tiết: [self-qc.md](self-qc.md) Lần 8.
 - **Bỏ lưu ý về PID-00045 ở Lần 7:** handler không cần giữ `code` hay `cause` của lỗi database nữa.
 - **Đề xuất cho PID-00057:** như Lần 7; lỗi mạng của lời gọi HTTP trong handler cũng bị đếm vào giới hạn.
+
+## Lần 9 — 09/12/2026
+
+Sửa theo QC độc lập của PO ở PR [#188](https://github.com/toilatrung/sires/pull/188) (08/12/2026; 1 HIGH). Mã ở `bf836a11`, `05d10d0a`. Chi tiết: [self-qc.md](self-qc.md) Lần 9.
+
+- **Đã sửa:** `40001`, `40P01` ở handler hay lúc COMMIT đi qua khoảng chờ và không bị đếm vào `x-delivery-limit`. Lỗi vĩnh viễn của handler và lỗi ràng buộc vẫn vào dead-letter, gồm `40001` do trigger `app.tg_row_version` ném khi handler ghi sai `row_version`.
+- **Thay các câu ở Lần 7, Lần 8** nói `40001`, `40P01` bị đếm, và câu ở Lần 8 nói handler không cần giữ mã lỗi: handler ném lỗi riêng phải giữ `cause`, hoặc chép `code`, `severity`, `where`. PID-00045 đã chép `code`, `severity` (`01f4394a`, chưa có PR).
+- **Đề xuất cho PO (không chặn):** đổi `ERRCODE` của `app.tg_row_version` sang mã khác `serialization_failure`, để không phải phân biệt bằng ngữ cảnh lỗi. Đụng DDL và migration của mọi service nên không làm ở đây.
+- **PID-00057:** queue classic vẫn giao lại vô hạn. Cần xác nhận tuyến dead-letter thực tế trước khi bật giới hạn giao cho quorum queue (PO nêu ở PR #188); mục 1 và 3 của Lần 6 giữ nguyên.
 
 ---
 
