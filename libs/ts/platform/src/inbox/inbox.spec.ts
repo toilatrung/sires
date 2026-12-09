@@ -17,7 +17,7 @@ import { recordQueue, settle, startMessagingStack, type MessagingTestStack } fro
 import { buildEnvelope, writeEvent } from '../outbox/outbox';
 import { OutboxRelay } from '../outbox/relay';
 import { startTelemetry } from '../telemetry/telemetry';
-import { withAccountTransaction } from '../tenancy/transaction';
+import { withAccountTransaction, type TenantTransaction } from '../tenancy/transaction';
 import { uuidv7 } from '../tenancy/uuid';
 import { EventConsumer, type ConsumeOutcome, type EventHandler } from './consumer';
 import { applyReplica, type ReplicaOutcome } from './replica';
@@ -588,6 +588,91 @@ describe('consumer có inbox và helper replica trên PostgreSQL và RabbitMQ th
     } finally {
       await consumer.stop();
       await database.close();
+      await dead.close();
+    }
+  });
+
+  it('40001, 40P01 ở handler hay lúc COMMIT: chờ rồi giao lại, không bị đếm, áp đúng một lần (QC PR #188)', async () => {
+    await stack.database.admin(`
+      CREATE TABLE app.conflict_check (id uuid PRIMARY KEY);
+      GRANT INSERT ON app.conflict_check TO sires_test_system;
+      CREATE FUNCTION app.refuse_commit() RETURNS trigger LANGUAGE plpgsql AS
+        $$ BEGIN RAISE EXCEPTION 'could not serialize access' USING ERRCODE = '40001'; END $$;
+      CREATE CONSTRAINT TRIGGER refuse_commit AFTER INSERT ON app.conflict_check
+        DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION app.refuse_commit();`);
+    const dead = await recordQueue(stack.rabbit.amqpUrl, { queue: 'conflict.dead' });
+    const raise = (code: string) => sql.raw(`DO $$ BEGIN RAISE EXCEPTION 'conflict' USING ERRCODE = '${code}'; END $$`);
+    const fail: Record<string, (tx: TenantTransaction) => Promise<unknown>> = {
+      '40001': (tx) => tx.execute(raise('40001')),
+      '40P01': (tx) => tx.execute(raise('40P01')),
+      // A handler that wraps the error of Drizzle.
+      wrapped: (tx) => tx.execute(raise('40001')).catch((cause: unknown) => { throw new Error('không lưu được', { cause }); }),
+      commit: (tx) => tx.execute(sql`INSERT INTO app.conflict_check (id) VALUES (${uuidv7()})`),
+    };
+    const kinds = new Map<string, string>();
+    const attempts = new Map<string, number>();
+    const handler: EventHandler = {
+      routingKeys: ['project.lifecycle_changed.*'],
+      handle: async (event, tx) => {
+        const attempt = (attempts.get(event.id) ?? 0) + 1;
+        attempts.set(event.id, attempt);
+        await tx.execute(sql`INSERT INTO app.note (id, account_id, body) VALUES (${uuidv7()}, ${event.accountId}, ${event.id})`);
+        // Three failures: one more than the limit of 2 allows.
+        if (attempt <= 3) await fail[kinds.get(event.id) as string](tx);
+      },
+    };
+    const results = new Map<string | undefined, ConsumeOutcome[]>();
+    const consumer = await startConsumer('conflict', {
+      handlers: [handler],
+      queueArguments: quorum('conflict.dead', 2),
+      onOutcome: (outcome, id) => results.set(id, [...(results.get(id) ?? []), outcome]),
+    });
+    try {
+      for (const kind of Object.keys(fail)) {
+        const event = projectEvent();
+        kinds.set(event.id, kind);
+        publishEvent(event);
+      }
+      const applied = () => [...results.values()].filter((outcomes) => outcomes.includes('applied')).length;
+      await waitUntil(() => applied() + dead.messages.length >= kinds.size, 'every event applied or dead', 20_000);
+      for (const [id, kind] of kinds) {
+        expect(results.get(id), kind).toEqual(['deferred', 'deferred', 'deferred', 'applied']);
+        expect(await notesFor(id), kind).toBe(1);
+      }
+      expect(dead.messages).toHaveLength(0);
+    } finally {
+      await consumer.stop();
+      await dead.close();
+    }
+  });
+
+  it('deadlock thật giữa hai message: message bị hủy được giao lại, cả hai áp đúng một lần (QC PR #188)', async () => {
+    const dead = await recordQueue(stack.rabbit.amqpUrl, { queue: 'deadlock.dead' });
+    const events = [projectEvent(), projectEvent()];
+    let holding = 0;
+    const handler: EventHandler = {
+      routingKeys: ['project.lifecycle_changed.*'],
+      handle: async (event, tx) => {
+        const first = event.id === events[0].id ? 1 : 2;
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(188, ${first}::int)`);
+        holding += 1;
+        // Both hold their first lock before either asks for the other.
+        await waitUntil(() => holding >= 2, 'both locks held');
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(188, ${3 - first}::int)`);
+        await tx.execute(sql`INSERT INTO app.note (id, account_id, body) VALUES (${uuidv7()}, ${event.accountId}, ${event.id})`);
+      },
+    };
+    const results: ConsumeOutcome[] = [];
+    // A limit of 0: the first counted return goes to the dead-letter.
+    const consumer = await startConsumer('deadlock', { handlers: [handler], prefetch: 2, queueArguments: quorum('deadlock.dead', 0), onOutcome: (outcome) => results.push(outcome) });
+    try {
+      events.forEach((event) => publishEvent(event));
+      await waitUntil(() => results.filter((outcome) => outcome === 'applied').length + dead.messages.length >= 2, 'both events applied or dead');
+      expect([...results].sort()).toEqual(['applied', 'applied', 'deferred']);
+      for (const event of events) expect(await notesFor(event.id)).toBe(1);
+      expect(dead.messages).toHaveLength(0);
+    } finally {
+      await consumer.stop();
       await dead.close();
     }
   });

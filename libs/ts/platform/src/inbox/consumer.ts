@@ -19,16 +19,16 @@ import { createLogger } from '../logging/logger';
 import { eventEnvelopeSchema, topicMatches, type EventEnvelope } from '../outbox/envelope';
 import { EVENTS_EXCHANGE } from '../outbox/outbox';
 import type { TenantDatabase, TenantTransaction } from '../tenancy/transaction';
-import { isInfrastructureOutage, OutageWait, type InboxStep } from './transient';
+import { isTransient, OutageWait, type InboxStep } from './transient';
 
 // Shared event consumer with an idempotent inbox (PID-00002 S02, database 9.3, H1): one queue `<service>.events`
 // bound to the routing keys of the registered handlers; each message runs in one `_system` transaction that first
 // inserts (consumer, event_id) into app.inbox — already there means a duplicate and the handlers do not run — then
 // runs the handlers; ack after commit, after rollback the message goes back to the queue (EC07), in one of two ways.
 // An error of the handler or of the message: reject, at once. A quorum queue counts it towards `x-delivery-limit`, so a message that
-// always fails ends in the dead-letter. An outage of the infrastructure (./transient): wait, then nack, which is not
-// counted (both measured on RabbitMQ 4.4.1), so good messages outlive the outage. Losing the AMQP connection with the
-// message unacked is also counted, by the broker. A message that is not an
+// always fails ends in the dead-letter. An outage of the infrastructure or a conflict between transactions (40001,
+// 40P01; ./transient): wait, then nack, which is not counted (both measured on RabbitMQ 4.4.1), so good messages outlive
+// it. Losing the AMQP connection with the message unacked is also counted, by the broker. A message that is not an
 // EventEnvelope is nacked without requeue, to the dead-letter of the queue (EC08). The inbox does not compare versions:
 // replica tables do, through applyReplica (H1).
 //
@@ -45,7 +45,11 @@ import { isInfrastructureOutage, OutageWait, type InboxStep } from './transient'
 export interface EventHandler {
   /** Routing-key patterns bound on `sires.events` (`task.activated`, `workflow.status_changed.*`, `reference.#`). */
   routingKeys: readonly string[];
-  /** Applies the event in the inbox transaction; throw to roll back and get the message again, up to the limit of the queue. */
+  /**
+   * Applies the event in the inbox transaction; throw to roll back and get the message again, up to the limit of the
+   * queue. An error thrown in place of one of PostgreSQL keeps it as `cause`, or copies its `code` and `severity` when
+   * the query and its parameters must not reach the log: without them a conflict (40001, 40P01) is counted.
+   */
   handle(event: EventEnvelope, tx: TenantTransaction, delivery: EventDelivery): Promise<void>;
 }
 
@@ -67,8 +71,8 @@ export interface EventConsumerOptions {
    *
    * A quorum queue must declare `x-dead-letter-exchange`, with a queue bound to it: when the deliveries run out
    * (`x-delivery-limit`; without it RabbitMQ 4.4.1 stopped after 21), a failing message goes there, and is lost if there
-   * is none. An outage of the database does not use up the limit; an error of the handler, redelivered without a delay,
-   * and a lost AMQP connection do, so do not set it very low. A classic queue has no limit: a message that always fails
+   * is none. An outage of the database and a conflict (40001, 40P01) do not use up the limit; an error of the
+   * handler, redelivered without a delay, and a lost AMQP connection do, so do not set it very low. A classic queue has no limit: a message that always fails
    * is redelivered forever and holds a prefetch slot.
    */
   queueArguments?: Record<string, unknown>;
@@ -87,7 +91,7 @@ export interface EventConsumerOptions {
   onOutcome?: (outcome: ConsumeOutcome, messageId: string | undefined) => void;
 }
 
-/** `failed`: error of the handler; `deferred`: outage of the infrastructure, returned after a wait, not counted. */
+/** `failed`: error of the handler; `deferred`: outage or conflict between transactions, returned after a wait, not counted. */
 export type ConsumeOutcome = 'applied' | 'duplicate' | 'unhandled' | 'rejected' | 'failed' | 'deferred';
 
 /** One connection, its channel and its consumer; replaced as a whole when any of them is lost. */
@@ -394,8 +398,8 @@ export class EventConsumer {
           return 'applied' as const;
         });
       } catch (error) {
-        if (isInfrastructureOutage(error, step)) {
-          this.logger.warn({ message_id: event.id, routing_key: routingKey, err: error }, 'consumer: hạ tầng gián đoạn, chờ rồi giao lại');
+        if (isTransient(error, step)) {
+          this.logger.warn({ message_id: event.id, routing_key: routingKey, err: error }, 'consumer: hạ tầng gián đoạn hoặc giao dịch tranh chấp, chờ rồi giao lại');
           return 'deferred';
         }
         this.logger.error({ message_id: event.id, routing_key: routingKey, err: error }, 'consumer: xử lý sự kiện lỗi, giao lại');
