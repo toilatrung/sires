@@ -44,6 +44,7 @@ File này mô tả mã **đang thật sự chạy**, đọc từ mã sau khi là
 - Tên Audit Event: `research_project.created|updated|archived|unarchived|deleted|restored|access_denied`, `research_context_version.created`, `project_directory.access_denied`. Xóa và khôi phục ghi `deleted` ở `toState`, `fromState` vì cột `status` không đổi.
 - Bundle: token do `agent-core` tự ký (không phải Agent Run) bị từ chối; token của `planning` có `projectId` thì phải là project được đọc. Project đã xóa của chính tài khoản trả 404, không ghi Audit Event từ chối.
 - Tên index `workflow_state_active_idx` do Dev đặt (DBQ-17 không nêu tên). Migration viết RLS và quyền riêng cho bảng mới, không gọi lại `grant_standard` vì hàm đó cấp lại UPDATE trên bảng bất biến.
+- Nghe thêm `workflow.created` (PO chốt 09/12/2026, QC PR #187): ghi `Created` theo `aggregate.version`; thiếu `projectId` thì bỏ qua như EC24, Workflow đó chỉ được biết từ `workflow.status_changed` đầu tiên. Hợp đồng chưa có `workspace` trong `x-consumers` của sự kiện này; PO cập nhật sau.
 - Sự kiện `workflow.status_changed` thiếu `toState`, hoặc `toState` không phải trạng thái Workflow của hợp đồng (PRD 18.2), xử lý như thiếu `projectId` (EC24): log định danh, bỏ qua, xác nhận; bản sao giữ trạng thái cũ.
 
 ---

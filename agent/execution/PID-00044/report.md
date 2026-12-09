@@ -50,7 +50,7 @@ Không có.
 - **Còn mở** (điểm 1, 2 làm tạm theo hướng của sires-lead, PO chưa xác nhận):
   1. Thiếu `If-Match` ở `updateProject` — lệch câu chữ hồ sơ, theo hợp đồng, chờ PO xác nhận. Hồ sơ (S02, EC01) ghi `400 validation_failed`; hợp đồng (`components/responses.yaml#/PreconditionRequired`, PO 11/11/2026) và `@sires/platform` là `428 precondition_required`. Mã đang trả 428; test riêng `› thiếu If-Match trả 428`.
   2. Token không phải Researcher do gateway ký ở `archiveProject`, `deleteProject` (`x-apr`) — lệch câu chữ hồ sơ, chờ PO xác nhận. Hồ sơ (S03, EC11) ghi `403 caller_not_allowed`; PID-00003 H4 (PO 11/11/2026), guard `@ApprovalEndpoint` và PID-00049 EC09 là `401 invalid_service_token`. Mã đang trả 401; test riêng `› lưu trữ và xóa với token không phải Researcher qua gateway trả 401`.
-  3. Workflow ở Created: đã sửa mã theo QC của PO (Lần 3). Còn chờ PO cập nhật hợp đồng, xem Lần 3.
+  3. Workflow ở Created: đã sửa mã theo QC của PO (Lần 3). PO chốt 09/12/2026: Dev bổ sung cơ chế nghe `workflow.created` và ghi ở execution; PO cập nhật hợp đồng, tài liệu sau rồi QC lại.
   4. Đua giữa lưu trữ, xóa và sự kiện workflow đang xử lý: `archive`, `softDelete` (`projects/projects.service.ts:184`, `:201`) đọc bản sao trong giao dịch của mình, nên không thấy trạng thái mà consumer chưa commit. Workflow vừa chuyển sang đang hoạt động đúng lúc đó thì project vẫn lưu trữ hay xóa được. Đây là hệ quả của H1 (workspace không gọi orchestration, chỉ giữ bản sao cập nhật sau); không sửa mã (QC G2).
   5. Idempotency-Key: mã dùng `runIdempotent` thay cho `IdempotencyModule` mà S02, O7 nêu, vì lưu trữ và xóa không có body nên phải băm cả `projectId`; chờ PO xác nhận (QC G3).
 - **Bước tiếp theo:** sires-lead push, mở PR; PO trả lời các điểm Còn mở.
@@ -77,7 +77,16 @@ Sửa theo QC độc lập của PO ở PR #187 (08/12/2026; 1 HIGH). Mã sửa 
 | w4 | LOW | Test luôn phát `workflow.created` version 1 | Một ca phát version 3 |
 | w4 | LOW | Báo cáo chưa theo bản sửa | Cập nhật ở lần này |
 
-**Cần PO:**
+**PO chốt 09/12/2026:** workspace bổ sung cơ chế nghe `workflow.created`. Dev cập nhật mã và ghi vào execution. PO chốt, cập nhật tài liệu và hợp đồng sau, rồi QC lại.
+
+Cơ chế nghe như mã hiện có:
+
+- Queue `workspace.events` (consumer duy nhất của workspace) bind thêm routing key `workflow.created` cạnh `workflow.status_changed.*`.
+- `workflowCreatedHandler` (`apps/workspace/src/workflow-replica/workflow-replica.ts:40`) ghi `replica.workflow_state` với trạng thái `Created`, `source_version` = `aggregate.version`. Inbox bỏ message trùng theo id. Bản có version không lớn hơn bản đang giữ bị bỏ, nên sự kiện tạo đến sau `workflow.status_changed` không ghi đè.
+- Envelope thiếu `projectId`: bỏ qua, log cảnh báo chỉ có `event_id`, `workflow_id`, xác nhận message, như EC24. Workflow đó chưa chặn lưu trữ, xóa tới khi có `workflow.status_changed` đầu tiên, vốn bắt buộc có `projectId`. Hết khoảng hở khi hợp đồng bắt buộc `projectId` ở `workflow.created`.
+- Không đổi bảng, migration hay DDL.
+
+**Cần PO** (cập nhật tài liệu theo quyết định trên):
 
 1. Hợp đồng `docs/api-design/events/asyncapi.yaml`, `workflow.created`: thêm `workspace` vào `x-consumers`; thêm `required: [projectId]` ở envelope như `workflow.status_changed`, vì sự kiện tạo thiếu `projectId` bị bỏ qua và Workflow đó chưa chặn. Dev không sửa hợp đồng (OQ-103).
 2. Hồ sơ S07, EC19, EC24, database 4.3 và chú thích ở `docs/database/ddl/workspace.sql` mới nêu `workflow.status_changed`; cần thêm `workflow.created`.
