@@ -42,6 +42,11 @@ describe('chỗ lỗi của giao dịch inbox (PID-00002 Lần 8)', () => {
         }
       }
     }
+    // The same code raised by the trigger of row_version; PostgreSQL leaves the schema out when it is in the search_path.
+    for (const name of ['app.tg_row_version()', 'tg_row_version()']) {
+      const error = Object.assign(new Error('x'), { code: '40001', severity: 'ERROR', where: `PL/pgSQL function ${name} line 6 at RAISE` });
+      expect(isTransient(error, { at: 'handler', failure: { error } }), name).toBe(false);
+    }
     // A chain of causes that loops ends.
     const loop = new Error('x');
     loop.cause = loop;

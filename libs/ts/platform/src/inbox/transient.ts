@@ -16,9 +16,10 @@ const CONFLICTS: readonly (string | undefined)[] = ['40001', '40P01'];
 
 /**
  * This trigger of docs/database/ddl/00-common.sql also raises 40001, when the handler writes a row_version other than the
- * old one + 1: an error of the handler, the same at each delivery. Only the context of the error tells them apart.
+ * old one + 1: an error of the handler, the same at each delivery. Only the context of the error tells them apart; it has
+ * no schema when `app` is in the search_path.
  */
-const ROW_VERSION_TRIGGER = 'app.tg_row_version()';
+const ROW_VERSION_TRIGGER = 'tg_row_version()';
 
 /** The steps of the inbox transaction; `failure` is what the handler threw. */
 export type InboxStep = { at: 'inbox' } | { at: 'handler'; failure?: { error: unknown } } | { at: 'commit' };

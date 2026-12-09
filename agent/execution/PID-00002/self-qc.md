@@ -394,6 +394,7 @@ QC độc lập của PO trên PR #188 (`7812ed9`): 1 HIGH, `40001`, `40P01` tr�
 | --- | --- | --- | --- |
 | PO | HIGH | `40001`, `40P01` là tạm thời ở mọi bước, tìm cả trong chuỗi `cause` | `40001, 40P01 ở handler hay lúc COMMIT…`: quorum, giới hạn 2, lỗi 3 lần, gồm handler bọc lỗi → `deferred` ×3 rồi `applied`, một note. `deadlock thật giữa hai message…`: giới hạn 0. Cả hai đỏ trước khi sửa |
 | w1 G1 | HIGH | `40001` có ngữ cảnh `app.tg_row_version()` là lỗi của handler. Trên `bf836a11` nó được hoãn mãi và làm đứng queue | `40001 của app.tg_row_version là lỗi handler…`: 10 message lỗi vào dead-letter, message tốt được áp. Đỏ trên `bf836a11` |
+| w1, QC lại `768cac50` (đạt) | LOW ×2 | So tên trigger không kèm schema, vì PostgreSQL bỏ schema khi `app` nằm trong `search_path`; README và chú thích tách riêng hậu quả của việc thiếu `where` | `transient.spec.ts`: hai dạng ngữ cảnh |
 | w1 G2 | MEDIUM | Handler của audit (nhánh PID-00045) bỏ mã lỗi: đã chép `code`, `severity` ở `01f4394a` của nhánh đó | — |
 | w1 G3 | LOW | `AggregateError`, hoặc nuốt `40001` rồi chạy câu tiếp, vẫn bị đếm: ghi ở README | — |
 | w1 G4 | LOW | Khoảng chờ không về 500 ms khi consumer khác áp message đã hoãn: lần sau có thể chờ tới 10 s. Có từ Lần 7, không sửa | — |
