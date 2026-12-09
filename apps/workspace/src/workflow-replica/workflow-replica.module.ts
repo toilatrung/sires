@@ -8,7 +8,7 @@ import { WORKSPACE_SERVICE } from '../auth/service-auth';
 import { loadMessagingConfig } from '../config/messaging.config';
 import { SYSTEM_DB } from '../db/database.module';
 import { ACTIVE_WORKFLOWS } from '../projects/active-workflows';
-import { replicaActiveWorkflows, workflowStatusHandler } from './workflow-replica';
+import { replicaActiveWorkflows, workflowCreatedHandler, workflowStatusHandler } from './workflow-replica';
 
 const EVENT_CONSUMER = Symbol('workspace.eventConsumer');
 
@@ -23,7 +23,9 @@ const EVENT_CONSUMER = Symbol('workspace.eventConsumer');
       provide: EVENT_CONSUMER,
       inject: [SYSTEM_DB],
       useFactory: (db: TenantDatabase) =>
-        new EventConsumer({ service: WORKSPACE_SERVICE, db, amqpUrl: loadMessagingConfig().amqpUrl, handlers: [workflowStatusHandler] }),
+        new EventConsumer({
+          service: WORKSPACE_SERVICE, db, amqpUrl: loadMessagingConfig().amqpUrl, handlers: [workflowCreatedHandler, workflowStatusHandler],
+        }),
     },
     { provide: ACTIVE_WORKFLOWS, useValue: replicaActiveWorkflows },
   ],

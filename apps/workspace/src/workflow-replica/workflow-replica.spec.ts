@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
 
 // Bản sao trạng thái workflow và việc chặn lưu trữ, xóa project (PID-00044 S07; H1): ứng dụng thật với consumer thật,
-// PostgreSQL và RabbitMQ thật (cần Docker). Sự kiện workflow.status_changed do test phát thay orchestration.
+// PostgreSQL và RabbitMQ thật (cần Docker). Sự kiện workflow.created và workflow.status_changed do test phát thay orchestration.
 
 import { randomUUID } from 'node:crypto';
 import { Logger } from '@nestjs/common';
@@ -59,6 +59,20 @@ describe('bản sao trạng thái workflow (PID-00044 S07)', () => {
     return id;
   };
 
+  /** Phát workflow.created như orchestration lúc tạo workflow: data không có trạng thái. */
+  const publishCreated = async ({ accountId, projectId, workflowId, version }: Omit<StatusChange, 'toState' | 'id'>) => {
+    const id = uuidv7();
+    const envelope = {
+      id, type: 'workflow.created', schemaVersion: 1, producer: 'orchestration', occurredAt: new Date().toISOString(),
+      accountId, ...(projectId ? { projectId } : {}), actor: { type: 'system', component: 'orchestration' },
+      aggregate: { type: 'workflow', id: workflowId, version },
+      data: { workflowId, workflowType: 'task_execution' },
+    };
+    channel.publish(EXCHANGE, 'workflow.created', Buffer.from(JSON.stringify(envelope)), { messageId: id, persistent: true });
+    await channel.waitForConfirms();
+    return id;
+  };
+
   /** Đợi consumer xử lý xong (inbox commit cùng giao dịch với bản sao). */
   const handled = (eventId: string) =>
     vi.waitFor(async () => expect(await t.admin('SELECT 1 FROM app.inbox WHERE event_id = $1', [eventId])).toHaveLength(1), {
@@ -95,6 +109,33 @@ describe('bản sao trạng thái workflow (PID-00044 S07)', () => {
       const response = await project.archive();
       expect([response.status, response.body.code], toState).toEqual([409, 'active_workflow_exists']);
       expect(await project.read(), toState).toMatchObject({ status: 'Active', rowVersion: 1, summary: { activeWorkflows: 1 } });
+    }
+  });
+
+  it('chỉ có workflow.created: chặn cả lưu trữ và xóa (EC19, QC PR #187)', async () => {
+    const project = await setup();
+    const workflow = { accountId: project.accountId, projectId: project.id, workflowId: randomUUID() };
+    await handled(await publishCreated({ ...workflow, version: 1 }));
+    expect(await replica(workflow.workflowId)).toEqual([
+      { account_id: project.accountId, project_id: project.id, status: 'Created', version: 1 },
+    ]);
+    for (const command of [project.archive, project.remove]) {
+      const response = await command();
+      expect([response.status, response.body.code]).toEqual([409, 'active_workflow_exists']);
+    }
+    expect(await project.read()).toMatchObject({ status: 'Active', rowVersion: 1, summary: { activeWorkflows: 1 } });
+    await send({ ...workflow, version: 2, toState: 'Cancelled' });
+    expect((await project.archive()).status).toBe(200);
+  });
+
+  it('workflow.created đến muộn: bản sao giữ trạng thái mới hơn (EC19, QC PR #187)', async () => {
+    for (const [toState, status] of [['Running', 409], ['Succeeded', 200]] as const) {
+      const project = await setup();
+      const workflow = { accountId: project.accountId, projectId: project.id, workflowId: randomUUID() };
+      await send({ ...workflow, version: 2, toState });
+      await handled(await publishCreated({ ...workflow, version: 1 }));
+      expect(await replica(workflow.workflowId), toState).toMatchObject([{ status: toState, version: 2 }]);
+      expect((await project.archive()).status, toState).toBe(status);
     }
   });
 
@@ -180,6 +221,12 @@ describe('bản sao trạng thái workflow (PID-00044 S07)', () => {
         expect(await replica(workflowId)).toEqual([]);
         expect(warn).toHaveBeenCalledWith(expect.objectContaining({ event_id: eventId }), expect.stringContaining('bỏ qua'));
       }
+      const workflowId = randomUUID();
+      warn.mockClear();
+      const eventId = await publishCreated({ accountId, workflowId, version: 1 });
+      await handled(eventId);
+      expect(await replica(workflowId)).toEqual([]);
+      expect(warn.mock.calls).toEqual([[{ event_id: eventId, workflow_id: workflowId }, expect.stringContaining('bỏ qua')]]);
     } finally {
       warn.mockRestore();
     }

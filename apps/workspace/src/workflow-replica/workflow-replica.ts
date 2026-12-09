@@ -2,13 +2,13 @@
 // Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
 // SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
 
-// Bản sao trạng thái workflow (PID-00044 S07, H1): workspace không gọi orchestration mà nghe workflow.status_changed và giữ
+// Bản sao trạng thái workflow (PID-00044 S07, H1): workspace không gọi orchestration mà nghe workflow.created, workflow.status_changed và giữ
 // trạng thái mới nhất của từng workflow. Phần ghi chạy trong giao dịch inbox (_system), phần đọc là cổng ActiveWorkflows của
 // module project (_app, RLS).
 
 import { Logger } from '@nestjs/common';
 import type { PublicApi, WorkflowStatusChangedMessage } from '@sires/contracts';
-import { applyReplica, type EventHandler, type TenantTransaction } from '@sires/platform';
+import { applyReplica, type EventEnvelope, type EventHandler, type TenantTransaction } from '@sires/platform';
 import { and, count, eq, inArray } from 'drizzle-orm';
 import { workflowState } from '../db/schema';
 import { ACTIVE_WORKFLOW_STATUSES, type ActiveWorkflows } from '../projects/active-workflows';
@@ -24,7 +24,31 @@ const WORKFLOW_STATUSES: Record<WorkflowStatus, true> = {
 
 const isWorkflowStatus = (value: unknown): value is WorkflowStatus => typeof value === 'string' && Object.hasOwn(WORKFLOW_STATUSES, value);
 
-/** Ghi trạng thái đích của workflow; version không lớn hơn bản đang giữ thì bỏ (EC19). */
+/** Ghi trạng thái của workflow; version không lớn hơn bản đang giữ thì bỏ (EC19). */
+const applyStatus = (tx: TenantTransaction, event: EventEnvelope, projectId: string, status: WorkflowStatus) =>
+  applyReplica(tx, {
+    table: 'workflow_state',
+    key: { workflow_id: event.aggregate.id },
+    values: { account_id: event.accountId, project_id: projectId, status, synced_at: new Date() },
+    version: event.aggregate.version,
+  });
+
+/**
+ * Workflow vừa tạo ở Created và orchestration không phát workflow.status_changed cho trạng thái đầu (QC PR #187). Đến sau
+ * workflow.status_changed thì version nhỏ hơn, bị bỏ.
+ */
+export const workflowCreatedHandler: EventHandler = {
+  routingKeys: ['workflow.created'],
+  async handle(event, tx) {
+    if (!event.projectId) {
+      logger.warn({ event_id: event.id, workflow_id: event.aggregate.id }, 'workflow.created thiếu projectId, bỏ qua');
+      return;
+    }
+    await applyStatus(tx, event, event.projectId, 'Created');
+  },
+};
+
+/** Ghi trạng thái đích của workflow. */
 export const workflowStatusHandler: EventHandler = {
   routingKeys: ['workflow.status_changed.*'],
   async handle(event, tx) {
@@ -34,12 +58,7 @@ export const workflowStatusHandler: EventHandler = {
       logger.warn({ event_id: event.id, workflow_id: event.aggregate.id }, 'workflow.status_changed thiếu projectId hoặc toState không phải trạng thái Workflow, bỏ qua');
       return;
     }
-    await applyReplica(tx, {
-      table: 'workflow_state',
-      key: { workflow_id: event.aggregate.id },
-      values: { account_id: event.accountId, project_id: event.projectId, status: toState, synced_at: new Date() },
-      version: event.aggregate.version,
-    });
+    await applyStatus(tx, event, event.projectId, toState);
   },
 };
 

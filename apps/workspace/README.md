@@ -21,7 +21,7 @@ Ngoài ra có các bảng nền tảng của `00-common.sql`: `app.state_transit
 | Database | `sires_workspace` (DDL tham chiếu: `docs/database/ddl/00-common.sql` rồi `workspace.sql`) |
 | Cổng cục bộ | 3102 (ghi đè bằng biến `PORT`) |
 | Hợp đồng | `paths/07-workspace-and-project.yaml`, `internal/workspace.yaml` |
-| Bản sao chỉ đọc | `replica.workflow_state`: trạng thái workflow của orchestration, từ sự kiện `workflow.status_changed` (mục dưới). Workspace sở hữu project; service khác giữ bản sao `replica.project_state` từ `project.lifecycle_changed` |
+| Bản sao chỉ đọc | `replica.workflow_state`: trạng thái workflow của orchestration, từ sự kiện `workflow.created`, `workflow.status_changed` (mục dưới). Workspace sở hữu project; service khác giữ bản sao `replica.project_state` từ `project.lifecycle_changed` |
 
 ## API
 
@@ -49,7 +49,7 @@ Ghi vào `app.outbox` trong giao dịch của lệnh; `OutboxRelay` của `@sire
 
 ## Bản sao trạng thái workflow
 
-Workspace không gọi orchestration. Consumer ở `src/workflow-replica/` (queue `workspace.events`, bind `workflow.status_changed.*`, vai trò `_system`) giữ trạng thái mới nhất của từng workflow trong `replica.workflow_state`: bỏ sự kiện trùng theo id (inbox) và bản có `aggregate.version` không lớn hơn `source_version`; sự kiện thiếu `projectId` bị bỏ qua kèm log cảnh báo. Còn workflow ở `Created`, `Running`, `Waiting for User`, `Paused` hoặc `Interrupted` thì lưu trữ và xóa project trả `409 active_workflow_exists`; `summary.activeWorkflows` dùng cùng truy vấn. Bản sao bắt đầu rỗng và trễ theo sự kiện. Service chỉ có một consumer: PID sau thêm handler vào module này.
+Workspace không gọi orchestration. Consumer ở `src/workflow-replica/` (queue `workspace.events`, bind `workflow.created` và `workflow.status_changed.*`, vai trò `_system`) giữ trạng thái mới nhất của từng workflow trong `replica.workflow_state`: bỏ sự kiện trùng theo id (inbox) và bản có `aggregate.version` không lớn hơn `source_version`; sự kiện thiếu `projectId` bị bỏ qua kèm log cảnh báo. Còn workflow ở `Created`, `Running`, `Waiting for User`, `Paused` hoặc `Interrupted` thì lưu trữ và xóa project trả `409 active_workflow_exists`; `summary.activeWorkflows` dùng cùng truy vấn. Bản sao bắt đầu rỗng và trễ theo sự kiện. Service chỉ có một consumer: PID sau thêm handler vào module này.
 
 ## State machine
 
