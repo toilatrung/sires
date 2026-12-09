@@ -3,14 +3,14 @@
 **Trạng thái:** Xong — chờ QC
 
 - **Ticket:** [PID-00044](../../../docs/tickets/issues/PID-00044/index.html) · **Luồng:** `workspace` · **Giai đoạn:** PH-02
-- **Nhánh:** `workspace/pid-00044-project-lifecycle` (từ `develop` 0ac99ed, đã commit) · **PR:** chưa mở
-- **Cập nhật:** 08/12/2026
+- **Nhánh:** `workspace/pid-00044-project-lifecycle` (từ `develop` 0ac99ed) · **PR:** [#187](https://github.com/toilatrung/sires/pull/187)
+- **Cập nhật:** 09/12/2026 (Lần 3)
 - **Triển khai:** [implement.md](implement.md) · **Self-QC:** [self-qc.md](self-qc.md)
 
 ## 1. Tóm tắt
 
 - Slice: 7/7 xong. Bị chặn: không có.
-- AC: 23/23 đạt phần workspace, kiểm cục bộ (staging hoãn, DEC-70). Edge case: 21/24 đã giải quyết; 3 cần lưu ý (EC01, EC11, EC19, mục 6).
+- AC: 23/23 đạt phần workspace, kiểm cục bộ (staging hoãn, DEC-70). Edge case: 22/24 đã giải quyết; 2 cần lưu ý (EC01, EC11, mục 6).
 - `nx affected` còn đỏ một test của `@sires/web`, ở mã nhánh này không đổi ([self-qc.md](self-qc.md) mục 1).
 - Yêu cầu thêm: 0.
 
@@ -32,7 +32,7 @@
 
 - 14 operation chạy theo hợp đồng: 11 công khai ở `/projects…`, 3 nội bộ ở `/internal/…`.
 - `project.lifecycle_changed.<change>`, `research_context.versioned` và Audit Event tới exchange `sires.events` qua outbox.
-- Lưu trữ và xóa bị chặn bằng `409 active_workflow_exists` theo `replica.workflow_state`, cập nhật từ `workflow.status_changed`.
+- Lưu trữ và xóa bị chặn bằng `409 active_workflow_exists` theo `replica.workflow_state`, cập nhật từ `workflow.created` và `workflow.status_changed`.
 - Service cần thêm biến `RABBITMQ_URL`; thiếu thì không khởi động.
 
 ## 4. Việc còn lại
@@ -50,7 +50,7 @@ Không có.
 - **Còn mở** (điểm 1, 2 làm tạm theo hướng của sires-lead, PO chưa xác nhận):
   1. Thiếu `If-Match` ở `updateProject` — lệch câu chữ hồ sơ, theo hợp đồng, chờ PO xác nhận. Hồ sơ (S02, EC01) ghi `400 validation_failed`; hợp đồng (`components/responses.yaml#/PreconditionRequired`, PO 11/11/2026) và `@sires/platform` là `428 precondition_required`. Mã đang trả 428; test riêng `› thiếu If-Match trả 428`.
   2. Token không phải Researcher do gateway ký ở `archiveProject`, `deleteProject` (`x-apr`) — lệch câu chữ hồ sơ, chờ PO xác nhận. Hồ sơ (S03, EC11) ghi `403 caller_not_allowed`; PID-00003 H4 (PO 11/11/2026), guard `@ApprovalEndpoint` và PID-00049 EC09 là `401 invalid_service_token`. Mã đang trả 401; test riêng `› lưu trữ và xóa với token không phải Researcher qua gateway trả 401`.
-  3. Workflow ở Created: hồ sơ S07 tính Created là đang hoạt động, nhưng workspace chỉ nghe `workflow.status_changed`; lúc tạo, orchestration phát `workflow.created` (`x-consumers: [planning]`). Làm đúng hồ sơ: workflow vừa tạo chưa chuyển trạng thái thì bản sao chưa biết, project vẫn lưu trữ hay xóa được. Muốn lấp thì hợp đồng thêm workspace vào `x-consumers` của `workflow.created`.
+  3. Workflow ở Created: đã sửa mã theo QC của PO (Lần 3). Còn chờ PO cập nhật hợp đồng, xem Lần 3.
   4. Đua giữa lưu trữ, xóa và sự kiện workflow đang xử lý: `archive`, `softDelete` (`projects/projects.service.ts:184`, `:201`) đọc bản sao trong giao dịch của mình, nên không thấy trạng thái mà consumer chưa commit. Workflow vừa chuyển sang đang hoạt động đúng lúc đó thì project vẫn lưu trữ hay xóa được. Đây là hệ quả của H1 (workspace không gọi orchestration, chỉ giữ bản sao cập nhật sau); không sửa mã (QC G2).
   5. Idempotency-Key: mã dùng `runIdempotent` thay cho `IdempotencyModule` mà S02, O7 nêu, vì lưu trữ và xóa không có body nên phải băm cả `projectId`; chờ PO xác nhận (QC G3).
 - **Bước tiếp theo:** sires-lead push, mở PR; PO trả lời các điểm Còn mở.
@@ -65,6 +65,24 @@ Sửa theo QC của phiên w4 trên `5e966e1` (đạt; 0 CRITICAL, HIGH, MEDIUM;
 | G1 | LOW | `toState` lạ được ghi vào bản sao, làm lưu trữ trả `200` thay vì `409`; `toState` có U+0000 làm message giao lại liên tục | Đã sửa ở `src/workflow-replica/workflow-replica.ts`: chỉ nhận trạng thái Workflow của hợp đồng; giá trị lạ thì log định danh, bỏ qua, giữ bản sao cũ |
 | G2 | LOW | Đua giữa lưu trữ, xóa và giao dịch consumer chưa commit | Không sửa mã, ghi Còn mở 4 |
 | G3 | LOW | Dùng `runIdempotent` thay `IdempotencyModule` | Giữ, ghi Còn mở 5 |
+
+## Lần 3 — 09/12/2026
+
+Sửa theo QC độc lập của PO ở PR #187 (08/12/2026; 1 HIGH). Mã sửa ở `2a30b3ba`; đã merge `origin/develop` `c475651a`. Phiên w4 QC bản sửa tại `5aacef6e`: đạt, 2 LOW, đã xử lý.
+
+| QC | Mức | Phát hiện | Xử lý |
+| --- | --- | --- | --- |
+| PO | HIGH | Workflow `Created` chưa chặn lưu trữ, xóa mềm: workspace không nghe `workflow.created` (S07, EC19) | Thêm `workflowCreatedHandler`: ghi `Created` theo `aggregate.version`; đến muộn thì bản sao giữ trạng thái mới hơn; thiếu `projectId` thì bỏ qua như EC24 |
+| PO | — | Xác nhận Secret của Workspace có `RABBITMQ_URL`, chạy smoke với cấu hình triển khai | Smoke image thật đạt ([self-qc.md](self-qc.md) Lần 3). Secret thật nằm ngoài repo, chưa có môi trường nên **chưa xác nhận được** |
+| w4 | LOW | Test luôn phát `workflow.created` version 1 | Một ca phát version 3 |
+| w4 | LOW | Báo cáo chưa theo bản sửa | Cập nhật ở lần này |
+
+**Cần PO:**
+
+1. Hợp đồng `docs/api-design/events/asyncapi.yaml`, `workflow.created`: thêm `workspace` vào `x-consumers`; thêm `required: [projectId]` ở envelope như `workflow.status_changed`, vì sự kiện tạo thiếu `projectId` bị bỏ qua và Workflow đó chưa chặn. Dev không sửa hợp đồng (OQ-103).
+2. Hồ sơ S07, EC19, EC24, database 4.3 và chú thích ở `docs/database/ddl/workspace.sql` mới nêu `workflow.status_changed`; cần thêm `workflow.created`.
+3. Hồ sơ EC01 (`428`), EC11 (`401`) đồng bộ theo mã như PO đã nêu.
+4. Khi triển khai: Secret của Deployment phải có `DATABASE_APP_URL`, `DATABASE_SYSTEM_URL`, `RABBITMQ_URL`, `SERVICE_AUTH_PUBLIC_KEYS` (nên có `LOG_ACCOUNT_HASH_KEY`); Secret của Job migration có `DATABASE_MIGRATOR_URL`. Phải truyền `secretName` và `migration.secretName`: mặc định của chart là rỗng.
 
 ---
 

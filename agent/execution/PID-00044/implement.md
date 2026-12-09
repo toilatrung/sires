@@ -17,7 +17,7 @@ File này mô tả mã **đang thật sự chạy**, đọc từ mã sau khi là
 
 **Đọc nội bộ:** `projects/internal.controller.ts` → `projects/internal-projects.service.ts` (`:44` context bundle, `:66` danh bạ, `:88` tìm kiếm). Truy cập ngoài phạm vi token commit Audit Event `*.access_denied` rồi mới trả 404 (bundle) hay danh sách rỗng (danh bạ).
 
-**Bản sao workflow:** `workflow.status_changed.*` → `EventConsumer` (`workflow-replica/workflow-replica.module.ts:36`) → `workflowStatusHandler` (`workflow-replica/workflow-replica.ts:19`) → `replica.workflow_state` → cổng `replicaActiveWorkflows` (`:38`) cho lưu trữ, xóa và `summary.activeWorkflows`.
+**Bản sao workflow:** `workflow.created`, `workflow.status_changed.*` → `EventConsumer` (`workflow-replica/workflow-replica.module.ts:26`) → `workflowCreatedHandler` (`workflow-replica/workflow-replica.ts:40`, ghi Created), `workflowStatusHandler` (`:52`, ghi `toState`) → `replica.workflow_state` → cổng `replicaActiveWorkflows` (`:66`) cho lưu trữ, xóa và `summary.activeWorkflows`.
 
 ## 2. Hàm, thuật toán, class ảnh hưởng cao
 
@@ -29,7 +29,7 @@ File này mô tả mã **đang thật sự chạy**, đọc từ mã sau khi là
 | `idempotent` | hàm | `projects/projects.service.ts:335` | Chạy lệnh có Idempotency-Key | Bốn lệnh ghi dùng | Cùng khóa cho project khác là 422 | `projects.spec.ts › Idempotency-Key của lưu trữ và xóa` |
 | `restoreProject` | hàm | `projects/project-rules.ts:69` | Khôi phục khi now < purgeAfter | Dữ liệu sau hạn bị purge | Về `statusBeforeDeletion` | `project-rules.spec.ts`, `projects.spec.ts › khôi phục quá hạn và trong hạn` |
 | `mayReadProject` | hàm | `projects/internal-projects.service.ts:119` | Quyết định token nào đọc được bundle | Cách ly context giữa project | Agent Run chỉ đọc project của mình, có `research_context` | `internal.spec.ts › bundle chỉ của project trong token` |
-| `workflowStatusHandler` | consumer | `workflow-replica/workflow-replica.ts:19` | Ghi trạng thái workflow | Điểm nối với orchestration; sai thì chặn nhầm hay bỏ lọt | Bỏ bản có version không lớn hơn | `workflow-replica.spec.ts › sự kiện trùng và cũ` |
+| `workflowCreatedHandler`, `workflowStatusHandler` | consumer | `workflow-replica/workflow-replica.ts:40`, `:52` | Ghi trạng thái workflow | Điểm nối với orchestration; sai thì chặn nhầm hay bỏ lọt | Bỏ bản có version không lớn hơn | `workflow-replica.spec.ts › sự kiện trùng và cũ`, `› workflow.created đến muộn` |
 | `0003_workflow_replica.sql` | migration | `apps/workspace/migrations/` | Bảng bản sao, index, RLS, quyền | Đổi schema | Khớp DDL tham chiếu theo `pg_dump` | `db/migration.spec.ts` |
 
 ## 3. Quyết định kỹ thuật trong phạm vi

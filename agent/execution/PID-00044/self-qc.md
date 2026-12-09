@@ -3,7 +3,7 @@
 **Kết luận:** Đạt ở luồng `workspace`. `nx affected` còn đỏ một test của `@sires/web`, ở mã nhánh này không đổi (mục 1).
 
 - **Ticket:** [PID-00044](../../../docs/tickets/issues/PID-00044/index.html) · **Báo cáo:** [report.md](report.md) · **Triển khai:** [implement.md](implement.md)
-- **Cập nhật:** 08/12/2026
+- **Cập nhật:** 09/12/2026 (Lần 3)
 
 ## 1. Lệnh
 
@@ -73,7 +73,7 @@ Test không ghi tên file nằm ở `projects/projects.spec.ts`.
 | EC16 | đã giải quyết | `events.spec.ts › routing key và envelope`, `› rollback không để lại outbox`, `› relay chỉ đánh dấu khi broker xác nhận` |
 | EC17 | đã giải quyết | `› đổi tên ghi audit`, `› mở lại project Archived`, `› audit xóa và khôi phục cấp tài khoản` |
 | EC18 | đã giải quyết | `workflow-replica.spec.ts › prompt Open không chặn lưu trữ` |
-| EC19 | cần lưu ý | Năm trạng thái chặn, ba trạng thái không, trùng và cũ đều có test. Workflow vừa tạo, chưa đổi trạng thái thì bản sao chưa biết (report.md mục 6) |
+| EC19 | đã giải quyết | Năm trạng thái chặn, ba trạng thái không, trùng và cũ đều có test; Workflow vừa tạo: `› chỉ có workflow.created`, `› workflow.created đến muộn` (Lần 3) |
 | EC20 | đã giải quyết | `› Research Context v2 sang v3`, `› basedOnVersionId lệch`, `› hai lệnh tạo đồng thời` |
 | EC21 | đã giải quyết | `› lastActivityAt sau lệnh ghi`, `› khôi phục sau 10 ngày`, `› Research Context v2 sang v3`; lưu trữ, mở lại, xóa dùng chung hàm ghi, không có test riêng |
 | EC22 | đã giải quyết | `› tạo project` |
@@ -105,7 +105,7 @@ Test không ghi tên file nằm ở `projects/projects.spec.ts`.
 | G2 | partial | HIGH | `src/migrate.spec.ts` lỗi 2 test sau khi thêm migration 0003 | `nx affected` lần 1 | Đã sửa ở d9e8a07 |
 | G3 | contradicts | MEDIUM | Thiếu `If-Match` trả 428, EC01 ghi 400; mã theo hợp đồng | `projects/projects.service.ts:165` | Để PO quyết; làm tạm theo sires-lead |
 | G4 | contradicts | MEDIUM | Lưu trữ, xóa với token sai loại trả 401, EC11 ghi 403; mã theo guard của platform | `projects/projects.controller.ts:79`, `:90` | Để PO quyết; làm tạm theo sires-lead |
-| G5 | partial | MEDIUM | Workflow vừa tạo chưa có trong bản sao vì chỉ nghe `workflow.status_changed` | `workflow-replica/workflow-replica.ts:20` | Làm đúng hồ sơ S07; để PO quyết |
+| G5 | partial | MEDIUM | Workflow vừa tạo chưa có trong bản sao vì chỉ nghe `workflow.status_changed` | `workflow-replica/workflow-replica.ts:20` | PO xếp HIGH ở PR #187; đã sửa ở Lần 3 |
 | G6 | contradicts | LOW | S02, O7 nêu `IdempotencyModule`; mã dùng `runIdempotent` | `projects/projects.service.ts:335` | Giữ; lý do ở implement.md mục 3 |
 
 ## Lần 2 — 08/12/2026
@@ -127,6 +127,28 @@ Không chạy lại `nx affected`, `helm template`, smoke cục bộ: lần sử
 | G1 | LOW | `workflow-replica.spec.ts › toState lạ … bị bỏ qua, bản sao giữ Running` (5 ca: `Weird`, rỗng, `running`, `toString`, `Running` kèm U+0000); sau giá trị lạ lưu trữ vẫn `409` | Trước khi sửa: cả 5 ca lỗi |
 | G2 | LOW | Không có test: không sửa mã, report.md Còn mở 4 | — |
 | G3 | LOW | Không đổi mã, report.md Còn mở 5 | — |
+
+## Lần 3 — 09/12/2026
+
+Người chạy: Dev T1xNTH. Kiểm phần sửa theo QC của PO ở PR #187 (PC-05 P37), Node 22.
+
+| Lệnh | Kết quả |
+| --- | --- |
+| `pnpm nx run-many -t lint typecheck build test -p @sires/workspace --skip-nx-cache` | Thoát 0; 12 file, 103 test đạt |
+
+| QC | Kiểm | Đã thấy test lỗi khi nào |
+| --- | --- | --- |
+| PO, HIGH | `workflow-replica.spec.ts › chỉ có workflow.created: chặn cả lưu trữ và xóa`; `› workflow.created đến muộn: bản sao giữ trạng thái mới hơn` (Running → 409, Succeeded → 200); `› thiếu projectId` thêm sự kiện tạo | Trước khi sửa: cả ba ca lỗi |
+| w4, LOW | Ca đầu phát version 3 và so version trong bản sao | Theo w4: handler ghi cứng version 1 vẫn xanh với test trước đó; chưa chạy lại đột biến này |
+
+**Smoke với cấu hình triển khai** (phiên w2, tại `5aacef6e`; sau đó chỉ đổi test, README, báo cáo):
+
+- Image build bằng `infra/docker/node/Dockerfile`; chart render bằng Helm 3.19.0: Deployment và Job migration lấy biến qua `envFrom` từ Secret được truyền tên.
+- Chạy hai bản của image với PostgreSQL, RabbitMQ thật, env-file chỉ có bốn biến bắt buộc. Bỏ từng biến, gồm `RABBITMQ_URL` → thoát 1, nêu đúng tên biến. Migration lần 1 áp 4, lần 2 áp 0.
+- `/health` 200; `workspace.events` bind `workflow.created`, `workflow.status_changed.*`. Phát `workflow.created` → lưu trữ và xóa `409 active_workflow_exists`; phát Cancelled → lưu trữ, xóa `200`.
+- Sai mật khẩu RabbitMQ: service vẫn lên, `/health` 200, log cảnh báo và thử lại (PID-00002 G5); đã ghi ở README.
+
+Chưa kiểm: Secret thật, cluster, staging (DEC-70), sự kiện do orchestration thật phát (PID-00046 chưa có mã). Không chạy lại `nx affected` trên máy; CI của PR chạy.
 
 ---
 

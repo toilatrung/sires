@@ -115,16 +115,17 @@ describe('bản sao trạng thái workflow (PID-00044 S07)', () => {
   it('chỉ có workflow.created: chặn cả lưu trữ và xóa (EC19, QC PR #187)', async () => {
     const project = await setup();
     const workflow = { accountId: project.accountId, projectId: project.id, workflowId: randomUUID() };
-    await handled(await publishCreated({ ...workflow, version: 1 }));
+    // Khác 1: bản sao phải giữ version của aggregate.
+    await handled(await publishCreated({ ...workflow, version: 3 }));
     expect(await replica(workflow.workflowId)).toEqual([
-      { account_id: project.accountId, project_id: project.id, status: 'Created', version: 1 },
+      { account_id: project.accountId, project_id: project.id, status: 'Created', version: 3 },
     ]);
     for (const command of [project.archive, project.remove]) {
       const response = await command();
       expect([response.status, response.body.code]).toEqual([409, 'active_workflow_exists']);
     }
     expect(await project.read()).toMatchObject({ status: 'Active', rowVersion: 1, summary: { activeWorkflows: 1 } });
-    await send({ ...workflow, version: 2, toState: 'Cancelled' });
+    await send({ ...workflow, version: 4, toState: 'Cancelled' });
     expect((await project.archive()).status).toBe(200);
   });
 

@@ -71,7 +71,8 @@ Kiểm ở domain: `assertResearchProjectTransition`, `assertPendingActionTransi
 | `DATABASE_SYSTEM_URL` | DSN vai trò `sires_workspace_system` (consumer, job; BYPASSRLS) |
 | `DATABASE_POOL_MAX` | Số kết nối tối đa mỗi pool, mặc định 10 |
 | `DATABASE_MIGRATOR_URL` | DSN người chạy migration (chỉ lệnh migrate đọc) |
-| `RABBITMQ_URL` | URL RabbitMQ (`amqp://`, `amqps://`) của relay outbox và consumer sự kiện |
+| `RABBITMQ_URL` | URL RabbitMQ (`amqp://`, `amqps://`) của relay outbox và consumer sự kiện. Broker từ chối hay chưa có thì service vẫn lên, `/health` vẫn 200 và thử lại: sau khi triển khai kiểm queue `workspace.events` có consumer |
+| `LOG_ACCOUNT_HASH_KEY` | Khóa băm tài khoản trong log, nên đặt; thiếu thì mỗi tiến trình dùng khóa ngẫu nhiên, `account_hash` không so được giữa các pod |
 | `SERVICE_AUTH_PUBLIC_KEYS` | JWKS khóa công khai của môi trường để kiểm token nội bộ |
 | `SERVICE_AUTH_DEV_SEED` | Chỉ máy Dev, thay `SERVICE_AUTH_PUBLIC_KEYS` (cùng seed với các service khác); bị từ chối khi `NODE_ENV=production` |
 
