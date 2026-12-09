@@ -11,6 +11,7 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { connect as connectSocket } from 'node:net';
+import { inspect } from 'node:util';
 import { AppModule } from '../app.module';
 import { AUDIT_DATABASE_CONFIG, readDatabaseConfig } from '../config/database';
 import { AUDIT_MESSAGING_CONFIG, readMessagingConfig } from '../config/messaging';
@@ -20,7 +21,7 @@ import { manifest } from '../manifest';
 import { AUDIT_CATEGORY_TABLE, auditCategoryTable, type AuditCategoryTable } from './audit-category';
 import { auditEventQuerySchema } from './audit-events.query';
 import { AuditEventsService } from './audit-events.service';
-import { createAuditConsumer } from './audit-recorded.consumer';
+import { auditRecordedHandler, createAuditConsumer } from './audit-recorded.consumer';
 import { auditRecorded, lateBroker, publisher, startBroker, until } from './events.testkit';
 
 const DATABASE = 'sires_audit';
@@ -316,6 +317,26 @@ describe('nhận', () => {
     await strict.refused(invalid.map((message) => message.id));
     for (const { id } of invalid) expect(strict.logs.some((line) => line.includes(id))).toBe(true);
     expect([...bus.logs, ...strict.logs].join('')).not.toContain(marker);
+  });
+
+  it.each(['40001', '40P01'])('lỗi ghi database giữ code %s và severity, không mang câu lệnh, tham số hay cause (EC09, NFR-OBS-002)', async (code) => {
+    const marker = 'noi dung rieng';
+    // Lỗi thật của PostgreSQL; thông báo và detail cũng mang nội dung của dòng.
+    cleanups.push(() => pg.query(DATABASE, 'DROP FUNCTION IF EXISTS app.test_conflict() CASCADE'));
+    await pg.query(DATABASE, `CREATE FUNCTION app.test_conflict() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN RAISE EXCEPTION 'tranh chấp %', NEW.summary USING ERRCODE = '${code}', DETAIL = NEW.summary; END $$`);
+    await pg.query(DATABASE, 'CREATE TRIGGER test_conflict BEFORE INSERT ON app.audit_event FOR EACH ROW EXECUTE FUNCTION app.test_conflict()');
+    const pool = new Pool({ connectionString: pg.url(DATABASE, 'system') });
+    cleanups.push(() => pool.end());
+    const event = auditRecorded({ summary: marker });
+    const delivery = { routingKey: 'audit.recorded', redelivered: false };
+    const error: unknown = await drizzle(pool).transaction((tx) => auditRecordedHandler.handle(event, tx, delivery))
+      .then(() => undefined, (e: unknown) => e);
+    expect(error).toBeInstanceOf(Error);
+    // EventConsumer nhận ra tranh chấp qua hai trường này.
+    expect(error).toMatchObject({ code, severity: 'ERROR' });
+    expect(Object.getOwnPropertyNames(error).sort()).toEqual(['code', 'message', 'severity', 'stack']);
+    expect(inspect(error, { showHidden: true, depth: null })).not.toContain(marker);
   });
 
   it('lỗi một lần rồi giao lại (EC10)', async () => {

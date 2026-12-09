@@ -4,8 +4,18 @@
 
 import { AUDIT_RECORDED, EventConsumer, type EventConsumerOptions, type EventHandler } from '@sires/platform';
 import { auditEvent } from '../db/schema';
-import { sqlState } from '../db/migrate';
 import { toAuditEventRow } from './audit-recorded';
+
+/** `code` (SQLSTATE) và `severity` của lỗi do PostgreSQL trả, Drizzle bọc trong `cause`; lỗi mạng không có severity. */
+function postgresError(error: unknown): { code: string; severity: string } | undefined {
+  let current = error;
+  for (let depth = 0; current instanceof Error && depth < 5; depth++) {
+    const { code, severity } = current as { code?: unknown; severity?: unknown };
+    if (typeof code === 'string' && typeof severity === 'string') return { code, severity };
+    current = current.cause;
+  }
+  return undefined;
+}
 
 /** Ghi mỗi Audit Event đúng một dòng, chỉ ghi thêm: trùng id thì giữ bản đầu (EC01, EC02). */
 export const auditRecordedHandler: EventHandler = {
@@ -16,7 +26,9 @@ export const auditRecordedHandler: EventHandler = {
       await tx.insert(auditEvent).values(row).onConflictDoNothing({ target: auditEvent.id });
     } catch (error) {
       // Lỗi của Drizzle mang câu lệnh và tham số (summary): không chuyển tiếp, kể cả qua `cause` (EC09).
-      throw new Error(`audit.recorded: ghi app.audit_event lỗi, SQLSTATE ${sqlState(error) ?? 'không có'}`);
+      // Chỉ chép code và severity, để EventConsumer nhận ra giao dịch tranh chấp (40001, 40P01).
+      const postgres = postgresError(error);
+      throw Object.assign(new Error(`audit.recorded: ghi app.audit_event lỗi, SQLSTATE ${postgres?.code ?? 'không có'}`), postgres);
     }
   },
 };
