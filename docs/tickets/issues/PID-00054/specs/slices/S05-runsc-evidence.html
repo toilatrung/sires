@@ -34,15 +34,15 @@
 <h2 id="lam">Làm</h2>
 <ol><li>Cài runsc vào Docker trong WSL: <code>sudo GVISOR_PLATFORM=kvm bash apps/sandbox-runner/spikes/spk-06/setup-runsc.sh</code> khi có <code>/dev/kvm</code>, không có thì bỏ biến (mặc định <code>systrap</code>); không sửa script này (H1).</li>
 <li>Chạy <code>latex/test.sh --runtime runsc</code> và <code>mermaid/test.sh --runtime runsc</code>; lưu đầu ra đầy đủ.</li>
-<li>Ca <code>chromium-sandbox-probe</code>: render <code>flowchart.mmd</code> dưới runsc khi bỏ <code>--no-sandbox</code>, ghi lỗi Chromium làm bằng chứng (H2, QC PID-00032 G1).</li>
+<li>Ca <code>chromium-sandbox-probe</code>: render <code>flowchart.mmd</code> dưới runsc khi bỏ <code>--no-sandbox</code>, ghi trạng thái sandbox do Chromium báo làm bằng chứng (H2, H10, QC PID-00032 G1). Chạy bằng lệnh chuẩn với cấu hình container ở acceptance; không thêm lớp gọi Docker hay cấu hình riêng cho nghiệm thu.</li>
 <li>Ghi bằng chứng: <code>docker info</code> phần Runtimes và runtime mặc định, <code>runsc --version</code>, platform và <code>oci-seccomp</code> trong <code>/etc/docker/daemon.json</code> như cấu hình thật, giữ mặc định gVisor (QC PID-00032 G2, H7), kích thước hai image, tag và file phiên bản, kết quả từng ca của hai lượt — thư mục: <code>agent/execution/PID-00054/evidence/</code> (tạo mới).</li>
 <li>README service: hai image, cách build và kiểm, ranh giới cô lập (gVisor, cấu hình container, chặn request; seccomp của gVisor cho Sentry, hồ sơ seccomp của pod không áp bên trong sandbox — H7), việc còn lại ở PID-00080, PID-00096, PID-00112 và PID infra mới — file: <code>apps/sandbox-runner/README.md</code> (có sẵn).</li></ol>
 <h2 id="kiem">Kiểm</h2>
-<ul><li><code>bash apps/sandbox-runner/sandbox/latex/test.sh --runtime runsc</code> và <code>bash apps/sandbox-runner/sandbox/mermaid/test.sh --runtime runsc</code> → mọi ca đạt (trừ <code>chromium-sandbox-probe</code>, ca này mong Chromium không khởi động và ghi lỗi).</li>
+<ul><li><code>bash apps/sandbox-runner/sandbox/latex/test.sh --runtime runsc</code> và <code>bash apps/sandbox-runner/sandbox/mermaid/test.sh --runtime runsc</code> → mọi ca đạt, kể cả <code>chromium-sandbox-probe</code>: Chromium bỏ cờ vẫn khởi động, render ra SVG và PDF, log có trạng thái sandbox do Chromium báo (H10).</li>
 <li>Test: mọi dòng ở <a href="../acceptance.html">acceptance</a>, lượt runsc.</li>
 <li><code>pnpm nx affected -t lint typecheck test build</code>; <code>node scripts/development/check-tracks.mjs --base origin/develop</code>; <code>node scripts/docs/add-license.mjs --check</code> → đạt.</li></ul>
 <h2 id="xong-khi">Xong khi</h2>
-<ul><li>Bằng chứng runc và runsc có đủ ở <code>agent/execution/PID-00054/evidence/</code>, gồm cấu hình runtime và ca bỏ <code>--no-sandbox</code>.</li>
+<ul><li>Bằng chứng runc và runsc có đủ ở <code>agent/execution/PID-00054/evidence/</code>, gồm cấu hình runtime, ca bỏ <code>--no-sandbox</code> dưới runsc và ca đối chứng dưới runc; mọi lượt chạy bằng lệnh trong README.</li>
 <li>Ba README cập nhật; không có thay đổi ngoài <code>apps/sandbox-runner/</code> và <code>agent/execution/PID-00054/</code>.</li></ul>
 <nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00054</a><a href="../../../index.html">Danh sách ticket</a></nav>
 </main>
