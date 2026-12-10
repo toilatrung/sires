@@ -11,6 +11,7 @@ import { useTranslation } from 'react-i18next';
 import logo from '../../shell/assets/sires-logo.svg';
 import { useNavigate, useSearchParams } from 'react-router';
 import { REASON_PARAM, REASON_SESSION_EXPIRED, RETURN_TO_PARAM, safeReturnTo, useApi, useSession, useShell } from '../../shell';
+import { isMockMode, startMockSession } from '../../shell/mock-auth';
 import { NS } from './shared';
 
 /** Codes the gateway puts in `error` (H3); anything else shows as login_failed (EC07). */
@@ -18,11 +19,6 @@ const LOGIN_ERRORS = ['oidc_unavailable', 'login_cancelled', 'login_failed'] as 
 type LoginError = (typeof LOGIN_ERRORS)[number];
 
 const DEFAULT_RETURN = '/dashboard';
-
-/** True when the dev server runs the mock of PID-00013 without a gateway: sign-in goes straight back (H2, EC12). */
-export function isMockMode(): boolean {
-  return import.meta.env.DEV && import.meta.env.MODE !== 'production' && (import.meta.env.MODE === 'mock' || import.meta.env.VITE_SIRES_MOCK === '1');
-}
 
 export function SignInScreen() {
   const { t } = useTranslation(NS);
@@ -32,6 +28,7 @@ export function SignInScreen() {
   const session = useSession();
   const navigate = useNavigate();
   const [leaving, setLeaving] = useState(false);
+  const mock = isMockMode();
 
   const rawError = params.get('error');
   const error: LoginError | undefined = rawError === null ? undefined : (LOGIN_ERRORS as readonly string[]).includes(rawError) ? (rawError as LoginError) : 'login_failed';
@@ -61,7 +58,8 @@ export function SignInScreen() {
   const signIn = () => {
     if (leaving) return;
     setLeaving(true);
-    if (isMockMode()) {
+    if (mock) {
+      startMockSession();
       navigate(returnTo, { replace: true });
       return;
     }
@@ -99,7 +97,7 @@ export function SignInScreen() {
             </>
           )}
         </button>
-        <p className="sires-signin__note">{t('signIn.note')}</p>
+        <p className="sires-signin__note">{t(mock ? 'signIn.mock.note' : 'signIn.note')}</p>
       </section>
       <p className="sires-signin__footer">{t('signIn.footer')}</p>
     </div>

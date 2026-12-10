@@ -7,12 +7,13 @@
 // so “Project đang dùng” matches the project switcher in dev.
 
 import { ACCOUNT_ID, demoFixtures, projectIds, type Schemas } from '../../../shell/mock';
+import { libraryReferenceId as referenceId } from '../../../shell/mock/fixtures/ids';
 
 type Reference = Schemas['Reference'];
 type DiscoveredResult = Schemas['DiscoveredResult'];
 
 const hex = (prefix: string, n: number) => `${prefix}000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
-export const referenceId = (n: number) => hex('4e', n);
+export { referenceId };
 export const resultId = (n: number) => hex('4f', n);
 export const documentId = (n: number) => hex('4d', n);
 export const workflowId = (n: number) => hex('7e', n);

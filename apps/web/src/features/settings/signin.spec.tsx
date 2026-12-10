@@ -119,6 +119,7 @@ describe('SignIn chế độ mock', () => {
       await waitFor(() => expect(visited).toContain('/settings/agents'));
       expect(browser.assigned).toEqual([]);
     } finally {
+      sessionStorage.removeItem('sires.mock.expiresAt');
       vi.unstubAllEnvs();
     }
   });

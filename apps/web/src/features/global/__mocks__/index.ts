@@ -8,6 +8,7 @@
 
 import { defineMocks } from '../../../shell/mock';
 import type { Schemas } from '../../../shell/mock/types';
+import { mockProjects } from '../../../shell/mock/projects';
 import { operations } from './generated';
 import { activeWorkflows, dashboard, emitEvent, expirePendingActions, globalStore, isDeleted, purgeAfter, resolvePendingFor } from './store';
 
@@ -82,6 +83,18 @@ export default defineMocks({
         summary: { taskCounts: {}, openPendingActions: 0, activeWorkflows: 0, hasApprovedPlan: false },
       };
       store.projects.push(project);
+      mockProjects(fixtures).initialContexts.set(id, {
+        ...body?.context,
+        id: project.currentContextVersionId!,
+        accountId: project.accountId,
+        projectId: id,
+        createdAt: now,
+        createdBy: project.createdBy,
+        rowVersion: 1,
+        versionNumber: 1,
+        researchQuestion: question,
+        confirmedBy: project.createdBy,
+      });
       if (key) store.created.set(key, id);
       return { status: 201, body: project, headers: { ...etag(project), Location: `/api/v1/projects/${id}` } };
     },
