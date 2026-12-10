@@ -45,8 +45,12 @@ paths:
         `bundle.omitted` (mục `omitted` cần `TypedRef` có `id`). Bỏ trống `paths` thì `entries` chỉ có file chính; đường dẫn
         thoát thư mục bản thảo trả `400 validation_failed`.
         Ghi rõ 05/12/2026 (PC-08, 05/12/2026; PID-00053 Phải sửa ở nguồn mục 6).
+        Chỉ nhận token Agent Run (`act.type = agent`) của đúng project được hỏi, có `manuscript_file` trong `agentScope.read`.
+        Token không phải Agent Run, Agent Run của project khác, thiếu quyền `manuscript_file` hoặc project không thuộc tài khoản
+        của token trả `404 not_found` và ghi Audit Event `manuscript.access_denied` trong tài khoản của token
+        (CTX-ISOLATION-001, kiến trúc 10.4). Đọc hợp lệ không ghi gì. PO chốt 08/12/2026.
       x-callers: [agent-core]
-      x-requirements: [MS-AIWRITE-001, CTX-ASSEMBLY-001]
+      x-requirements: [MS-AIWRITE-001, CTX-ASSEMBLY-001, CTX-ISOLATION-001]
       parameters:
         - $ref: ../components/parameters.yaml#/ProjectId
       requestBody:

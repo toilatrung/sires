@@ -6,7 +6,17 @@ PC-09 E2: thống nhất ModelCapability và context window trong hợp đồng 
 Trạng thái: **Assumption — bản đề xuất của biên soạn**, chưa phải quyết định kiến trúc; technology stack chưa chọn (DEC-27, OQ-091).
 Kế hoạch triển khai lập riêng, ngoài PRD (DEC-49); spec không gắn milestone.
 
-### Thay đổi gần nhất — áp dụng PC-08, làm rõ sprint 1 PH-02 (05/12/2026)
+### Thay đổi gần nhất — quyền đọc bản thảo của Agent Run, từ vựng `agentScope.read` (08/12/2026)
+
+PO duyệt ngày 08/12/2026 ba đề xuất rút ra từ QC độc lập PR #182 (PID-00053, phát hiện G1, G2). Phiên do PO giao áp dụng. Tương thích ngược: chỉ đổi mô tả, ví dụ và `x-requirements`; không đổi kiểu, trường bắt buộc hay mã lỗi đã khai.
+
+- `internal/schemas.yaml#/ServiceTokenClaims`: `agentScope.read` có mô tả từ vựng — mỗi giá trị là `TypedRef.type` của loại entity agent được đọc, có thể kèm `:<trạng thái>` khi chỉ được đọc entity ở trạng thái đó (ví dụ `artifact:Accepted`); bản thảo dùng `manuscript_file`, cấp cho Writing Agent (PRD 3.3). `components/schemas/common.yaml#/TypedRef`: ví dụ của `type` thêm `manuscript_file`.
+- `internal/manuscript.yaml` `getManuscriptContextBundle`: chỉ nhận token Agent Run (`act.type = agent`) của đúng project được hỏi, có `manuscript_file` trong `agentScope.read`. Token không phải Agent Run, Agent Run của project khác, thiếu `manuscript_file` hoặc project không thuộc tài khoản của token trả `404 not_found` và ghi Audit Event `manuscript.access_denied` trong tài khoản của token (CTX-ISOLATION-001, kiến trúc 10.4); đọc hợp lệ không ghi gì. `x-requirements` thêm `CTX-ISOLATION-001`.
+- Hồ sơ ticket sửa cùng PR: PID-00053 S08, EC22, AC `CTX-ISOLATION-001-AC01` (phần thuộc luồng); `deleted_at` của replica vòng đời project chỉ đặt khi `change = deleted`, mọi change khác ghi rỗng vì sự kiện mới hơn `restored` có thể đến trước nó (PID-00053 S02, EC24; PID-00049 S01).
+- Kéo theo, làm trong ticket của luồng chủ: registry của agent-core cho Writing Agent có `manuscript_file` trong `contextScope` (PID-00048); orchestration chép `contextScope` vào `agentScope.read` khi phát token (PID-00047, đã ghi ở hồ sơ); Context Assembler gọi bundle bằng token Agent Run (PID-00072). PR #182 đã làm theo hợp đồng mới (commit 998f53d).
+- Lint `openapi.yaml`, `internal/*.yaml`, `events/asyncapi.yaml`; `dist/openapi.bundled.yaml` dựng lại.
+
+### Thay đổi trước — áp dụng PC-08, làm rõ sprint 1 PH-02 (05/12/2026)
 
 PO chốt [phiếu chốt PC-08](../tickets/sign-offs/PC-08-sprint-01-clarify.html) ngày 05/12/2026 (Phần I 13 mục; Phần II–IV giữ 59 mục). Phiên do PO giao áp dụng Phần IV (“Phải sửa ở nguồn” của 9 PID sprint 1) và mã đã cấp (OQ-130–OQ-137, DBQ-17–DBQ-21). Không có `default:` mới ở trường tùy chọn của request; `ManuscriptCreate.compiler` bỏ `default: pdflatex` (mặc định ghi trong mô tả). **Không tương thích ngược** ở bốn chỗ: `requestPlanProposal` trả `202 {requestId}` thay cho `WorkflowAccepted`; `PlanContent.deliverables`, `milestones` thành đối tượng có liên kết; `AgentRun.usage` có thể `null`, `adapterVersion` không còn bắt buộc; `SearchResult.objectType` bỏ `message`.
 
