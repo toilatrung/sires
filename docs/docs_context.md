@@ -161,6 +161,10 @@ Trạng thái 01/11/2026: PRD v1.0 có 21 section, cả 21 Đã hoàn thành; 26
 
 ## Nhật ký
 
+- 10/12/2026: Theo xác nhận triển khai S03, giao riêng `getProviderSecretEnvelope` cho PID-00042 trong PH-02. PID-00062 giữ `reportProviderIssue`. Làm rõ hợp đồng timeout, phản hồi 503 cho Settings và giữ nguyên kết quả kiểm đã lưu ở Identity. Kiểm luồng hai service với PostgreSQL, KMS cục bộ và provider giả lập. Ca qua provider hoặc proxy được cấp còn chờ credential.
+
+- 10/12/2026: Làm rõ [PID-00048](tickets/issues/PID-00048/index.html) theo xác nhận trong phiên “ok chốt theo đề xuất” và “dev được quyền chốt”. Ghi H1–H3 về stub envelope, timeout và registry tối thiểu theo PC-09 E2. Chia ba slice và ánh xạ test. Theo yêu cầu “đổi trạng thái thành sẵn sàng và triển khai đi”, đặt Sẵn sàng cho S01 và S02. S03 chờ kế hoạch Identity giao riêng endpoint đọc envelope trong PH-02 và hợp đồng timeout.
+
 - 28/10/2026: Người dùng duyệt cấu trúc tài liệu, yêu cầu style đơn giản, học thuật. Đã dựng bộ khung PRD v0.1 từ outline đã chốt.
 - 29/10/2026: Người dùng yêu cầu biên soạn bắt đầu từ mục 1. Đã viết chi tiết mục 1: mục đích, đối tượng, cấu trúc PRD, thứ tự ưu tiên khi mâu thuẫn, tầm nhìn, PRB-01–05, nguyên tắc sản phẩm, ba lớp, GOAL-01–03, người dùng mục tiêu, glossary, quy ước (P0–P2, trạng thái, từ ngữ bắt buộc, mã ID, tiền tố DOMAIN, Given/When/Then) và OQ-001–005.
 - 29/10/2026: Người dùng duyệt mục 1 (OQ-001–005 vẫn mở). Đã viết chi tiết mục 2: định nghĩa MVP gắn với WF-01–07, SCOPE-01–11 kèm ranh giới (SCOPE-10 Diagram tách riêng, cần xác nhận), ràng buộc chung, OOS-01–04 (outline) và OOS-05–10 (đề xuất), FUT-01–03, tiêu chí gán P0/P1/P2 (chưa gán), OQ-006–011. Thêm mã SCOPE/OOS/FUT.

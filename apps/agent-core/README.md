@@ -29,7 +29,7 @@ Theo tickets 1.6; mỗi thư mục có docstring nói phạm vi và PID làm n�
 
 | Đường dẫn | Nội dung |
 | --- | --- |
-| `src/agent_core/gateway/` | Model Gateway ba provider (PID-00070); agent chỉ gọi model qua đây |
+| `src/agent_core/gateway/` | Hai route nội bộ của PID-00048, kiểm tra kết nối ba provider và registry chỉ đọc. Model Gateway thực thi Agent Run thuộc PID-00070. |
 | `src/agent_core/context/` | Context Assembler (PID-00072) |
 | `src/agent_core/registry/` | Agent registry và prompt template (PID-00071) |
 | `src/agent_core/tools/` | Tool cho agent |
@@ -52,6 +52,12 @@ Thay đổi prompt hay định nghĩa agent thuộc NFR-EVAL-004 (chạy lại e
 | `SERVICE_TOKEN_SIGNING_KEY_PEM` | Khóa ký ES256 của agent-core (`kid = agent-core`), PEM — chỉ cục bộ và test |
 | `SERVICE_TOKEN_SIGNING_KMS_KEY_ID` | Khóa ký trong KMS (staging, production); đặt một trong hai biến khóa ký |
 | `SERVICE_TOKEN_PUBLIC_KEYS` | Bộ khóa công khai của các service: JWKS (`{"keys": [...]}`) hoặc object `{kid: PEM}`; chỉ nạp từ cấu hình, không tải từ mạng |
+
+### Kiểm tra kết nối provider trong PH-02
+
+- `GET /internal/agents` dùng bộ khóa công khai để xác thực caller theo hợp đồng.
+- `POST /internal/provider-connections/test` dùng thêm `SERVICE_TOKEN_SIGNING_KEY_PEM` để gọi Identity lấy envelope. `IDENTITY_INTERNAL_URL` mặc định là `http://identity.sires.svc.cluster.local:8080`, máy Dev đặt URL instance Identity đang chạy.
+- Môi trường cục bộ nạp cùng `IDENTITY_LOCAL_KEK` (base64 của 32 byte) và `IDENTITY_LOCAL_KEK_ID` đã dùng để bọc DEK ở Identity. Kiểm thử dùng stub Identity, envelope và key thử. Tích hợp thật cần operation đọc envelope ở Identity và KMS tương ứng với môi trường.
 
 Dựng đối tượng token của `sires_common.service_auth` từ cấu hình:
 
@@ -90,6 +96,7 @@ pnpm nx run agent-core:test        # cần Docker (Testcontainers, PostgreSQL 16
 | `tests/test_migrations.py` | Database dựng từ revision khớp database dựng từ DDL (bảng, cột, ràng buộc, index, trigger, hàm, RLS, policy, quyền, extension, `app.sires_simple`); chạy lại; rollback khi thiếu vai trò; từ chối downgrade; đúng lệnh `migration.command` |
 | `tests/test_ddl_behaviour.py` | Hành vi DDL bằng vai trò `_app`: RLS chặn đọc, ghi chéo tài khoản; CHECK `provider_slot_holder_ck`; `_app` không đọc được `outbox`, `inbox`, `job_lock` |
 | `tests/test_config.py` | Token agent-core ký được verifier phía identity chấp nhận; `kid` lạ → 401 `invalid_service_token`; `/health` không đổi |
+| `tests/test_connection.py` | Quyền gọi, phạm vi tài khoản, kiểm kết nối ba provider với stub, xử lý lỗi không lộ key và registry theo hợp đồng |
 | `tests/test_skeleton.py` | Chín gói agent ở `agents/` và `prompts/` |
 
 Máy có Smart App Control chặn `python.exe` trong `.venv`: target Nx (`uv run …`) không chạy, chạy pytest bằng trình thông dịch gốc của uv như [PID-00005 report.md Lần 3](../../agent/execution/PID-00005/report.md). Trên máy đó còn hai điểm: SAC chặn cả các `.pyd` Cython của SQLAlchemy 2.1 (`sqlalchemy/**/_*_cy`), nên runner phải nạp bản `.py` đi kèm của chính các module đó ([PID-00020 self-qc.md Lần 2](../../agent/execution/PID-00020/self-qc.md)); `test_migrate_command` gọi `uv run` nên vẫn lỗi ở `.venv\Scripts\python.exe` — test này chỉ chạy được trên Linux (CI, WSL, container).

@@ -19,7 +19,7 @@
 <header class="site-header"><a class="brand" href="../../../../tickets/index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00048</span></header>
 <main id="main-content">
 <p class="eyebrow">Spec kỹ thuật · PID-00048</p><h1>PID-00048 — Kiểm tra kết nối provider và danh mục agent</h1>
-<p class="meta">Trạng thái biên soạn: Chờ duyệt · Xác nhận: Đề xuất — chờ PO duyệt · Ticket: <a href="../index.html">PID-00048</a> · Luồng: <code>agent-core</code> · Giai đoạn: PH-02 · Soạn 05/11/2026 · Dev thực thi theo spec-execution-skill</p>
+<p class="meta">Xác nhận: Sẵn sàng triển khai · Ticket: <a href="../index.html">PID-00048</a> · Luồng: <code>agent-core</code> · Giai đoạn: PH-02 · Làm rõ 10/12/2026</p>
 <details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#s-1">1. Phạm vi và căn cứ</a></li>
 <li><a href="#s-2">2. Input</a></li>
 <li><a href="#s-3">3. Output</a></li>
@@ -55,11 +55,13 @@
 <tr><td><code>POST</code></td><td><code>/internal/provider-connections/test</code></td><td><code>testProviderConnection</code></td><td><code>docs/api-design/internal/agent-core.yaml</code></td><td>Kiểm tra kết nối và liệt kê model của một Provider Connection</td></tr>
 <tr><td><code>GET</code></td><td><code>/internal/agents</code></td><td><code>listAgentDefinitions</code></td><td><code>docs/api-design/internal/agent-core.yaml</code></td><td>Agent registry kèm phiên bản, phạm vi đọc/ghi và capability bắt buộc</td></tr>
 </tbody></table></div>
+<p>Operation gọi từ Identity: <code>getProviderSecretEnvelope</code> trong <a href="../../../../api-design/internal/identity.yaml">hợp đồng nội bộ Identity</a>. Dùng stub cho S01. S03 cần endpoint thật trong PH-02 theo <a href="../index.html#h1">H1</a>.</p>
 <h3 id="s-2-4">2.4. Điều kiện tiên quyết</h3>
 <div class="table-wrap"><table><thead><tr><th scope="col">Điều kiện</th><th scope="col">Hiện trạng</th><th scope="col">Chặn?</th></tr></thead><tbody>
-<tr><td><a href="../../PID-00005/index.html">PID-00005</a> Thư viện nền Python sires_common: tương đương thư viện TS</td><td>Chưa làm</td><td>Có</td></tr>
-<tr><td><a href="../../PID-00007/index.html">PID-00007</a> Sinh type TS từ AsyncAPI và client Python từ hợp đồng</td><td>Chưa làm</td><td>Có</td></tr>
-<tr><td><a href="../../PID-00020/index.html">PID-00020</a> Agent-core: migration Alembic và khung module</td><td>Chưa làm</td><td>Có</td></tr>
+<tr><td><a href="../../PID-00005/index.html">PID-00005</a> Thư viện nền Python sires_common: tương đương thư viện TS</td><td>Đã merge</td><td>Không</td></tr>
+<tr><td><a href="../../PID-00007/index.html">PID-00007</a> Sinh type TS từ AsyncAPI và client Python từ hợp đồng</td><td>Đã merge</td><td>Không</td></tr>
+<tr><td><a href="../../PID-00020/index.html">PID-00020</a> Agent-core: migration Alembic và khung module</td><td>Đã merge</td><td>Không</td></tr>
+<tr><td>Endpoint đọc envelope của Identity và quy tắc lỗi tạm thời</td><td><a href="../index.html#sua-o-nguon">H1 và H2 đã cập nhật tại nguồn trong worktree</a></td><td>Phụ thuộc S03</td></tr>
 </tbody></table></div>
 <h3 id="s-2-5">2.5. Môi trường và lệnh</h3>
 <pre>uv sync --all-packages
@@ -77,7 +79,7 @@ pnpm nx run agent-core:dev</pre>
 <h3 id="s-4-1">4.1. Dữ liệu</h3>
 <p>Không có bảng mới.</p>
 <h3 id="s-4-2">4.2. API</h3>
-<p>Hiện thực đúng 2 operation ở mục 2.3. Lỗi theo <code>components/responses.yaml</code>; lệnh ghi có <code>Idempotency-Key</code>; cập nhật dùng <code>If-Match</code>.</p>
+<p>Hiện thực hai operation theo <code>internal/agent-core.yaml</code>. Identity chỉ ghi khi kết quả kiểm tra hoàn tất. Phản hồi timeout áp dụng quy tắc H2.</p>
 <h3 id="s-4-3">4.3. Sự kiện</h3>
 <p>Không có sự kiện.</p>
 <h3 id="s-4-4">4.4. Quy tắc và trạng thái</h3>
@@ -86,7 +88,7 @@ pnpm nx run agent-core:dev</pre>
 <h3 id="s-4-5">4.5. Giao diện</h3>
 <p>Không có giao diện.</p>
 <h3 id="s-4-6">4.6. Agent và model</h3>
-<p>Gọi model qua Model Gateway; prompt theo registry. Thay đổi prompt, định nghĩa agent thuộc NFR-EVAL-004. Agent không thực hiện được APR.</p>
+<p>PH-02 gọi thao tác nhẹ của provider để kiểm tra kết nối và liệt kê model. Model Gateway đầy đủ thuộc PID-00070. Registry tối thiểu theo <a href="../index.html#h3">H3</a>, định nghĩa và prompt đầy đủ thuộc PID-00071.</p>
 <h3 id="s-4-7">4.7. Lỗi và trường hợp biên</h3>
 <div class="table-wrap"><table><thead><tr><th scope="col">Trường hợp</th><th scope="col">Xử lý</th></tr></thead><tbody>
 <tr><td>Provider timeout</td><td>Trả lỗi tạm thời, không coi là Invalid</td></tr>
@@ -103,7 +105,7 @@ pnpm nx run agent-core:dev</pre>
 <h2 id="s-6">6. Kiểm tra hoàn thành</h2>
 <pre>pnpm nx run agent-core:test
 pnpm nx affected -t lint typecheck test build
-node scripts/development/check-tracks.mjs
+node scripts/development/check-tracks.mjs --base origin/develop
 node scripts/docs/add-license.mjs --check</pre>
 <div class="table-wrap"><table><thead><tr><th scope="col">AC</th><th scope="col">Test</th><th scope="col">Kết quả mong đợi</th></tr></thead><tbody>
 <tr><td>PID-00048-AC01</td><td><code>apps/agent-core/tests/test_connection.py</code></td><td>Given key sai, When kiểm tra, Then trả <code>auth_failed</code> theo mã chuẩn 8.6, không log key.</td></tr>
