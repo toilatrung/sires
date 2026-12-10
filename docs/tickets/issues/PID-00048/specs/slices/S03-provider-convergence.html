@@ -1,0 +1,40 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PID-00048 — S03 · Hội tụ với Identity | SIRes Delivery Plan</title>
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../../tickets/index.html">SIRes / Delivery Plan</a><span>PID-00048</span></header>
+<main id="main-content">
+<p class="eyebrow">PID-00048 · agent-core · PH-02</p>
+<h1>S03 · Hội tụ với Identity</h1>
+<ul>
+<li>AC: H1 tích hợp live hai service và H2; EC02. Đầu ra O3; phần tích hợp B4.</li>
+<li>Phụ thuộc: S01, S02, endpoint envelope phía Identity, hợp đồng timeout được cập nhật và phần gọi từ PID-00042.</li>
+</ul>
+<h2>Làm</h2><ol>
+<li>Kiểm <code>apps/agent-core/deploy/values.yaml</code> (O3, có sẵn) và chạy Helm render với chart service dùng chung. Smoke cục bộ qua Identity sang agent-core, qua endpoint đọc envelope và KMS tới provider hoặc proxy được cấp.</li>
+<li>Kiểm key hợp lệ, key sai và timeout. Xác nhận Identity giữ trạng thái đã lưu khi có lỗi tạm thời theo hợp đồng đã cập nhật. Kiểm cả ba trạng thái đầu vào.</li>
+<li>Kiểm hồi quy registry qua caller hợp lệ của Identity. Ghi bằng chứng smoke không chứa credential.</li>
+</ol><h2>Kiểm</h2><pre>pnpm nx run agent-core:test
+helm template agent-core infra/helm/sires-service -f apps/agent-core/deploy/values.yaml
+pnpm nx affected -t lint typecheck test build
+node scripts/development/check-tracks.mjs --base origin/develop
+node scripts/docs/add-license.mjs --check</pre>
+<p>Xong khi Helm render thành công, smoke có bằng chứng cho từng tình huống và các lệnh hoàn thành. Stub Identity kiểm được phần xây nhưng chưa đáp ứng điều kiện hội tụ.</p>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← Ticket PID-00048</a></nav>
+</main>
+<footer>SIRes · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

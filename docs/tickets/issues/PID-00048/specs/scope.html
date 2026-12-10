@@ -1,0 +1,47 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PID-00048 — Phạm vi và trường hợp biên | SIRes Delivery Plan</title>
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../tickets/index.html">SIRes / Delivery Plan</a><span>PID-00048</span></header>
+<main id="main-content">
+<p class="eyebrow">PID-00048 · agent-core · PH-02</p>
+<h1>Phạm vi và trường hợp biên</h1>
+<h2>Phạm vi</h2>
+<ul>
+<li>P1 · Kiểm tra ba provider, ánh xạ lỗi theo PRD 8.6, trả danh sách model theo <code>ModelInfo</code>; Identity sở hữu trạng thái kết nối. S01, S03.</li>
+<li>P2 · Registry chỉ đọc gồm chín định nghĩa theo <code>AgentName</code>, phiên bản và trường bắt buộc từ OpenAPI. S02.</li>
+<li>P3 · Kiểm hợp đồng hai operation, Helm và smoke hội tụ. S01–S03.</li>
+</ul>
+<h2>Ngoài phạm vi</h2>
+<ul>
+<li>N1 · Model Gateway đầy đủ, thực thi Agent Run, cơ chế retry của Agent Run và chuẩn hóa output/usage khi sinh nội dung. PID-00070 và các ticket luồng Agent Run.</li>
+<li>N2 · Định nghĩa agent đầy đủ, prompt template, kiểm đầu ra, nạp context và thực thi giới hạn ghi trong Agent Run. PID-00071 và các ticket Agent Run.</li>
+<li>N3 · CRUD và lưu trạng thái kết nối, nhập model thủ công, thông báo/sự kiện, giao diện Settings và endpoint phía Identity. PID-00042, PID-00062 và các ticket sở hữu tương ứng. Không thêm migration.</li>
+</ul>
+<h2>Edge case</h2>
+<div class="table-wrap"><table><thead><tr><th>Mã</th><th>Xử lý mong đợi</th><th>Căn cứ</th><th>Kiểm tra và slice</th></tr></thead><tbody>
+<tr><td>EC01</td><td>Key sai trả lỗi nghiệp vụ <code>auth_failed</code>, <code>Invalid</code> qua HTTP 200. Log và phản hồi không chứa key.</td><td>PID-00048-AC01, OpenAPI, PRD 8.6</td><td><code>test_invalid_key_returns_auth_failed_without_secret</code> · S01</td></tr>
+<tr><td>EC02</td><td>Agent-core trả <code>Untested/timeout</code> tạm thời. Identity trả 503 và giữ trạng thái đã lưu cho kết nối từng Valid, Invalid hoặc Untested.</td><td>H2, spec 4.7</td><td><code>test_provider_timeout_reports_temporary_error</code> và smoke lưu trạng thái · S03</td></tr>
+<tr><td>EC03</td><td>Token không hợp lệ nhận 401. Caller ngoài allowlist nhận 403. Identity không tìm thấy kết nối trong phạm vi tài khoản thì operation kiểm kết nối trả 404.</td><td>OpenAPI hai service</td><td><code>test_provider_check_requires_authorized_caller</code>, <code>test_missing_connection_returns_not_found</code> · S01. <code>test_registry_requires_authorized_caller</code> · S02.</td></tr>
+<tr><td>EC04</td><td>Base URL phải dùng HTTPS và không trỏ tới địa chỉ nội bộ. Endpoint OpenAI không tương thích trả <code>Invalid</code> kèm mã lỗi. Dùng dữ liệu thử trong môi trường kiểm soát.</td><td>INT-PROVIDER-005, OpenAPI</td><td><code>test_provider_check_rejects_disallowed_base_url</code>, <code>test_incompatible_openai_endpoint_returns_invalid</code> · S01</td></tr>
+<tr><td>EC05</td><td>Thiếu metadata tùy chọn thì không suy diễn capability hay context window. Dùng enum PC-09 E2 và số token khi có nguồn.</td><td>H3, PC-09 E2</td><td><code>test_provider_model_catalog_matches_contract</code> · S01, <code>test_registry_matches_contract</code> · S02</td></tr>
+<tr><td>EC06</td><td>Registry có một định nghĩa <code>analysis</code>, hai instance A/B và giới hạn dữ liệu theo hợp đồng. Các agent còn lại không có instance Analysis.</td><td>OpenAPI, DEC-47, DEC-48</td><td><code>test_analysis_definition_has_two_instances</code> · S02</td></tr>
+</tbody></table></div>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← Ticket PID-00048</a></nav>
+</main>
+<footer>SIRes · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

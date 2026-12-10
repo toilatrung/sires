@@ -19,7 +19,7 @@
 <header class="site-header"><a class="brand" href="../../../tickets/index.html"><img src="../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00048</span></header>
 <main id="main-content">
 <p class="eyebrow">Ticket · PID-00048</p><h1>PID-00048 — Kiểm tra kết nối provider và danh mục agent</h1>
-<p class="meta">Xác nhận: Đề xuất — chờ PO duyệt · Soạn 05/11/2026 · Làm rõ theo spec-clarify-skill · Dev thực thi theo spec-execution-skill</p>
+<p class="meta">Xác nhận: Sẵn sàng triển khai · 10/12/2026 · S03 đã nối Identity và agent-core cục bộ</p>
 <details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#files">Tài liệu trong hồ sơ</a></li>
 <li><a href="#s-1">1. Ticket</a></li>
 <li><a href="#s-2">2. Tiêu chí nghiệm thu</a></li>
@@ -38,15 +38,17 @@
 <tr><th scope="row">Đợt song song</th><td>Đ3</td></tr>
 <tr><th scope="row">Phụ thuộc PID</th><td><a href="../PID-00005/index.html">PID-00005</a>, <a href="../PID-00007/index.html">PID-00007</a>, <a href="../PID-00020/index.html">PID-00020</a></td></tr>
 <tr><th scope="row">Căn cứ</th><td>Kế hoạch triển khai</td></tr>
-<tr><th scope="row">Làm rõ</th><td>Chưa làm rõ</td></tr>
-<tr><th scope="row">Trạng thái</th><td>Chưa sẵn sàng — Enum và context window đã chốt; áp dụng cùng hợp đồng khi làm rõ sprint 2. Chờ hoàn tất hồ sơ làm rõ.</td></tr>
+<tr><th scope="row">Làm rõ</th><td>10/12/2026 · H1–H3</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Sẵn sàng — S03 còn ca smoke với provider hoặc proxy được cấp.</td></tr>
 </tbody></table></div>
 
 <h2 id="files">Tài liệu trong hồ sơ</h2>
 <div class="table-wrap"><table><thead><tr><th scope="col">Thư mục</th><th scope="col">Tài liệu</th><th scope="col">Nội dung</th></tr></thead><tbody>
 <tr><td><code>specs/</code></td><td><a href="specs/index.html">index.html</a></td><td>Spec kỹ thuật 7 mục cho agent</td></tr>
+<tr><td><code>specs/</code></td><td><a href="specs/brief.html">Tóm tắt</a> · <a href="specs/scope.html">Phạm vi</a> · <a href="specs/acceptance.html">Nghiệm thu</a></td><td>Quy tắc, trường hợp biên và ánh xạ test</td></tr>
+<tr><td><code>specs/slices/</code></td><td><a href="specs/slices/S01-provider-check.html">S01</a> · <a href="specs/slices/S02-agent-registry.html">S02</a> · <a href="specs/slices/S03-provider-convergence.html">S03</a></td><td>Kiểm kết nối, registry, hội tụ</td></tr>
+<tr><td><code>designs/</code></td><td><a href="designs/notes.html">Ghi chú thiết kế</a></td><td>Phạm vi giao diện</td></tr>
 </tbody></table></div>
-<p>Khi PO chạy spec-clarify-skill, hồ sơ có thêm <code>specs/brief.html</code>, <code>specs/scope.html</code>, <code>specs/acceptance.html</code>, <code>specs/slices/</code>.</p>
 
 <h2 id="s-1">1. Ticket</h2>
 <ul><li><strong>Mục đích:</strong> Identity cần endpoint này để Settings kiểm tra kết nối ngay ở lát 1, trước khi có Model Gateway đầy đủ.</li>
@@ -54,7 +56,7 @@
 <li><strong>Không gồm:</strong> Model Gateway (<a href="../PID-00070/index.html">PID-00070</a>); Định nghĩa agent đầy đủ (<a href="../PID-00071/index.html">PID-00071</a>).</li></ul>
 <h3 id="dau-vao">Đầu vào</h3>
 <ul><li><strong>PID phải xong trước:</strong> <a href="../PID-00005/index.html">PID-00005</a>, <a href="../PID-00007/index.html">PID-00007</a>, <a href="../PID-00020/index.html">PID-00020</a></li>
-<li><strong>Hợp đồng:</strong> 2 operation hiện thực, 0 operation gọi (<a href="specs/index.html#s-2-3">spec mục 2.3</a>)</li></ul>
+<li><strong>Hợp đồng</strong> gồm hai operation hiện thực và một operation gọi từ Identity. <a href="specs/index.html#s-2-3">Spec mục 2.3</a></li></ul>
 <h3 id="dau-ra">Đầu ra</h3>
 <ul><li>Module: <code>apps/agent-core/src/agent_core/gateway/</code> — Hiện thực 2 operation theo hợp đồng</li>
 <li>Test: <code>apps/agent-core/tests/test_connection.py</code> — Test theo Tiêu chí nghiệm thu</li>
@@ -71,18 +73,30 @@
 
 <h2 id="s-4">4. Cổng sẵn sàng</h2>
 <div class="table-wrap"><table><thead><tr><th scope="col">Căn cứ</th><th scope="col">Spec</th><th scope="col">Phụ thuộc</th><th scope="col">Câu hỏi</th><th scope="col">Môi trường</th></tr></thead><tbody>
-<tr><td>Chưa: chờ PO duyệt</td><td>Có, đề xuất</td><td>Chưa: 3 PID</td><td>Không có</td><td>Chưa kiểm</td></tr>
+<tr><td>PC-09 E2, H1–H3 và yêu cầu triển khai ngày 10/12/2026.</td><td>Đã chia ba slice.</td><td>PID-00005, PID-00007, PID-00020 đã merge. S03 dùng lát PH-02 của PID-00042.</td><td>H1 và H2 đã cập nhật tại nguồn trong worktree.</td><td>Hội tụ cục bộ đã kiểm với KMS cục bộ và provider giả lập. Còn ca dùng credential được cấp.</td></tr>
 </tbody></table></div>
 
 <h2 id="s-5">5. Làm rõ</h2>
-<p>Chưa làm rõ. PO chạy <code>spec-clarify-skill PID-00048</code> khi chuẩn bị giao Dev.</p>
+<p>Phiên 10/12/2026 ghi theo hai xác nhận trong phiên “ok chốt theo đề xuất” và “dev được quyền chốt”.</p>
+<ol>
+<li id="h1"><strong>H1 · Envelope trong PH-02.</strong> Xây và kiểm với stub theo hợp đồng <code>getProviderSecretEnvelope</code>. Đưa riêng operation đọc envelope của Identity vào PH-02 để hội tụ. Phần báo lỗi cố định của PID-00062 tiếp tục theo kế hoạch hiện hành.</li>
+<li id="h2"><strong>H2 · Timeout.</strong> Agent-core trả <code>Untested/timeout</code> cho lần kiểm. Identity giữ nguyên dữ liệu đã lưu ở cả ba trạng thái và trả <code>503 service_unavailable</code> cho Settings.</li>
+<li id="h3"><strong>H3 · Registry tối thiểu.</strong> Trả chín định nghĩa và các trường bắt buộc theo hợp đồng. Analysis Agent có A/B cùng quyền ghi <code>deliberation_entry</code> theo hợp đồng. Trường tùy chọn về capability hoặc context window chỉ có khi đã có dữ liệu tại nguồn. PID-00071 phụ trách bộ định nghĩa và prompt đầy đủ.</li>
+</ol>
 <h3 id="sua-o-nguon">Phải sửa ở nguồn</h3>
-<ul><li>Không có.</li></ul>
+<ul>
+<li>H1 đã ghi vào <a href="../PID-00042/index.html">hồ sơ Identity ở PH-02</a> và cập nhật phạm vi <a href="../PID-00062/index.html">PID-00062</a>.</li>
+<li>H2 đã ghi vào <a href="../../../api-design/internal/agent-core.yaml">hợp đồng nội bộ</a> và <a href="../../../api-design/paths/08-ai-assistant-and-multi-agent-orchestration.yaml">API công khai</a>.</li>
+</ul>
 <h3 id="con-mo">Còn mở</h3>
-<ul><li>Không có.</li></ul>
+<ul><li>Chờ credential được cấp để chạy thêm ca thành công qua provider hoặc proxy.</li></ul>
 
 <h2 id="s-6">6. Slice</h2>
-<p>Chưa chia. spec-clarify-skill chia các bước ở <a href="specs/index.html#s-5">spec mục 5</a> thành slice.</p>
+<div class="table-wrap"><table><thead><tr><th>Slice</th><th>Điều kiện</th></tr></thead><tbody>
+<tr><td><a href="specs/slices/S01-provider-check.html">S01 · Kiểm tra provider</a></td><td>Kiểm với stub Identity.</td></tr>
+<tr><td><a href="specs/slices/S02-agent-registry.html">S02 · Registry tối thiểu</a></td><td>Kiểm bằng hợp đồng và dữ liệu chuẩn của registry.</td></tr>
+<tr><td><a href="specs/slices/S03-provider-convergence.html">S03 · Hội tụ Identity</a></td><td>S01, S02 và lát kiểm kết nối của PID-00042.</td></tr>
+</tbody></table></div>
 
 <h2 id="s-7">7. Điểm dừng</h2>
 <ul><li>Không được sửa: thư mục ngoài luồng <code>agent-core</code>; <code>docs/</code>; file sinh tự động; migration đã có.</li>
@@ -90,8 +104,8 @@
 <li>Cần sửa luồng khác → dừng, đề xuất PID cho luồng đó (quy tắc 1.4).</li></ul>
 
 <h2 id="s-8">8. Kiểm tra hoàn thành</h2>
-<ul><li>Lệnh: <code>pnpm nx run agent-core:test</code>; <code>pnpm nx affected -t lint typecheck test build</code>; <code>node scripts/development/check-tracks.mjs</code>; <code>node scripts/docs/add-license.mjs --check</code>.</li>
-<li>Bảng AC → test: <a href="specs/index.html#s-6">spec mục 6</a>.</li></ul>
+<ul><li>Chạy test agent-core, Nx affected, kiểm ranh giới luồng so với <code>origin/develop</code> và kiểm giấy phép theo lệnh trong <a href="specs/slices/S03-provider-convergence.html">S03</a>.</li>
+<li>Đối chiếu <a href="specs/acceptance.html">AC với test</a> và ghi bằng chứng Helm render, smoke hội tụ.</li></ul>
 <h2 id="pc-09">Áp dụng PC-09</h2>
 <p><a href="../../sign-offs/PC-09-blocked-pids.html#it-E2">PC-09 E2</a>. Enum và context window đã chốt; áp dụng cùng hợp đồng khi làm rõ sprint 2.</p>
 <nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← Danh sách ticket</a><a href="../../index.html#pids">Danh sách PID</a></nav>

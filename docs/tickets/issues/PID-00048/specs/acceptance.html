@@ -1,0 +1,35 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PID-00048 — Tiêu chí nghiệm thu | SIRes Delivery Plan</title>
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../tickets/index.html">SIRes / Delivery Plan</a><span>PID-00048</span></header>
+<main id="main-content">
+<p class="eyebrow">PID-00048 · agent-core · PH-02</p>
+<h1>Tiêu chí nghiệm thu</h1>
+<div class="table-wrap"><table><thead><tr><th>Tiêu chí nguồn</th><th>Given</th><th>When</th><th>Then</th><th>Kiểm tra</th><th>Slice</th></tr></thead><tbody>
+<tr><td>PID-00048-AC01</td><td>Identity được phép kiểm tra và provider từ chối key sai.</td><td>Gọi <code>testProviderConnection</code>.</td><td>HTTP 200, <code>Invalid</code>, <code>auth_failed</code>, key không xuất hiện trong log hoặc phản hồi.</td><td><code>test_invalid_key_returns_auth_failed_without_secret</code></td><td>S01</td></tr>
+<tr><td>H1 · testProviderConnection</td><td>Envelope đúng chủ kết nối, KMS giải mã được, provider trả model.</td><td>Gọi <code>testProviderConnection</code>.</td><td>HTTP 200 có <code>Valid</code>, <code>testedAt</code> và model theo schema. Kiểm với cả ba provider.</td><td><code>test_provider_model_catalog_matches_contract</code></td><td>S01, S03</td></tr>
+<tr><td>INT-PROVIDER-005-AC01</td><td>Kết nối loại OpenAI có base URL HTTPS nhưng endpoint trả phản hồi không tương thích OpenAI.</td><td>Kiểm tra kết nối.</td><td>Trả <code>Invalid</code> kèm mã lỗi theo PRD 8.6.</td><td><code>test_incompatible_openai_endpoint_returns_invalid</code></td><td>S01</td></tr>
+<tr><td>NFR-TRANSIT-001-AC01</td><td>Envelope mang base URL vi phạm ràng buộc HTTPS hoặc đích nội bộ.</td><td>Agent-core chuẩn bị gọi provider.</td><td>Chặn trước khi gửi credential. Bước từ chối lưu kết nối HTTP do Identity nghiệm thu.</td><td><code>test_provider_check_rejects_disallowed_base_url</code></td><td>S01</td></tr>
+<tr><td>H3 · listAgentDefinitions</td><td>Caller nằm trong allowlist.</td><td>Gọi <code>listAgentDefinitions</code>.</td><td>HTTP 200 có <code>registryVersion</code>, đủ chín định nghĩa với trường bắt buộc, đúng thông tin A/B và phạm vi của Analysis Agent.</td><td><code>test_registry_matches_contract</code>, <code>test_analysis_definition_has_two_instances</code></td><td>S02</td></tr>
+<tr><td>H2 · timeout</td><td>Provider timeout, Identity có một trạng thái kết nối đã lưu.</td><td>Kiểm tra kết nối.</td><td>Nhận lỗi tạm thời <code>timeout</code>; trạng thái đã lưu được giữ theo hợp đồng đã cập nhật.</td><td><code>test_provider_timeout_reports_temporary_error</code> và smoke Identity với từng trạng thái</td><td>S03</td></tr>
+</tbody></table></div>
+<p>Các tên test trên thuộc <code>apps/agent-core/tests/test_connection.py</code> (tạo mới). Các AC cấp PRD gắn với Agent Run, Agent Activity, ghi dữ liệu và nạp context của AGENT-PROVIDER-001, AGENT-REGISTRY-001, AGENT-SCOPE-001, NFR-MAINT-002 và AGENT-ANALYSIS-001 được dẫn làm căn cứ. Nghiệm thu hành vi Agent Run thuộc các ticket của phần N1/N2 trong <a href="scope.html">phạm vi</a>.</p>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← Ticket PID-00048</a></nav>
+</main>
+<footer>SIRes · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

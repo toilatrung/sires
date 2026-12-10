@@ -45,19 +45,21 @@
 <h2 id="files">Tài liệu trong hồ sơ</h2>
 <div class="table-wrap"><table><thead><tr><th scope="col">Thư mục</th><th scope="col">Tài liệu</th><th scope="col">Nội dung</th></tr></thead><tbody>
 <tr><td><code>specs/</code></td><td><a href="specs/index.html">index.html</a></td><td>Spec kỹ thuật 7 mục cho agent</td></tr>
+<tr><td><code>specs/slices/</code></td><td><a href="specs/slices/S01-provider-check-convergence.html">S01</a></td><td>Đọc envelope và kiểm tra kết nối với agent-core</td></tr>
 </tbody></table></div>
 <p>Khi PO chạy spec-clarify-skill, hồ sơ có thêm <code>specs/brief.html</code>, <code>specs/scope.html</code>, <code>specs/acceptance.html</code>, <code>specs/slices/</code>.</p>
 
 <h2 id="s-1">1. Ticket</h2>
 <ul><li><strong>Mục đích:</strong> Key người dùng phải được lưu an toàn và kiểm tra được ngay ở Settings. Đây là phần REL-07 của cổng PH-02.</li>
 <li><strong>Gồm:</strong> CRUD Provider Connection, key dạng che; Kiểm tra kết nối qua <code>agent-core</code>; Danh mục model theo capability; Phát <code>provider_connection.changed</code>.</li>
-<li><strong>Không gồm:</strong> Giao envelope cho Agent Run (<a href="../PID-00062/index.html">PID-00062</a>).</li></ul>
+<li><strong>Lát hội tụ với PID-00048</strong> giao endpoint đọc envelope mã hóa cho agent-core và knowledge trong PH-02. Lỗi kiểm tra tạm thời giữ nguyên kết quả đã lưu và trả HTTP 503 cho Settings.</li>
+<li><strong>Không gồm</strong> báo lỗi provider cố định và phát thông báo qua <code>reportProviderIssue</code>. Phần này thuộc <a href="../PID-00062/index.html">PID-00062</a>.</li></ul>
 <h3 id="dau-vao">Đầu vào</h3>
 <ul><li><strong>PID phải xong trước:</strong> <a href="../PID-00002/index.html">PID-00002</a>, <a href="../PID-00003/index.html">PID-00003</a>, <a href="../PID-00004/index.html">PID-00004</a>, <a href="../PID-00007/index.html">PID-00007</a>, <a href="../PID-00016/index.html">PID-00016</a></li>
-<li><strong>Hợp đồng:</strong> 7 operation hiện thực, 1 operation gọi (<a href="specs/index.html#s-2-3">spec mục 2.3</a>)</li>
+<li><strong>Hợp đồng</strong> gồm tám operation hiện thực và một operation gọi. <a href="specs/index.html#s-2-3">Spec mục 2.3</a></li>
 <li><strong>Sự kiện:</strong> phát 1, nghe 0</li></ul>
 <h3 id="dau-ra">Đầu ra</h3>
-<ul><li>Module: <code>apps/identity/src/providers/</code> — Hiện thực 7 operation theo hợp đồng</li>
+<ul><li>Module <code>apps/identity/src/providers/</code> hiện thực tám operation theo hợp đồng</li>
 <li>Stub: <code>apps/identity/test/stubs/</code> — Stub phía gọi cho agent-core, theo type sinh từ hợp đồng</li>
 <li>Sự kiện: <code>apps/identity/src/providers/</code> — Phát qua outbox: 1</li>
 <li>Test: <code>apps/identity/src/providers/providers.spec.ts</code> — Test theo Tiêu chí nghiệm thu</li>

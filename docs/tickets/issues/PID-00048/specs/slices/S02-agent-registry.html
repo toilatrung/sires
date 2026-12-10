@@ -1,0 +1,36 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PID-00048 — S02 · Registry tối thiểu | SIRes Delivery Plan</title>
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../../tickets/index.html">SIRes / Delivery Plan</a><span>PID-00048</span></header>
+<main id="main-content">
+<p class="eyebrow">PID-00048 · agent-core · PH-02</p>
+<h1>S02 · Registry tối thiểu</h1>
+<ul>
+<li>AC: H3 và phản hồi <code>listAgentDefinitions</code>. EC03, EC05, EC06.</li>
+<li>Đầu ra O1/O2; bước B2, phần registry của B3/B4. Phụ thuộc nền PID-00005, PID-00007, PID-00020 đã merge. Có thể thực hiện độc lập với S01.</li>
+</ul>
+<h2>Làm</h2><ol>
+<li>Hiện thực <code>GET /internal/agents</code> trong O1, gắn ở <code>apps/agent-core/src/agent_core/main.py</code>. Registry chỉ đọc, một định nghĩa cho mỗi giá trị <code>AgentName</code>.</li>
+<li>Trả <code>registryVersion</code> và bộ trường bắt buộc: <code>agent</code>, <code>displayName</code>, <code>role</code>, <code>version</code>, <code>contextScope</code>, <code>writes</code>. Lấy vai trò và quyền từ PRD 8.2/8.7 và hợp đồng, giữ quy tắc Analysis Agent theo EC06. Áp dụng H3 cho metadata tùy chọn.</li>
+<li>Kiểm cấu trúc phản hồi và quyền gọi trong <code>apps/agent-core/tests/test_connection.py</code> (O2, tạo mới nếu chưa có từ S01).</li>
+</ol><h2>Kiểm</h2><pre>pnpm nx run agent-core:test</pre>
+<p>Xong khi ba caller hợp lệ đọc được chín định nghĩa theo OpenAPI và các test phân quyền, schema, Analysis Agent đạt.</p>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← Ticket PID-00048</a></nav>
+</main>
+<footer>SIRes · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

@@ -50,14 +50,14 @@
 
 <h2 id="s-1">1. Ticket</h2>
 <ul><li><strong>Mục đích:</strong> Agent Run cần key của người dùng mà không để lộ. Chỉ <code>agent-core</code> và <code>knowledge</code> giải mã được (3.6.7).</li>
-<li><strong>Gồm:</strong> <code>getProviderSecretEnvelope</code> chỉ trả envelope mã hóa; <code>reportProviderIssue</code> đổi trạng thái kết nối, phát <code>provider_connection.issue_reported</code> và <code>provider_connection.changed</code> với <code>change = test_status_changed</code>.</li>
-<li><strong>Không gồm:</strong> Xoay KEK (<a href="../PID-00137/index.html">PID-00137</a>).</li></ul>
+<li><strong>Gồm</strong> <code>reportProviderIssue</code> đổi trạng thái kết nối, phát <code>provider_connection.issue_reported</code> và <code>provider_connection.changed</code> với <code>change = test_status_changed</code>.</li>
+<li><strong>Phụ thuộc</strong> <code>getProviderSecretEnvelope</code> được giao sang <a href="../PID-00042/index.html">PID-00042</a> để hội tụ trong PH-02. Xoay KEK thuộc <a href="../PID-00137/index.html">PID-00137</a>.</li></ul>
 <h3 id="dau-vao">Đầu vào</h3>
 <ul><li><strong>PID phải xong trước:</strong> <a href="../PID-00042/index.html">PID-00042</a></li>
-<li><strong>Hợp đồng:</strong> 2 operation hiện thực, 0 operation gọi (<a href="specs/index.html#s-2-3">spec mục 2.3</a>)</li>
+<li><strong>Hợp đồng</strong> hiện thực <code>reportProviderIssue</code>. <a href="specs/index.html#s-2-3">Spec mục 2.3</a></li>
 <li><strong>Sự kiện:</strong> phát 2, nghe 0</li></ul>
 <h3 id="dau-ra">Đầu ra</h3>
-<ul><li>Module: <code>apps/identity/src/providers/</code> — Hiện thực 2 operation theo hợp đồng</li>
+<ul><li>Module <code>apps/identity/src/providers/</code> mở rộng với <code>reportProviderIssue</code></li>
 <li>Sự kiện: <code>apps/identity/src/providers/</code> — Phát qua outbox: 2</li>
 <li>Test: <code>apps/identity/src/providers/envelope-api.spec.ts</code> — Test theo Tiêu chí nghiệm thu</li>
 <li>Triển khai: <code>apps/identity/deploy/values.yaml</code> — Giá trị deploy staging của luồng</li></ul>

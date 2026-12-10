@@ -1,0 +1,37 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PID-00048 — S01 · Kiểm tra kết nối với stub Identity | SIRes Delivery Plan</title>
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../../tickets/index.html">SIRes / Delivery Plan</a><span>PID-00048</span></header>
+<main id="main-content">
+<p class="eyebrow">PID-00048 · agent-core · PH-02</p>
+<h1>S01 · Kiểm tra kết nối với stub Identity</h1>
+<ul>
+<li>AC: PID-00048-AC01, H1, phần kiểm base URL và truyền tải thuộc INT-PROVIDER-005-AC01, NFR-TRANSIT-001-AC01. EC01, EC03–EC05.</li>
+<li>Đầu ra O1/O2; bước B1, phần provider của B3/B4. Phụ thuộc nền PID-00005, PID-00007, PID-00020 đã merge.</li>
+</ul>
+<h2>Làm</h2><ol>
+<li>Hiện thực <code>testProviderConnection</code> trong <code>apps/agent-core/src/agent_core/gateway/</code> (có sẵn), gắn router tại <code>apps/agent-core/src/agent_core/main.py</code> (có sẵn). Kiểm token và caller theo hợp đồng.</li>
+<li>Dùng client hợp đồng <code>getProviderSecretEnvelope</code>, với token mang đúng <code>accountId</code> và stub Identity cho kiểm thử. Giải mã qua KMS. Giữ envelope và key ngoài log; agent-core không lưu kết quả vào DB.</li>
+<li>Kiểm base URL theo hợp đồng, xử lý phản hồi danh sách model cho OpenAI, Anthropic và Gemini. Trả schema <code>ModelInfo</code> và lỗi sai key như EC01. Nghiệm thu timeout end-to-end ở S03.</li>
+<li>Thêm test đơn vị và test hợp đồng ở <code>apps/agent-core/tests/test_connection.py</code> (tạo mới). Dùng stub và credential giả.</li>
+</ol><h2>Kiểm</h2><pre>pnpm nx run agent-core:test</pre>
+<p>Xong khi AC và EC của S01 đạt với stub, gồm gọi đúng phạm vi tài khoản, không ghi log credential và không gửi credential tới URL trái hợp đồng.</p>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← Ticket PID-00048</a></nav>
+</main>
+<footer>SIRes · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

@@ -35,7 +35,7 @@
 <tr><th scope="row">Ô trên FIG-301</th><td>Hội tụ cục bộ · Settings</td></tr>
 <tr><th scope="row">AC phủ trong spec</th><td>PID-00042-AC01, PID-00042-AC02</td></tr>
 <tr><th scope="row">Căn cứ</th><td>Kế hoạch triển khai</td></tr>
-<tr><th scope="row">Không làm ở spec này</th><td>Giao envelope cho Agent Run (<a href="../../PID-00062/index.html">PID-00062</a>)</td></tr>
+<tr><th scope="row">Không làm ở spec này</th><td>Báo lỗi cố định qua <code>reportProviderIssue</code> (<a href="../../PID-00062/index.html">PID-00062</a>)</td></tr>
 </tbody></table></div>
 
 <h2 id="s-2">2. Input</h2>
@@ -59,6 +59,7 @@
 <tr><td><code>PATCH</code></td><td><code>/provider-connections/{connectionId}</code></td><td><code>updateProviderConnection</code></td><td><code>docs/api-design/paths/08-ai-assistant-and-multi-agent-orchestration.yaml</code></td><td>Sửa tên, base URL hoặc API key (APR-09)</td></tr>
 <tr><td><code>DELETE</code></td><td><code>/provider-connections/{connectionId}</code></td><td><code>deleteProviderConnection</code></td><td><code>docs/api-design/paths/08-ai-assistant-and-multi-agent-orchestration.yaml</code></td><td>Xóa Provider Connection (APR-09)</td></tr>
 <tr><td><code>POST</code></td><td><code>/provider-connections/{connectionId}/test</code></td><td><code>testProviderConnection</code></td><td><code>docs/api-design/paths/08-ai-assistant-and-multi-agent-orchestration.yaml</code></td><td>Kiểm tra kết nối</td></tr>
+<tr><td><code>GET</code></td><td><code>/internal/provider-connections/{connectionId}/secret</code></td><td><code>getProviderSecretEnvelope</code></td><td><code>docs/api-design/internal/identity.yaml</code></td><td>Trả envelope mã hóa cho đúng tài khoản trong PH-02</td></tr>
 <tr><td><code>GET</code></td><td><code>/internal/model-catalog</code></td><td><code>getModelCatalog</code></td><td><code>docs/api-design/internal/identity.yaml</code></td><td>Danh mục capability model do hệ thống duy trì</td></tr>
 </tbody></table></div>
 <h4>Operation gọi (dùng stub tới khi hội tụ)</h4><div class="table-wrap"><table><thead><tr><th scope="col">Method</th><th scope="col">Path</th><th scope="col">operationId</th><th scope="col">File</th><th scope="col">Tóm tắt</th></tr></thead><tbody>
@@ -83,7 +84,7 @@ pnpm --filter @sires/identity dev</pre>
 
 <h2 id="s-3">3. Output</h2>
 <div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Loại</th><th scope="col">Đường dẫn</th><th scope="col">Mô tả</th><th scope="col">Kiểm bằng</th></tr></thead><tbody>
-<tr><td id="o1">O1</td><td>Module</td><td><code>apps/identity/src/providers/</code> (tạo mới)</td><td>Hiện thực 7 operation theo hợp đồng</td><td>Test ở dòng dưới</td></tr>
+<tr><td id="o1">O1</td><td>Module</td><td><code>apps/identity/src/providers/</code> (tạo mới)</td><td>Hiện thực tám operation theo hợp đồng</td><td>Test ở dòng dưới</td></tr>
 <tr><td id="o2">O2</td><td>Stub</td><td><code>apps/identity/test/stubs/</code> (tạo mới)</td><td>Stub phía gọi cho agent-core, theo type sinh từ hợp đồng</td><td>Test tích hợp dùng stub</td></tr>
 <tr><td id="o3">O3</td><td>Sự kiện</td><td><code>apps/identity/src/providers/</code> (tạo mới)</td><td>Phát qua outbox: 1</td><td>Test trùng và lệch thứ tự</td></tr>
 <tr><td id="o4">O4</td><td>Test</td><td><code>apps/identity/src/providers/providers.spec.ts</code> (tạo mới)</td><td>Test theo Tiêu chí nghiệm thu</td><td>Lệnh ở mục 6</td></tr>
@@ -94,7 +95,7 @@ pnpm --filter @sires/identity dev</pre>
 <h3 id="s-4-1">4.1. Dữ liệu</h3>
 <p>Không có bảng mới.</p>
 <h3 id="s-4-2">4.2. API</h3>
-<p>Hiện thực đúng 7 operation ở mục 2.3. Lỗi theo <code>components/responses.yaml</code>; lệnh ghi có <code>Idempotency-Key</code>; cập nhật dùng <code>If-Match</code>.</p>
+<p>Hiện thực tám operation ở mục 2.3. Dùng các tham số và mã lỗi đã khai báo trên từng operation.</p>
 <h3 id="s-4-3">4.3. Sự kiện</h3>
 <p>Phát qua outbox trong cùng giao dịch. Nghe qua inbox idempotent; bỏ bản cũ theo <code>aggregate.version</code>.</p>
 <h3 id="s-4-4">4.4. Quy tắc và trạng thái</h3>
@@ -109,7 +110,7 @@ pnpm --filter @sires/identity dev</pre>
 <h3 id="s-4-7">4.7. Lỗi và trường hợp biên</h3>
 <div class="table-wrap"><table><thead><tr><th scope="col">Trường hợp</th><th scope="col">Xử lý</th></tr></thead><tbody>
 <tr><td>Base URL không tương thích API chính thức</td><td>Invalid kèm lý do</td></tr>
-<tr><td><code>agent-core</code> không phản hồi</td><td>Giữ trạng thái chưa kiểm, báo lỗi tạm thời</td></tr>
+<tr><td><code>agent-core</code> không phản hồi hoặc trả kết quả kiểm tạm thời <code>Untested</code></td><td>Giữ trạng thái và danh mục model đã lưu của kết nối, trả <code>503 service_unavailable</code>.</td></tr>
 </tbody></table></div>
 
 <h2 id="s-5">5. Các bước thực hiện</h2>
@@ -118,7 +119,7 @@ pnpm --filter @sires/identity dev</pre>
 <li id="b2"><strong>B2</strong> Kiểm tra kết nối qua <code>agent-core</code> — Kết quả: Quy tắc miền có test đơn vị — Kiểm tra: pnpm nx run @sires/identity:test</li>
 <li id="b3"><strong>B3</strong> Danh mục model theo capability — Kết quả: Quy tắc miền có test đơn vị — Kiểm tra: pnpm nx run @sires/identity:test</li>
 <li id="b4"><strong>B4</strong> Phát <code>provider_connection.changed</code> — Kết quả: Quy tắc miền có test đơn vị — Kiểm tra: pnpm nx run @sires/identity:test</li>
-<li id="b5"><strong>B5</strong> Controller và service theo hợp đồng cho 7 operation ở mục 4.2 — Kết quả: Khớp OpenAPI — Kiểm tra: Contract test</li>
+<li id="b5"><strong>B5</strong> Controller và service cho các operation ở mục 4.2, gồm đọc envelope theo tài khoản. Kiểm API hội tụ tại <code>providers.spec.ts</code>.</li>
 <li id="b6"><strong>B6</strong> Ghi sự kiện qua outbox trong cùng giao dịch — Kết quả: Không có trạng thái mà thiếu sự kiện — Kiểm tra: Test rollback</li>
 <li id="b7"><strong>B7</strong> Gọi luồng khác bằng client sinh từ hợp đồng; stub nằm trong thư mục test của luồng này — Kết quả: Không import mã service khác — Kiểm tra: Lint <code>@nx/enforce-module-boundaries</code></li>
 <li id="b8"><strong>B8</strong> Test tích hợp với Testcontainers — Kết quả: Tiêu chí nghiệm thu đạt — Kiểm tra: pnpm nx run @sires/identity:test</li>
