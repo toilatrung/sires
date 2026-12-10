@@ -62,8 +62,8 @@ const SEED_SQL = `
     ('${project.a}', '${A}', 'Active', NULL, 1), ('${project.b}', '${B}', 'Active', NULL, 1),
     ('${project.archived}', '${A}', 'Archived', NULL, 2), ('${project.deleted}', '${A}', 'Active', now(), 3);
   INSERT INTO app.workflow (id, account_id, project_id, type, triggered_by, idempotency_key, created_by) VALUES
-    ('${id.workflow}', '${A}', '${project.a}', 'discovery', '${researcherA}', 'seed-a', '${researcherA}'),
-    ('${id.workflowB}', '${B}', '${project.b}', 'discovery', '${researcherB}', 'seed-b', '${researcherB}');
+    ('${id.workflow}', '${A}', '${project.a}', 'indexing', '${researcherA}', 'seed-a', '${researcherA}'),
+    ('${id.workflowB}', '${B}', '${project.b}', 'indexing', '${researcherB}', 'seed-b', '${researcherB}');
   INSERT INTO app.workflow_step (id, account_id, project_id, workflow_id, "order", kind, description, created_by) VALUES
     ('${id.step}', '${A}', '${project.a}', '${id.workflow}', 1, 'agent_run', 'bước mồi', '${seeder}'),
     ('${id.deliberationStep}', '${A}', '${project.a}', '${id.workflow}', 2, 'deliberation', 'thảo luận', '${seeder}');
@@ -133,7 +133,7 @@ function transitionCase(machine: string, rowId: string, from: string, to: string
         prepare: [sql`
           INSERT INTO app.workflow (id, account_id, project_id, type, triggered_by, status, ended_at, idempotency_key,
             created_by)
-          VALUES (${rowId}, ${A}, ${project.a}, 'discovery', ${researcherA}::jsonb, ${from},
+          VALUES (${rowId}, ${A}, ${project.a}, 'indexing', ${researcherA}::jsonb, ${from},
             CASE WHEN ${from} IN ('Succeeded', 'Failed', 'Cancelled') THEN now() END, ${`c1-${rowId}`},
             ${researcherA}::jsonb)`],
         move: sql`
@@ -533,7 +533,7 @@ describe('hành vi DDL bằng vai trò _app — PID-00019-AC03', () => {
   it('project không Active chặn ghi Workflow (ca 9)', async () => {
     const insert = (projectId: string) => sql`
       INSERT INTO app.workflow (account_id, project_id, type, triggered_by, idempotency_key, created_by)
-      VALUES (${A}, ${projectId}, 'discovery', ${researcherA}::jsonb, ${`c9-${projectId}`}, ${researcherA}::jsonb)`;
+      VALUES (${A}, ${projectId}, 'indexing', ${researcherA}::jsonb, ${`c9-${projectId}`}, ${researcherA}::jsonb)`;
     for (const [label, projectId] of [
       ['Archived', project.archived],
       ['đã xóa mềm', project.deleted],

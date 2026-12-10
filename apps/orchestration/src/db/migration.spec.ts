@@ -33,7 +33,7 @@ const CONTAINER_TIMEOUT = 180_000;
 const MIGRATED = 'orch_migrated';
 const REFERENCE = 'orch_reference';
 /** Migration trong migrations/, theo thứ tự journal. */
-const MIGRATION_TAGS = ['0000_init', '0001_ec09_jsonb_helpers', '0002_state_transition'] as const;
+const MIGRATION_TAGS = ['0000_init', '0001_ec09_jsonb_helpers', '0002_state_transition', '0003_workflow_subject_and_scholar'] as const;
 const MIGRATION_COUNT = MIGRATION_TAGS.length;
 /** Migration nạp dòng app.state_transition (S02). */
 const STATE_TRANSITION_FILE = '0002_state_transition.sql';
@@ -216,7 +216,7 @@ describe('migration orchestration — PID-00019-AC01', () => {
         );
         const { rows } = await client.query<{ id: string }>(
           `INSERT INTO app.workflow (account_id, project_id, type, triggered_by, status, idempotency_key, created_by)
-           VALUES ($1, $2, 'discovery', $3, 'Running', 'ec07', $3) RETURNING id`,
+           VALUES ($1, $2, 'indexing', $3, 'Running', 'ec07', $3) RETURNING id`,
           [account, project, actor],
         );
         const updated = await client.query<{ status: string }>(
@@ -238,12 +238,12 @@ describe('migration orchestration — PID-00019-AC01', () => {
     expect(await attempt('Paused')).toEqual({ accepted: [{ status: 'Paused' }] });
   });
 
-  it('áp lần lượt 0000 → 0001_ec09 → 0002 trên cùng database', async () => {
+  it('nâng database cũ và điền hạn mức cho workflow discovery', async () => {
     // Migrator của drizzle-orm chỉ áp migration có `when` (journal) lớn hơn `created_at` của dòng cuối trong sổ: một
     // migration có `when` nhỏ hơn migration đã áp bị bỏ qua mà không báo lỗi. Journal phải tăng dần theo idx.
     const journal = readJournal();
     expect(journal.entries.map((entry) => entry.tag)).toEqual([...MIGRATION_TAGS]);
-    expect(journal.entries.map((entry) => entry.idx)).toEqual([0, 1, 2]);
+    expect(journal.entries.map((entry) => entry.idx)).toEqual([0, 1, 2, 3]);
     for (let i = 1; i < journal.entries.length; i += 1) {
       expect(journal.entries[i]!.when, journal.entries[i]!.tag).toBeGreaterThan(journal.entries[i - 1]!.when);
     }
@@ -267,7 +267,18 @@ describe('migration orchestration — PID-00019-AC01', () => {
     }
     expect(await pg.admin(database, ROWS_SQL)).toEqual([]);
 
-    expect(await runMigrations(pg.url(database))).toEqual({ applied: 1, total: MIGRATION_COUNT });
+    await pg.admin(database, `INSERT INTO app.workflow
+      (account_id, project_id, type, triggered_by, idempotency_key, created_by) VALUES
+      (app.uuid_v7(), app.uuid_v7(), 'discovery', '{"type":"system","component":"migration-test"}',
+        'legacy-discovery', '{"type":"system","component":"migration-test"}'),
+      (app.uuid_v7(), app.uuid_v7(), 'indexing', '{"type":"system","component":"migration-test"}',
+        'legacy-indexing', '{"type":"system","component":"migration-test"}')`);
+    expect(await runMigrations(pg.url(database))).toEqual({ applied: 2, total: MIGRATION_COUNT });
+    expect(await pg.admin(database, `SELECT type, scholar_search_limit, scholar_search_used
+      FROM app.workflow ORDER BY type`)).toEqual([
+      { type: 'discovery', scholar_search_limit: 20, scholar_search_used: 0 },
+      { type: 'indexing', scholar_search_limit: null, scholar_search_used: null },
+    ]);
     const rows = await pg.admin<StateTransitionDbRow>(database, ROWS_SQL);
     expect(compareStateTransitionRows(rows, stateMachines)).toEqual({ missing: [], unexpected: [], codeMismatch: [] });
     expect(rows).toHaveLength(43);

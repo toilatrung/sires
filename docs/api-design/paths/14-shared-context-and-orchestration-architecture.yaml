@@ -53,6 +53,8 @@
     responses:
       '200':
         description: Workflow.
+        headers:
+          ETag: { schema: { type: string } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/orchestration.yaml#/Workflow }
@@ -71,20 +73,27 @@
       giữ `Open` (không bị hủy, không coi là đồng ý). Trong khi Paused không bắt đầu Agent Run mới, kể cả khi prompt
       được trả lời. Trạng thái khác (Created, Paused, Interrupted, Succeeded, Failed, Cancelled) trả `409`
       `invalid_transition` kèm `currentState` (DATA-STATE-001).
-    x-requirements: [ORCH-FAILURE-001, DATA-STATE-001, DATA-STATE-002]
+    x-requirements: [DATA-CONC-001, ORCH-FAILURE-001, DATA-STATE-001, DATA-STATE-002]
     x-decisions: [DEC-53]
     x-priority: P0
     parameters:
       - $ref: ../components/parameters.yaml#/IdempotencyKey
+      - $ref: ../components/parameters.yaml#/IfMatch
       - $ref: ../components/parameters.yaml#/CsrfToken
     responses:
       '200':
-        description: Workflow Paused.
+        description: Workflow Paused, hoặc Running trong khi Agent Run hiện tại hoàn tất trước khi chuyển Paused.
+        headers:
+          ETag: { schema: { type: string } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/orchestration.yaml#/Workflow }
       '400': { $ref: ../components/responses.yaml#/BadRequest }
+      '404': { $ref: ../components/responses.yaml#/NotFound }
       '409': { $ref: ../components/responses.yaml#/Conflict }
+      '412': { $ref: ../components/responses.yaml#/PreconditionFailed }
+      '422': { $ref: ../components/responses.yaml#/UnprocessableEntity }
+      '428': { $ref: ../components/responses.yaml#/PreconditionRequired }
 
 /workflows/{workflowId}/resume:
   parameters:
@@ -98,19 +107,26 @@
       chặn vẫn `Open` lúc tiếp tục thì quay lại `Waiting for User` thay vì Running (Paused → Waiting for User,
       DEC-53, PRD 18.2).
     x-decisions: [DEC-53]
-    x-requirements: [ORCH-FAILURE-001]
+    x-requirements: [DATA-CONC-001, ORCH-FAILURE-001]
     x-priority: P0
     parameters:
       - $ref: ../components/parameters.yaml#/IdempotencyKey
+      - $ref: ../components/parameters.yaml#/IfMatch
       - $ref: ../components/parameters.yaml#/CsrfToken
     responses:
       '200':
         description: Workflow Running.
+        headers:
+          ETag: { schema: { type: string } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/orchestration.yaml#/Workflow }
       '400': { $ref: ../components/responses.yaml#/BadRequest }
+      '404': { $ref: ../components/responses.yaml#/NotFound }
       '409': { $ref: ../components/responses.yaml#/Conflict }
+      '412': { $ref: ../components/responses.yaml#/PreconditionFailed }
+      '422': { $ref: ../components/responses.yaml#/UnprocessableEntity }
+      '428': { $ref: ../components/responses.yaml#/PreconditionRequired }
 
 /workflows/{workflowId}/cancel:
   parameters:
@@ -123,11 +139,12 @@
       Running/Waiting for User/Paused/Interrupted → Cancelled. Prompt Open của workflow → Cancelled; Task về Ready hoặc
       Blocked theo readiness (T-10); đầu ra đã lưu giữ ở Draft. Agent Run trả kết quả sau đó bị đánh dấu discarded
       (DATA-IDEMP-003-AC01).
-    x-requirements: [ORCH-FAILURE-001, CTX-CONSISTENCY-002]
+    x-requirements: [DATA-CONC-001, ORCH-FAILURE-001, CTX-CONSISTENCY-002]
     x-transition: [T-10]
     x-priority: P0
     parameters:
       - $ref: ../components/parameters.yaml#/IdempotencyKey
+      - $ref: ../components/parameters.yaml#/IfMatch
       - $ref: ../components/parameters.yaml#/CsrfToken
     requestBody:
       content:
@@ -139,11 +156,17 @@
     responses:
       '200':
         description: Workflow Cancelled.
+        headers:
+          ETag: { schema: { type: string } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/orchestration.yaml#/Workflow }
       '400': { $ref: ../components/responses.yaml#/BadRequest }
+      '404': { $ref: ../components/responses.yaml#/NotFound }
       '409': { $ref: ../components/responses.yaml#/Conflict }
+      '412': { $ref: ../components/responses.yaml#/PreconditionFailed }
+      '422': { $ref: ../components/responses.yaml#/UnprocessableEntity }
+      '428': { $ref: ../components/responses.yaml#/PreconditionRequired }
 
 /workflows/{workflowId}/recovery-decision:
   parameters:
@@ -155,10 +178,11 @@
     description: |
       `continue` tiếp tục từ checkpoint nhất quán gần nhất; `rerun_step` chạy lại bước (Agent Run mới); `cancel` hủy.
       Trước quyết định này không có Agent Run mới hay lời gọi provider nào (NFR-REC-002-AC01).
-    x-requirements: [CTX-RECOVERY-001, NFR-REC-002]
+    x-requirements: [DATA-CONC-001, CTX-RECOVERY-001, NFR-REC-002]
     x-priority: P0
     parameters:
       - $ref: ../components/parameters.yaml#/IdempotencyKey
+      - $ref: ../components/parameters.yaml#/IfMatch
       - $ref: ../components/parameters.yaml#/CsrfToken
     requestBody:
       required: true
@@ -168,11 +192,17 @@
     responses:
       '200':
         description: Workflow sau quyết định.
+        headers:
+          ETag: { schema: { type: string } }
         content:
           application/json:
             schema: { $ref: ../components/schemas/orchestration.yaml#/Workflow }
       '400': { $ref: ../components/responses.yaml#/BadRequest }
+      '404': { $ref: ../components/responses.yaml#/NotFound }
       '409': { $ref: ../components/responses.yaml#/Conflict }
+      '412': { $ref: ../components/responses.yaml#/PreconditionFailed }
+      '422': { $ref: ../components/responses.yaml#/UnprocessableEntity }
+      '428': { $ref: ../components/responses.yaml#/PreconditionRequired }
 
 /workflows/{workflowId}/agent-runs:
   parameters:

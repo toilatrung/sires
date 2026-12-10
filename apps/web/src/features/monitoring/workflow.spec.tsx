@@ -88,6 +88,7 @@ describe('Workflow: Recovery decision (S03)', () => {
     const sent = calls('POST', `/workflows/${wf.id}/recovery-decision`)[0]!;
     expect(bodyOf(sent)).toEqual({ decision: 'rerun_step', stepId: wf.steps![2]!.id });
     expect(sent.headers['Idempotency-Key']).toBeTruthy();
+    expect(sent.headers['If-Match']).toBe(`"${wf.rowVersion}"`);
   });
 
   it('không gửi trước khi quyết định (EC13)', async () => {

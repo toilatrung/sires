@@ -27,6 +27,7 @@ interface Search {
   label: string;
   source: string;
   status: SearchStatus;
+  rowVersion: number;
   startedAt: string;
   lastError?: { code?: string; message?: string };
 }
@@ -111,7 +112,7 @@ export function DiscoverScreen() {
     setPrompt(items[0]);
   }, [api]);
 
-  /** Reads the workflow (restore, failure details, reload signal, 409 on cancel). */
+  /** Reads the workflow on restore, reload, and after a cancel conflict. */
   const readWorkflow = useCallback(async (workflowId: string, kind: SearchKind = 'search') => {
     try {
       const { data } = await api.get('/workflows/{workflowId}', { path: { workflowId } });
@@ -120,6 +121,7 @@ export function DiscoverScreen() {
       setSearch((current) => ({
         workflowId, kind: current?.workflowId === workflowId ? current.kind : kind, label: current?.label ?? '',
         source: current?.source ?? '', status, startedAt: data.startedAt ?? data.createdAt, lastError: data.lastError,
+        rowVersion: data.rowVersion,
       }));
       if (status === 'succeeded') await loadResults(workflowId);
       if (status === 'waiting') await loadPrompt(workflowId);
@@ -143,8 +145,9 @@ export function DiscoverScreen() {
       const status = toStatus(event.toState as Schemas['WorkflowStatus']);
       setSearch({ ...search, status });
       if (status === 'succeeded') void loadResults(search.workflowId);
-      if (status === 'failed') void readWorkflow(search.workflowId, search.kind);
-      if (status === 'waiting') void loadPrompt(search.workflowId);
+      if (status === 'failed' || status === 'waiting' || status === 'running') {
+        void readWorkflow(search.workflowId, search.kind);
+      }
     }
     if (batch && event.objectId === batch.workflowId && event.type === 'workflow.status_changed' && event.toState) {
       const status = event.toState as Schemas['WorkflowStatus'];
@@ -186,7 +189,7 @@ export function DiscoverScreen() {
         ? await idempotency.run(operation, (key) => api.post('/discovery/author-searches', { body: body as Schemas['AuthorSearchRequest'], idempotencyKey: key }))
         : await idempotency.run(operation, (key) => api.post('/discovery/searches', { body: body as Schemas['DiscoverySearchRequest'], idempotencyKey: key }));
       const workflow = data as Workflow;
-      setSearch({ workflowId: workflow.id, kind, label, source: body.source ?? primary?.source ?? 'openalex', status: toStatus(workflow.status), startedAt: workflow.startedAt ?? workflow.createdAt });
+      setSearch({ workflowId: workflow.id, kind, label, source: body.source ?? primary?.source ?? 'openalex', status: toStatus(workflow.status), startedAt: workflow.startedAt ?? workflow.createdAt, rowVersion: workflow.rowVersion });
       setParams({ search: workflow.id }, { replace: true });
     } catch (e) {
       setStartError(e as ApiError);
@@ -216,10 +219,14 @@ export function DiscoverScreen() {
   const cancel = async () => {
     if (!search) return;
     try {
-      await idempotency.run(`cancel:${search.workflowId}`, (key) => api.post('/workflows/{workflowId}/cancel', { path: { workflowId: search.workflowId }, body: {}, idempotencyKey: key }));
-      setSearch({ ...search, status: 'cancelled' });
+      const { data } = await idempotency.run(`cancel:${search.workflowId}:${search.rowVersion}`, (key) =>
+        api.post('/workflows/{workflowId}/cancel', {
+          path: { workflowId: search.workflowId }, body: {}, idempotencyKey: key, ifMatch: `"${search.rowVersion}"`,
+        }),
+      );
+      setSearch({ ...search, status: toStatus(data.status), rowVersion: data.rowVersion });
     } catch {
-      await readWorkflow(search.workflowId, search.kind); // 409: already finished, show the real state (EC07)
+      await readWorkflow(search.workflowId, search.kind);
     }
   };
 

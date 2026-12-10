@@ -1,0 +1,77 @@
+# PID-00046 — Self-QC của Dev
+
+**Kết luận:** Đạt — AC01 và AC02 trên PostgreSQL với cổng giao việc thử nghiệm
+
+- **Báo cáo:** [report.md](report.md)
+- **Cập nhật:** 10/12/2026
+
+## 1. Lệnh
+
+| Lệnh | Kết quả |
+| --- | --- |
+| `node agent/skills/dev/spec-execution-skill/scripts/check-pid.mjs PID-00046` | Đủ hồ sơ, 0 cảnh báo |
+| Test orchestration và kiểm Nx | Chưa chạy do chưa triển khai slice |
+
+## 2. AC → test
+
+| AC | Test dự kiến | Kết quả |
+| --- | --- | --- |
+| PID-00046-AC01 | `engine.spec.ts` kiểm tranh chấp giữa sweeper và kết quả Agent Run | Chưa chạy |
+| PID-00046-AC02 | `engine.spec.ts` kiểm gián đoạn và khôi phục qua checkpoint | Chưa chạy |
+
+## 3. Edge case
+
+| Mã | Nội dung | Kết quả |
+| --- | --- | --- |
+| EC01 | Sweeper và kết quả đến đồng thời | Chưa kiểm |
+| EC02 | Run mất heartbeat và các trường hợp không có Run Running | Chưa kiểm |
+| EC03 | Tạo workflow với UUIDv7 cấp trước | Chưa kiểm |
+
+## 4. Tự kiểm
+
+Chỉ bổ sung báo cáo thực thi cho PID này.
+
+## 5. Tự đối chiếu
+
+Chưa chạy vòng self-QC đầy đủ. Mâu thuẫn giữa spec và OpenAPI được ghi tại mục 6 của [báo cáo](report.md).
+
+## Lần 2 — 10/12/2026
+
+| Kiểm tra | Kết quả |
+| --- | --- |
+| `node agent/skills/dev/spec-execution-skill/scripts/check-pid.mjs PID-00046` | Đủ hồ sơ, 0 cảnh báo |
+| `node agent/skills/dev/spec-execution-skill/scripts/check-pid.mjs PID-00046 --result` | Đủ ba file kết quả, 0 cảnh báo |
+| Đối chiếu spec S01 và OpenAPI tại `origin/develop` (`cedb26a`) | Vẫn thiếu hợp đồng `If-Match` và phản hồi `412` cho bốn thao tác ghi |
+| Đối chiếu S01 và PC-09 C3 | Chưa có quy tắc điền hạn mức cho dữ liệu `discovery` đã tồn tại |
+| Test orchestration, AC01–AC02 và EC01–EC03 | Chưa chạy. S01 bị chặn và S02–S03 phụ thuộc S01 |
+
+## Lần 3 — 10/12/2026
+
+| Lệnh hoặc kiểm tra | Kết quả |
+| --- | --- |
+| `pnpm --filter @sires/orchestration typecheck`, `test`, `build` | Đạt. 32 test trong 6 file |
+| `pnpm nx run-many -p @sires/orchestration -t lint typecheck test build --parallel=2` | Đạt ở vòng Nx. Test được chạy lại sau khi thêm ca tạo workflow đồng thời |
+| Redocly lint và bundle OpenAPI | Đạt, có ba ngoại lệ lint cấu hình sẵn |
+| Sinh TypeScript từ hợp đồng và typecheck `@sires/contracts` | Đạt |
+| `pnpm nx run @sires/web:lint`, `typecheck`, `build` | Đạt sau khi cập nhật năm lời gọi workflow gửi `If-Match` |
+| Vitest `workflow.spec.tsx` và `discover.spec.tsx` | 53/53 test đạt |
+| `pnpm nx affected -t lint typecheck test build --base origin/develop --parallel=2` | Chưa đạt toàn repo. Dừng lượt chạy khi các tiến trình pytest kéo dài và `sires-common:test` đã báo lỗi |
+| `node scripts/docs/update-index.mjs --check`, `git diff --check` | Đạt |
+| `node scripts/docs/add-license.mjs --check` | File của PID đạt. Lần chạy cùng Nx phát hiện hai `.gitignore` sinh ra trong cache Python ngoài PID |
+| `check-tracks.mjs` | Mã service thuộc luồng orchestration. Worktree tích hợp có thêm OpenAPI và hai khu vực web cần đồng bộ với header bắt buộc. Checker cảnh báo khi gộp bốn luồng vào một PR |
+
+| Tiêu chí | Bằng chứng | Kết quả |
+| --- | --- | --- |
+| AC01, EC01 | `engine.spec.ts`: kết quả Agent Run tranh chấp với sweeper dưới khóa hàng. Kiểm trạng thái, checkpoint và thứ tự sự kiện | Đạt |
+| AC02, EC02 | `engine.spec.ts`: sweeper bỏ qua run Pending, giữ bước đã xong và checkpoint khi Recovery decision giao lại bước bị gián đoạn | Đạt |
+| EC03 | `engine.spec.ts`: UUIDv7 cấp trước được giữ, yêu cầu tạo phát lại chỉ giao một lần | Đạt |
+| DATA-CONC-001 | `engine.spec.ts`: kiểm qua HTTP cả bốn route, thiếu header trả 428 và lệch trả 412. Phát lại idempotent nhận phản hồi đã lưu | Đạt |
+| DATA-IDEMP-002, rollback, agent_not_ready | `engine.spec.ts`: cạnh tranh cùng Task, lỗi giao bước trong giao dịch và agent chưa sẵn sàng | Đạt |
+| PC-09 C2–C3 | `migration.spec.ts`: DDL và schema sau migration khớp, dữ liệu discovery cũ nhận 20/0 | Đạt |
+
+Tự đối chiếu theo `spec-converge-skill`: hai sự kiện nghiệp vụ đi qua outbox, thao tác HTTP dùng RLS theo tài khoản, trạng thái workflow dùng khai báo của PID-00019. Cổng giao việc và test dùng stub theo phạm vi PID-00046. Kiểm tích hợp worker thật thuộc PID-00047.
+
+---
+
+<!-- SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 -->
+SIRes — Copyright © 2026 The eTroy development team · eTroy One platform. Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited. See [LICENSES.md](../../../LICENSES.md).

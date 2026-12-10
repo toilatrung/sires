@@ -92,14 +92,14 @@ export function controlsFor(status: WorkflowStatus): { commands: Command[]; reco
 }
 
 export interface CommandNotice {
-  /** 409: the workflow was in another state; it was read again (EC10). */
+  /** A state or version conflict; the workflow has been refreshed (EC10). */
   conflict?: WorkflowStatus;
   error?: ApiError;
 }
 
 /**
  * Send pause, resume, cancel or the Recovery decision: one Idempotency-Key per action (a second click while sending
- * reuses it), `busy` while sending; on 409 invalid_transition read the workflow again and report its current state.
+ * reuses it), `busy` while sending; refresh the workflow after a state or version conflict.
  */
 export function useWorkflowCommands(onWorkflow: (workflow: Workflow) => void) {
   const api = useApi();
@@ -114,7 +114,7 @@ export function useWorkflowCommands(onWorkflow: (workflow: Workflow) => void) {
       const res = await idempotency.run(operation, send);
       onWorkflow(res.data);
     } catch (caught) {
-      if (isApiError(caught) && caught.status === 409) {
+      if (isApiError(caught) && (caught.status === 409 || caught.status === 412)) {
         try {
           const fresh = (await api.get('/workflows/{workflowId}', { path: { workflowId: workflow.id } })).data;
           onWorkflow(fresh);
@@ -132,18 +132,19 @@ export function useWorkflowCommands(onWorkflow: (workflow: Workflow) => void) {
 
   const run = (workflow: Workflow, command: Command, reason?: string) => {
     const path = { workflowId: workflow.id };
+    const ifMatch = `"${workflow.rowVersion}"`;
     const operation = `${command}Workflow:${workflow.id}:${workflow.rowVersion}`;
     if (command === 'cancel') {
-      return finish(workflow, (key) => api.post('/workflows/{workflowId}/cancel', { path, body: reason ? { reason } : {}, idempotencyKey: key }), operation);
+      return finish(workflow, (key) => api.post('/workflows/{workflowId}/cancel', { path, body: reason ? { reason } : {}, idempotencyKey: key, ifMatch }), operation);
     }
-    if (command === 'pause') return finish(workflow, (key) => api.post('/workflows/{workflowId}/pause', { path, idempotencyKey: key }), operation);
-    return finish(workflow, (key) => api.post('/workflows/{workflowId}/resume', { path, idempotencyKey: key }), operation);
+    if (command === 'pause') return finish(workflow, (key) => api.post('/workflows/{workflowId}/pause', { path, idempotencyKey: key, ifMatch }), operation);
+    return finish(workflow, (key) => api.post('/workflows/{workflowId}/resume', { path, idempotencyKey: key, ifMatch }), operation);
   };
 
   const recover = (workflow: Workflow, decision: Schemas['RecoveryDecision']) =>
     finish(
       workflow,
-      (key) => api.post('/workflows/{workflowId}/recovery-decision', { path: { workflowId: workflow.id }, body: decision, idempotencyKey: key }),
+      (key) => api.post('/workflows/{workflowId}/recovery-decision', { path: { workflowId: workflow.id }, body: decision, idempotencyKey: key, ifMatch: `"${workflow.rowVersion}"` }),
       `decideWorkflowRecovery:${workflow.id}:${workflow.rowVersion}:${decision.decision}:${decision.stepId ?? ''}`,
     );
 
