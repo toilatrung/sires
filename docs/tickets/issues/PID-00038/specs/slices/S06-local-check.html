@@ -1,0 +1,55 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S06 của ticket PID-00038.">
+<title>S06 — Triển khai, README, log, kiểm cục bộ với OIDC mock | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00038</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00038</p><h1>S06 — Triển khai, README, log, kiểm cục bộ với OIDC mock</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PID-00038-AC03</td></tr>
+<tr><th scope="row">Output spec</th><td>O3 (test log), O4, O7</td></tr>
+<tr><th scope="row">Bước spec</th><td>B6</td></tr>
+<tr><th scope="row">Edge case</th><td>EC26, EC27, EC28 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01–S05</td></tr>
+</tbody></table></div>
+<p>Mã cục bộ của Dev (<code>report.md</code> 22/11/2026): <code>values.yaml</code> có <code>secretName</code> app, migrator; README. Bộ kiểm với eTroy One chạy cục bộ (<code>apps/gateway/spikes/spk-02/etroy-live.spec.ts</code>, <code>run-etroy-live.mjs</code>, <code>etroy-live.md</code>) không thuộc Output của PID này (quy tắc 1.4.13): không đưa vào PR; giữ cho PID nối thật (N2).</p>
+<h2 id="lam">Làm</h2>
+<ol><li>Thêm biến OIDC và tham chiếu Secret cho <code>OIDC_CLIENT_SECRET</code>, <code>GATEWAY_TOKEN_KEY</code>; không ghi giá trị bí mật; không deploy staging (PC-08 CH.H1, DEC-70) — file: <code>apps/gateway/deploy/values.yaml</code> (có sẵn)</li>
+<li>README: bảng biến OIDC (kể cả cấu hình tĩnh, hạn refresh token), cách tạo <code>GATEWAY_TOKEN_KEY</code>, cách chạy với OIDC mock (giá trị ở <code>infra/local/oidc-mock/README.md</code>), khác biệt khi nối eTroy (không discovery, không end session tới khi có ETR-07, ETR-10), I5 còn mở — file: <code>apps/gateway/README.md</code> (có sẵn)</li>
+<li>Test quét log: chạy đăng nhập, refresh, đăng xuất với logger thu vào bộ nhớ; log không chứa access token, refresh token, ID token, <code>code</code>, <code>code_verifier</code>, cookie, session id, client secret, khóa (EC27) — file: <code>apps/gateway/src/auth/auth.spec.ts</code></li>
+<li>Kiểm tay TS-12-07 trên máy (AC03): <code>pnpm local:up</code>; gateway chạy với <code>OIDC_ISSUER=http://localhost:9400</code> và client <code>sires-gateway-local</code>; identity thật nếu PID-00041 đã merge, không thì stub HTTP của O2 (ghi rõ). Các bước: đăng nhập A → <code>GET /api/v1/auth/session</code> 200 → <code>POST /api/v1/auth/logout</code> (form, <code>csrfToken</code>) 303 tới end session của mock kèm <code>client_id</code>, <code>post_logout_redirect_uri=http://localhost:5173/sign-in</code> → log mock có <code>end_session.success</code>, <code>revocation.success</code> → <code>getSession</code> 401 → đăng nhập lại A cùng <code>accountId</code> → đăng nhập B khác <code>accountId</code></li>
+<li>Khởi động lại container mock (sinh <code>kid</code> mới), đăng nhập lại được (EC26); ghi nhận phiên ở mock 8 giờ so với 12 giờ của SIRes (EC28)</li>
+<li>Đối chiếu K1–K14 trên mock theo bảng ở <a href="../../others/index.html">others/index.html</a>: điểm nào kiểm được trên mock thì ghi kết quả, điểm chỉ kiểm được trên eTroy ghi “chuyển N2”; ghi ASM-13 còn mở — ghi vào <code>agent/execution/PID-00038/report.md</code></li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>helm template gateway infra/helm/sires-service -f apps/gateway/deploy/values.yaml</code> → render được, có biến OIDC và Secret ref, không có giá trị bí mật</li>
+<li>Test: <code>apps/gateway/src/auth/auth.spec.ts › log không lộ bí mật</code> (EC27)</li>
+<li>Thao tác tay TS-12-07 trên OIDC mock → từng bước đạt, ghi kết quả và trích log mock trong <code>report.md</code> (PID-00038-AC03)</li>
+<li><code>node scripts/development/check-tracks.mjs --base origin/develop</code> → chỉ luồng <code>gateway</code></li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li><code>report.md</code> có bảng TS-12-07 trên mock, bảng K1–K14 (kết quả hoặc “chuyển N2”), dòng ASM-13 còn mở.</li>
+<li><code>helm template</code> đạt; README đủ để người khác chạy lại AC03.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00038</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00038 · Slice S06 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

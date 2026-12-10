@@ -1,0 +1,53 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S04 của ticket PID-00048.">
+<title>S04 — Route testProviderConnection | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00048</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00048</p><h1>S04 — Route testProviderConnection</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PID-00048-AC01, PID-00048-AC02</td></tr>
+<tr><th scope="row">Output spec</th><td>O1, O3 (<code>main.py</code>), O4, O5</td></tr>
+<tr><th scope="row">Bước spec</th><td>B4, B5</td></tr>
+<tr><th scope="row">Edge case</th><td>EC16, EC18, EC19, EC20, EC22, EC27 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01 (guard), S02, S03; EC20 chờ hợp đồng nội bộ thêm <code>503</code> (Phải sửa ở nguồn mục 1 trang ticket) — làm phần còn lại trước</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Route <code>POST /internal/provider-connections/test</code> với guard <code>x-callers [identity]</code>; thân thiếu <code>connectionId</code> hoặc sai dạng → <code>400</code> — file: <code>apps/agent-core/src/agent_core/gateway/</code>, gắn vào <code>main.py</code>.</li>
+<li>Luồng xử lý (H1): lấy envelope (S02) → <code>404</code> thì trả <code>404</code>; không gọi được identity → <code>503 service_unavailable</code>; lấy danh mục (S02), lỗi thì <code>503</code>; giải mã (S02), lỗi thì <code>500 internal_error</code>; liệt kê model (S03).</li>
+<li>Khớp danh mục theo <code>modelPattern</code> của cùng <code>provider</code> (id đầy đủ, hoặc tiền tố kết thúc bằng một <code>*</code>; id đầy đủ thắng, tiền tố dài hơn thắng, phân biệt hoa thường): khớp → <code>{id, capabilities, contextWindow, verified: true}</code> (bỏ trường mục khớp không có); không khớp → <code>{id, verified: true}</code>.</li>
+<li>Kết quả <code>200</code>: <code>status</code>, <code>testedAt</code> (thời điểm agent-core nhận kết quả), <code>error</code> khi <code>Invalid</code> hay <code>Untested</code>, <code>models</code> khi <code>Valid</code>.</li>
+<li>Không giữ trạng thái giữa các lời gọi (không cache envelope, danh mục, key); log mỗi lời gọi có mã tương quan, <code>connectionId</code>, provider, kết quả, thời gian — không có key, envelope, văn bản lỗi gốc.</li>
+<li>Test — file: <code>apps/agent-core/tests/test_connection.py</code>.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run agent-core:test</code> → các test dưới đạt</li>
+<li>Test: <code>test_connection.py › test_valid_with_catalog</code> (PID-00048-AC02); <code>› test_wrong_key_per_provider</code> qua route (PID-00048-AC01); <code>› test_valid_empty_list</code> (EC16); <code>› test_catalog_matching</code> (EC18); <code>› test_envelope_not_found</code> (EC19); <code>› test_identity_unavailable</code> (EC20); <code>› test_auth_and_validation</code> (EC22); <code>› test_concurrent_tests</code> (EC27)</li>
+<li>Phản hồi kiểm theo schema sinh từ <code>internal/agent-core.yaml</code> (contract test)</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Route khớp hợp đồng nội bộ cho mọi kết quả; quy tắc khớp danh mục giống PID-00042 H8.</li>
+<li>EC20 trả <code>503</code> sau khi hợp đồng thêm mã này; tới lúc đó ghi trong <code>report.md</code> là chờ nguồn.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00048</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00048 · Slice S04 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

@@ -19,7 +19,7 @@
 <header class="site-header"><a class="brand" href="../../../../tickets/index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00040</span></header>
 <main id="main-content">
 <p class="eyebrow">Spec kỹ thuật · PID-00040</p><h1>PID-00040 — Realtime: SSE /events, fan-out sự kiện theo tài khoản</h1>
-<p class="meta">Trạng thái biên soạn: Chờ duyệt · Xác nhận: Đề xuất — chờ PO duyệt · Ticket: <a href="../index.html">PID-00040</a> · Luồng: <code>gateway</code> · Giai đoạn: PH-02 · Soạn 05/11/2026 · Dev thực thi theo spec-execution-skill</p>
+<p class="meta">Trạng thái biên soạn: Chờ duyệt · Xác nhận: Đề xuất — chờ PO duyệt · Ticket: <a href="../index.html">PID-00040</a> · Luồng: <code>gateway</code> · Giai đoạn: PH-02 · Soạn 05/11/2026 · Sửa theo làm rõ 08/12/2026 (H1–H8) · Dev thực thi theo spec-execution-skill</p>
 <details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#s-1">1. Phạm vi và căn cứ</a></li>
 <li><a href="#s-2">2. Input</a></li>
 <li><a href="#s-3">3. Output</a></li>
@@ -32,28 +32,40 @@
 <div class="table-wrap"><table><tbody>
 <tr><th scope="row">Mục đích</th><td>Giao diện cập nhật trạng thái qua SSE (F-03). Fan-out chung cho mọi sự kiện gateway nghe, để lát sau chỉ thêm kiểu sự kiện vào hợp đồng.</td></tr>
 <tr><th scope="row">Luồng, giai đoạn</th><td><code>gateway</code> · PH-02</td></tr>
-<tr><th scope="row">Ô trên FIG-301</th><td>Hội tụ cục bộ · F-01–F-03</td></tr>
-<tr><th scope="row">AC phủ trong spec</th><td>PID-00040-AC01, PID-00040-AC02</td></tr>
-<tr><th scope="row">Căn cứ</th><td><a href="../../../../architecture/sections/04-runtime-flows.html#f-03">F-03</a></td></tr>
-<tr><th scope="row">Không làm ở spec này</th><td>Stream <code>chat.delta</code> (<a href="../../PID-00061/index.html">PID-00061</a>)</td></tr>
+<tr><th scope="row">Ô trên FIG-301</th><td>Hội tụ cục bộ · F-01–F-03 (staging hoãn theo DEC-70; kiểm cục bộ — H8)</td></tr>
+<tr><th scope="row">AC phủ trong spec</th><td>PID-00040-AC01, PID-00040-AC02 (thêm số liệu theo H7); phần gateway của UX-MONITOR-005-AC01, NFR-PERF-003-AC01, UX-MONITOR-001-AC01, UX-STATE-001-AC01, DATA-PERSIST-001-AC01</td></tr>
+<tr><th scope="row">Căn cứ</th><td><a href="../../../../architecture/sections/04-runtime-flows.html#f-03">F-03</a>, <a href="../../../../architecture/sections/12-decisions-risks-and-open-issues.html#adr-07">ADR-07</a>; làm rõ H1–H8 (<a href="../index.html#s-5">trang ticket mục 5</a>)</td></tr>
+<tr><th scope="row">Không làm ở spec này</th><td>Stream <code>chat.delta</code> (<a href="../../PID-00061/index.html">PID-00061</a>); đóng phiên và luồng khi <code>account.deletion_requested</code>, giới hạn kết nối, HPA (<a href="../../PID-00136/index.html">PID-00136</a>); không mất sự kiện khi không tiến trình gateway nào chạy, thứ tự khi nhiều pod (00040.C1); khoảng hở trước sự kiện đầu tiên (00040.C2); client SSE của web; deploy staging (DEC-70)</td></tr>
 </tbody></table></div>
 
 <h2 id="s-2">2. Input</h2>
 <h3 id="s-2-1">2.1. Tài liệu</h3>
 <ul><li><a href="../../../../tickets/sections/03-track-plans.html#s-3-3">Kế hoạch luồng gateway</a></li>
-<li><a href="../../../../tickets/sections/02-phases-and-gates.html#ph-02">Giai đoạn PH-02, cổng ra</a></li>
+<li><a href="../../../../tickets/sections/02-phases-and-gates.html#ph-02">Giai đoạn PH-02, cổng ra</a>; <a href="../../../../tickets/sections/02-phases-and-gates.html#s-2-9">2.9</a> (kiểm thủ công cục bộ)</li>
 <li><a href="../../../../tickets/sections/01-tracks-and-boundaries.html#rule-1-4-1">Quy tắc ranh giới 1.4</a></li>
-<li>Requirement: <a href="../../../../overview/sections/15-ui-ux-requirements.html#req-ux-monitor-005">UX-MONITOR-005</a>, <a href="../../../../overview/sections/16-non-functional-requirements.html#req-nfr-perf-003">NFR-PERF-003</a>, <a href="../../../../overview/sections/15-ui-ux-requirements.html#req-ux-monitor-001">UX-MONITOR-001</a>, <a href="../../../../overview/sections/15-ui-ux-requirements.html#req-ux-state-001">UX-STATE-001</a>, <a href="../../../../overview/sections/18-data-and-state-specifications.html#req-data-persist-001">DATA-PERSIST-001</a></li></ul>
+<li>Kiến trúc: <a href="../../../../architecture/sections/04-runtime-flows.html#f-03">F-03</a> (realtime qua SSE), <a href="../../../../architecture/sections/12-decisions-risks-and-open-issues.html#adr-07">ADR-07</a></li>
+<li>Database: <a href="../../../../database/sections/12-operations-retention-and-capacity.html#s-12-2">12.2</a> (giữ <code>sse_event_log</code> 24 giờ, dọn hằng giờ), <a href="../../../../database/sections/03-topology-and-ownership.html#s-3-2">3.2</a> (vai trò <code>_app</code>, <code>_purge</code>)</li>
+<li>Hợp đồng: <code>docs/api-design/paths/14-shared-context-and-orchestration-architecture.yaml</code> › <code>streamEvents</code>; <code>docs/api-design/components/schemas/orchestration.yaml#/Event</code>; <code>docs/api-design/events/asyncapi.yaml</code> › <code>gatewayConsumesForSse</code>; <code>docs/api-design/internal/schemas.yaml#/EventEnvelope</code></li>
+<li>Requirement: <a href="../../../../overview/sections/15-ui-ux-requirements.html#req-ux-monitor-005">UX-MONITOR-005</a>, <a href="../../../../overview/sections/16-non-functional-requirements.html#req-nfr-perf-003">NFR-PERF-003</a>, <a href="../../../../overview/sections/15-ui-ux-requirements.html#req-ux-monitor-001">UX-MONITOR-001</a>, <a href="../../../../overview/sections/15-ui-ux-requirements.html#req-ux-state-001">UX-STATE-001</a>, <a href="../../../../overview/sections/18-data-and-state-specifications.html#req-data-persist-001">DATA-PERSIST-001</a></li>
+<li>Quyết định: DEC-70 (staging hoãn); PC-08 mục CH.H1 (Output triển khai, H8)</li></ul>
 <h3 id="s-2-2">2.2. Mã nguồn</h3>
 <div class="table-wrap"><table><thead><tr><th scope="col">Đường dẫn</th><th scope="col">Đọc để</th></tr></thead><tbody>
-<tr><td><code>apps/gateway/README.md</code></td><td>Phạm vi sở hữu, cổng, hợp đồng</td></tr>
+<tr><td><code>apps/gateway/README.md</code></td><td>Phạm vi sở hữu, cổng, biến môi trường, vai trò database</td></tr>
 <tr><td><code>apps/gateway/src/app.module.ts</code></td><td>Nơi gắn module mới</td></tr>
-<tr><td><code>libs/ts/platform/src/index.ts</code></td><td>API thư viện nền</td></tr>
+<tr><td><code>apps/gateway/migrations/0000_init.sql</code></td><td>DDL <code>app.sse_event_log</code>, RLS, <code>app.grant_standard</code> (không sửa)</td></tr>
+<tr><td><code>apps/gateway/src/session/session.service.ts</code>, <code>apps/gateway/src/session/session.guard.ts</code>, <code>apps/gateway/src/session/session.schema.ts</code></td><td><code>SessionService.find</code> (không gia hạn), <code>request.accountId</code>, mẫu schema Drizzle (PID-00014)</td></tr>
+<tr><td><code>apps/gateway/src/db/database.testkit.ts</code></td><td>Postgres của Testcontainers với vai trò thật</td></tr>
+<tr><td><code>libs/ts/platform/src/index.ts</code>, <code>libs/ts/platform/src/tenancy/</code></td><td><code>withAccountTransaction</code>, <code>ProblemException</code>, logging</td></tr>
+<tr><td><code>libs/ts/platform/src/inbox/consumer.ts</code></td><td>Cách nối amqplib, nối lại có backoff (mẫu; không dùng <code>EventConsumer</code>, H4)</td></tr>
+<tr><td><code>libs/ts/platform/src/outbox/messaging.testkit.ts</code></td><td>Publish envelope mẫu trong test</td></tr>
+<tr><td><code>libs/ts/contracts/scripts/generate.mjs</code></td><td>Cách đọc AsyncAPI và khai target Nx sinh mã (mẫu cho danh sách loại sự kiện, H4)</td></tr>
+<tr><td><code>apps/web/src/shell/sse.ts</code></td><td>Client SSE của web (PID-00012): gửi <code>Last-Event-ID</code>, bỏ dòng chú thích, xử lý <code>replay.unavailable</code>; không sửa</td></tr>
 </tbody></table></div>
 <h3 id="s-2-3">2.3. Hợp đồng và dữ liệu</h3>
 <h4>Operation hiện thực</h4><div class="table-wrap"><table><thead><tr><th scope="col">Method</th><th scope="col">Path</th><th scope="col">operationId</th><th scope="col">File</th><th scope="col">Tóm tắt</th></tr></thead><tbody>
-<tr><td><code>GET</code></td><td><code>/events</code></td><td><code>streamEvents</code></td><td><code>docs/api-design/paths/14-shared-context-and-orchestration-architecture.yaml</code></td><td>Luồng sự kiện realtime (Server-Sent Events)</td></tr>
+<tr><td><code>GET</code></td><td><code>/events</code></td><td><code>streamEvents</code></td><td><code>docs/api-design/paths/14-shared-context-and-orchestration-architecture.yaml</code></td><td>Luồng sự kiện realtime (Server-Sent Events); tham số <code>projectId</code> (<code>ProjectIdFilter</code>), header <code>Last-Event-ID</code>; 200 <code>text/event-stream</code>, 401</td></tr>
 </tbody></table></div>
+<p>Mỗi bản ghi SSE có <code>id</code> (= <code>seq</code> của log, H1), <code>event</code> (= <code>Event.type</code>) và <code>data</code> (JSON của Event, <code>data.id</code> = <code>seq</code>). Lỗi do gateway tự trả: 401 <code>unauthenticated</code> (PID-00014), 400 <code>validation_failed</code> khi <code>projectId</code> sai định dạng (H2).</p>
 <h4>Sự kiện</h4><div class="table-wrap"><table><thead><tr><th scope="col">Chiều</th><th scope="col">Message</th><th scope="col">Bên liên quan</th><th scope="col">Tóm tắt</th></tr></thead><tbody>
 <tr><td>Nghe</td><td><code>provider_connection.changed</code></td><td>identity</td><td>Provider Connection tạo, sửa, xóa key hoặc đổi trạng thái kiểm tra</td></tr>
 <tr><td>Nghe</td><td><code>provider_connection.issue_reported</code></td><td>identity</td><td>Lỗi cố định của provider (auth_failed, quota_exceeded…) — tạo Notification Provider issue</td></tr>
@@ -76,74 +88,91 @@
 <tr><td>Nghe</td><td><code>reference.indexing_status_changed</code></td><td>knowledge</td><td>Indexing Queued, Indexing, Indexed, Failed, Unavailable, cần index lại</td></tr>
 <tr><td>Nghe</td><td><code>research.object_status_changed</code></td><td>research</td><td>Evidence, Claim, Artifact Version đổi trạng thái (Accepted, Rejected, Stale, needs review)</td></tr>
 <tr><td>Nghe</td><td><code>manuscript.object_status_changed</code></td><td>manuscript</td><td>Change Proposal, Build, Revision đổi trạng thái</td></tr>
-<tr><td>Nghe</td><td><code>account.deletion_requested</code></td><td>identity</td><td>Researcher yêu cầu xóa tài khoản — mọi service xóa dữ liệu trong ≤ 30 ngày</td></tr>
-</tbody></table></div><p>Nguồn: <code>docs/api-design/events/asyncapi.yaml</code>.</p>
+<tr><td>Nghe</td><td><code>account.deletion_requested</code></td><td>identity</td><td>Researcher yêu cầu xóa tài khoản — chuyển như sự kiện khác; đóng phiên thuộc PID-00136</td></tr>
+</tbody></table></div><p>Nguồn: <code>docs/api-design/events/asyncapi.yaml</code> › <code>operations.gatewayConsumesForSse</code>. Danh sách trong mã sinh từ đây lúc dựng (H4), không chép tay.</p>
+<h4>Bảng</h4>
+<p><code>app.sse_event_log</code> (có sẵn, migration <code>0000_init.sql</code>): <code>seq</code> identity (Last-Event-ID, H1), <code>event_id</code> uuid UNIQUE (chống trùng), <code>account_id</code>, <code>project_id</code>, <code>event_type</code>, <code>payload</code> jsonb (Event đã ánh xạ, không có <code>id</code>), <code>created_at</code>; index <code>(account_id, seq)</code> cho phát lại, <code>(created_at)</code> cho dọn; FORCE RLS theo <code>account_id</code>. Vai trò <code>sires_gateway_app</code> có SELECT, INSERT, UPDATE (không DELETE); <code>sires_gateway_purge</code> có SELECT, DELETE.</p>
 <h3 id="s-2-4">2.4. Điều kiện tiên quyết</h3>
 <div class="table-wrap"><table><thead><tr><th scope="col">Điều kiện</th><th scope="col">Hiện trạng</th><th scope="col">Chặn?</th></tr></thead><tbody>
-<tr><td><a href="../../PID-00002/index.html">PID-00002</a> Thư viện nền TS: outbox + relay, inbox, idempotency, audit-emit</td><td>Chưa làm</td><td>Có</td></tr>
-<tr><td><a href="../../PID-00003/index.html">PID-00003</a> Thư viện nền TS: service-auth guard và token nội bộ</td><td>Chưa làm</td><td>Có</td></tr>
-<tr><td><a href="../../PID-00004/index.html">PID-00004</a> Thư viện test: Testcontainers, FakeOidcProvider, fake broker, FakeSourceAdapter, LocalKms</td><td>Chưa làm</td><td>Có</td></tr>
-<tr><td><a href="../../PID-00007/index.html">PID-00007</a> Sinh type TS từ AsyncAPI và client Python từ hợp đồng</td><td>Chưa làm</td><td>Có</td></tr>
-<tr><td><a href="../../PID-00014/index.html">PID-00014</a> Gateway: migration, phiên server-side, CSRF</td><td>Chưa làm</td><td>Có</td></tr>
+<tr><td><a href="../../PID-00002/index.html">PID-00002</a> Thư viện nền TS: outbox + relay, inbox, idempotency, audit-emit</td><td>Đã nghiệm thu, có trên <code>develop</code></td><td>Không</td></tr>
+<tr><td><a href="../../PID-00003/index.html">PID-00003</a> Thư viện nền TS: service-auth guard và token nội bộ</td><td>Đã nghiệm thu, có trên <code>develop</code></td><td>Không</td></tr>
+<tr><td><a href="../../PID-00004/index.html">PID-00004</a> Thư viện test: Testcontainers, FakeOidcProvider, fake broker, FakeSourceAdapter, LocalKms</td><td>Đã nghiệm thu, có trên <code>develop</code></td><td>Không</td></tr>
+<tr><td><a href="../../PID-00007/index.html">PID-00007</a> Sinh type TS từ AsyncAPI và client Python từ hợp đồng</td><td>Đã nghiệm thu, có trên <code>develop</code></td><td>Không</td></tr>
+<tr><td><a href="../../PID-00014/index.html">PID-00014</a> Gateway: migration, phiên server-side, CSRF</td><td>Đã nghiệm thu, có trên <code>develop</code>; migration có <code>app.sse_event_log</code></td><td>Không</td></tr>
+<tr><td>Cơ chế chạy job dọn và DSN purge (<a href="../../PID-00161/index.html">PID-00161</a>, H5)</td><td>PID-00161 làm rõ cùng sprint 2</td><td>Không — S05 theo hồ sơ PID-00161 đã làm rõ</td></tr>
+<tr><td>00040.C1, 00040.C2 (phiếu I8, I9)</td><td>Chờ PO ở PC-10</td><td>Không — hồ sơ lập theo phương án an toàn</td></tr>
 </tbody></table></div>
 <h3 id="s-2-5">2.5. Môi trường và lệnh</h3>
 <pre>pnpm install
 pnpm local:up
-pnpm --filter @sires/gateway dev</pre>
+pnpm local:migrate
+pnpm local:services</pre>
 
 <h2 id="s-3">3. Output</h2>
 <div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Loại</th><th scope="col">Đường dẫn</th><th scope="col">Mô tả</th><th scope="col">Kiểm bằng</th></tr></thead><tbody>
-<tr><td id="o1">O1</td><td>Module</td><td><code>apps/gateway/src/sse/</code> (tạo mới)</td><td>Hiện thực 1 operation theo hợp đồng</td><td>Test ở dòng dưới</td></tr>
-<tr><td id="o2">O2</td><td>Sự kiện</td><td><code>apps/gateway/src/sse/</code> (tạo mới)</td><td>Consumer qua inbox: 22</td><td>Test trùng và lệch thứ tự</td></tr>
-<tr><td id="o3">O3</td><td>Test</td><td><code>apps/gateway/src/sse/sse.spec.ts</code> (tạo mới)</td><td>Test theo Tiêu chí nghiệm thu</td><td>Lệnh ở mục 6</td></tr>
-<tr><td id="o4">O4</td><td>Triển khai</td><td><code>apps/gateway/deploy/values.yaml</code> (có sẵn)</td><td>Giá trị deploy staging của luồng</td><td><code>helm template</code>, smoke cục bộ</td></tr>
+<tr><td id="o1">O1</td><td>Module</td><td><code>apps/gateway/src/sse/</code> (tạo mới)</td><td>Hiện thực <code>streamEvents</code>: schema Drizzle của log, ánh xạ Event, hub, controller, phát lại, dọn log</td><td>Test ở dòng O3</td></tr>
+<tr><td id="o2">O2</td><td>Sự kiện</td><td><code>apps/gateway/src/sse/</code> (tạo mới)</td><td>Consumer queue riêng mỗi tiến trình cho 22 loại sự kiện; danh sách sinh ở <code>apps/gateway/src/sse/generated/</code> (không commit); không dùng inbox chung (H4)</td><td>Test trùng, sai định dạng, lỗi ghi log, mất broker</td></tr>
+<tr><td id="o3">O3</td><td>Test</td><td><code>apps/gateway/src/sse/sse.spec.ts</code> (tạo mới)</td><td>Test theo Tiêu chí nghiệm thu và edge case</td><td>Lệnh ở mục 6</td></tr>
+<tr><td id="o4">O4</td><td>Triển khai</td><td><code>apps/gateway/deploy/values.yaml</code> (có sẵn)</td><td>Cấu hình mới: <code>RABBITMQ_URL</code>, tham chiếu secret DSN purge, lịch dọn (H8)</td><td><code>helm template</code>, smoke cục bộ</td></tr>
+<tr><td id="o5">O5</td><td>Module gốc</td><td><code>apps/gateway/src/app.module.ts</code> (có sẵn)</td><td>Gắn module SSE</td><td>Test tích hợp S05</td></tr>
+<tr><td id="o6">O6</td><td>Cấu hình dựng</td><td><code>apps/gateway/package.json</code> (có sẵn), <code>apps/gateway/.gitignore</code> (tạo nếu chưa có)</td><td>Target Nx sinh danh sách sự kiện trước <code>build</code>, <code>typecheck</code>, <code>test</code>, <code>lint</code>; dependency <code>amqplib</code> (catalog); bỏ <code>src/sse/generated/</code> khỏi Git (H4)</td><td><code>pnpm nx run @sires/gateway:build</code></td></tr>
+<tr><td id="o7">O7</td><td>Tài liệu</td><td><code>apps/gateway/README.md</code> (có sẵn)</td><td>Luồng SSE, biến môi trường, quy tắc phát lại, dọn log, rủi ro còn mở (00040.C1, 00040.C2)</td><td>Đọc lại</td></tr>
 </tbody></table></div>
 
 <h2 id="s-4">4. Thiết kế kỹ thuật</h2>
 <h3 id="s-4-1">4.1. Dữ liệu</h3>
-<p>Không có bảng mới.</p>
+<p>Không có bảng mới, không có migration. Dùng <code>app.sse_event_log</code>: ghi bằng vai trò <code>sires_gateway_app</code> trong <code>withAccountTransaction(accountId của envelope)</code>; đọc phát lại trong <code>withAccountTransaction(accountId của phiên)</code>; dọn bằng <code>sires_gateway_purge</code> (H5). <code>payload</code> chỉ chứa trường của Event (H1).</p>
 <h3 id="s-4-2">4.2. API</h3>
-<p>Hiện thực đúng 1 operation ở mục 2.3. Lỗi theo <code>components/responses.yaml</code>; lệnh ghi có <code>Idempotency-Key</code>; cập nhật dùng <code>If-Match</code>.</p>
+<p>Hiện thực đúng <code>streamEvents</code> ở <code>GET /api/v1/events</code>, sau <code>SessionGuard</code> (GET, không CSRF, không gia hạn phiên). Phản hồi <code>200 text/event-stream</code> với <code>Cache-Control: no-cache</code> và tắt đệm của proxy; mỗi bản ghi <code>id</code>, <code>event</code>, <code>data</code>; heartbeat là dòng chú thích (H3). Lỗi: 401 (PID-00014), 400 <code>validation_failed</code> khi <code>projectId</code> sai định dạng (H2).</p>
 <h3 id="s-4-3">4.3. Sự kiện</h3>
-<p>Phát qua outbox trong cùng giao dịch. Nghe qua inbox idempotent; bỏ bản cũ theo <code>aggregate.version</code>.</p>
+<p>Không phát sự kiện. Nghe 22 loại ở mục 2.3 bằng queue exclusive, auto-delete của từng tiến trình, bind <code>sires.events</code> theo <code>&lt;type&gt;.#</code>; chống trùng bằng <code>event_id</code> UNIQUE của log (<code>ON CONFLICT DO NOTHING</code>, trùng thì đọc <code>seq</code> có sẵn); không dùng inbox chung, không lọc theo <code>aggregate.version</code> (H4). Chỉ đẩy tới client sau khi dòng log đã commit (DATA-PERSIST-001).</p>
 <h3 id="s-4-4">4.4. Quy tắc và trạng thái</h3>
-<ul><li><code>GET /events</code> với <code>Last-Event-ID</code></li>
-<li>Nghe mọi message có gateway trong <code>x-consumers</code></li>
-<li>Lọc theo tài khoản, lưu <code>app.sse_event_log</code></li></ul>
+<ul><li>SSE <code>id</code> = <code>seq</code> (số nguyên thập phân); Event ánh xạ từ envelope theo H1.</li>
+<li>Mỗi kết nối chỉ nhận sự kiện của tài khoản của phiên; bộ lọc <code>projectId</code> chặt, áp cho cả phát lại và sự kiện mới (H2).</li>
+<li><code>Last-Event-ID</code> hợp lệ (<code>0</code> hoặc <code>seq</code> còn trong log 24 giờ của tài khoản) → phát lại <code>seq</code> lớn hơn theo thứ tự; không hợp lệ → <code>replay.unavailable</code> đầu luồng với <code>id</code> = <code>seq</code> lớn nhất của tài khoản hoặc <code>0</code>; không có header → chỉ sự kiện mới (H2).</li>
+<li>Đăng ký hub trước khi phát lại; giữ hàng đợi sự kiện mới trong lúc phát lại; chỉ gửi <code>seq</code> lớn hơn <code>seq</code> cuối đã gửi (H6).</li>
+<li>Heartbeat 15 giây, tra lại phiên ở mỗi heartbeat, phiên hết → đóng luồng (H3).</li>
+<li>Dọn dòng quá 24 giờ hằng giờ; phát lại luôn lọc 24 giờ (H5).</li></ul>
 <h3 id="s-4-5">4.5. Giao diện</h3>
-<p>Không có giao diện.</p>
+<p>Không có giao diện. Client SSE của web (PID-00012) đã có, không sửa.</p>
 <h3 id="s-4-6">4.6. Agent và model</h3>
 <p>Không gọi model trực tiếp.</p>
 <h3 id="s-4-7">4.7. Lỗi và trường hợp biên</h3>
 <div class="table-wrap"><table><thead><tr><th scope="col">Trường hợp</th><th scope="col">Xử lý</th></tr></thead><tbody>
-<tr><td>Sự kiện quá cũ đã bị dọn</td><td>Báo client tải lại trạng thái</td></tr>
-<tr><td>Sự kiện trùng</td><td>Inbox lọc, client không nhận hai lần</td></tr>
+<tr><td><code>Last-Event-ID</code> quá 24 giờ, đã dọn, không có trong log của tài khoản, sai định dạng</td><td>200, bản ghi đầu luồng <code>replay.unavailable</code> (<code>id</code> = <code>seq</code> lớn nhất của tài khoản hoặc <code>0</code>), rồi chỉ sự kiện mới; web tải lại bằng GET (H2)</td></tr>
+<tr><td>Sự kiện trùng (broker giao lại, nhiều pod)</td><td>Log lọc theo <code>event_id</code>; kết nối không nhận hai lần cùng <code>seq</code> (H4, H6)</td></tr>
+<tr><td>Message sai định dạng, loại lạ</td><td>Cảnh báo, ack, bỏ (H4)</td></tr>
+<tr><td>Lỗi ghi log</td><td>Không đẩy; nack requeue sau backoff (H4)</td></tr>
+<tr><td>Phiên hết hạn khi đang stream</td><td>Đóng luồng ở heartbeat kế tiếp; nối lại nhận 401 (H3)</td></tr>
+<tr><td>Mất kết nối broker</td><td>Nối lại, bind lại, đóng các kết nối SSE của tiến trình để client phát lại từ log (H4)</td></tr>
 </tbody></table></div>
+<p>Đủ edge case: <a href="scope.html">specs/scope.html</a>.</p>
 
 <h2 id="s-5">5. Các bước thực hiện</h2>
 <ol>
-<li id="b1"><strong>B1</strong> <code>GET /events</code> với <code>Last-Event-ID</code> — Kết quả: Quy tắc miền có test đơn vị — Kiểm tra: pnpm nx run @sires/gateway:test</li>
-<li id="b2"><strong>B2</strong> Nghe mọi message có gateway trong <code>x-consumers</code> — Kết quả: Quy tắc miền có test đơn vị — Kiểm tra: pnpm nx run @sires/gateway:test</li>
-<li id="b3"><strong>B3</strong> Lọc theo tài khoản, lưu <code>app.sse_event_log</code> — Kết quả: Quy tắc miền có test đơn vị — Kiểm tra: pnpm nx run @sires/gateway:test</li>
-<li id="b4"><strong>B4</strong> Controller và service theo hợp đồng cho 1 operation ở mục 4.2 — Kết quả: Khớp OpenAPI — Kiểm tra: Contract test</li>
-<li id="b5"><strong>B5</strong> Viết consumer qua inbox, xử lý trùng và lệch thứ tự — Kết quả: Sự kiện xử lý đúng một lần — Kiểm tra: Test gửi lặp</li>
-<li id="b6"><strong>B6</strong> Test tích hợp với Testcontainers — Kết quả: Tiêu chí nghiệm thu đạt — Kiểm tra: pnpm nx run @sires/gateway:test</li>
+<li id="b1"><strong>B1</strong> Schema Drizzle của <code>app.sse_event_log</code>, ánh xạ envelope → Event, ghi log chống trùng (S01) — Kết quả: ghi và đọc đúng dưới RLS — Kiểm tra: <code>pnpm nx run @sires/gateway:test</code></li>
+<li id="b2"><strong>B2</strong> Danh sách loại sự kiện sinh từ AsyncAPI, consumer queue riêng mỗi tiến trình, hub (S02) — Kết quả: sự kiện publish lên <code>sires.events</code> có dòng log và tới hub — Kiểm tra: <code>pnpm nx run @sires/gateway:test</code> (RabbitMQ Testcontainers)</li>
+<li id="b3"><strong>B3</strong> Controller <code>GET /api/v1/events</code>: phiên, header SSE, lọc <code>projectId</code>, heartbeat, kiểm lại phiên (S03) — Kết quả: AC01 đạt — Kiểm tra: <code>pnpm nx run @sires/gateway:test</code></li>
+<li id="b4"><strong>B4</strong> Phát lại theo <code>Last-Event-ID</code>, <code>replay.unavailable</code>, ghép với sự kiện mới (S04) — Kết quả: AC02 đạt — Kiểm tra: <code>pnpm nx run @sires/gateway:test</code></li>
+<li id="b5"><strong>B5</strong> Dọn log, <code>app.module.ts</code>, README, <code>values.yaml</code>, test tích hợp đo 5 giây, smoke cục bộ (S05) — Kết quả: Tiêu chí nghiệm thu đạt — Kiểm tra: <code>pnpm nx run @sires/gateway:test</code>, <code>helm template</code></li>
 </ol>
 
 <h2 id="s-6">6. Kiểm tra hoàn thành</h2>
 <pre>pnpm nx run @sires/gateway:test
 pnpm nx affected -t lint typecheck test build
-node scripts/development/check-tracks.mjs
+helm template infra/helm/sires-service -f apps/gateway/deploy/values.yaml
+node scripts/development/check-tracks.mjs --base origin/develop
 node scripts/docs/add-license.mjs --check</pre>
 <div class="table-wrap"><table><thead><tr><th scope="col">AC</th><th scope="col">Test</th><th scope="col">Kết quả mong đợi</th></tr></thead><tbody>
-<tr><td>PID-00040-AC01</td><td><code>apps/gateway/src/sse/sse.spec.ts</code></td><td>Given sự kiện từ outbox của một service, When gateway nhận, Then web của đúng tài khoản nhận qua SSE; tài khoản khác không nhận.</td></tr>
-<tr><td>PID-00040-AC02</td><td><code>apps/gateway/src/sse/sse.spec.ts</code></td><td>Given client nối lại với <code>Last-Event-ID</code>, When kết nối, Then nhận lại sự kiện đã lỡ.</td></tr>
+<tr><td>PID-00040-AC01</td><td><code>apps/gateway/src/sse/sse.spec.ts</code></td><td>Sự kiện của A tới kết nối của A trong ≤ 5 giây với <code>id</code> = <code>seq</code>; kết nối của B không nhận (H7).</td></tr>
+<tr><td>PID-00040-AC02</td><td><code>apps/gateway/src/sse/sse.spec.ts</code></td><td>Nối lại trong 24 giờ nhận đúng sự kiện lỡ theo thứ tự, không trùng; id không phát lại được → <code>replay.unavailable</code> rồi chỉ sự kiện mới (H7).</td></tr>
 </tbody></table></div>
+<p>Bảng đầy đủ: <a href="acceptance.html">specs/acceptance.html</a>.</p>
 
 <h2 id="s-7">7. Giới hạn và điểm dừng</h2>
-<ul><li><strong>Không được sửa:</strong> thư mục ngoài luồng <code>gateway</code>; <code>docs/</code>; file sinh tự động (<code>libs/ts/contracts/src/generated/</code>, <code>docs/ui-design/pages/</code>, <code>docs/api-design/dist/</code>); migration đã có.</li>
-<li><strong>Dừng và hỏi khi:</strong> hợp đồng hay DDL thiếu điều cần dùng; gặp hành vi spec không nói tới; cần sửa luồng khác (đề xuất PID riêng, quy tắc 1.4).</li>
-<li><strong>Câu hỏi đề xuất (chưa cấp mã):</strong> Không có.</li></ul>
+<ul><li><strong>Không được sửa:</strong> thư mục ngoài luồng <code>gateway</code>; <code>docs/</code>; file sinh tự động (<code>libs/ts/contracts/src/generated/</code>, <code>apps/gateway/src/sse/generated/</code>, <code>docs/ui-design/pages/</code>, <code>docs/api-design/dist/</code>); migration đã có; <code>infra/</code>, <code>libs/</code>, <code>scripts/</code>, <code>pnpm-workspace.yaml</code>; client SSE của web.</li>
+<li><strong>Dừng và hỏi khi:</strong> cần đổi kiến trúc fan-out (00040.C1) hay sửa web (00040.C2); hồ sơ PID-00161 chưa chốt cơ chế chạy job khi tới S05 (làm phần dọn như hàm gọi được, ghi “Bị chặn” phần lập lịch); cần gói chưa có trong catalog; gặp hành vi spec không nói tới; cần sửa luồng khác (đề xuất PID riêng, quy tắc 1.4).</li>
+<li><strong>Câu hỏi đề xuất (chưa cấp mã):</strong> 00040.C1, 00040.C2 — ở <a href="../others/issues.html">others/issues.html</a> (I8, I9), chờ PO ở PC-10.</li></ul>
 <nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← Ticket PID-00040</a><a href="../../../index.html#pids">Danh sách PID</a></nav>
 </main>
 <footer>SIRes · Spec kỹ thuật PID-00040 · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>

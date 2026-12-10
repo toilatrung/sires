@@ -1,0 +1,50 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S08 của ticket PID-00050.">
+<title>S08 — Tìm theo tác giả | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00050</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00050</p><h1>S08 — Tìm theo tác giả</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>DISC-AUTHOR-001-AC01, DISC-AUTHOR-001-AC02, DISC-AUTHOR-001-AC04, DISC-AUTHOR-001-AC05, INT-SCHOLAR-004-AC01</td></tr>
+<tr><th scope="row">Output spec</th><td>O1, O8, O9</td></tr>
+<tr><th scope="row">Bước spec</th><td>B8</td></tr>
+<tr><th scope="row">Edge case</th><td>EC17, EC18 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S02, S03, S05, S06; bước 1, 2 chặn bởi Phải sửa ở nguồn mục 2 (H2); EC18 trả <code>400</code> khi Phải sửa ở nguồn mục 1 đã áp dụng</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Chặn bởi Phải sửa ở nguồn mục 2: <code>author</code> là tên → <code>searchAuthor</code> của OpenAlex → <code>authorCandidates</code>; không lưu Discovered Result, không gọi SerpApi.</li>
+<li>Chặn bởi Phải sửa ở nguồn mục 2: <code>author</code> là id hoặc URL hồ sơ OpenAlex → <code>listAuthorPublications</code> của OpenAlex → Discovered Result <code>New</code>, <code>completeness = partial</code>.</li>
+<li><code>author</code> là URL hồ sơ Google Scholar → kiểm dạng và tham số <code>user=</code> (sai thì không gọi SerpApi, không trừ lượt); cần <code>scholarLimit</code> &gt; 0; <code>google_scholar_author</code> 20 công bố mỗi trang, mỗi trang giữ chỗ một lượt (S05 bước 2, 3) tới khi hết công bố hoặc hết lượt (H14). Theo ASM-17: URL chỉ dùng trong lời gọi SerpApi, không ghi log, không trả lại trong response; <code>query</code> của Discovered Result ghi nhãn cố định, không ghi URL hay <code>author_id</code>.</li>
+<li>Logic ở <code>apps/library/src/sources/author-search.service.ts</code> (tạo mới).</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/library:test</code> → <code>sources/author-search.spec.ts</code> đạt.</li>
+<li>Test: <code>› hai ứng viên cùng tên</code> (DISC-AUTHOR-001-AC01, EC17); <code>› danh sách công bố không đầy đủ</code> (DISC-AUTHOR-001-AC02, INT-SCHOLAR-004-AC01); <code>› công bố theo URL hồ sơ</code> (DISC-AUTHOR-001-AC04); <code>› 40 công bố hai lượt</code> (DISC-AUTHOR-001-AC05); <code>› URL hồ sơ sai</code> (EC18).</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Bước 3 đạt; bước 1, 2 đạt khi hợp đồng đã sửa, chưa sửa thì <code>report.md</code> ghi chờ Phải sửa ở nguồn mục 2.</li>
+<li>Không có URL hồ sơ trong log, response hay cột <code>query</code>.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00050</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00050 · Slice S08 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

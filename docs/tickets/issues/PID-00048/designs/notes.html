@@ -1,0 +1,58 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Điều thiết kế đã chốt khi làm rõ ticket PID-00048.">
+<title>PID-00048 — Ghi chú thiết kế | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00048</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00048</p><h1>PID-00048 — Ghi chú thiết kế</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#du-lieu">Dữ liệu</a></li>
+<li><a href="#api-va-su-kien">API và sự kiện</a></li>
+<li><a href="#giao-dien">Giao diện</a></li>
+<li><a href="#agent-va-model">Agent và model</a></li></ul></details>
+
+<p>Chỉ ghi điều spec mục 4 chưa nói và đã chốt khi làm rõ (<code>H&lt;n&gt;</code>). Mục không có gì thì ghi “Không có”. Quyết định kỹ thuật mới cần ADR → ghi “Phải sửa ở nguồn” trên trang ticket. Chi tiết hiện thực Dev tự quyết ghi ở <code>implement.md</code>, không ghi ở đây.</p>
+<h2 id="du-lieu">Dữ liệu</h2>
+<ul><li>Không có bảng. Key rõ chỉ trong biến cục bộ của lời gọi; không cache envelope, danh mục hay key (H1).</li>
+<li>Định dạng giải mã (H4): wrapped DEK = nonce 12 byte rồi bản mã có tag, không AAD, khóa <code>IDENTITY_LOCAL_KEK</code>; key = AES-256-GCM với <code>nonce</code> của envelope, AAD <code>accountId|connectionId</code>.</li></ul>
+<h2 id="api-va-su-kien">API và sự kiện</h2>
+<ul><li>Thời hạn (H3): identity chờ 40 giây; agent-core gọi identity 2 giây mỗi lời gọi; liệt kê model 30 giây, một lần thử.</li>
+<li>Kết quả (H2): <code>200</code> cho <code>Valid</code>, <code>Invalid</code>, <code>Untested</code> kèm lỗi tạm thời; <code>404</code> envelope không có; <code>503</code> không gọi được identity; <code>500</code> giải mã lỗi.</li>
+<li>Không theo redirect; SSRF và http trả <code>Invalid</code> <code>network_error</code> (H2, H6).</li>
+<li>Không phát, không nghe sự kiện.</li></ul>
+<h2 id="giao-dien">Giao diện</h2>
+<ul><li>Không có (màn Provider Connections, Agent Models ở PID-00036).</li></ul>
+<h2 id="agent-va-model">Agent và model</h2>
+<p>Registry khung (H5). <code>requiredCapabilities</code> theo quy tắc AGENT-PROVIDER-003: <code>structured_output</code> cho mọi agent, thêm <code>tool_use</code> cho agent có công cụ (cột “Hành động được phép” của PRD 8.2). <code>contextScope</code>, <code>writes</code> theo cột Đầu vào, Đầu ra của 8.2, dùng tên entity snake_case như hợp đồng; Dev chỉnh tên cho khớp entity trong <code>docs/api-design</code> và ghi ở <code>implement.md</code>, không thêm, bớt phạm vi. <code>version</code> mỗi dòng <code>"1"</code>; <code>registryVersion</code> <code>"1"</code>.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col"><code>agent</code></th><th scope="col"><code>requiredCapabilities</code></th><th scope="col"><code>contextScope</code></th><th scope="col"><code>writes</code></th><th scope="col">Khác</th></tr></thead><tbody>
+<tr><td><code>orchestrator</code></td><td><code>structured_output</code>, <code>tool_use</code></td><td><code>shared_context</code></td><td><code>plan_version:Draft</code>, <code>workflow_step</code>, <code>context_item:Proposed</code></td><td>—</td></tr>
+<tr><td><code>discovery</code></td><td><code>structured_output</code>, <code>tool_use</code></td><td><code>research_context</code>, <code>reference:Trusted</code></td><td><code>discovered_result</code></td><td>—</td></tr>
+<tr><td><code>reference_processing</code></td><td><code>structured_output</code></td><td><code>discovered_result</code>, <code>reference</code></td><td><code>reference:PendingApproval</code></td><td>—</td></tr>
+<tr><td><code>evidence_retrieval</code></td><td><code>structured_output</code>, <code>tool_use</code></td><td><code>claim</code>, <code>reference_index</code></td><td><code>evidence</code></td><td>—</td></tr>
+<tr><td><code>synthesis</code></td><td><code>structured_output</code></td><td><code>evidence</code>, <code>claim:Accepted</code>, <code>artifact_version:Accepted</code></td><td><code>claim:Draft</code>, <code>claim_evidence_link</code>, <code>artifact_version:Draft(synthesis)</code>, <code>artifact_version:Draft(table)</code></td><td><code>recommendedContextWindow</code> chờ I7</td></tr>
+<tr><td><code>writing</code></td><td><code>structured_output</code></td><td><code>manuscript_file</code>, <code>claim:Accepted</code>, <code>artifact_version:Accepted</code>, <code>bibliography_entry</code></td><td><code>change_proposal</code></td><td><code>recommendedContextWindow</code> chờ I7</td></tr>
+<tr><td><code>verification</code></td><td><code>structured_output</code>, <code>tool_use</code></td><td><code>claim</code>, <code>evidence</code>, <code>citation</code>, <code>verification_thresholds</code></td><td><code>claim:support_level</code>, <code>artifact_version:Draft(verification_report)</code></td><td>—</td></tr>
+<tr><td><code>analysis</code></td><td><code>structured_output</code>, <code>tool_use</code></td><td><code>problem_brief</code>, <code>context_snapshot</code>, <code>deliberation_entry</code></td><td><code>deliberation_entry</code></td><td><code>instances = [A, B]</code></td></tr>
+<tr><td><code>diagram</code></td><td><code>structured_output</code>, <code>tool_use</code></td><td><code>task</code>, <code>artifact_version:Accepted</code></td><td><code>artifact_version:Draft(diagram)</code></td><td>—</td></tr>
+</tbody></table></div>
+<ul><li>Không dòng nào có <code>provider_connection</code> trong <code>contextScope</code> (AGENT-SCOPE-001-AC03).</li>
+<li>Năng lực model khớp danh mục theo <code>modelPattern</code> như PID-00042 H8; model không khớp coi là chưa xác định năng lực (PID-00043 H3 chặn gán khi agent có năng lực bắt buộc).</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00048</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00048 · Ghi chú thiết kế · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

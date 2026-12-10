@@ -1,0 +1,40 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Tiêu chí nghiệm thu và test của ticket PID-00048.">
+<title>PID-00048 — AC → test | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00048</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00048</p><h1>PID-00048 — Tiêu chí nghiệm thu → test</h1>
+
+<p>Mỗi AC ít nhất một test, gồm AC của ticket và phần thuộc luồng agent-core của AC requirement. identity là stub theo hợp đồng; provider là máy chủ giả trả đúng định dạng của từng provider; key trong test là chuỗi mẫu giả. Số liệu từ ticket, hợp đồng hoặc <code>H&lt;n&gt;</code>.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">AC</th><th scope="col">Given–When–Then (đã làm rõ)</th><th scope="col">Test (file › tên)</th><th scope="col">Slice</th><th scope="col">Nguồn số liệu</th></tr></thead><tbody>
+<tr><td>PID-00048-AC01</td><td>Given envelope của key mẫu <code>sk-test-SAMPLE-0048</code> và máy chủ giả trả <code>401 authentication_error</code> (anthropic), <code>401 invalid_api_key</code> (openai), <code>400 INVALID_ARGUMENT</code> reason <code>API_KEY_INVALID</code> (gemini), When identity gọi <code>POST /internal/provider-connections/test</code>, Then <code>200</code>, <code>status = Invalid</code>, <code>error.code = auth_failed</code>, <code>error.message</code> là thông báo cố định của mã; chuỗi key mẫu không có trong log đã thu và phản hồi</td><td><code>apps/agent-core/tests/test_connection.py › test_wrong_key_per_provider</code>; <code>› test_sample_key_never_leaks</code></td><td>S02, S03, S04, S05</td><td>ticket; kiến trúc 8.4; H2</td></tr>
+<tr><td>PID-00048-AC02</td><td>Given danh mục có <code>{provider: openai, modelPattern: "gpt-5*", capabilities: [tool_use, structured_output], contextWindow: 400000}</code> và máy chủ giả trả <code>gpt-5</code>, <code>whisper-1</code>, When kiểm tra, Then <code>status = Valid</code>, <code>models = [{id: gpt-5, capabilities: [tool_use, structured_output], contextWindow: 400000, verified: true}, {id: whisper-1, verified: true}]</code>, <code>testedAt</code> có giá trị</td><td><code>test_connection.py › test_valid_with_catalog</code></td><td>S04</td><td>hợp đồng nội bộ; kiến trúc 8.3; H1</td></tr>
+<tr><td>PID-00048-AC03</td><td>Given agent-core chạy, When identity gọi <code>GET /internal/agents</code>, Then <code>200</code>, 9 định nghĩa với <code>agent</code> đủ enum <code>AgentName</code>; mọi định nghĩa có <code>structured_output</code>; <code>orchestrator</code>, <code>discovery</code>, <code>evidence_retrieval</code>, <code>verification</code>, <code>analysis</code>, <code>diagram</code> có thêm <code>tool_use</code>; <code>analysis</code> có <code>instances = [A, B]</code>, <code>writes = [deliberation_entry]</code>; mỗi định nghĩa có <code>version</code>, <code>contextScope</code>, <code>writes</code></td><td><code>apps/agent-core/tests/test_agent_definitions.py › test_registry_contents</code></td><td>S01</td><td>AGENT-REGISTRY-001; AGENT-PROVIDER-003; H5</td></tr>
+<tr><td>INT-PROVIDER-005-AC01</td><td>(phần agent-core) Given kết nối <code>openai</code> có <code>baseUrl</code> trỏ tới endpoint trả <code>404</code> hoặc thân không đúng dạng danh sách model, When kiểm tra, Then <code>Invalid</code>, <code>error.code = invalid_response</code></td><td><code>test_connection.py › test_incompatible_endpoint</code></td><td>S03</td><td>PRD 17; H2</td></tr>
+<tr><td>NFR-TRANSIT-001-AC01</td><td>(kiểm lại ở agent-core; lưu bị chặn ở PID-00042) Given envelope có <code>baseUrl</code> <code>http://</code>, When kiểm tra, Then <code>Invalid</code>, <code>network_error</code>, không gửi yêu cầu nào</td><td><code>test_connection.py › test_http_base_url_rejected</code></td><td>S03</td><td>PRD 16; H2</td></tr>
+<tr><td>AGENT-PROVIDER-001-AC02</td><td>(phần liệt kê model) Given máy chủ giả trả <code>429</code> giới hạn tốc độ theo định dạng của từng provider, When kiểm tra, Then <code>error.code = rate_limited</code> bất kể định dạng gốc, <code>status = Untested</code></td><td><code>test_connection.py › test_error_mapping</code></td><td>S03</td><td>PRD 8; kiến trúc 8.4</td></tr>
+<tr><td>AGENT-REGISTRY-001-AC02</td><td>(phần registry) Given registry, When đọc, Then mỗi định nghĩa có <code>agent</code> (agentKey) và <code>version</code> để Agent Run ghi lại</td><td><code>test_agent_definitions.py › test_registry_contents</code></td><td>S01</td><td>PRD 8; H5</td></tr>
+<tr><td>AGENT-SCOPE-001-AC03</td><td>(phần dữ liệu registry) Given registry, When đọc <code>contextScope</code> của mọi agent, Then không có <code>provider_connection</code></td><td><code>test_agent_definitions.py › test_registry_contents</code></td><td>S01</td><td>PRD 8; H5</td></tr>
+<tr><td>NFR-MAINT-002-AC01</td><td>(phần registry khai báo) Given test thêm một định nghĩa mẫu vào dữ liệu registry, When gọi <code>listAgentDefinitions</code>, Then định nghĩa mẫu có trong phản hồi mà không sửa mã route hay lõi</td><td><code>test_agent_definitions.py › test_sample_definition_added</code></td><td>S01</td><td>PRD 16</td></tr>
+</tbody></table></div>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00048</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00048 · AC → test · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

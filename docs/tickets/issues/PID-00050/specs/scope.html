@@ -1,0 +1,97 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Phạm vi, ngoài phạm vi và edge case của ticket PID-00050.">
+<title>PID-00050 — Phạm vi, ngoài phạm vi, edge case | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00050</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00050</p><h1>PID-00050 — Phạm vi, ngoài phạm vi, edge case</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#pham-vi">Phạm vi</a></li>
+<li><a href="#ngoai-pham-vi">Ngoài phạm vi</a></li>
+<li><a href="#edge-case">Edge case</a></li></ul></details>
+
+<p>Dev chỉ làm những gì nằm trong “Phạm vi”. Việc thuộc “Ngoài phạm vi” mà có người yêu cầu trong phiên → ghi mục “Yêu cầu thêm” của <code>report.md</code>, không tự làm. Mỗi dòng dẫn nguồn: mã, đường dẫn#anchor, hoặc <code>H&lt;n&gt;</code>.</p>
+<h2 id="pham-vi">Phạm vi</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Nội dung</th><th scope="col">Nguồn</th><th scope="col">Slice</th></tr></thead><tbody>
+<tr><td>P1</td><td>Migration <code>0001</code>, DDL tham chiếu, database 7.1 cho DBQ-15 mục 3–5: cột <code>discovered_result</code> (<code>search_workflow_id</code>, <code>import_*</code>), <code>reference.deleted_at</code>, <code>purge_after</code>, bảng <code>scholar_quota</code>, <code>scholar_run_usage</code>; schema Drizzle; test migration</td><td>PC-09 C6; H3; CH.C1</td><td>S01</td></tr>
+<tr><td>P2</td><td>Port source adapter của library (theo kiến trúc 8.7, khớp <code>FakeSourceAdapter</code>) và interface tìm ứng viên tác giả riêng</td><td>DISC-ADAPTER-001; kiến trúc 8.7; H2</td><td>S02</td></tr>
+<tr><td>P3</td><td>Adapter OpenAlex: <code>search</code>, <code>getRecord</code> (DOI), <code>listAuthorPublications</code>, <code>searchAuthor</code>; chuẩn hóa 17.6; key hệ thống từ cấu hình; thử lại theo H4</td><td>DEC-60; PRD 17.6; H2, H4, H7, H9, H14</td><td>S02</td></tr>
+<tr><td>P4</td><td>Adapter Google Scholar qua SerpApi (<code>google_scholar</code>, <code>google_scholar_author</code>); chuẩn hóa 17.6; tắt khi không có key; không thử lại</td><td>DEC-60; PC-07 B4; SPK-03; H4, H9, H14</td><td>S03</td></tr>
+<tr><td>P5</td><td>Rate limiter: token bucket theo adapter và tài khoản, hàng đợi 30 giây, cooldown sau 429; store sau interface (bộ nhớ, chia theo số replica)</td><td>INT-SCHOLAR-005; kiến trúc 8.7; H13; I3</td><td>S04</td></tr>
+<tr><td>P6</td><td>Dịch vụ tìm: OpenAlex trước, điều kiện gọi Google Scholar, tra theo DOI, khử trùng, lọc kết quả, lưu Discovered Result <code>New</code> kèm provenance, đếm lượt lần chạy và tháng, <code>limitReached</code>, Audit Event tạo</td><td>DISC-SCHOLAR-003, DISC-SCHOLAR-004; PC-09 C5–C7; H1, H5, H7, H9, H10, H12</td><td>S05</td></tr>
+<tr><td>P7</td><td>Operation nội bộ <code>searchSourcesTool</code> (service-auth, chỉ agent-core)</td><td><code>internal/library.yaml</code>; H1, H4</td><td>S06</td></tr>
+<tr><td>P8</td><td>Operation công khai <code>listDiscoverySources</code>, <code>listDiscoveredResults</code>, <code>getDiscoveredResult</code>, <code>setDiscoveredResultStatus</code>; trường tính lúc đọc <code>duplicateOf…</code>; Audit Event đổi trạng thái</td><td>path 10; PC-07 F7; H6, H10, H11</td><td>S07</td></tr>
+<tr><td>P9</td><td>Tìm theo tác giả qua <code>searchSourcesTool</code>: ứng viên, công bố theo hồ sơ OpenAlex, công bố theo URL hồ sơ Google Scholar</td><td>DISC-AUTHOR-001; PC-07 C8; ASM-17; H2</td><td>S08</td></tr>
+<tr><td>P10</td><td><code>DoiResolver</code>: Crossref, rồi DataCite; chuẩn hóa 17.6</td><td>kiến trúc 8.7; H8</td><td>S09</td></tr>
+<tr><td>P11</td><td><code>startDiscoverySearch</code>, <code>startAuthorSearch</code> — chỉ khi PO chốt phương án A của phiếu I1</td><td>path 10; I1</td><td>S10</td></tr>
+<tr><td>P12</td><td>Test tích hợp với Testcontainers; kiểm nguồn thật khi có key; đối chiếu đếm lượt với SerpApi</td><td>PC-09 M1; H12</td><td>S11</td></tr>
+<tr><td>P13</td><td>README của library: nguồn, biến môi trường (không giá trị thật), hạn mức, cách chạy kiểm nguồn thật</td><td>rule 1.4.13; PC-07 B4–B6</td><td>S01, S11</td></tr>
+</tbody></table></div>
+<h2 id="ngoai-pham-vi">Ngoài phạm vi</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Nội dung</th><th scope="col">Vì sao</th><th scope="col">Ai/ở đâu</th></tr></thead><tbody>
+<tr><td>N1</td><td>Nhập Discovered Result thành Reference, duyệt, thu hồi, gộp; nhập thủ công BibTeX, RIS, DOI; xóa mềm, khôi phục, purge Reference (dùng cột do S01 tạo)</td><td>ticket “Không gồm”; DISC-AUTHOR-001-AC03, INT-SCHOLAR-006-AC01, DISC-REVIEW-001-AC02</td><td><a href="../../PID-00076/index.html">PID-00076</a></td></tr>
+<tr><td>N2</td><td>Tạo Workflow discovery, ghi <code>Workflow.scholarSearch</code>, Agent Activity khi hết hạn mức</td><td>orchestration giữ Workflow (kiến trúc 3.3); phiếu I1</td><td>luồng orchestration (<a href="../../PID-00046/index.html">PID-00046</a>, <a href="../../PID-00047/index.html">PID-00047</a>)</td></tr>
+<tr><td>N3</td><td>Tool <code>search_sources</code> của Discovery Agent, ghi truy vấn và số kết quả vào Agent Run (DISC-SCHOLAR-001-AC03 phần agent)</td><td>luồng agent-core</td><td><a href="../../PID-00101/index.html">PID-00101</a></td></tr>
+<tr><td>N4</td><td>Màn Discover, nhãn “Đã có trong Trusted Library”, “Chưa duyệt”, gợi ý nhập BibTeX, RIS khi nguồn lỗi</td><td>luồng web</td><td><a href="../../PID-00098/index.html">PID-00098</a></td></tr>
+<tr><td>N5</td><td><code>Preferences.googleScholarDiscovery</code> và màn Settings</td><td>luồng identity, web</td><td><a href="../../PID-00041/index.html">PID-00041</a></td></tr>
+<tr><td>N6</td><td>Liên kết hồ sơ Google Scholar với tài khoản, đồng bộ hồ sơ và công bố, kế hoạch công bố (DEC-60, DEC-61)</td><td>chưa có PID; OQ-116–OQ-119, OQ-126 còn mở</td><td>PO cấp PID sau PC-03 mục B</td></tr>
+<tr><td>N7</td><td>Bảng bucket và cache 24 giờ trong PostgreSQL</td><td>cần DBQ (phiếu I3)</td><td>PID này sau khi Tech lead trả lời; nếu không kịp, PID sau</td></tr>
+<tr><td>N8</td><td>Sửa hợp đồng (<code>internal/library.yaml</code>, <code>internal/schemas.yaml</code>, path 10), PRD 17.2, kiến trúc 3.3</td><td>chỉ PO sửa <code>docs/</code> (R-01)</td><td>Phải sửa ở nguồn trên trang ticket</td></tr>
+<tr><td>N9</td><td>Sửa fake chung <code>libs/ts/testing</code>, <code>scripts/development/set-provider-keys.ps1</code>, <code>infra/ci/gitleaks.toml</code></td><td>ngoài luồng library</td><td>báo PO</td></tr>
+<tr><td>N10</td><td>Semantic Scholar, adapter thứ ba</td><td>DEC-60 bỏ Semantic Scholar; DISC-ADAPTER-001-AC02</td><td>—</td></tr>
+</tbody></table></div>
+<h2 id="edge-case">Edge case</h2>
+<p>Quét theo nhóm: dữ liệu rỗng và biên (0, tối đa, vượt giới hạn); thời gian (hết giờ, khoảng chờ, đổi tháng); đồng thời (hai lần chạy, hai replica); trạng thái (chuyển sai theo PRD 18.2); phân quyền (khác tài khoản, bên gọi nội bộ sai); provider (sai key, hết quota, 429, xác minh người dùng); sự kiện (Audit Event, rollback); provenance (thiếu actor); dữ liệu cũ (bản ghi trước migration); nội dung nguy hiểm (HTML trong metadata nguồn); bí mật (key, email trong fixture).</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Tình huống</th><th scope="col">Xử lý mong đợi</th><th scope="col">Nguồn</th><th scope="col">Test</th><th scope="col">Slice</th></tr></thead><tbody>
+<tr><td>EC01</td><td>Kết quả nguồn thiếu <code>title</code>, <code>identifiers.sourceId</code> hoặc <code>identifiers.url</code></td><td>Bỏ, không lưu; log và metric đếm theo nguồn, lý do</td><td>H9; spec 4.7</td><td><code>sources/search.service.spec.ts › bỏ kết quả thiếu trường bắt buộc và đếm</code></td><td>S05</td></tr>
+<tr><td>EC02</td><td>Kết quả thiếu venue, tác giả hoặc năm</td><td>Vẫn lưu, trường trống</td><td>INT-SCHOLAR-003-AC01; H9</td><td><code>sources/search.service.spec.ts › lưu kết quả không có venue</code></td><td>S05</td></tr>
+<tr><td>EC03</td><td>Không cấu hình key SerpApi</td><td>Adapter Google Scholar <code>available = false</code>; <code>scholarLimit</code> &gt; 0 vẫn không gọi SerpApi; OpenAlex 0 kết quả thì <code>unavailable.code = provider_unavailable</code>, <code>source</code> là Google Scholar</td><td>spec 4.7; DEC-60; H4</td><td><code>sources/scholar.adapter.spec.ts › tắt khi không có key</code></td><td>S03</td></tr>
+<tr><td>EC04</td><td>OpenAlex hết giờ, 5xx hoặc lỗi mạng</td><td>Thử lại tối đa 2 lần (1 rồi 2 giây); vẫn lỗi → <code>provider_unavailable</code>, <code>source</code> OpenAlex, không gọi Google Scholar, <code>scholarUsed = 0</code></td><td>PC-09 C7; H4</td><td><code>sources/openalex.adapter.spec.ts › thử lại lỗi tạm hai lần</code>; <code>sources/search.service.spec.ts › OpenAlex lỗi không gọi Google Scholar</code></td><td>S02</td></tr>
+<tr><td>EC05</td><td>OpenAlex trả 429 kèm <code>Retry-After</code></td><td>Không thử lại; <code>rate_limited</code>, <code>retryAfterSeconds</code> theo header (không có thì 60); trong khoảng chờ mọi yêu cầu của adapter trả ngay <code>rate_limited</code>, không gọi nguồn</td><td>PID-00050-AC01; INT-SCHOLAR-002-AC01; H4</td><td><code>sources/rate-limiter.spec.ts › cooldown sau 429</code></td><td>S04</td></tr>
+<tr><td>EC06</td><td>SerpApi lỗi, 429 hoặc không khả dụng sau khi OpenAlex trả 0 kết quả</td><td>Không thử lại; trả <code>unavailable</code> với <code>source</code> Google Scholar; hoàn lượt không bị tính</td><td>INT-SCHOLAR-002; H4, H12</td><td><code>sources/search.service.spec.ts › SerpApi lỗi thì hoàn lượt</code></td><td>S05</td></tr>
+<tr><td>EC07</td><td>SerpApi báo nguồn đòi xác minh người dùng hoặc chặn truy cập</td><td><code>terms_restricted</code>; dừng, không gửi thêm yêu cầu trong lời gọi</td><td>DISC-SCHOLAR-001-AC02; OOS-06</td><td><code>sources/scholar.adapter.spec.ts › dừng khi nguồn đòi xác minh</code></td><td>S03</td></tr>
+<tr><td>EC08</td><td><code>scholarLimit</code> không gửi hoặc bằng 0</td><td>Không gọi SerpApi; mọi kết quả <code>source = openalex</code>; không trả <code>scholarUsed</code> &gt; 0</td><td>DISC-SCHOLAR-003-AC02, AC04</td><td><code>sources/search.service.spec.ts › hạn mức 0 không gọi SerpApi</code></td><td>S05</td></tr>
+<tr><td>EC09</td><td>Hết hạn mức lần chạy khi còn truy vấn OpenAlex trả 0 kết quả</td><td><code>200</code>, <code>limitReached.reason = run_limit</code>, <code>pending</code> gồm truy vấn chưa tìm</td><td>DISC-SCHOLAR-004-AC05; H1</td><td><code>sources/search.service.spec.ts › hết hạn mức lần chạy</code></td><td>S05</td></tr>
+<tr><td>EC10</td><td>Hết hạn mức tháng (hoặc hết cả hai)</td><td><code>limitReached.reason = monthly_limit</code>; không gọi SerpApi tới tháng sau</td><td>DISC-SCHOLAR-003; H12</td><td><code>sources/scholar-quota.spec.ts › hết hạn mức tháng</code></td><td>S05</td></tr>
+<tr><td>EC11</td><td>Hai lần chạy song song của cùng tài khoản chạm hạn mức tháng</td><td>Tổng <code>used</code> không vượt <code>limit</code>; lần chạy không giữ được chỗ dừng với <code>monthly_limit</code></td><td>PC-09 C6; H12</td><td><code>sources/scholar-quota.spec.ts › giữ chỗ song song không vượt hạn mức</code> (Testcontainers)</td><td>S05</td></tr>
+<tr><td>EC12</td><td>Agent Run gián đoạn, Agent Run mới của cùng workflow gọi lại</td><td>Dùng phần còn lại theo <code>scholar_run_usage</code> của <code>workflowId</code></td><td>PC-09 C5; H1</td><td><code>sources/scholar-quota.spec.ts › Agent Run mới dùng phần còn lại</code></td><td>S05</td></tr>
+<tr><td>EC13</td><td>Lời gọi lúc 23:59:59 ngày cuối tháng và 00:00:00 ngày 1 (Asia/Ho_Chi_Minh)</td><td>Hai <code>period_start</code> khác nhau; <code>resetsAt</code> = 00:00 ngày 1 tháng sau theo giờ Việt Nam</td><td>PC-09 C5</td><td><code>sources/scholar-quota.spec.ts › đổi tháng theo giờ Việt Nam</code></td><td>S05</td></tr>
+<tr><td>EC14</td><td>Truy vấn là DOI (<code>https://doi.org/10.…</code>, <code>doi:10.…</code>) mà OpenAlex không có</td><td>Tra theo DOI trên OpenAlex; không thấy → tìm DOI trên Google Scholar khi còn lượt</td><td>DISC-SCHOLAR-004-AC03; H7</td><td><code>sources/search.service.spec.ts › tra theo DOI rồi Google Scholar</code></td><td>S05</td></tr>
+<tr><td>EC15</td><td>Kết quả Google Scholar trùng DOI, hoặc trùng tiêu đề chuẩn hóa và năm, với kết quả đã có của cùng workflow</td><td>Không tạo bản mới; trả bản đã có</td><td>DISC-SCHOLAR-004-AC04; H5</td><td><code>sources/dedupe.spec.ts › trùng DOI, trùng tiêu đề và năm</code></td><td>S05</td></tr>
+<tr><td>EC16</td><td>Agent gọi lại cùng truy vấn trong cùng workflow</td><td>Không nhân bản Discovered Result</td><td>H5</td><td><code>sources/search.service.spec.ts › gọi lại cùng truy vấn</code></td><td>S05</td></tr>
+<tr><td>EC17</td><td>Tìm theo tên có hai hồ sơ cùng tên</td><td>Trả <code>authorCandidates</code> gồm cả hai; không tải công bố, không tạo Discovered Result, không gọi SerpApi</td><td>DISC-AUTHOR-001-AC01; H2</td><td><code>sources/author-search.spec.ts › hai ứng viên cùng tên</code></td><td>S08</td></tr>
+<tr><td>EC18</td><td>URL hồ sơ Google Scholar sai dạng hoặc thiếu tham số <code>user=</code></td><td>Không gọi SerpApi, không trừ lượt; <code>400 validation_failed</code> khi hợp đồng đã có 400 (Phải sửa ở nguồn mục 1)</td><td>H2; ASM-17</td><td><code>sources/author-search.spec.ts › URL hồ sơ sai</code></td><td>S08</td></tr>
+<tr><td>EC19</td><td>PATCH gửi đúng trạng thái hiện tại</td><td><code>200</code>, không đổi <code>row_version</code>, không Audit Event</td><td>H11</td><td><code>sources/discovered-results.controller.spec.ts › cùng trạng thái</code></td><td>S07</td></tr>
+<tr><td>EC20</td><td>PATCH từ <code>Imported</code>, hoặc <code>Rejected → Selected</code></td><td><code>409 invalid_transition</code> (Rejected → Selected đổi theo câu trả lời phiếu I2)</td><td>PRD 18.2; H11; I2</td><td><code>sources/discovered-results.controller.spec.ts › chuyển sai</code></td><td>S07</td></tr>
+<tr><td>EC21</td><td>GET, PATCH Discovered Result không tồn tại hoặc của tài khoản khác</td><td><code>404 not_found</code>, không lộ tồn tại</td><td>H11; RLS</td><td><code>sources/discovered-results.controller.spec.ts › khác tài khoản</code></td><td>S07</td></tr>
+<tr><td>EC22</td><td>Yêu cầu phải chờ trong hàng đợi rate limiter quá 30 giây</td><td><code>rate_limited</code> kèm <code>retryAfterSeconds</code>, không gọi nguồn</td><td>H13</td><td><code>sources/rate-limiter.spec.ts › quá thời gian chờ</code></td><td>S04</td></tr>
+<tr><td>EC23</td><td>Hai replica cùng gọi một nguồn</td><td>Mỗi replica dùng phần giới hạn chia theo số replica; tổng không vượt giới hạn hệ thống</td><td>I3 (phương án B); kiến trúc 8.7</td><td><code>sources/rate-limiter.spec.ts › chia giới hạn theo replica</code></td><td>S04</td></tr>
+<tr><td>EC24</td><td>Fixture có khóa BibTeX hoặc chuỗi giống khóa (ví dụ <code>key: 'huang2024survey'</code>)</td><td>gitleaks của CI báo <code>generic-api-key</code> và quét mọi commit của PR; đổi cách viết fixture trước khi commit (khóa không đứng sau tên trường giống <code>key</code>, hoặc đọc từ file <code>.bib</code>); không sửa <code>infra/ci/gitleaks.toml</code></td><td>ghi chú Dev; <code>.github/workflows/ci.yml</code></td><td>thao tác tay: chạy gitleaks cục bộ như CI trước khi đẩy</td><td>S02, S03, S09</td></tr>
+<tr><td>EC25</td><td>DOI không có ở Crossref lẫn DataCite</td><td><code>not_found</code>; PID-00076 cho nhập tay</td><td>PRD 17.2; H8</td><td><code>doi/doi.spec.ts › không phân giải được</code></td><td>S09</td></tr>
+<tr><td>EC26</td><td>Crossref hoặc DataCite lỗi tạm hoặc 429</td><td>Theo H4: thử lại lỗi tạm 2 lần; 429 trả <code>rate_limited</code></td><td>H4, H8</td><td><code>doi/doi.spec.ts › Crossref lỗi tạm</code></td><td>S09</td></tr>
+<tr><td>EC27</td><td>Ghi Discovered Result rồi lỗi trước khi commit</td><td>Không còn bản ghi lẫn Audit Event trong outbox (cùng giao dịch); Audit Event không có <code>projectId</code></td><td>H10; CTX-AUDIT-001</td><td><code>sources/search.service.spec.ts › rollback không để Audit Event</code></td><td>S05</td></tr>
+<tr><td>EC28</td><td>Tiêu đề hoặc snippet nguồn có thẻ HTML, script</td><td>Lưu văn bản thuần, không diễn giải thẻ</td><td>H9</td><td><code>sources/normalize.spec.ts › bỏ thẻ HTML</code></td><td>S02</td></tr>
+<tr><td>EC29</td><td>Bên gọi <code>searchSourcesTool</code> không phải agent-core, hoặc token sai</td><td><code>403</code> / <code>401</code> theo hợp đồng</td><td><code>internal/library.yaml</code> (<code>x-callers</code>)</td><td><code>sources/source-search.controller.spec.ts › bên gọi không được phép</code></td><td>S06</td></tr>
+<tr><td>EC30</td><td>Discovered Result do agent tạo thiếu provenance</td><td>Không ghi được (<code>discovered_result_agent_ck</code>); dịch vụ luôn điền <code>createdBy</code> agent kèm <code>agentRunId</code> và <code>inputs</code></td><td><code>library.sql</code>; DATA-PROV-001</td><td><code>sources/search.service.spec.ts › provenance của agent</code></td><td>S05</td></tr>
+<tr><td>EC31</td><td>Discovered Result có trước migration <code>0001</code> (không có <code>search_workflow_id</code>)</td><td>Cột mới NULL được; đọc và lọc theo <code>workflowId</code> bỏ qua bản ghi cũ</td><td>PC-09 C6</td><td><code>db/migration.spec.ts › dữ liệu cũ sau migration 0001</code></td><td>S01</td></tr>
+<tr><td>EC32</td><td>Fixture ghi lại từ nguồn thật chứa key, email liên hệ hay URL có tham số key</td><td>Xóa trước khi commit; test kiểm fixture không chứa <code>api_key</code>, <code>mailto</code></td><td>PC-07 B4, B6</td><td><code>sources/fixtures.spec.ts › fixture không chứa bí mật</code></td><td>S11</td></tr>
+</tbody></table></div>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00050</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00050 · Phạm vi và edge case · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

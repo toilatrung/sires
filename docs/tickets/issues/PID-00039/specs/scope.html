@@ -1,0 +1,82 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Phạm vi, ngoài phạm vi và edge case của ticket PID-00039.">
+<title>PID-00039 — Phạm vi và edge case | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00039</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00039</p><h1>PID-00039 — Phạm vi, ngoài phạm vi, edge case</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#pham-vi">Phạm vi</a></li>
+<li><a href="#ngoai-pham-vi">Ngoài phạm vi</a></li>
+<li><a href="#edge-case">Edge case</a></li></ul></details>
+
+<p>Dev chỉ làm những gì nằm trong “Phạm vi”. Việc thuộc “Ngoài phạm vi” mà có người yêu cầu trong phiên → ghi mục “Yêu cầu thêm” của <code>report.md</code>, không tự làm. Mỗi dòng dẫn nguồn: mã, đường dẫn#anchor, hoặc <code>H&lt;n&gt;</code>.</p>
+<h2 id="pham-vi">Phạm vi</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Nội dung</th><th scope="col">Nguồn</th><th scope="col">Slice</th></tr></thead><tbody>
+<tr><td>P1</td><td>Bộ sinh bảng route từ hợp đồng công khai theo <code>x-owner</code>; target Nx chạy trước <code>build</code>, <code>typecheck</code>, <code>test</code>, <code>lint</code>; đầu ra <code>apps/gateway/src/routing/generated/</code> không commit; khớp đường dẫn, đoạn cố định thắng đoạn tham số</td><td>ticket “Gồm”; PID-00039-AC02; H1</td><td>S01</td></tr>
+<tr><td>P2</td><td>Chuyển tiếp mọi operation có <code>x-owner</code> khác <code>gateway</code>: đường dẫn dựng lại từ khóa path (bỏ <code>/api/v1</code>), query, thân dạng luồng, header theo danh sách cho phép hai chiều, <code>Location</code> thêm tiền tố</td><td>ticket “Gồm”; F-02; H2, H4, H8</td><td>S02</td></tr>
+<tr><td>P3</td><td>Token actor Researcher cho từng lời gọi chuyển tiếp (<code>issueServiceToken</code>, <code>aud</code> = service sở hữu, <code>accountId</code> của phiên)</td><td>ticket “Gồm”; kiến trúc 10.4; H3</td><td>S02</td></tr>
+<tr><td>P4</td><td>Ánh xạ lỗi: 404 <code>not_found</code>, 405 <code>method_not_allowed</code>, 503 <code>service_unavailable</code>; lỗi của service chuyển nguyên</td><td>ticket “Gồm”; spec 4.7; H5</td><td>S02</td></tr>
+<tr><td>P5</td><td>Khung rate limit: interface, hook trước khi chuyển tiếp, cấu hình bật/tắt (mặc định tắt), 429 <code>rate_limited</code> kèm <code>Retry-After</code></td><td>ticket “Gồm”; spec 2.3; H7</td><td>S03</td></tr>
+<tr><td>P6</td><td>Cấu hình URL gốc của service, thời gian chờ, khóa ký; gắn module vào <code>app.module.ts</code>; README; <code>values.yaml</code> kiểm bằng <code>helm template</code>; smoke cục bộ</td><td>spec O3–O6; H9</td><td>S04</td></tr>
+<tr><td>P7</td><td>Test tích hợp: gateway với Postgres thật (phiên của PID-00014, Testcontainers) và stub HTTP của service</td><td>spec B4 (trước là B5)</td><td>S04</td></tr>
+<tr><td>P8</td><td>Thời hạn chờ upstream theo route: mặc định theo cấu hình; bảng ngoại lệ theo <code>operationId</code>, mặc định <code>testProviderConnection</code> = 45 giây, không dưới 45 giây</td><td>PID-00042 H5; 00042.D mục 10; 00048.D mục 8; H10</td><td>S02, S04</td></tr>
+</tbody></table></div>
+<h2 id="ngoai-pham-vi">Ngoài phạm vi</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Nội dung</th><th scope="col">Vì sao</th><th scope="col">Ai/ở đâu</th></tr></thead><tbody>
+<tr><td>N1</td><td>Logic nghiệp vụ; kiểm quyền theo tài nguyên; trả 404 cho tài nguyên của tài khoản khác; lưu đệm phản hồi</td><td>ticket “Không gồm”; kiến trúc 3.3 (gateway không có logic nghiệp vụ); NFR-ISOL-001</td><td>Service sở hữu (workspace <a href="../../PID-00044/index.html">PID-00044</a>, identity, …)</td></tr>
+<tr><td>N2</td><td>Rate limit đầy đủ: bộ đếm, ngưỡng, phân tầng theo route, HPA theo số kết nối</td><td>ticket “Không gồm”; H7</td><td><a href="../../PID-00136/index.html">PID-00136</a></td></tr>
+<tr><td>N3</td><td>Operation <code>x-owner: gateway</code>: <code>/events</code>; <code>/auth/*</code>; <code>/search</code> gộp</td><td>H1; ticket “Không gồm” của PID-00014</td><td><a href="../../PID-00040/index.html">PID-00040</a>; PID-00014, <a href="../../PID-00038/index.html">PID-00038</a>; <a href="../../PID-00116/index.html">PID-00116</a></td></tr>
+<tr><td>N4</td><td>Giới hạn kích thước thân, upload (mã 413 chưa có trong <code>ErrorCode</code>)</td><td>H8</td><td>PID có upload; PID-00136</td></tr>
+<tr><td>N5</td><td>Thêm <code>x-owner</code> vào hợp đồng và quy ước trong README của api-design</td><td>Hợp đồng do PO sửa (OQ-103); Phải sửa ở nguồn (1), (2)</td><td>Phiên áp dụng PC-10 (contract-updating-skill)</td></tr>
+<tr><td>N6</td><td>Deploy staging</td><td>DEC-70; H9</td><td>Khi PO mở lại staging</td></tr>
+<tr><td>N7</td><td>Toàn chặng TS-12-01 (B mở URL project của A qua web, workspace thật); phần planning của NFR-AUTHZ-001-AC01; phần service của DATA-CONC-001-AC01</td><td>H6; gateway chỉ chuyển tiếp</td><td><a href="../../PID-00055/index.html">PID-00055</a> (thủ công, sprint 3); PID của planning, workspace</td></tr>
+<tr><td>N8</td><td>URL gốc của service trong cấu hình cục bộ dùng chung (<code>infra/local/.env.example</code>, <code>scripts/development/local-services.mjs</code>)</td><td>Luồng infra; Phải sửa ở nguồn (4)</td><td>Luồng infra (PO giao)</td></tr>
+<tr><td>N9</td><td>Thử lại khi service lỗi, circuit breaker</td><td>H5; lệnh ghi có <code>Idempotency-Key</code> để client gửi lại</td><td>Xem lại ở PH-07 nếu cần</td></tr>
+<tr><td>N10</td><td>Gateway gọi API nội bộ (ví dụ tìm kiếm của từng service)</td><td>Không thuộc chuyển tiếp API công khai</td><td>PID-00116</td></tr>
+</tbody></table></div>
+<h2 id="edge-case">Edge case</h2>
+<p>Quét theo nhóm: dữ liệu rỗng và biên (tham số rỗng, mã hóa lạ); đồng thời (gửi lại, idempotency); phân quyền (khác tài khoản, token giả của client, CSRF); hợp đồng sai hoặc lệch; service đích không chạy hoặc trả chậm (thời hạn theo route); header và thân lạ. Không có giao diện, model, sự kiện hay dữ liệu cũ.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Tình huống</th><th scope="col">Xử lý mong đợi</th><th scope="col">Nguồn</th><th scope="col">Test</th><th scope="col">Slice</th></tr></thead><tbody>
+<tr><td>EC01</td><td>Đường dẫn dưới <code>/api/v1</code> không có trong bảng route</td><td><code>404 not_found</code> problem+json, không gọi service</td><td>H5</td><td><code>routing.spec.ts › path không có → 404</code></td><td>S02</td></tr>
+<tr><td>EC02</td><td>Path có trong bảng, method không có</td><td><code>405 method_not_allowed</code>, không gọi service</td><td>H5; <code>ErrorCode</code></td><td><code>routing.spec.ts › method không có → 405</code></td><td>S02</td></tr>
+<tr><td>EC03</td><td>Service đích không kết nối được, hết thời gian chờ, đứt trước khi có phản hồi</td><td><code>503 service_unavailable</code>, không thử lại, log có tên service</td><td>spec 4.7; H5</td><td><code>routing.spec.ts › service không phản hồi → 503</code></td><td>S02</td></tr>
+<tr><td>EC04</td><td>Service trả lỗi problem+json (400, 404, 409, 412, 428, 5xx)</td><td>Chuyển nguyên status, thân, <code>Content-Type</code></td><td>H5; NFR-AUTHZ-001-AC01, DATA-CONC-001-AC01 (phần gateway)</td><td><code>routing.spec.ts › lỗi của service chuyển nguyên</code></td><td>S02</td></tr>
+<tr><td>EC05</td><td>Client gửi <code>Authorization</code>, <code>Cookie</code> hay header lạ</td><td>Không chuyển; lời gọi chỉ mang token do gateway ký từ phiên</td><td>H3, H4; kiến trúc 10.4</td><td><code>routing.spec.ts › Authorization của client bị bỏ</code></td><td>S02</td></tr>
+<tr><td>EC06</td><td>Tham số đường dẫn rỗng, <code>.</code>, <code>..</code>, hay chứa <code>/</code> sau giải mã (<code>%2F</code>, <code>%2E%2E</code>)</td><td><code>404 not_found</code>, không gọi service; không bao giờ gửi tới <code>/internal/*</code>, <code>/health</code></td><td>H2</td><td><code>routing.spec.ts › tham số đường dẫn không an toàn</code></td><td>S02</td></tr>
+<tr><td>EC07</td><td>Đoạn cố định và đoạn tham số ở cùng vị trí (ví dụ <code>/references/{referenceId}</code> với một path cố định cùng tiền tố)</td><td>Đoạn cố định thắng (OpenAPI 3.1)</td><td>H1</td><td><code>routing.spec.ts › path cố định thắng path tham số</code></td><td>S01</td></tr>
+<tr><td>EC08</td><td>Operation thiếu <code>x-owner</code>, giá trị không thuộc <code>ServiceName</code> hay <code>gateway</code>, hoặc path bắt đầu bằng <code>/internal</code></td><td>Lệnh sinh lỗi, chỉ ra operationId; không sinh bảng</td><td>H1</td><td><code>routing.spec.ts › hợp đồng thiếu x-owner</code></td><td>S01</td></tr>
+<tr><td>EC09</td><td>Operation <code>x-owner: gateway</code> (<code>/auth/*</code>, <code>/events</code>, <code>/search</code>); handler chưa có (ví dụ <code>/search</code> trước PID-00116)</td><td>Không vào bảng chuyển tiếp; controller của gateway phục vụ; chưa có handler → 404 <code>not_found</code></td><td>H1</td><td><code>routing.spec.ts › operation của gateway không chuyển tiếp</code></td><td>S01</td></tr>
+<tr><td>EC10</td><td>Hợp đồng đổi (thêm path) sau lần dựng trước</td><td>Target sinh chạy lại theo input <code>docs/api-design/**/*.yaml</code>; bảng mới có path mới (AC02)</td><td>H1; PID-00039-AC02</td><td><code>routing.spec.ts › route mới từ hợp đồng</code></td><td>S01</td></tr>
+<tr><td>EC11</td><td>Lệnh ghi thiếu <code>X-CSRF-Token</code> hay không có phiên</td><td>403, 401 của PID-00014 trước khi chuyển; không gọi service</td><td>PID-00014</td><td><code>routing.spec.ts › lệnh ghi thiếu CSRF không tới service</code></td><td>S02</td></tr>
+<tr><td>EC12</td><td>Lệnh ghi chuyển tiếp: service trả 2xx; service trả 4xx, 5xx</td><td>2xx → gia hạn phiên; 4xx, 5xx → không gia hạn</td><td>PID-00014 H1; ADR-27</td><td><code>routing.spec.ts › gia hạn phiên theo kết quả của service</code></td><td>S02</td></tr>
+<tr><td>EC13</td><td><code>Location</code> của service là <code>/projects/…</code> (không tiền tố); đã có <code>/api/v1</code>; URL đầy đủ</td><td>Thêm <code>/api/v1</code>; giữ; giữ</td><td>H2</td><td><code>routing.spec.ts › Location được thêm tiền tố</code></td><td>S02</td></tr>
+<tr><td>EC14</td><td><code>Idempotency-Key</code>, <code>If-Match</code> có; client thiếu</td><td>Có → chuyển nguyên; thiếu → không tự thêm (service trả 400, 428 theo hợp đồng); 412 của service chuyển nguyên</td><td>H4; F-02; DATA-CONC-001</td><td><code>routing.spec.ts › If-Match chuyển nguyên, 412 chuyển nguyên</code></td><td>S02</td></tr>
+<tr><td>EC15</td><td>Service trả <code>Set-Cookie</code> hay header hop-by-hop</td><td>Bỏ; chỉ header trong danh sách cho phép tới client</td><td>H4</td><td><code>routing.spec.ts › header phản hồi theo danh sách cho phép</code></td><td>S02</td></tr>
+<tr><td>EC16</td><td>Bộ giới hạn từ chối; rate limit tắt (mặc định)</td><td>429 <code>rate_limited</code>, <code>Retry-After</code> số giây nguyên ≥ 1, không gọi service; tắt → không giới hạn</td><td>H7; <code>TooManyRequests</code></td><td><code>routing.spec.ts › rate limit từ chối → 429</code>, <code>› rate limit tắt</code></td><td>S03</td></tr>
+<tr><td>EC17</td><td>Thân lớn hoặc không phải JSON (multipart, octet-stream); <code>Content-Type</code> service không nhận</td><td>Chuyển nguyên dạng luồng, gateway không parse; 400, 415 do service trả</td><td>H8</td><td><code>routing.spec.ts › thân chuyển nguyên</code></td><td>S02</td></tr>
+<tr><td>EC18</td><td>Hai operation cùng method + path (hợp đồng lỗi)</td><td>Lệnh sinh lỗi, chỉ ra hai operationId</td><td>H1</td><td><code>routing.spec.ts › trùng method và path</code></td><td>S01</td></tr>
+<tr><td>EC19</td><td>Service có route nhưng chưa có URL gốc trong cấu hình (ví dụ chạy cục bộ một phần service)</td><td>Gateway vẫn khởi động, cảnh báo một lần lúc khởi động; request của route đó → 503 <code>service_unavailable</code></td><td>H5</td><td><code>routing.spec.ts › thiếu URL gốc → 503</code></td><td>S02</td></tr>
+<tr><td>EC20</td><td>Hai request cùng <code>Idempotency-Key</code> gửi lại sau 503</td><td>Gateway chuyển cả hai như request độc lập; service xử lý idempotency (DATA-IDEMP-001)</td><td>H5; F-02</td><td>thao tác tay (smoke cục bộ với service thật)</td><td>S04</td></tr>
+<tr><td>EC21</td><td><code>POST /api/v1/provider-connections/{connectionId}/test</code>: service trả sau 40 giây; trả sau quá 45 giây. Route khác: service trả sau thời hạn mặc định</td><td>Route kiểm tra: chờ và chuyển nguyên phản hồi; quá 45 giây → 503 <code>service_unavailable</code>. Route khác: 503 ở thời hạn mặc định. Không thử lại</td><td>H10, H5; PID-00042 H5</td><td><code>routing.spec.ts › thời hạn chờ riêng cho kiểm tra kết nối</code></td><td>S02</td></tr>
+<tr><td>EC22</td><td>Cấu hình ghi đè thời hạn của <code>testProviderConnection</code> dưới 45 giây; bảng ngoại lệ có <code>operationId</code> không có trong bảng route (hợp đồng đổi tên)</td><td>Dưới 45 giây: lỗi cấu hình, gateway không khởi động. <code>operationId</code> lạ: cảnh báo một lần lúc khởi động, vẫn chạy</td><td>H10</td><td><code>routing.spec.ts › cấu hình thời hạn ngoại lệ</code></td><td>S04</td></tr>
+</tbody></table></div>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00039</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00039 · Phạm vi và edge case · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

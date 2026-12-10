@@ -1,0 +1,50 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S04 của ticket PID-00050.">
+<title>S04 — Rate limiter, hàng đợi, cooldown | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00050</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00050</p><h1>S04 — Rate limiter, hàng đợi, cooldown</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PID-00050-AC01, INT-SCHOLAR-002-AC01, INT-SCHOLAR-005-AC01</td></tr>
+<tr><th scope="row">Output spec</th><td>O1, O8</td></tr>
+<tr><th scope="row">Bước spec</th><td>B4</td></tr>
+<tr><th scope="row">Edge case</th><td>EC05, EC22, EC23 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S02; bước 4 chặn bởi <a href="../../others/issues.html#i3">I3</a></td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li><code>apps/library/src/sources/rate-limit/rate-limiter.ts</code> (tạo mới): token bucket theo adapter (toàn hệ thống) và theo tài khoản; giới hạn đọc từ cấu hình adapter và hiện ở <code>DiscoverySource.rateLimit</code>; yêu cầu vượt giới hạn chờ trong hàng đợi FIFO tối đa 30 giây, quá thì <code>rate_limited</code> kèm <code>retryAfterSeconds</code>, không gọi nguồn (H13).</li>
+<li>Cooldown: adapter ném <code>rate_limited</code> kèm <code>retryAfterSeconds</code> → khóa adapter tới hết khoảng chờ; yêu cầu trong khoảng chờ trả ngay <code>rate_limited</code> với thời gian còn lại (H4).</li>
+<li>Store sau interface <code>RateLimitStore</code>; hiện thực trong bộ nhớ, giới hạn hệ thống chia cho số replica đọc từ cấu hình (phương án an toàn của I3). Mặc định cấu hình theo SPK-03: OpenAlex 10 yêu cầu/giây và 1000 lượt tìm/ngày, SerpApi 50 lượt/giờ; giới hạn theo tài khoản để trống tới khi PO chốt I3.</li>
+<li>Chặn bởi I3: store PostgreSQL và cache kết quả 24 giờ theo (adapter, truy vấn chuẩn hóa, trang) sau khi Tech lead trả lời DBQ; DDL tham chiếu và migration cùng PR (CH.C1).</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/library:test</code> → <code>sources/rate-limiter.spec.ts</code> đạt với đồng hồ giả.</li>
+<li>Test: <code>sources/rate-limiter.spec.ts › cooldown sau 429</code> (PID-00050-AC01, INT-SCHOLAR-002-AC01, EC05); <code>› N cộng 5 truy vấn xếp hàng</code> (INT-SCHOLAR-005-AC01); <code>› quá thời gian chờ</code> (EC22); <code>› chia giới hạn theo replica</code> (EC23).</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Test đạt với đồng hồ giả, không chờ thật quá 1 giây.</li>
+<li>Bước 4 ghi trạng thái theo câu trả lời I3 trong <code>report.md</code>.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00050</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00050 · Slice S04 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

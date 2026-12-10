@@ -1,0 +1,68 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Tóm tắt nghiệp vụ đã làm rõ của ticket PID-00039.">
+<title>PID-00039 — Tóm tắt nghiệp vụ | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00039</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00039</p><h1>PID-00039 — Tóm tắt nghiệp vụ (đã làm rõ)</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam-gi">Làm gì</a></li>
+<li><a href="#quy-tac">Quy tắc</a></li>
+<li><a href="#input-da-kiem">Input đã kiểm</a></li>
+<li><a href="#output-phai-tao">Output phải tạo</a></li>
+<li><a href="#thuat-ngu">Thuật ngữ</a></li></ul></details>
+
+<p>Bản tóm tắt theo spec-read-skill (<code>references/brief-template.md</code>), <strong>đã gộp câu trả lời ở mục Làm rõ</strong> của <a href="../index.html#s-5">trang ticket</a>. Mỗi dòng dẫn nguồn: mã, đường dẫn#anchor, hoặc <code>H&lt;n&gt;</code>.</p>
+<h2 id="lam-gi">Làm gì</h2>
+<p>Khi web (Researcher đã đăng nhập) gọi một API công khai dưới <code>/api/v1</code>, gateway — sau khi kiểm phiên, CSRF (PID-00014) và rate limit — tìm service sở hữu operation trong bảng route sinh từ hợp đồng, ký một token nội bộ mang actor Researcher của phiên, rồi chuyển nguyên request tới service và trả nguyên phản hồi về web. Gateway không có logic nghiệp vụ; service sở hữu tự kiểm quyền, cách ly tài khoản và trả 404 cho tài nguyên của tài khoản khác. Thêm path mới chỉ cần sửa hợp đồng rồi dựng lại gateway.</p>
+<h2 id="quy-tac">Quy tắc</h2>
+<ul><li>Bảng route sinh từ <code>x-owner</code> của từng operation trong <code>docs/api-design/openapi.yaml</code>; operation thiếu hay sai <code>x-owner</code>, trùng method + path, path <code>/internal</code> làm lệnh sinh lỗi; <code>x-owner: gateway</code> không chuyển tiếp; đoạn cố định thắng đoạn tham số — H1; ADR-14 (spec-first).</li>
+<li>Đường dẫn gửi đi = khóa path của hợp đồng (bỏ <code>/api/v1</code>) với tham số mã hóa, giữ query; tham số rỗng, <code>.</code>, <code>..</code>, chứa <code>/</code> → 404; không bao giờ gửi tới <code>/internal/*</code>, <code>/health</code>; <code>Location</code> thiếu <code>/api/v1</code> thì thêm — H2.</li>
+<li>Token actor: mỗi lời gọi một JWT mới do gateway ký (<code>kid = sub = gateway</code>), <code>aud</code> = service sở hữu, <code>act = { type: researcher, accountId }</code> và <code>accountId</code> lấy từ phiên, không <code>projectId</code>, hạn ≤ 5 phút; chỉ gateway phát token actor Researcher — H3; <a href="../../../../architecture/sections/10-security-architecture.html#s-10-4">kiến trúc 10.4</a>; <code>ServiceTokenClaims</code>.</li>
+<li>Header theo danh sách cho phép hai chiều; <code>Cookie</code>, <code>X-CSRF-Token</code>, <code>Authorization</code> của client, <code>Set-Cookie</code> của service, hop-by-hop bị bỏ; <code>Idempotency-Key</code>, <code>If-Match</code> chuyển nguyên, không tự thêm — H4; F-02; DATA-CONC-001.</li>
+<li>Lỗi: 404 <code>not_found</code> (route không có), 405 <code>method_not_allowed</code>, 503 <code>service_unavailable</code> (service không trả lời, hết giờ chờ, thiếu URL gốc); lỗi của service chuyển nguyên; không thử lại — H5.</li>
+<li>Thời hạn chờ upstream mặc định theo cấu hình; riêng <code>testProviderConnection</code> (<code>POST /api/v1/provider-connections/{connectionId}/test</code>) chờ 45 giây, vì identity chờ agent-core 40 giây; ghi đè không dưới 45 giây — H10; <a href="../../PID-00042/index.html">PID-00042</a> H5; điều kiện trước PID-00055-AC04.</li>
+<li>Khung rate limit chạy trước khi chuyển tiếp, mặc định tắt; từ chối → 429 <code>rate_limited</code> kèm <code>Retry-After</code> — H7; <code>TooManyRequests</code>.</li>
+<li>Thân không parse, chuyển nguyên dạng luồng; không giới hạn kích thước riêng ở PID này — H8.</li>
+<li>Phiên: lệnh ghi đi qua <code>SessionGuard</code> (401, CSRF 403) trước khi chuyển; service trả 2xx thì gia hạn phiên, 4xx/5xx thì không — PID-00014 H1; ADR-27.</li>
+<li>Cách ly: “không tìm thấy” giống “không tồn tại” do service sở hữu trả; gateway chuyển nguyên, không thêm thông tin — NFR-ISOL-001; TS-12-01.</li>
+<li>Bất biến: agent đề xuất, System kiểm soát, Researcher quyết định; bảo toàn provenance; cách ly context theo project và task; artifact draft/accepted. Ở PID này: chỉ phiên đăng nhập sinh ra actor Researcher, agent không có đường tạo actor Researcher qua gateway (kiến trúc 10.4).</li></ul>
+<h2 id="input-da-kiem">Input đã kiểm</h2>
+<ul><li><code>docs/api-design/openapi.yaml</code> và <code>paths/*.yaml</code> — có; chưa có <code>x-owner</code> (Phải sửa ở nguồn (1), chặn S01 bước sinh từ hợp đồng thật).</li>
+<li><code>docs/api-design/internal/schemas.yaml#/ServiceTokenClaims</code>, <code>components/responses.yaml</code> (<code>NotFound</code>, <code>TooManyRequests</code>, <code>ServiceUnavailable</code>), <code>ErrorCode</code> có <code>method_not_allowed</code>, <code>service_unavailable</code>, <code>rate_limited</code> — có.</li>
+<li>Operation <code>testProviderConnection</code> (<code>docs/api-design/paths/08-ai-assistant-and-multi-agent-orchestration.yaml</code>, <code>POST /provider-connections/{connectionId}/test</code>) — có; service sở hữu identity (PID-00042).</li>
+<li><code>@sires/platform</code>: <code>issueServiceToken</code>, <code>serviceAuthKeysFromEnv</code>, <code>ProblemException</code>, <code>REQUEST_ID_HEADER</code> (PID-00001, PID-00003) — có.</li>
+<li><code>apps/gateway/src/session/</code>: <code>SessionGuard</code>, <code>SessionActivityInterceptor</code>, <code>SessionService</code> (PID-00014) — có.</li>
+<li><code>libs/ts/contracts/scripts/generate.mjs</code> — mẫu bundle hợp đồng và target Nx sinh mã — có; <code>openapi-typescript</code> có trong catalog.</li>
+<li>Bảng DDL: không dùng bảng mới.</li></ul>
+<h2 id="output-phai-tao">Output phải tạo</h2>
+<ul><li>O1 module <code>apps/gateway/src/routing/</code> (bộ sinh, bảng sinh, chuyển tiếp, token, rate limit) → S01, S02, S03</li>
+<li>O2 <code>apps/gateway/src/routing/routing.spec.ts</code> → S01–S04</li>
+<li>O3 <code>apps/gateway/deploy/values.yaml</code> → S04</li>
+<li>O4 <code>apps/gateway/src/app.module.ts</code> → S04</li>
+<li>O5 <code>apps/gateway/package.json</code>, <code>apps/gateway/.gitignore</code> → S01</li>
+<li>O6 <code>apps/gateway/README.md</code> → S04</li></ul>
+<h2 id="thuat-ngu">Thuật ngữ</h2>
+<ul><li>route = một cặp method + khóa path của operation công khai, kèm service sở hữu (<code>x-owner</code>)</li>
+<li>service sở hữu = service chứa entity của operation (kiến trúc 3.2)</li>
+<li>token actor = token nội bộ (<code>ServiceTokenClaims</code>) có <code>act.type = researcher</code>; actor = Researcher (glossary PRD 1.5)</li>
+<li>lệnh ghi = request POST, PUT, PATCH, DELETE (F-02)</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00039</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00039 · Tóm tắt nghiệp vụ · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

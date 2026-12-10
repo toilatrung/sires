@@ -1,0 +1,34 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Bảng AC, test và slice của ticket PID-00161.">
+<title>PID-00161 — Tiêu chí nghiệm thu → test | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00161</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00161</p><h1>PID-00161 — Tiêu chí nghiệm thu → test</h1>
+
+<p>Mỗi AC ít nhất một test, gồm AC của ticket và AC của requirement được phủ. Số liệu kiểm lấy từ ticket, spec hoặc câu trả lời <code>H&lt;n&gt;</code>; không tự đặt số khi OQ chưa chốt. Thời gian giữ chưa chốt (I1): test truyền thời gian giữ <code>R</code> làm tham số và chạy với hai giá trị (30 ngày theo đề xuất của database 12.2 và 1 giờ), dữ liệu đặt quanh <code>now()</code> − <code>R</code>, nên test không đổi khi PO chốt giá trị khác. Test chạy trên Postgres Testcontainers sau migration của PID-00014 bằng migrator thật. INT-OIDC-003 phủ một phần qua PID-00161-AC01 (dòng bị xóa mang theo <code>refresh_token_enc</code>); INT-OIDC-003-AC01, AC02 thuộc PID-00038.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">AC</th><th scope="col">Given–When–Then (đã làm rõ)</th><th scope="col">Test (file › tên)</th><th scope="col">Slice</th><th scope="col">Nguồn số liệu</th></tr></thead><tbody>
+<tr><td>PID-00161-AC01</td><td>Given thời gian giữ <code>R</code> và các dòng của hai tài khoản: (a) còn hạn, chưa thu hồi; (b) <code>idle_expires_at</code> = <code>now()</code> − R + 1 phút; (c) <code>idle_expires_at</code> = <code>now()</code> − R − 1 phút; (d) <code>absolute_expires_at</code> = <code>now()</code> − R − 1 phút, <code>idle_expires_at</code> muộn hơn; (e) <code>revoked_at</code> = <code>now()</code> − R − 1 phút, cột hạn còn tương lai; (f) hết hạn từ <code>now()</code> − R − 1 ngày, <code>revoked_at</code> = hôm qua; (g) <code>revoked_at</code> = <code>now()</code> − R + 1 phút, cột hạn còn tương lai; When gọi hàm xóa bằng kết nối <code>_purge</code> với <code>R</code>; Then (c), (d), (e), (f) bị xóa, (a), (b), (g) còn nguyên; hàm trả đúng số dòng đã xóa (4 mỗi tài khoản). Chạy lại với <code>R</code> = 1 giờ và bộ dữ liệu tương ứng cho cùng kết quả</td><td><code>apps/gateway/src/session/session-cleanup.spec.ts › chỉ xóa phiên quá thời gian giữ</code>; <code>› ranh giới thời gian giữ</code> (EC08)</td><td>S01</td><td>ticket; database 12.2; H1; R là tham số (I1)</td></tr>
+<tr><td>PID-00161-AC02</td><td>Given cỡ lô <code>n</code> = 3 và 10 dòng đủ điều kiện xóa (và một bộ 9 dòng, bội số của lô); When gọi hàm xóa; Then mỗi câu <code>DELETE</code> xóa ≤ 3 dòng và tự commit (đếm qua executor bọc trong test: 4 câu cho 10 dòng, 4 câu cho 9 dòng với câu cuối xóa 0), tổng xóa 10 (9); gọi lại ngay thì 1 câu, xóa 0 dòng</td><td><code>apps/gateway/src/session/session-cleanup.spec.ts › xóa theo lô, chạy lại không đổi</code></td><td>S01</td><td>ticket; lô mặc định 5.000 (database 12.2); H3</td></tr>
+<tr><td>PID-00161-AC03</td><td>Given dòng quá thời gian giữ của tài khoản A và B; When chạy hàm xóa bằng <code>sires_gateway_purge</code> không đặt <code>app.account_id</code>; Then dòng của A và B bị xóa. Given bộ dữ liệu như trên; When <code>sires_gateway_app</code> chạy cùng câu xóa không đặt tenant context, rồi đặt tenant context A và xóa theo <code>account_id</code> của B; Then cả hai lần 0 dòng bị xóa, dòng của B còn nguyên</td><td><code>apps/gateway/src/session/session-cleanup.spec.ts › _purge xóa dưới FORCE RLS, _app không xóa được dòng tài khoản khác</code></td><td>S02</td><td>ticket; database 3.2; H2</td></tr>
+</tbody></table></div>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00161</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00161 · AC → test · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

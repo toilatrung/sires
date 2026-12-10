@@ -1,0 +1,50 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S02 của ticket PID-00050.">
+<title>S02 — Port source adapter và adapter OpenAlex | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00050</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00050</p><h1>S02 — Port source adapter và adapter OpenAlex</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>— (AC kiểm qua S05, S08)</td></tr>
+<tr><th scope="row">Output spec</th><td>O1, O8, O9</td></tr>
+<tr><th scope="row">Bước spec</th><td>B2</td></tr>
+<tr><th scope="row">Edge case</th><td>EC04, EC24, EC28 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>—; gọi OpenAlex thật ở S11 bước 3 (chặn bởi key OpenAlex, PC-07 B6)</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Port <code>apps/library/src/sources/ports/source-adapter.ts</code> (tạo mới): <code>key</code>, <code>capabilities()</code>, <code>search</code>, <code>getRecord</code>, <code>listAuthorPublications</code> theo kiến trúc 8.7, cùng dạng với <code>FakeSourceAdapter</code> của <code>libs/ts/testing</code> để test dùng fake chung; interface riêng <code>searchAuthor(name)</code> cho ứng viên tác giả (H2). Mã chạy không import từ <code>@sires/testing</code>; không sửa fake chung.</li>
+<li>Chuẩn hóa dùng chung <code>apps/library/src/sources/normalize.ts</code> (tạo mới): kiểm schema 17.6, bỏ kết quả thiếu <code>title</code>, <code>identifiers.sourceId</code>, <code>identifiers.url</code> và đếm (H9), bỏ thẻ HTML (H9), chuẩn hóa DOI và tiêu đề (H5).</li>
+<li>Adapter <code>apps/library/src/sources/adapters/openalex.adapter.ts</code> (tạo mới): <code>search</code> (<code>/works</code>, tìm từ khóa, lọc năm theo <code>filters</code>, <code>per-page = maxResults</code> — H14); <code>getRecord</code> theo DOI (lọc <code>doi:</code> — H7); <code>searchAuthor</code> (<code>/authors</code>, trả id, tên hiển thị, đơn vị, số công bố); <code>listAuthorPublications</code> theo id hồ sơ (một trang 100 công bố mới nhất, <code>completeness = partial</code>); dựng abstract từ <code>abstract_inverted_index</code>; key hệ thống đọc từ biến môi trường, không ghi giá trị vào repo; hết giờ 10 giây; thử lại theo H4 (lỗi tạm 2 lần với 1 rồi 2 giây; 429 → <code>SourceAdapterError('rate_limited', retryAfterSeconds)</code>, không thử lại).</li>
+<li>Fixture <code>apps/library/src/sources/__fixtures__/openalex/</code> (tạo mới) lập từ tài liệu và mẫu trả về công khai của OpenAlex; test gọi adapter qua HTTP giả, không gọi mạng.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/library:test</code> → <code>sources/openalex.adapter.spec.ts</code>, <code>sources/normalize.spec.ts</code> đạt.</li>
+<li>Test: <code>sources/openalex.adapter.spec.ts › thử lại lỗi tạm hai lần</code> (EC04); <code>sources/normalize.spec.ts › bỏ thẻ HTML</code> (EC28).</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Adapter đạt test với fixture; test đơn vị không gọi mạng.</li>
+<li>Fixture không chứa key, email liên hệ hay URL có tham số key. Nếu fixture có khóa BibTeX hoặc chuỗi giống khóa (ví dụ <code>key: 'huang2024survey'</code>): gitleaks của CI (<code>infra/ci/gitleaks.toml</code>) báo <code>generic-api-key</code> và quét mọi commit của PR, nên đã đổi cách viết fixture trước khi commit (EC24); không sửa cấu hình gitleaks.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00050</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00050 · Slice S02 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

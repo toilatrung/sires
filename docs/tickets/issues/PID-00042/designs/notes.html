@@ -1,0 +1,49 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Điều thiết kế đã chốt khi làm rõ ticket PID-00042.">
+<title>PID-00042 — Ghi chú thiết kế | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00042</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00042</p><h1>PID-00042 — Ghi chú thiết kế</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#du-lieu">Dữ liệu</a></li>
+<li><a href="#api-va-su-kien">API và sự kiện</a></li>
+<li><a href="#giao-dien">Giao diện</a></li>
+<li><a href="#agent-va-model">Agent và model</a></li></ul></details>
+
+<p>Chỉ ghi điều spec mục 4 chưa nói và đã chốt khi làm rõ (<code>H&lt;n&gt;</code>). Mục không có gì thì ghi “Không có”. Quyết định kỹ thuật mới cần ADR → ghi “Phải sửa ở nguồn” trên trang ticket. Chi tiết hiện thực Dev tự quyết ghi ở <code>implement.md</code>, không ghi ở đây.</p>
+<h2 id="du-lieu">Dữ liệu</h2>
+<ul><li>Hai hàm DBD-15 (H3): thay key là một lời gọi <code>app.replace_provider_secret</code> (xóa rồi thêm trong hàm); xóa key là <code>app.delete_provider_secret</code>. Lưu lần đầu vẫn <code>INSERT</code> của <code>_app</code>. Không vai trò nào có <code>UPDATE</code> trên <code>app.provider_secret</code>.</li>
+<li>Xóa key luôn đi cùng xóa kết nối, trong một giao dịch (H2); không có trạng thái “kết nối không có key”.</li>
+<li>Ghi kết quả kiểm tra có điều kiện <code>row_version</code> (H4); lời gọi agent-core nằm ngoài giao dịch database.</li>
+<li>Xóa có kết nối thay thế chuyển dòng <code>agent_model_assignment</code>, giữ model, tính lại <code>capability_warnings</code> theo PID-00043 (H6).</li></ul>
+<h2 id="api-va-su-kien">API và sự kiện</h2>
+<ul><li><code>getProviderSecretEnvelope</code> làm ở PID này (H1); đọc bằng DSN <code>_system</code>, lọc rõ <code>account_id</code> theo token.</li>
+<li>Kiểm tra kết nối: identity chờ agent-core 40 giây; lỗi tạm thời hoặc agent-core không trả lời → <code>503 service_unavailable</code>, không ghi (H4, H5). Gateway cần thời hạn ít nhất 45 giây cho route này.</li>
+<li><code>updateProviderConnection</code>: tên trùng <code>409 duplicate_name</code>; một sự kiện mỗi lệnh, <code>key_replaced</code> ưu tiên hơn <code>updated</code> (H7).</li>
+<li><code>key_deleted</code> không phát ở MVP; <code>test_status_changed</code> chỉ khi <code>testStatus</code> đổi (H2, H4).</li>
+<li>Audit Event APR-09 cho tạo, sửa, xóa; không cho kiểm tra (H7).</li>
+<li><code>getModelCatalog</code> đọc <code>model-catalog.json</code>; <code>modelPattern</code> là id đầy đủ hoặc tiền tố kết thúc bằng <code>*</code>, phân biệt hoa thường, mẫu dài nhất thắng; agent-core khớp cùng quy tắc (H8).</li></ul>
+<h2 id="giao-dien">Giao diện</h2>
+<ul><li>Không có (giao diện Settings ở PID-00036). Màn tham chiếu để hiểu luồng: <code>docs/ui-design/source/SettingsProviders.dc.html</code>.</li></ul>
+<h2 id="agent-va-model">Agent và model</h2>
+<ul><li>Identity không gọi model, không có quyền KMS Decrypt. Danh mục dùng enum <code>ModelCapability</code> và <code>contextWindow</code> (PC-09 E2); không điền <code>pricing</code> (H8).</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00042</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00042 · Ghi chú thiết kế · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

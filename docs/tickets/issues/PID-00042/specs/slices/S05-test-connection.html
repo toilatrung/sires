@@ -1,0 +1,54 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S05 của ticket PID-00042.">
+<title>S05 — Kiểm tra kết nối qua agent-core | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00042</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00042</p><h1>S05 — Kiểm tra kết nối qua agent-core</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PID-00042-AC01, AGENT-PROVIDER-002-AC02 (phần identity), AGENT-PROVIDER-002-AC06 (phần identity)</td></tr>
+<tr><th scope="row">Output spec</th><td>O1, O2, O3, O4</td></tr>
+<tr><th scope="row">Bước spec</th><td>B5, B7</td></tr>
+<tr><th scope="row">Edge case</th><td>EC15, EC17–EC23 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S02; EC17, EC18 chờ hợp đồng công khai thêm <code>503</code> (Phải sửa ở nguồn mục 1 trang ticket) — làm phần còn lại trước</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Client gọi agent-core <code>POST /internal/provider-connections/test {connectionId}</code> bằng token nội bộ mang <code>accountId</code> của người dùng, type sinh từ <code>docs/api-design/internal/agent-core.yaml</code>, thời hạn 40 giây, không thử lại (H5); URL agent-core đọc từ biến môi trường (tên Dev đặt, ghi README) — file: <code>apps/identity/src/providers/</code> (tạo mới).</li>
+<li>Stub phía gọi theo type sinh: trả <code>Valid</code> kèm model, <code>Invalid</code> kèm lỗi, <code>Untested</code> kèm lỗi tạm thời, <code>404</code>, treo quá thời hạn, 5xx, thân sai schema — file: <code>apps/identity/test/stubs/</code> (tạo mới).</li>
+<li><code>testProviderConnection</code> công khai: đọc kết nối (không có hoặc khác tài khoản → <code>404</code>), ghi nhớ <code>row_version</code>, gọi agent-core ngoài giao dịch; ánh xạ theo H4: <code>Valid</code> → ghi <code>Valid</code>, <code>availableModels</code>, <code>lastTestedAt</code>, xóa <code>lastError</code>; <code>Invalid</code> → ghi <code>Invalid</code>, <code>lastError</code>, <code>lastTestedAt</code>, giữ <code>availableModels</code>; <code>Untested</code> kèm lỗi tạm thời, quá 40 giây, lỗi mạng, 5xx, sai schema → <code>503 service_unavailable</code>, không ghi; agent-core <code>404</code> → <code>404</code>.</li>
+<li>Ghi kết quả bằng <code>UPDATE … WHERE row_version = &lt;đã nhớ&gt;</code>; không khớp → bỏ kết quả, trả trạng thái hiện hành (EC20, EC21). Sự kiện <code>test_status_changed</code> qua outbox chỉ khi <code>testStatus</code> đổi; không Audit Event cho kiểm tra (H7).</li>
+<li><code>lastError.message</code> lấy từ agent-core; identity không ghép thêm chuỗi từ phản hồi provider. Log có mã tương quan, không có key, không có thân envelope.</li>
+<li>Test — file: <code>apps/identity/src/providers/providers.spec.ts</code>.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/identity:test</code> → các test dưới đạt</li>
+<li>Test: <code>providers.spec.ts › kiểm tra Valid ghi danh sách model</code> (PID-00042-AC01); <code>› key sai thành Invalid</code> (AGENT-PROVIDER-002-AC02, EC19); <code>› base URL gateway tương thích</code> (AGENT-PROVIDER-002-AC06)</li>
+<li>Test: <code>› agent-core không trả lời</code> (EC17), <code>› lỗi tạm thời</code> (EC18), <code>› kết quả cũ bị bỏ</code> (EC20), <code>› kiểm đồng thời</code> (EC21), <code>› kết nối bị xóa khi kiểm</code> (EC22), <code>› Valid không có model</code> (EC23), <code>› khác tài khoản</code> (EC15)</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Mỗi kết quả của stub cho đúng trạng thái, mã phản hồi và số sự kiện theo H4.</li>
+<li>Không có import mã của agent-core; lint <code>@nx/enforce-module-boundaries</code> sạch.</li>
+<li>EC17, EC18 trả <code>503</code> sau khi hợp đồng thêm mã này; tới lúc đó ghi trong <code>report.md</code> là chờ nguồn.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00042</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00042 · Slice S05 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

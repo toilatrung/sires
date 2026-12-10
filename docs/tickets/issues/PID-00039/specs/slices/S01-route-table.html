@@ -1,0 +1,57 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S01 của ticket PID-00039.">
+<title>S01 — Bảng route sinh từ hợp đồng | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00039</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00039</p><h1>S01 — Bảng route sinh từ hợp đồng</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PID-00039-AC02</td></tr>
+<tr><th scope="row">Output spec</th><td>O1 (bộ sinh, bảng route, bộ khớp đường dẫn), O2, O5</td></tr>
+<tr><th scope="row">Bước spec</th><td>B1</td></tr>
+<tr><th scope="row">Edge case</th><td>EC07, EC08, EC09, EC10, EC18 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>Bước sinh từ hợp đồng thật chờ Phải sửa ở nguồn (1) (<code>x-owner</code> trong <code>docs/api-design/paths/*.yaml</code>). Bộ sinh, bộ khớp và test trên hợp đồng fixture làm trước được.</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Bộ sinh bảng route (H1) — file: <code>apps/gateway/src/routing/generate-routes.mjs</code> (tạo mới, thuộc O1; giữ trong <code>src/routing/</code> theo quy tắc 1.4.13, cần chỗ khác thì dừng, báo PO). Bundle <code>docs/api-design/openapi.yaml</code> theo cách của <code>libs/ts/contracts/scripts/generate.mjs</code> (<code>@redocly/openapi-core</code>, có trong catalog qua <code>openapi-typescript</code>); với mỗi operation lấy method, khóa path, <code>operationId</code>, <code>x-owner</code>. Nhận đường dẫn hợp đồng làm tham số để test chạy trên fixture.</li>
+<li>Kiểm hợp đồng khi sinh — lỗi (thoát khác 0, chỉ ra <code>operationId</code>) khi: thiếu <code>x-owner</code>; giá trị không thuộc enum <code>ServiceName</code> của <code>docs/api-design/internal/schemas.yaml</code> và không phải <code>gateway</code>; trùng method + path (EC18); path bắt đầu bằng <code>/internal</code> (EC08).</li>
+<li>Đầu ra — <code>apps/gateway/src/routing/generated/routes.ts</code> (tạo lúc dựng, không commit): danh sách <code>{ method, pathKey, operationId, owner }</code> chỉ gồm operation có <code>x-owner</code> khác <code>gateway</code> (EC09); thêm danh sách khóa path của gateway để phân biệt 404 và 405.</li>
+<li>Bộ khớp đường dẫn — file: <code>apps/gateway/src/routing/route-table.ts</code> (tạo mới). Khớp theo từng đoạn; đoạn cố định thắng đoạn tham số (EC07); trả route, các tham số đã giải mã, hoặc “không có path” / “có path, không có method”.</li>
+<li>Target Nx — file: <code>apps/gateway/package.json</code> (có sẵn): target <code>generate-routes</code> có inputs <code>{workspaceRoot}/docs/api-design/**/*.yaml</code> và script sinh, outputs <code>{projectRoot}/src/routing/generated</code>; <code>build</code>, <code>typecheck</code>, <code>test</code>, <code>lint</code> phụ thuộc target này (EC10). Thêm devDependency <code>openapi-typescript</code> theo <code>catalog:</code> nếu gateway chưa có.</li>
+<li>File <code>apps/gateway/.gitignore</code> (tạo mới): <code>src/routing/generated/</code>.</li>
+<li>Fixture hợp đồng cho test — thư mục <code>apps/gateway/src/routing/__fixtures__/</code> (tạo mới): một hợp đồng nhỏ có <code>x-owner</code> đủ các trường hợp, và một bản thêm <code>GET /fixture-items/{itemId}</code> với <code>x-owner: planning</code> (AC02).</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/gateway:generate-routes</code> → khi hợp đồng thật đã có <code>x-owner</code>: sinh xong, không lỗi; khi chưa có: lỗi chỉ ra operation thiếu (ghi “Bị chặn” ở <code>report.md</code>, không gán tay).</li>
+<li><code>pnpm nx run @sires/gateway:test</code> → các test dưới đạt.</li>
+<li>Test: <code>apps/gateway/src/routing/routing.spec.ts › route mới từ hợp đồng</code> (PID-00039-AC02, EC10)</li>
+<li>Test: <code>› path cố định thắng path tham số</code> (EC07), <code>› hợp đồng thiếu x-owner</code> (EC08), <code>› operation của gateway không chuyển tiếp</code> (EC09), <code>› trùng method và path</code> (EC18)</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Sinh bảng trên fixture đúng; thêm operation vào fixture rồi sinh lại thì có route mới, không đổi file mã nào ngoài <code>generated/</code>.</li>
+<li>Bốn lỗi hợp đồng của bước 2 đều làm lệnh sinh thất bại với thông báo có <code>operationId</code>.</li>
+<li><code>git status</code> không thấy <code>apps/gateway/src/routing/generated/</code>.</li>
+<li>Bước sinh từ hợp đồng thật đạt khi Phải sửa ở nguồn (1) đã vào <code>develop</code>; trước đó slice ở trạng thái “Bị chặn” một phần.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00039</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00039 · Slice S01 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

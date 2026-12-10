@@ -1,0 +1,80 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Phạm vi, ngoài phạm vi và edge case của ticket PID-00040.">
+<title>PID-00040 — Phạm vi và edge case | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00040</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00040</p><h1>PID-00040 — Phạm vi, ngoài phạm vi, edge case</h1>
+
+<p>Dev chỉ làm những gì nằm trong “Phạm vi”. Việc thuộc “Ngoài phạm vi” mà có người yêu cầu trong phiên → ghi mục “Yêu cầu thêm” của <code>report.md</code>, không tự làm. Mỗi dòng dẫn nguồn: mã, đường dẫn#anchor, hoặc <code>H&lt;n&gt;</code>.</p>
+<h2 id="pham-vi">Phạm vi</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Nội dung</th><th scope="col">Nguồn</th><th scope="col">Slice</th></tr></thead><tbody>
+<tr><td>P1</td><td>Schema Drizzle của <code>app.sse_event_log</code> (bảng có sẵn); ánh xạ envelope → Event; ghi log chống trùng theo <code>event_id</code>, trả <code>seq</code></td><td>ticket “Gồm”; DDL <code>app.sse_event_log</code>; H1</td><td>S01</td></tr>
+<tr><td>P2</td><td>Danh sách 22 loại sự kiện sinh từ <code>gatewayConsumesForSse</code> lúc dựng (không commit); consumer queue exclusive mỗi tiến trình, bind <code>&lt;type&gt;.#</code>; xử lý tuần tự; hub trong tiến trình</td><td>ticket “Gồm”; F-03; H4</td><td>S02</td></tr>
+<tr><td>P3</td><td><code>GET /api/v1/events</code>: phiên, header SSE, chỉ sự kiện của tài khoản, lọc <code>projectId</code>, heartbeat 15 giây, kiểm lại phiên</td><td><code>streamEvents</code>; F-03; PID-00040-AC01; H2, H3</td><td>S03</td></tr>
+<tr><td>P4</td><td>Phát lại theo <code>Last-Event-ID</code> trong 24 giờ, <code>replay.unavailable</code>, ghép với sự kiện mới không trùng, không mất (một tiến trình)</td><td><code>streamEvents</code>; PID-00040-AC02; H2, H6</td><td>S04</td></tr>
+<tr><td>P5</td><td>Dọn dòng log quá 24 giờ hằng giờ, theo lô, bằng vai trò <code>sires_gateway_purge</code></td><td>database 12.2; PID-00161 “Không gồm”; H5</td><td>S05</td></tr>
+<tr><td>P6</td><td>Gắn module, cấu hình (<code>RABBITMQ_URL</code>, DSN purge, lịch dọn), <code>values.yaml</code> kiểm bằng <code>helm template</code>, README, test tích hợp Postgres + RabbitMQ đo 5 giây, smoke cục bộ</td><td>quy tắc 1.4.13; PC-08 mục CH.H1; H8</td><td>S05</td></tr>
+</tbody></table></div>
+<h2 id="ngoai-pham-vi">Ngoài phạm vi</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Nội dung</th><th scope="col">Vì sao</th><th scope="col">Ai/ở đâu</th></tr></thead><tbody>
+<tr><td>N1</td><td>Stream <code>chat.delta</code> từ <code>sires.stream</code></td><td>ticket “Không gồm”; F-03; PC-07 C9</td><td><a href="../../PID-00061/index.html">PID-00061</a></td></tr>
+<tr><td>N2</td><td>Đóng phiên và luồng SSE khi <code>account.deletion_requested</code>; giới hạn số kết nối mỗi tài khoản; HPA</td><td>Rate limit và vận hành đầy đủ</td><td><a href="../../PID-00136/index.html">PID-00136</a></td></tr>
+<tr><td>N3</td><td>Không mất sự kiện khi không tiến trình gateway nào chạy; đúng thứ tự <code>seq</code> khi nhiều pod</td><td>Đổi kiến trúc F-03, cần PO chọn (phiếu I8)</td><td>00040.C1 (PC-10); hồ sơ hiện tại theo F-03</td></tr>
+<tr><td>N4</td><td>Khoảng hở trước sự kiện đầu tiên của kết nối</td><td>Cần sửa web hoặc hợp đồng, cần PO chọn (phiếu I9)</td><td>00040.C2 (PC-10); nếu chọn B thì luồng web</td></tr>
+<tr><td>N5</td><td>Client SSE của web</td><td>Đã nghiệm thu, luồng web</td><td><a href="../../PID-00012/index.html">PID-00012</a></td></tr>
+<tr><td>N6</td><td>Phát sự kiện ở service nguồn (outbox)</td><td>Mỗi service phát sự kiện của mình</td><td>Service sở hữu (workspace <a href="../../PID-00044/index.html">PID-00044</a> cho <code>project.lifecycle_changed</code>, …)</td></tr>
+<tr><td>N7</td><td>Toàn chặng archive project → web cập nhật không tải lại (F-03 của cổng PH-02)</td><td>Kiểm thủ công cục bộ của cổng</td><td><a href="../../PID-00055/index.html">PID-00055</a></td></tr>
+<tr><td>N8</td><td>Deploy staging</td><td>DEC-70; PC-08 mục CH.H1</td><td>PO mở lại sau</td></tr>
+<tr><td>N9</td><td>Dọn <code>app.session</code></td><td>Bảng khác</td><td><a href="../../PID-00161/index.html">PID-00161</a></td></tr>
+</tbody></table></div>
+<h2 id="edge-case">Edge case</h2>
+<p>Quét theo nhóm: dữ liệu rỗng và biên (log trống, id <code>0</code>, id sai định dạng); đồng thời (sự kiện đến trong lúc phát lại, nhiều tab, broker giao lại); phân quyền (khác tài khoản, phiên hết hạn); dữ liệu cũ (quá 24 giờ, đã dọn); hạ tầng (mất broker, lỗi database, dừng tiến trình, nhiều pod); hợp đồng (message hỏng, loại lạ). Không có giao diện hay model.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Tình huống</th><th scope="col">Xử lý mong đợi</th><th scope="col">Nguồn</th><th scope="col">Test</th><th scope="col">Slice</th></tr></thead><tbody>
+<tr><td>EC01</td><td>Message không parse được, thiếu <code>id</code>, <code>type</code>, <code>accountId</code> hay <code>occurredAt</code></td><td>Cảnh báo kèm routing key, ack, bỏ; không ghi log, không đẩy</td><td>H1, H4</td><td><code>sse.spec.ts › message sai định dạng bị bỏ</code></td><td>S02</td></tr>
+<tr><td>EC02</td><td>Cùng <code>event_id</code> tới hai lần (broker giao lại, nhiều tiến trình)</td><td>Không thêm dòng; trả <code>seq</code> có sẵn; kết nối đã gửi <code>seq</code> đó không gửi lại</td><td>H1, H4, H6; DDL <code>event_id</code> UNIQUE</td><td><code>sse.spec.ts › ghi trùng event_id trả seq cũ</code></td><td>S01</td></tr>
+<tr><td>EC03</td><td>Message có <code>type</code> không thuộc danh sách (binding lệch)</td><td>Cảnh báo, ack, bỏ</td><td>H4</td><td><code>sse.spec.ts › loại sự kiện lạ bị bỏ</code></td><td>S02</td></tr>
+<tr><td>EC04</td><td>Ghi log lỗi (database không phản hồi)</td><td>Không đẩy tới client; nack có requeue sau backoff; log lỗi</td><td>H4; DATA-PERSIST-001</td><td><code>sse.spec.ts › lỗi ghi log thì không đẩy</code></td><td>S02</td></tr>
+<tr><td>EC05</td><td>Mất kết nối broker</td><td>Nối lại có backoff, tạo queue mới, bind lại; rồi đóng mọi kết nối SSE của tiến trình để client nối lại và phát lại từ log</td><td>H4</td><td><code>sse.spec.ts › mất broker thì nối lại và đóng luồng</code></td><td>S02</td></tr>
+<tr><td>EC06</td><td>Không có phiên, phiên hết hạn hay bị thu hồi khi mở luồng</td><td>401 <code>unauthenticated</code> của <code>SessionGuard</code>, không mở luồng</td><td>PID-00014</td><td><code>sse.spec.ts › không có phiên → 401</code></td><td>S03</td></tr>
+<tr><td>EC07</td><td>Phiên hết hạn hay bị thu hồi khi luồng đang mở</td><td>Ở heartbeat kế tiếp (≤ 15 giây) đóng luồng; lần nối lại nhận 401</td><td>H3</td><td><code>sse.spec.ts › phiên hết hạn thì đóng luồng</code></td><td>S03</td></tr>
+<tr><td>EC08</td><td>Mở và giữ luồng SSE lâu</td><td>Không gia hạn phiên</td><td>H3; PID-00014 H1; ADR-27</td><td><code>sse.spec.ts › SSE không gia hạn phiên</code></td><td>S03</td></tr>
+<tr><td>EC09</td><td><code>projectId</code> không phải uuid</td><td>400 <code>validation_failed</code>, không mở luồng</td><td>H2; <code>ProjectIdFilter</code></td><td><code>sse.spec.ts › projectId sai định dạng → 400</code></td><td>S03</td></tr>
+<tr><td>EC10</td><td>Có bộ lọc <code>projectId</code>: sự kiện của project khác, sự kiện không gắn project (<code>provider_connection.*</code>, <code>account.deletion_requested</code>)</td><td>Không gửi; chỉ gửi sự kiện có đúng <code>projectId</code></td><td>H2</td><td><code>sse.spec.ts › lọc projectId chặt</code></td><td>S03</td></tr>
+<tr><td>EC11</td><td>Không có bộ lọc</td><td>Nhận sự kiện của mọi project của tài khoản và sự kiện không gắn project</td><td>H2; UX-STATE-001-AC01</td><td><code>sse.spec.ts › không lọc thì nhận mọi project</code></td><td>S03</td></tr>
+<tr><td>EC12</td><td>15 giây không có bản ghi nào</td><td>Gửi dòng chú thích <code>:</code>, không có <code>id</code></td><td>H3; F-03</td><td><code>sse.spec.ts › heartbeat 15 giây</code></td><td>S03</td></tr>
+<tr><td>EC13</td><td>Cùng tài khoản mở nhiều kết nối (nhiều tab)</td><td>Mỗi kết nối nhận một bản của mỗi sự kiện</td><td>H6; NFR-PERF-003-AC01</td><td><code>sse.spec.ts › hai tab cùng nhận</code></td><td>S03</td></tr>
+<tr><td>EC14</td><td>Client đóng kết nối</td><td>Gỡ khỏi hub, dừng heartbeat; không còn tham chiếu trong hub</td><td>F-03</td><td><code>sse.spec.ts › đóng kết nối thì gỡ khỏi hub</code></td><td>S03</td></tr>
+<tr><td>EC15</td><td>Client không nhận kịp (bộ đệm ghi vượt ngưỡng)</td><td>Đóng kết nối; client nối lại và phát lại từ log</td><td>H6</td><td><code>sse.spec.ts › client chậm bị đóng</code></td><td>S03</td></tr>
+<tr><td>EC16</td><td><code>Last-Event-ID</code> = N còn trong log 24 giờ của tài khoản</td><td>Phát lại dòng của tài khoản có <code>seq</code> &gt; N theo thứ tự, áp bộ lọc, theo lô; rồi sự kiện mới</td><td>H2; PID-00040-AC02</td><td><code>sse.spec.ts › nối lại nhận sự kiện đã lỡ theo thứ tự</code></td><td>S04</td></tr>
+<tr><td>EC17</td><td><code>Last-Event-ID</code> = <code>0</code> (sau <code>replay.unavailable</code> khi log trống)</td><td>Hợp lệ: phát lại mọi dòng còn giữ của tài khoản, không có <code>replay.unavailable</code></td><td>H2; <code>Event</code> (id <code>0</code>)</td><td><code>sse.spec.ts › Last-Event-ID 0 phát lại từ đầu</code></td><td>S04</td></tr>
+<tr><td>EC18</td><td><code>Last-Event-ID</code> quá 24 giờ, đã dọn, của tài khoản khác, không có trong log, âm, không phải số, vượt <code>bigint</code></td><td>Bản ghi đầu luồng <code>replay.unavailable</code> với <code>id</code> = <code>seq</code> lớn nhất của tài khoản còn giữ hoặc <code>0</code>; rồi chỉ sự kiện mới</td><td>H2; <code>streamEvents</code></td><td><code>sse.spec.ts › Last-Event-ID không phát lại được → replay.unavailable</code></td><td>S04</td></tr>
+<tr><td>EC19</td><td>Sự kiện mới đến trong lúc đang phát lại</td><td>Giữ hàng đợi; xong phát lại thì gửi các bản ghi có <code>seq</code> lớn hơn <code>seq</code> cuối đã gửi; không trùng, không mất (một tiến trình)</td><td>H6</td><td><code>sse.spec.ts › sự kiện mới trong lúc phát lại không trùng</code></td><td>S04</td></tr>
+<tr><td>EC20</td><td>Không có header <code>Last-Event-ID</code></td><td>Không phát lại, không <code>replay.unavailable</code>; chỉ sự kiện mới</td><td>H2; <code>streamEvents</code></td><td><code>sse.spec.ts › kết nối lần đầu không phát lại</code></td><td>S04</td></tr>
+<tr><td>EC21</td><td>Dòng log quá 24 giờ</td><td>Job hằng giờ xóa theo lô bằng <code>sires_gateway_purge</code>; chạy lại không đổi; phát lại vẫn lọc 24 giờ khi job chưa chạy</td><td>H5; database 12.2</td><td><code>sse.spec.ts › dọn log quá 24 giờ</code></td><td>S05</td></tr>
+<tr><td>EC22</td><td>Tiến trình gateway nhận SIGTERM</td><td>Đóng các kết nối SSE (client nối lại tiến trình khác), đóng channel (queue tự xóa)</td><td>H4; F-03</td><td><code>sse.spec.ts › dừng tiến trình đóng luồng và queue</code></td><td>S05</td></tr>
+<tr><td>EC23</td><td>Không tiến trình gateway nào chạy khi sự kiện được phát</td><td>Sự kiện không vào log, không phát lại được; README ghi rủi ro; chờ 00040.C1</td><td>F-03; 00040.C1</td><td>thao tác tay (smoke cục bộ ghi nhận hành vi)</td><td>S05</td></tr>
+<tr><td>EC24</td><td>Nhiều pod: một tiến trình nhận sự kiện có <code>seq</code> nhỏ hơn <code>seq</code> đã gửi trên kết nối</td><td>Theo H6 không gửi trên kết nối đó; README ghi rủi ro; chờ 00040.C1</td><td>H6; 00040.C1</td><td><code>sse.spec.ts › seq nhỏ hơn seq đã gửi không gửi lại</code></td><td>S04</td></tr>
+<tr><td>EC25</td><td>Kết nối chưa nhận sự kiện nào bị đứt, client nối lại không có <code>Last-Event-ID</code></td><td>Gateway không phát lại (EC20); sự kiện trong khoảng hở bị lỡ; chờ 00040.C2</td><td>00040.C2</td><td>thao tác tay (smoke cục bộ ghi nhận hành vi)</td><td>S04</td></tr>
+<tr><td>EC26</td><td>Sự kiện <code>account.deletion_requested</code></td><td>Ghi log và đẩy như sự kiện khác (không gắn project); đóng phiên và luồng thuộc PID-00136</td><td>AsyncAPI <code>x-consumers</code>; N2</td><td><code>sse.spec.ts › mọi loại trong danh sách được chuyển</code></td><td>S02</td></tr>
+</tbody></table></div>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00040</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00040 · Phạm vi và edge case · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

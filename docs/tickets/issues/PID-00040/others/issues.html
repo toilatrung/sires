@@ -1,0 +1,356 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Phiếu vấn đề chưa chốt của ticket PID-00040.">
+<title>PID-00040 — Vấn đề chưa chốt | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+<style>
+  .issue { border: 1px solid var(--line); padding: 4px 16px 16px; margin: 16px 0; }
+  .issue h2 { margin-top: 12px; }
+  .answer { background: var(--wash); padding: 12px; margin-top: 12px; }
+  .answer fieldset { border: 0; margin: 0; padding: 0; }
+  .answer legend { font-weight: 600; margin-bottom: 4px; }
+  .answer label { display: block; margin: 4px 0; }
+  .answer textarea, .answer input[type="text"] { width: 100%; max-width: 100%; font: inherit; padding: 6px; box-sizing: border-box; }
+  .answer .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin-top: 8px; }
+  #out { width: 100%; min-height: 8em; font: 13px/1.4 ui-monospace, monospace; box-sizing: border-box; }
+  @media print { .no-print { display: none; } }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00040</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00040</p><h1>PID-00040 — Vấn đề chưa chốt · Phiếu trả lời</h1>
+
+<p>spec-clarify-skill lập trang này khi còn vấn đề <strong>chưa chốt</strong>: PO chưa trả lời ngay trong phiên, cần hỏi thêm người khác (Tech lead với AQ, DBQ; đội eTroy OIDC với ETR), đã hết 5 lượt hỏi, hay cổng sẵn sàng chưa đạt. Hồ sơ vẫn được lập đủ; mỗi vấn đề là một phiếu <code>I&lt;n&gt;</code> (nhãn cục bộ của hồ sơ).</p>
+<ol><li>PO mở trang bằng trình duyệt, đánh dấu phương án, ghi điều kiện, người trả lời, ngày.</li>
+<li>Bấm <em>Sao chép câu trả lời</em> rồi dán vào phiên agent kèm lệnh <code>spec-clarify-skill PID-00040</code> (hoặc sửa thẳng dòng “Câu trả lời đã ghi” trong file).</li>
+<li>Agent chuyển mỗi câu trả lời thành <code>H&lt;n&gt;</code> ở mục 5 của trang ticket, cập nhật hồ sơ, đổi trạng thái phiếu thành “Đã chuyển vào hồ sơ (H<i>n</i>)”.</li></ol>
+<p>Câu hỏi nghiệp vụ chỉ PO trả lời; phiếu chưa phải câu trả lời khi “Câu trả lời đã ghi” còn trống.</p>
+
+<p>Phiên làm rõ 08/12/2026 (sprint 2 PH-02) do PO giao, không hỏi PO trong phiên. Phiếu I1–I7 có đề xuất bám nguồn, không cần mã mới hay Tech lead, nên được chốt theo đề xuất theo ủy quyền của PO ngày 04/12/2026 và đã chuyển vào mục 5 của <a href="../index.html">trang ticket</a> (H1–H7). Phiếu I8, I9 còn mở vì đổi kiến trúc F-03 hoặc cần giao việc cho luồng khác; chúng là câu 00040.C1, 00040.C2 chờ PO ở PC-10, không chặn slice. PO đổi phương án nào thì điền phiếu tương ứng và chạy lại <code>spec-clarify-skill PID-00040</code>.</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phiếu</th><th scope="col">Vấn đề</th><th scope="col">Chặn</th><th scope="col">Trạng thái</th></tr></thead><tbody>
+<tr><td><a href="#i1">I1</a></td><td>SSE <code>id</code> và nội dung dòng log</td><td>không</td><td>Đã chuyển vào hồ sơ (H1)</td></tr>
+<tr><td><a href="#i2">I2</a></td><td><code>Last-Event-ID</code> hợp lệ và bộ lọc <code>projectId</code></td><td>không</td><td>Đã chuyển vào hồ sơ (H2)</td></tr>
+<tr><td><a href="#i3">I3</a></td><td>Heartbeat và phiên hết hạn khi đang stream</td><td>không</td><td>Đã chuyển vào hồ sơ (H3)</td></tr>
+<tr><td><a href="#i4">I4</a></td><td>Cách nhận sự kiện cho mọi pod, chống trùng</td><td>không</td><td>Đã chuyển vào hồ sơ (H4)</td></tr>
+<tr><td><a href="#i5">I5</a></td><td>Ai dọn <code>sse_event_log</code> quá 24 giờ</td><td>không</td><td>Đã chuyển vào hồ sơ (H5)</td></tr>
+<tr><td><a href="#i6">I6</a></td><td>Ghép phát lại với sự kiện mới</td><td>không</td><td>Đã chuyển vào hồ sơ (H6)</td></tr>
+<tr><td><a href="#i7">I7</a></td><td>Số liệu của AC01, AC02</td><td>không</td><td>Đã chuyển vào hồ sơ (H7)</td></tr>
+<tr><td><a href="#i8">I8</a></td><td>Mất sự kiện khi không tiến trình gateway nào chạy; thứ tự khi nhiều pod (00040.C1)</td><td>không</td><td>Mở — chờ PO ở PC-10 (00040.C1)</td></tr>
+<tr><td><a href="#i9">I9</a></td><td>Khoảng hở trước sự kiện đầu tiên (00040.C2)</td><td>không</td><td>Mở — chờ PO ở PC-10 (00040.C2)</td></tr>
+</tbody></table></div>
+
+<article class="issue" id="i1" data-issue="I1">
+<h2>I1 — SSE <code>id</code> là gì và dòng log lưu gì, khi <code>EventEnvelope.id</code> (uuid) được mô tả là dùng cho <code>Last-Event-ID</code> còn DDL ghi <code>seq</code> là Last-Event-ID?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Dữ liệu · Mâu thuẫn tài liệu</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Quyết định cách phát lại, kiểu của <code>Last-Event-ID</code> và lượng dữ liệu gateway giữ 24 giờ.</td></tr>
+<tr><th scope="row">Nguồn</th><td><code>docs/api-design/internal/schemas.yaml#/EventEnvelope</code>: “<code>id</code> … dùng cho inbox idempotent và <code>Last-Event-ID</code> của SSE”. DDL <code>app.sse_event_log</code> (<code>apps/gateway/migrations/0000_init.sql</code>): “<code>seq</code> … <code>-- Last-Event-ID</code>”, “<code>event_id</code> … <code>-- id message RabbitMQ (dedupe)</code>”. <code>Event</code> (<code>orchestration.yaml</code>) có <code>id</code> kiểu chuỗi, <code>replay.unavailable</code> dùng “vị trí mới nhất của log … log trống thì <code>0</code>”.</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>P1, EC01, EC02, UX-MONITOR-001-AC01, S01</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H1)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>SSE <code>id</code> = <code>seq</code> (số thập phân); <code>event_id</code> = <code>id</code> của envelope chỉ để chống trùng; <code>payload</code> lưu Event đã ánh xạ (không có <code>id</code>, không có <code>data</code> đầy đủ).</td><td>Phát lại bằng một truy vấn theo index <code>(account_id, seq)</code>; log nhỏ, không giữ dữ liệu thừa; Phải sửa ở nguồn (1), (2) là mô tả.</td></tr>
+<tr><td>B</td><td>SSE <code>id</code> = <code>id</code> của envelope (uuid); <code>payload</code> lưu envelope đầy đủ.</td><td>Phát lại phải tra <code>seq</code> theo uuid trước; giữ <code>data</code> đầy đủ 24 giờ; <code>replay.unavailable</code> với <code>id</code> <code>0</code> không còn nghĩa.</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — khớp DDL và mô tả <code>replay.unavailable</code> của hợp đồng, chỉ cần sửa một câu mô tả envelope. Hồ sơ hiện lập theo: A (H1).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I1" value="A"> A — id = seq, lưu Event đã ánh xạ</label>
+<label><input type="radio" name="I1" value="B"> B — id = uuid của envelope</label>
+<label><input type="radio" name="I1" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — SSE <code>id</code> = <code>seq</code>, <code>event_id</code> chống trùng, log lưu Event đã ánh xạ — chốt theo đề xuất (PO ủy quyền 04/12/2026), PO xem lại ở PC-10 mục 00040.I1 — phiên do PO giao, 08/12/2026 → H1</p>
+</article>
+
+<article class="issue" id="i2" data-issue="I2">
+<h2>I2 — <code>Last-Event-ID</code> nào được coi là phát lại được, và bộ lọc <code>projectId</code> áp cho sự kiện không gắn project thế nào?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>API và sự kiện</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Quyết định khi nào gửi <code>replay.unavailable</code> (web tải lại toàn bộ) và client lọc theo project có nhận sự kiện tài khoản hay không.</td></tr>
+<tr><th scope="row">Nguồn</th><td><code>streamEvents</code>: “không còn phát lại được (cũ hơn thời gian giữ log, không có trong log của tài khoản, hoặc không đúng định dạng)”; <code>Event</code>: <code>replay.unavailable</code> có <code>id</code> <code>0</code> khi log trống; <code>ProjectIdFilter</code>: “Lọc theo project; bỏ trống để lấy mọi project”.</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>P3, P4, PID-00040-AC02, EC09–EC11, EC16–EC18, EC20, S03, S04</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H2)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Hợp lệ = số nguyên thập phân không âm và là <code>0</code> hoặc <code>seq</code> còn trong log 24 giờ của tài khoản; phát lại <code>seq</code> lớn hơn theo thứ tự; không hợp lệ → <code>replay.unavailable</code> với <code>id</code> = <code>seq</code> lớn nhất của tài khoản hoặc <code>0</code>. Lọc <code>projectId</code> chặt: sự kiện không gắn project không gửi khi có bộ lọc; <code>projectId</code> sai → 400.</td><td>Ổn định với <code>0</code> sau log trống; lọc đúng nghĩa; Phải sửa ở nguồn (2).</td></tr>
+<tr><td>B</td><td>Như A nhưng lọc lỏng: khi có bộ lọc vẫn gửi sự kiện không gắn project.</td><td>Client lọc theo project nhận cả sự kiện tài khoản (provider, xóa tài khoản); web hiện không gửi <code>projectId</code> nên không khác biệt ngay.</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — đúng mô tả hợp đồng, đơn giản để kiểm. Hồ sơ hiện lập theo: A (H2).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I2" value="A"> A — hợp lệ gồm 0, lọc chặt</label>
+<label><input type="radio" name="I2" value="B"> B — lọc lỏng</label>
+<label><input type="radio" name="I2" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — <code>0</code> hoặc <code>seq</code> còn trong 24 giờ là hợp lệ, <code>replay.unavailable</code> theo <code>seq</code> lớn nhất, lọc <code>projectId</code> chặt — chốt theo đề xuất (PO ủy quyền 04/12/2026), PO xem lại ở PC-10 mục 00040.I2 — phiên do PO giao, 08/12/2026 → H2</p>
+</article>
+
+<article class="issue" id="i3" data-issue="I3">
+<h2>I3 — Heartbeat 15 giây gửi gì, và luồng SSE đang mở xử lý phiên hết hạn hay bị thu hồi ra sao?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Phân quyền · API và sự kiện</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Luồng SSE mở hàng giờ; không kiểm lại phiên thì đăng xuất hay thu hồi phiên vẫn để luồng chạy tiếp.</td></tr>
+<tr><th scope="row">Nguồn</th><td>F-03 (“Heartbeat SSE mỗi 15 giây”); <code>Event.type</code> không có loại heartbeat; PID-00014 H1 và test <code>SSE không gia hạn (EC07)</code> trong <code>apps/gateway/src/session/session.spec.ts</code>; <code>SessionService.find</code> không gia hạn; client web bỏ qua dòng chú thích.</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>P3, EC06–EC08, EC12, S03</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H3)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Dòng chú thích <code>:</code> mỗi 15 giây không có bản ghi; ở mỗi heartbeat tra lại phiên bằng <code>SessionService.find</code>; phiên hết → đóng luồng, nối lại nhận 401; không gia hạn phiên.</td><td>Không đổi hợp đồng; phiên hết hạn đóng luồng trong ≤ 15 giây.</td></tr>
+<tr><td>B</td><td>Bản ghi <code>event: heartbeat</code> có <code>data</code>.</td><td>Thêm loại vào enum <code>Event.type</code>; web phải bỏ qua loại mới.</td></tr>
+<tr><td>C</td><td>Chú thích, không kiểm lại phiên.</td><td>Luồng chạy tiếp sau khi phiên hết hạn tới khi client tự ngắt.</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — không đổi hợp đồng, đóng được lỗ hổng phiên hết hạn. Hồ sơ hiện lập theo: A (H3).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I3" value="A"> A — chú thích, kiểm lại phiên</label>
+<label><input type="radio" name="I3" value="B"> B — bản ghi heartbeat</label>
+<label><input type="radio" name="I3" value="C"> C — không kiểm lại phiên</label>
+<label><input type="radio" name="I3" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — dòng chú thích mỗi 15 giây, tra lại phiên ở heartbeat, không gia hạn — chốt theo đề xuất (PO ủy quyền 04/12/2026), PO xem lại ở PC-10 mục 00040.I3 — phiên do PO giao, 08/12/2026 → H3</p>
+</article>
+
+<article class="issue" id="i4" data-issue="I4">
+<h2>I4 — Consumer SSE của gateway nhận sự kiện bằng queue nào để mọi pod đẩy được tới kết nối của mình, và chống trùng thế nào khi spec gốc ghi “nghe qua inbox idempotent”?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>API và sự kiện · Mâu thuẫn tài liệu</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Queue bền dùng chung chỉ giao mỗi message cho một pod; kết nối SSE ở pod khác không nhận được sự kiện.</td></tr>
+<tr><th scope="row">Nguồn</th><td>F-03: “mỗi pod có queue riêng, tự xóa khi pod dừng”; spec gốc 4.3 và O2: “Nghe qua inbox idempotent; bỏ bản cũ theo <code>aggregate.version</code>”, “Consumer qua inbox: 22”; <code>EventConsumer</code> của <code>@sires/platform</code> dùng queue bền <code>&lt;service&gt;.events</code> các pod cạnh tranh; DDL <code>event_id</code> UNIQUE (dedupe).</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>P2, EC01–EC05, DATA-PERSIST-001-AC01, S02</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H4)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Theo F-03: queue exclusive, auto-delete mỗi tiến trình, bind <code>&lt;type&gt;.#</code> cho danh sách sinh từ <code>gatewayConsumesForSse</code>; chống trùng bằng <code>event_id</code> của log; không dùng inbox, không lọc <code>aggregate.version</code>; đẩy sau commit; message hỏng ack bỏ; lỗi ghi log nack requeue.</td><td>Mọi pod nhận mọi sự kiện; log ghi một lần; Phải sửa ở nguồn (3) là mô tả F-03.</td></tr>
+<tr><td>B</td><td>Theo spec gốc: <code>EventConsumer</code> + inbox trên queue bền dùng chung.</td><td>Chỉ một pod nhận; cần thêm cơ chế phát giữa các pod (xem I8); trái F-03.</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — đúng kiến trúc đã duyệt; spec gốc là văn mẫu chung. Hồ sơ hiện lập theo: A (H4).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I4" value="A"> A — queue riêng mỗi tiến trình</label>
+<label><input type="radio" name="I4" value="B"> B — EventConsumer và inbox</label>
+<label><input type="radio" name="I4" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — queue exclusive mỗi tiến trình, danh sách sinh từ AsyncAPI, chống trùng theo <code>event_id</code> — chốt theo đề xuất (PO ủy quyền 04/12/2026), PO xem lại ở PC-10 mục 00040.I4 — phiên do PO giao, 08/12/2026 → H4</p>
+</article>
+
+<article class="issue" id="i5" data-issue="I5">
+<h2>I5 — PID nào dọn <code>app.sse_event_log</code> quá 24 giờ, bằng vai trò nào, lịch nào?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Phạm vi · Dữ liệu</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Không ai dọn thì bảng phình theo số sự kiện; vai trò <code>_app</code> không có quyền DELETE.</td></tr>
+<tr><th scope="row">Nguồn</th><td>Database 12.2: <code>gateway.sse_event_log</code> giữ 24 giờ, dọn hằng giờ theo <code>created_at</code>; <code>app.grant_standard</code>: <code>_purge</code> có SELECT, DELETE; PID-00161 “Không gồm”: “dọn <code>sse_event_log</code> … (PID của từng bảng, database 12.2)”.</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>P5, EC21, S05</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H5)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>PID này dọn hằng giờ, theo lô, bằng <code>sires_gateway_purge</code>, dùng chung cơ chế chạy và DSN purge với PID-00161; không lease; phát lại luôn lọc 24 giờ.</td><td>Thêm một job nhỏ; phụ thuộc cách PID-00161 chốt cơ chế chạy; Phải sửa ở nguồn (4), (5).</td></tr>
+<tr><td>B</td><td>Mở rộng PID-00161 gồm cả <code>sse_event_log</code>.</td><td>Trái “Không gồm” của PID-00161; PID-00161 chạy hằng ngày.</td></tr>
+<tr><td>C</td><td>Không dọn ở PH-02.</td><td>Bảng phình; phát lại vẫn đúng nhờ lọc 24 giờ.</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — đúng quy ước “PID của từng bảng”. Hồ sơ hiện lập theo: A (H5).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I5" value="A"> A — PID này dọn</label>
+<label><input type="radio" name="I5" value="B"> B — PID-00161 dọn</label>
+<label><input type="radio" name="I5" value="C"> C — không dọn</label>
+<label><input type="radio" name="I5" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — PID này dọn hằng giờ bằng <code>sires_gateway_purge</code>, cùng cơ chế với PID-00161 — chốt theo đề xuất (PO ủy quyền 04/12/2026), PO xem lại ở PC-10 mục 00040.I5 — phiên do PO giao, 08/12/2026 → H5</p>
+</article>
+
+<article class="issue" id="i6" data-issue="I6">
+<h2>I6 — Khi client nối lại, ghép phát lại từ log với sự kiện mới đến cùng lúc thế nào để không mất và không trùng?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>API và sự kiện</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Truy vấn phát lại rồi mới đăng ký nhận sự kiện mới thì mất sự kiện đến giữa hai bước; ngược lại không lọc thì gửi trùng.</td></tr>
+<tr><th scope="row">Nguồn</th><td><code>streamEvents</code> (“nhận sự kiện bị lỡ”); F-03; PID-00040-AC02.</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>P4, EC13, EC15, EC19, S04</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H6)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Đăng ký hub trước, giữ hàng đợi trong lúc phát lại, chỉ gửi <code>seq</code> lớn hơn <code>seq</code> cuối đã gửi; client chậm → đóng.</td><td>Không mất, không trùng trong một tiến trình; nhiều pod xem I8.</td></tr>
+<tr><td>B</td><td>Phát lại xong mới đăng ký hub.</td><td>Mất sự kiện đến giữa hai bước.</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A. Hồ sơ hiện lập theo: A (H6).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I6" value="A"> A — đăng ký trước, lọc theo seq</label>
+<label><input type="radio" name="I6" value="B"> B — phát lại rồi mới đăng ký</label>
+<label><input type="radio" name="I6" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — đăng ký hub trước, giữ hàng đợi, chỉ gửi <code>seq</code> lớn hơn — chốt theo đề xuất (PO ủy quyền 04/12/2026), PO xem lại ở PC-10 mục 00040.I6 — phiên do PO giao, 08/12/2026 → H6</p>
+</article>
+
+<article class="issue" id="i7" data-issue="I7">
+<h2>I7 — PID-00040-AC01 và PID-00040-AC02 kiểm bằng số liệu nào?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>Kiểm thử và eval</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>AC gốc không có ngưỡng thời gian, không nói id cũ hay sai thì sao, nên không kiểm được.</td></tr>
+<tr><th scope="row">Nguồn</th><td>Trang ticket mục 2 (AC gốc); NFR-PERF-003 (≤ 5 giây, p95); <code>streamEvents</code> (24 giờ, <code>replay.unavailable</code>).</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>PID-00040-AC01, PID-00040-AC02, S03, S04, S05</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Đã chuyển vào hồ sơ (H7)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>AC01: A nhận trong ≤ 5 giây, B không nhận; AC02: nối lại trong 24 giờ nhận đúng sự kiện lỡ theo thứ tự, không trùng; id cũ, lạ, sai → <code>replay.unavailable</code> rồi chỉ sự kiện mới. Toàn chặng ở PID-00055.</td><td>Test trong luồng gateway với Testcontainers.</td></tr>
+<tr><td>B</td><td>Giữ nguyên AC gốc.</td><td>Không có ngưỡng để kiểm.</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A. Hồ sơ hiện lập theo: A (H7).</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I7" value="A"> A — thêm số liệu</label>
+<label><input type="radio" name="I7" value="B"> B — giữ nguyên</label>
+<label><input type="radio" name="I7" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> A — AC01, AC02 viết lại có số liệu — chốt theo đề xuất (PO ủy quyền 04/12/2026), PO xem lại ở PC-10 mục 00040.I7 — phiên do PO giao, 08/12/2026 → H7</p>
+</article>
+
+<article class="issue" id="i8" data-issue="I8">
+<h2>I8 — Chấp nhận rủi ro mất sự kiện khi không tiến trình gateway nào chạy và lệch thứ tự <code>seq</code> khi nhiều pod (giữ F-03), hay đổi sang queue bền dùng chung để log luôn đủ?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>API và sự kiện · Mâu thuẫn tài liệu</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Theo F-03, queue của từng tiến trình tự xóa khi tiến trình dừng: lúc không có tiến trình gateway nào (deploy, sập), sự kiện không vào log nên nối lại cũng không phát lại được; với nhiều pod, sự kiện từ nhiều service có thể tới các pod theo thứ tự khác nhau nên một kết nối có thể bỏ sự kiện có <code>seq</code> nhỏ hơn <code>seq</code> đã gửi (H6). Sửa cần đổi F-03/ADR-07, việc của Tech lead (AQ mới).</td></tr>
+<tr><th scope="row">Nguồn</th><td>F-03 (“mỗi pod có queue riêng, tự xóa khi pod dừng”); ADR-07; <code>streamEvents</code> (“nhận sự kiện bị lỡ”); <code>values.yaml</code> của gateway (replicas 2).</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>N3, EC23, EC24, S02, S04, S05 (không chặn)</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Mở — chờ PO ở PC-10 (00040.C1)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Giữ F-03, chấp nhận rủi ro tới PH-07; README ghi rủi ro; web có <code>replay.unavailable</code> và tải lại khi id lạ.</td><td>Không đổi gì thêm; có thể mất sự kiện khi deploy hay khi mọi pod dừng.</td></tr>
+<tr><td>B</td><td>Queue bền dùng chung qua <code>EventConsumer</code> + inbox ghi log (DSN <code>_system</code>); phát tới mọi pod bằng LISTEN/NOTIFY trong database gateway hoặc đọc log định kỳ.</td><td>Log đủ cả khi không pod nào chạy; thứ tự theo <code>seq</code> của log; cần AQ sửa F-03/ADR-07, thêm DSN <code>_system</code> cho gateway, thêm slice.</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án A — PH-02 kiểm cục bộ với một tiến trình, rủi ro chỉ lộ khi chạy nhiều pod; xem lại ở PH-07 trước staging. Hồ sơ hiện lập theo: A. Không chặn slice.</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I8" value="A"> A — giữ F-03, chấp nhận rủi ro</label>
+<label><input type="radio" name="I8" value="B"> B — queue bền dùng chung</label>
+<label><input type="radio" name="I8" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> —</p>
+</article>
+
+<article class="issue" id="i9" data-issue="I9">
+<h2>I9 — Kết nối chưa nhận sự kiện nào bị đứt thì client nối lại không có <code>Last-Event-ID</code> và lỡ sự kiện trong khoảng hở; xử lý ở đâu?</h2>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">Nhóm</th><td>API và sự kiện · Ranh giới luồng</td></tr>
+<tr><th scope="row">Vì sao quan trọng</th><td>Theo hợp đồng, kết nối không có <code>Last-Event-ID</code> không phát lại, không có tín hiệu; web (PID-00012) chỉ tải lại khi có <code>replay.unavailable</code>, nên màn hình có thể lỡ một thay đổi tới lần tải sau.</td></tr>
+<tr><th scope="row">Nguồn</th><td><code>streamEvents</code> (“Kết nối lần đầu (không có <code>Last-Event-ID</code>) … không có tín hiệu này”); <code>apps/web/src/shell/sse.ts</code> (chỉ gửi <code>Last-Event-ID</code> khi đã có id; <code>SseParser</code> chỉ phát bản ghi có <code>data</code>; nối lại phát <code>reconnected</code>, chỉ <code>reload</code> mới tải lại).</td></tr>
+<tr><th scope="row">Ảnh hưởng</th><td>N4, EC25, S04 (không chặn)</td></tr>
+<tr><th scope="row">Chặn</th><td>không</td></tr>
+<tr><th scope="row">Trạng thái</th><td>Mở — chờ PO ở PC-10 (00040.C2)</td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th scope="col">Phương án</th><th scope="col">Nội dung</th><th scope="col">Hệ quả cho mã / dữ liệu / test</th></tr></thead><tbody>
+<tr><td>A</td><td>Gateway gửi ở đầu mỗi luồng một bản ghi chỉ có <code>id</code> = <code>seq</code> lớn nhất của tài khoản; sửa <code>SseParser</code> của web nhận <code>id</code> không kèm <code>data</code>; thêm mô tả vào hợp đồng.</td><td>Sửa gateway, web và hợp đồng; cần PO giao luồng web.</td></tr>
+<tr><td>B</td><td>Web phát <code>reload</code> khi nối lại mà chưa có <code>lastEventId</code>; gateway không đổi.</td><td>Chỉ sửa web (một điều kiện); cần PID mới hoặc PO giao luồng web.</td></tr>
+<tr><td>C</td><td>Chấp nhận rủi ro.</td><td>Không sửa gì; màn hình có thể lỡ thay đổi tới lần tải sau.</td></tr>
+</tbody></table></div>
+<p><strong>Đề xuất:</strong> Phương án B — đóng khoảng hở mà không đổi hợp đồng hay gateway; cần PO giao việc cho luồng web (PID mới). Hồ sơ hiện tại: gateway không thêm gì (đúng với cả B và C). Không chặn slice.</p>
+<form class="answer no-print" onsubmit="return false">
+<fieldset><legend>Phiếu trả lời</legend>
+<label><input type="radio" name="I9" value="A"> A — bản ghi mồi chỉ có id</label>
+<label><input type="radio" name="I9" value="B"> B — web tải lại khi chưa có id</label>
+<label><input type="radio" name="I9" value="C"> C — chấp nhận rủi ro</label>
+<label><input type="radio" name="I9" value="Khác"> Khác (ghi ở dưới)</label>
+</fieldset>
+<label>Điều kiện, số liệu, ghi chú<textarea name="note" rows="2"></textarea></label>
+<div class="row"><label>Người trả lời<input type="text" name="who" placeholder="PO"></label><label>Ngày<input type="text" name="date" placeholder="dd/mm/yyyy"></label></div>
+</form>
+<p><strong>Câu trả lời đã ghi:</strong> —</p>
+</article>
+
+<section class="no-print">
+<h2 id="xuat">Sao chép câu trả lời</h2>
+<p><button type="button" id="copy">Sao chép câu trả lời</button> <button type="button" id="clear">Xoá phiếu đã điền</button></p>
+<textarea id="out" readonly aria-label="Câu trả lời để dán vào phiên agent"></textarea>
+</section>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00040</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00040 · Vấn đề chưa chốt · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+<script>
+// Gom phiếu đã điền thành văn bản để dán vào phiên agent. Lưu tạm trong trình duyệt của người điền.
+(function () {
+  var pkg = document.title.split(' ')[0];
+  var key = 'sires-issues-' + location.pathname;
+  var forms = Array.prototype.slice.call(document.querySelectorAll('article.issue form.answer'));
+  function state() {
+    return forms.map(function (f) {
+      var id = f.closest('article').getAttribute('data-issue');
+      var r = f.querySelector('input[type=radio]:checked');
+      return { id: id, choice: r ? r.value : '', label: r ? r.parentNode.textContent.trim() : '',
+        note: f.note.value.trim(), who: f.who.value.trim(), date: f.date.value.trim() };
+    });
+  }
+  function render() {
+    var lines = [pkg + ' — câu trả lời phiếu vấn đề'];
+    state().forEach(function (s) {
+      if (!s.choice && !s.note) return;
+      lines.push(s.id + ': ' + (s.label || 'Khác') + (s.note ? ' — ' + s.note : '') + ' — ' + (s.who || '(chưa ghi người trả lời)') + (s.date ? ', ' + s.date : ''));
+    });
+    document.getElementById('out').value = lines.length > 1 ? lines.join('\n') : '';
+  }
+  function save() { try { localStorage.setItem(key, JSON.stringify(state())); } catch (e) {} }
+  function load() {
+    var saved; try { saved = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { saved = []; }
+    (saved || []).forEach(function (s) {
+      var f = forms.filter(function (x) { return x.closest('article').getAttribute('data-issue') === s.id; })[0];
+      if (!f) return;
+      var r = f.querySelector('input[type=radio][value="' + s.choice + '"]'); if (r) r.checked = true;
+      f.note.value = s.note || ''; f.who.value = s.who || ''; f.date.value = s.date || '';
+    });
+  }
+  forms.forEach(function (f) { f.addEventListener('input', function () { save(); render(); }); f.addEventListener('change', function () { save(); render(); }); });
+  document.getElementById('copy').addEventListener('click', function () {
+    render(); var o = document.getElementById('out'); o.select();
+    try { navigator.clipboard.writeText(o.value); } catch (e) { document.execCommand('copy'); }
+  });
+  document.getElementById('clear').addEventListener('click', function () {
+    forms.forEach(function (f) { f.reset(); }); try { localStorage.removeItem(key); } catch (e) {} render();
+  });
+  load(); render();
+})();
+</script>
+</body>
+</html>

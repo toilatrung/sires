@@ -1,0 +1,51 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S04 của ticket PID-00040.">
+<title>S04 — Phát lại theo Last-Event-ID | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00040</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00040</p><h1>S04 — Phát lại theo Last-Event-ID</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PID-00040-AC02</td></tr>
+<tr><th scope="row">Output spec</th><td>O1 (phát lại), O3</td></tr>
+<tr><th scope="row">Bước spec</th><td>B4</td></tr>
+<tr><th scope="row">Edge case</th><td>EC16–EC20, EC24, EC25 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S03</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Kiểm <code>Last-Event-ID</code> (H2) — file: <code>apps/gateway/src/sse/replay.ts</code> (tạo mới): hợp lệ khi chỉ gồm chữ số thập phân, không dấu, không khoảng trắng, trong miền <code>bigint</code>, và là <code>0</code> hoặc có dòng của tài khoản với <code>seq</code> đó còn trong 24 giờ (S01).</li>
+<li>Thứ tự khi mở luồng (H6): đăng ký kết nối vào hub ở chế độ giữ hàng đợi; rồi xử lý <code>Last-Event-ID</code>: không có → không phát lại (EC20); hợp lệ → phát lại theo lô các dòng của tài khoản có <code>seq</code> lớn hơn, <code>created_at</code> trong 24 giờ, áp bộ lọc <code>projectId</code> (EC16, EC17); không hợp lệ → gửi <code>replay.unavailable</code> đầu luồng (Event chỉ <code>id</code>, <code>type</code>, <code>at</code> = thời điểm kết nối; <code>id</code> = <code>seq</code> lớn nhất còn giữ của tài khoản, không có thì <code>0</code>) rồi không phát lại (EC18).</li>
+<li>Xong phát lại: xả hàng đợi, chỉ gửi bản ghi có <code>seq</code> lớn hơn <code>seq</code> cuối đã gửi (EC19); sau đó chuyển sang gửi thẳng.</li>
+<li>Rủi ro ghi ở README (S05), không xử lý thêm: sự kiện có <code>seq</code> nhỏ hơn <code>seq</code> đã gửi khi nhiều pod (EC24, 00040.C1); khoảng hở trước sự kiện đầu tiên (EC25, 00040.C2).</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/gateway:test</code> → các test dưới đạt.</li>
+<li>Test: <code>apps/gateway/src/sse/sse.spec.ts › nối lại nhận sự kiện đã lỡ theo thứ tự</code>, <code>› Last-Event-ID không phát lại được → replay.unavailable</code> (PID-00040-AC02, EC16, EC18)</li>
+<li>Test: <code>› Last-Event-ID 0 phát lại từ đầu</code> (EC17), <code>› sự kiện mới trong lúc phát lại không trùng</code> (EC19; chặn truy vấn phát lại trong test để sự kiện mới đến giữa chừng), <code>› kết nối lần đầu không phát lại</code> (EC20), <code>› seq nhỏ hơn seq đã gửi không gửi lại</code> (EC24)</li>
+<li>Thao tác tay: EC25 ghi nhận trong smoke cục bộ (S05).</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Mọi test của slice đạt; với một tiến trình, không có <code>seq</code> nào bị gửi hai lần hay bị bỏ khi sự kiện đến trong lúc phát lại.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00040</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00040 · Slice S04 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

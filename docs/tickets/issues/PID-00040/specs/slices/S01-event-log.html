@@ -1,0 +1,52 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S01 của ticket PID-00040.">
+<title>S01 — Log sự kiện và ánh xạ Event | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00040</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00040</p><h1>S01 — Log sự kiện và ánh xạ Event</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>UX-MONITOR-001-AC01 (phần gateway)</td></tr>
+<tr><th scope="row">Output spec</th><td>O1 (schema log, ánh xạ, ghi log), O3</td></tr>
+<tr><th scope="row">Bước spec</th><td>B1</td></tr>
+<tr><th scope="row">Edge case</th><td>EC02 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>—</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Schema Drizzle — file: <code>apps/gateway/src/sse/sse.schema.ts</code> (tạo mới), theo mẫu <code>apps/gateway/src/session/session.schema.ts</code>; khai <code>app.sse_event_log</code> đúng DDL có sẵn, không sinh migration.</li>
+<li>Ánh xạ envelope → Event (H1) — file: <code>apps/gateway/src/sse/event-mapper.ts</code> (tạo mới): <code>type</code>, <code>at</code> = <code>occurredAt</code>, <code>projectId</code> khi có; <code>objectType</code>, <code>objectId</code>, <code>fromState</code>, <code>toState</code> lấy từ <code>data</code> khi có trường cùng tên kiểu chuỗi; thiếu <code>objectType</code>, <code>objectId</code> thì lấy <code>aggregate.type</code>, <code>aggregate.id</code>; không chép trường nào khác. Kiểu đầu ra theo type <code>Event</code> sinh từ hợp đồng (<code>@sires/contracts</code>), bỏ <code>id</code>.</li>
+<li>Ghi log — file: <code>apps/gateway/src/sse/event-log.ts</code> (tạo mới): trong <code>withAccountTransaction(db, accountId của envelope)</code>, <code>INSERT … ON CONFLICT (event_id) DO NOTHING RETURNING seq</code>; không có dòng trả về thì đọc <code>seq</code> theo <code>event_id</code>; trả <code>{ seq, event }</code> với <code>seq</code> dạng chuỗi số thập phân (không mất độ chính xác của <code>bigint</code>).</li>
+<li>Đọc cho phát lại (dùng ở S04): truy vấn theo <code>(account_id, seq)</code> có <code>seq</code> lớn hơn mốc, <code>created_at</code> trong 24 giờ, sắp theo <code>seq</code>, giới hạn theo lô; truy vấn <code>seq</code> lớn nhất còn giữ của tài khoản; kiểm một <code>seq</code> còn trong 24 giờ của tài khoản.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/gateway:test</code> → các test dưới đạt trên Postgres của Testcontainers (<code>apps/gateway/src/db/database.testkit.ts</code>) với vai trò <code>sires_gateway_app</code> thật.</li>
+<li>Test: <code>apps/gateway/src/sse/sse.spec.ts › ánh xạ envelope sang Event</code> (UX-MONITOR-001-AC01)</li>
+<li>Test: <code>› ghi trùng event_id trả seq cũ</code> (EC02); thêm kiểm RLS: tài khoản B không đọc được dòng của A.</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Ghi hai lần cùng <code>event_id</code> chỉ có một dòng, hai lần trả cùng <code>seq</code>.</li>
+<li><code>payload</code> chỉ có các trường của Event (không có <code>data</code> gốc, không có <code>id</code>).</li>
+<li>Không có migration mới trong <code>apps/gateway/migrations/</code>.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00040</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00040 · Slice S01 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

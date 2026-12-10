@@ -1,0 +1,56 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S04 của ticket PID-00039.">
+<title>S04 — Cấu hình, triển khai, test tích hợp | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00039</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00039</p><h1>S04 — Cấu hình, triển khai, test tích hợp</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PID-00039-AC01 (tích hợp với phiên thật); PID-00055-AC04 (điều kiện phía gateway: cấu hình thời hạn, H10)</td></tr>
+<tr><th scope="row">Output spec</th><td>O2, O3, O4, O6</td></tr>
+<tr><th scope="row">Bước spec</th><td>B4</td></tr>
+<tr><th scope="row">Edge case</th><td>EC20 (từ <code>specs/scope.html</code>, thao tác tay), EC22</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01–S03</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Gắn module routing — file: <code>apps/gateway/src/app.module.ts</code> (có sẵn); thứ tự: <code>SessionGuard</code>, rate limit, chuyển tiếp; route riêng của gateway vẫn chạy như trước.</li>
+<li>Cấu hình — URL gốc theo service (biến môi trường, tên do Dev đặt và ghi README), thời gian chờ mặc định, bảng thời hạn ngoại lệ theo <code>operationId</code> (mặc định <code>testProviderConnection</code> = 45 giây, H10), bật/tắt rate limit; thiếu URL gốc của một service thì cảnh báo một lần lúc khởi động (EC19), không dừng khởi động; thời hạn của <code>testProviderConnection</code> ghi đè dưới 45 giây → lỗi cấu hình, không khởi động; <code>operationId</code> của bảng ngoại lệ không có trong bảng route → cảnh báo một lần lúc khởi động (EC22).</li>
+<li>Triển khai (H9) — file: <code>apps/gateway/deploy/values.yaml</code> (có sẵn): thêm biến URL gốc của các service theo tên Service trong cluster, thời gian chờ mặc định và thời hạn ngoại lệ (nếu ghi đè), tham chiếu secret khóa ký của gateway; không đặt giá trị bí mật.</li>
+<li>Tài liệu — file: <code>apps/gateway/README.md</code> (có sẵn): cách sinh bảng route (<code>generate-routes</code>, <code>x-owner</code>), biến môi trường, quy tắc chuyển tiếp (đường dẫn, header, lỗi, token, thời hạn chờ theo route và ngoại lệ 45 giây cho <code>testProviderConnection</code>), khung rate limit.</li>
+<li>Test tích hợp — trong <code>apps/gateway/src/routing/routing.spec.ts</code>: Postgres của Testcontainers (<code>@sires/testing</code>), phiên tạo bằng <code>SessionService</code> của PID-00014, gateway dựng bằng <code>bootstrapService</code>, stub service HTTP; gọi qua cookie phiên thật và CSRF thật.</li>
+<li>Smoke cục bộ (thao tác tay, ghi kết quả ở <code>self-qc.md</code>): <code>pnpm local:up</code>, <code>pnpm local:migrate</code>, <code>pnpm local:services</code>; gọi một route công khai qua gateway tới service đang chạy (workspace khi PID-00044 đã merge, nếu chưa thì identity); gửi lại cùng <code>Idempotency-Key</code> sau một lần 503 do tắt service (EC20). URL gốc cục bộ đặt ở <code>infra/local/.env</code> (không commit) tới khi Phải sửa ở nguồn (4) xong.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/gateway:test</code> → test tích hợp đạt.</li>
+<li>Test: <code>apps/gateway/src/routing/routing.spec.ts › tích hợp: phiên thật tới stub service</code> (PID-00039-AC01)</li>
+<li>Test: <code>› cấu hình thời hạn ngoại lệ</code> (EC22; cấu hình mặc định nạp đúng 45 giây cho <code>testProviderConnection</code>)</li>
+<li><code>helm template infra/helm/sires-service -f apps/gateway/deploy/values.yaml</code> → dựng được, có biến URL gốc và tham chiếu secret khóa ký.</li>
+<li><code>pnpm nx affected -t lint typecheck test build</code>, <code>node scripts/development/check-tracks.mjs --base origin/develop</code> → sạch.</li>
+<li>Thao tác tay: smoke cục bộ và EC20 như bước 6, ghi lệnh và kết quả ở <code>self-qc.md</code>.</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Mọi lệnh ở mục Kiểm sạch; smoke cục bộ có ghi kết quả; README đủ biến môi trường.</li>
+<li>Không deploy staging (DEC-70, H9).</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00039</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00039 · Slice S04 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

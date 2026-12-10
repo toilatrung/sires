@@ -1,0 +1,48 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Điều thiết kế đã chốt khi làm rõ ticket PID-00039.">
+<title>PID-00039 — Ghi chú thiết kế | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00039</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00039</p><h1>PID-00039 — Ghi chú thiết kế</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#du-lieu">Dữ liệu</a></li>
+<li><a href="#api-va-su-kien">API và sự kiện</a></li>
+<li><a href="#giao-dien">Giao diện</a></li>
+<li><a href="#agent-va-model">Agent và model</a></li></ul></details>
+
+<p>Chỉ ghi điều spec mục 4 chưa nói và đã chốt khi làm rõ (<code>H&lt;n&gt;</code>). Mục không có gì thì ghi “Không có”. Quyết định kỹ thuật mới cần ADR → ghi “Phải sửa ở nguồn” trên trang ticket. Chi tiết hiện thực Dev tự quyết ghi ở <code>implement.md</code>, không ghi ở đây.</p>
+<h2 id="du-lieu">Dữ liệu</h2>
+<ul><li>Không có bảng mới. Tài khoản của token actor lấy từ phiên (<code>request.accountId</code> do <code>SessionGuard</code> của PID-00014 đặt).</li></ul>
+<h2 id="api-va-su-kien">API và sự kiện</h2>
+<ul><li>Service sở hữu của operation công khai lấy từ extension <code>x-owner</code> của hợp đồng; bảng route sinh lúc dựng vào <code>apps/gateway/src/routing/generated/</code>, không commit; hợp đồng thiếu, sai, trùng hay có path <code>/internal</code> thì lệnh sinh lỗi; <code>x-owner: gateway</code> không chuyển tiếp; đoạn cố định thắng đoạn tham số (H1).</li>
+<li>Đường dẫn gửi tới service: bỏ <code>/api/v1</code>, dựng lại từ khóa path với tham số mã hóa, giữ query; tham số rỗng, <code>.</code>, <code>..</code>, chứa <code>/</code> → 404; không gửi tới <code>/internal/*</code>, <code>/health</code>; <code>Location</code> thiếu tiền tố thì thêm <code>/api/v1</code> (H2).</li>
+<li>Token actor: một token mới mỗi lời gọi, <code>kid = sub = gateway</code>, <code>aud</code> = service sở hữu, <code>act = { type: researcher, accountId }</code>, không <code>projectId</code>; <code>Authorization</code> của client không bao giờ được chuyển (H3).</li>
+<li>Header theo danh sách cho phép hai chiều, không tự thêm <code>Idempotency-Key</code>, <code>If-Match</code> (H4); thân chuyển nguyên dạng luồng, không parse, không giới hạn kích thước riêng (H8).</li>
+<li>Lỗi do gateway: 404 <code>not_found</code>, 405 <code>method_not_allowed</code>, 503 <code>service_unavailable</code> (không thử lại); lỗi của service chuyển nguyên (H5).</li>
+<li>Thời hạn chờ upstream theo route: mặc định theo cấu hình; bảng ngoại lệ theo <code>operationId</code>, mặc định <code>testProviderConnection</code> (<code>POST /api/v1/provider-connections/{connectionId}/test</code>) = 45 giây vì identity chờ agent-core 40 giây (PID-00042 H5); ghi đè không dưới 45 giây; quá thời hạn → 503 (H10).</li>
+<li>Khung rate limit: interface, hook trước khi chuyển tiếp, mặc định tắt; từ chối → 429 <code>rate_limited</code> kèm <code>Retry-After</code> (H7).</li>
+<li>Không có sự kiện.</li></ul>
+<h2 id="giao-dien">Giao diện</h2>
+<ul><li>Không có.</li></ul>
+<h2 id="agent-va-model">Agent và model</h2>
+<ul><li>Không có.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00039</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00039 · Ghi chú thiết kế · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

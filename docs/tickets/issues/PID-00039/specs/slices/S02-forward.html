@@ -1,0 +1,57 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S02 của ticket PID-00039.">
+<title>S02 — Chuyển tiếp request và token actor | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00039</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00039</p><h1>S02 — Chuyển tiếp request và token actor</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PID-00039-AC01, NFR-ISOL-001-AC01, NFR-AUTHZ-001-AC01, DATA-CONC-001-AC01 (phần gateway); PID-00055-AC04 (điều kiện phía gateway, H10)</td></tr>
+<tr><th scope="row">Output spec</th><td>O1 (chuyển tiếp, token actor), O2</td></tr>
+<tr><th scope="row">Bước spec</th><td>B2</td></tr>
+<tr><th scope="row">Edge case</th><td>EC01–EC06, EC11–EC15, EC17, EC19, EC21 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01 (bảng sinh từ fixture là đủ cho slice này)</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li>Handler chuyển tiếp — file: <code>apps/gateway/src/routing/forward.controller.ts</code> hoặc hook Fastify (tạo mới; Dev chọn cách gắn, ghi <code>implement.md</code>) cho mọi method dưới <code>/api/v1/*</code>, đứng sau <code>SessionGuard</code> của PID-00014 (phiên, CSRF với lệnh ghi; EC11) và không đè các route của gateway (<code>/api/v1/auth/*</code>, <code>/api/v1/events</code>).</li>
+<li>Tra bảng route (S01): không có path → 404 <code>not_found</code> (EC01); có path, không có method → 405 <code>method_not_allowed</code> (EC02); lỗi dạng problem+json qua <code>ProblemException</code> của <code>@sires/platform</code>.</li>
+<li>Dựng đường dẫn gửi đi (H2) — file: <code>apps/gateway/src/routing/target-path.ts</code> (tạo mới): bỏ <code>/api/v1</code>, thay từng tham số bằng giá trị đã giải mã rồi mã hóa lại bằng <code>encodeURIComponent</code>, giữ nguyên query. Tham số rỗng, <code>.</code>, <code>..</code>, hay chứa <code>/</code> sau giải mã → 404, không gọi service (EC06).</li>
+<li>Token actor (H3) — file: <code>apps/gateway/src/routing/actor-token.ts</code> (tạo mới): mỗi lời gọi gọi <code>issueServiceToken</code> với <code>audience</code> = service sở hữu, <code>actor = { type: 'researcher', accountId }</code>, <code>accountId</code> = <code>request.accountId</code>, không <code>projectId</code>; khóa ký từ <code>serviceAuthKeysFromEnv</code> (<code>kid</code> = <code>gateway</code>).</li>
+<li>Header (H4) — file: <code>apps/gateway/src/routing/headers.ts</code> (tạo mới): danh sách cho phép hai chiều theo mục 5 H4 của trang ticket; đặt <code>Authorization: Bearer</code> của token mới; bỏ <code>Authorization</code>, <code>Cookie</code>, <code>X-CSRF-Token</code> của client (EC05), <code>Set-Cookie</code> và hop-by-hop của service (EC15); không tự thêm <code>Idempotency-Key</code>, <code>If-Match</code> (EC14).</li>
+<li>Gửi và nhận — dùng <code>fetch</code> của Node (không thêm gói); thân request chuyển nguyên dạng luồng, không parse (H8, EC17); thời hạn chờ theo route (H10): tra bảng ngoại lệ theo <code>operationId</code> của route, không có thì dùng thời hạn mặc định; <code>testProviderConnection</code> mặc định 45 giây (EC21). Lỗi kết nối, hết thời gian chờ, đứt trước khi có phản hồi, hay service chưa có URL gốc → 503 <code>service_unavailable</code>, không thử lại, log có tên service (EC03, EC19).</li>
+<li>Phản hồi — status và thân nguyên văn, header theo danh sách cho phép; <code>Location</code> là đường dẫn tuyệt đối chưa có <code>/api/v1</code> thì thêm tiền tố, đã có hay là URL đầy đủ thì giữ (EC13). Lỗi của service chuyển nguyên (EC04).</li>
+<li>Gia hạn phiên — để <code>SessionActivityInterceptor</code> của PID-00014 thấy status thật của service: lệnh ghi được service trả 2xx thì gia hạn, 4xx, 5xx thì không (EC12).</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/gateway:test</code> → các test dưới đạt; stub service là máy chủ HTTP cục bộ trong test, ghi lại lời gọi nhận được; khóa ký từ <code>SERVICE_AUTH_DEV_SEED</code> hoặc khóa sinh trong test.</li>
+<li>Test: <code>apps/gateway/src/routing/routing.spec.ts › tài khoản khác nhận 404 nguyên văn</code>, <code>› token mang tài khoản của phiên</code>, <code>› Authorization của client bị bỏ</code> (PID-00039-AC01, NFR-ISOL-001-AC01, EC05)</li>
+<li>Test: <code>› lỗi của service chuyển nguyên</code> (NFR-AUTHZ-001-AC01, EC04), <code>› If-Match chuyển nguyên, 412 chuyển nguyên</code> (DATA-CONC-001-AC01, EC14)</li>
+<li>Test: <code>› path không có → 404</code> (EC01), <code>› method không có → 405</code> (EC02), <code>› service không phản hồi → 503</code> (EC03), <code>› tham số đường dẫn không an toàn</code> (EC06), <code>› lệnh ghi thiếu CSRF không tới service</code> (EC11), <code>› gia hạn phiên theo kết quả của service</code> (EC12), <code>› Location được thêm tiền tố</code> (EC13), <code>› header phản hồi theo danh sách cho phép</code> (EC15), <code>› thân chuyển nguyên</code> (EC17), <code>› thiếu URL gốc → 503</code> (EC19)</li>
+<li>Test: <code>› thời hạn chờ riêng cho kiểm tra kết nối</code> (PID-00055-AC04 điều kiện phía gateway, EC21): stub trả <code>testProviderConnection</code> sau thời gian dài hơn thời hạn mặc định nhưng dưới thời hạn ngoại lệ → chuyển nguyên phản hồi; quá thời hạn ngoại lệ → 503; route khác quá thời hạn mặc định → 503 (rút ngắn bằng cấu hình cùng tỉ lệ hoặc đồng hồ giả)</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Mọi test của slice đạt; token giải mã được bằng khóa công khai của gateway và <code>verifyServiceToken</code> của <code>@sires/platform</code> với <code>aud</code> = service sở hữu.</li>
+<li>Không có lời gọi nào tới stub khi gateway trả 401, 403, 404, 405 hay 429.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00039</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00039 · Slice S02 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

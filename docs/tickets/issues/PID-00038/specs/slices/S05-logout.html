@@ -1,0 +1,59 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S05 của ticket PID-00038.">
+<title>S05 — logout | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00038</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00038</p><h1>S05 — <code>logout</code></h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PID-00038-AC03 (phần tự động)</td></tr>
+<tr><th scope="row">Output spec</th><td>O1, O2 (stub <code>/revoke</code>), O3, O5</td></tr>
+<tr><th scope="row">Bước spec</th><td>B5</td></tr>
+<tr><th scope="row">Edge case</th><td>EC19–EC23 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S03</td></tr>
+</tbody></table></div>
+<p>Mã cục bộ của Dev (<code>report.md</code> 22/11/2026) lệch hồ sơ ở ba điểm, phải sửa (H2, H5, PC-06 C2): trả 204 → 303; gọi POST logout của IdP từ server kèm <code>id_token_hint</code> → chuyển trình duyệt tới <code>end_session_endpoint</code>, không <code>id_token_hint</code>; CSRF ở header trước handler → trường <code>csrfToken</code> của form. Giữ phần đã khớp: thu hồi phiên và token, interceptor không gia hạn phiên vừa thu hồi.</p>
+<h2 id="lam">Làm</h2>
+<ol><li>Cho <code>POST /api/v1/auth/logout</code> đi qua <code>SessionGuard</code> như route công khai (không đòi cookie, không kiểm header <code>X-CSRF-Token</code>) và bỏ qua gia hạn ở <code>SessionActivityInterceptor</code>; handler tự kiểm phiên và CSRF (H5) — file: <code>apps/gateway/src/session/session.guard.ts</code>, <code>session.interceptor.ts</code> (có sẵn)</li>
+<li>Route <code>logout</code> nhận <code>application/x-www-form-urlencoded</code>. Không cookie hay phiên không còn hiệu lực → xóa cookie nếu có, 303 <code>post_logout_redirect_uri</code>, không gọi IdP (EC20) — file: <code>apps/gateway/src/auth/auth.controller.ts</code></li>
+<li>Phiên hợp lệ: so <code>csrfToken</code> của form với <code>csrf_token_hash</code> (hàm của PID-00014); thiếu hay sai → 403 <code>forbidden</code>, phiên giữ (EC21) — file: <code>auth.controller.ts</code>, <code>session.service.ts</code></li>
+<li>CSRF đúng: trong một giao dịch có tenant, đọc <code>refresh_token_enc</code> của phiên hiện tại rồi đặt <code>revoked_at = now()</code>, <code>revoke_reason = 'logout'</code>, <code>refresh_token_enc = NULL</code> cho mọi phiên chưa thu hồi của tài khoản (database 4.2, 11.3; H5) — file: <code>apps/gateway/src/session/session.service.ts</code></li>
+<li>Sau khi giao dịch xong: gọi <code>/revoke</code> của IdP cho refresh token đã đọc (<code>token_type_hint=refresh_token</code>, <code>client_secret_basic</code>, timeout 5 giây); lỗi, timeout, không khả dụng chỉ ghi log cảnh báo không kèm token (EC22) — file: <code>apps/gateway/src/auth/oidc-client.ts</code></li>
+<li>Xóa cookie phiên; 303 tới <code>end_session_endpoint</code> với <code>client_id</code> và <code>post_logout_redirect_uri</code>, không <code>id_token_hint</code>, không <code>state</code>; IdP không công bố end session thì 303 <code>post_logout_redirect_uri</code> (EC19, EC23) — file: <code>auth.controller.ts</code></li>
+<li>Stub <code>/revoke</code> cho test: ghi nhận token nhận được, cho đặt lỗi 5xx, treo — file: <code>apps/gateway/test/stubs/revocation.stub.ts</code> (tạo mới). FakeOidcProvider chưa có <code>/revoke</code> (Phải sửa ở nguồn (6)); khai endpoint này qua cấu hình tĩnh của S01 trong test</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/gateway:test</code> → đạt</li>
+<li>Test: <code>apps/gateway/src/auth/auth.spec.ts › đăng xuất 303 end_session</code> (PID-00038-AC03 phần tự động, EC19: hai phiên của cùng tài khoản đều bị thu hồi, stub nhận refresh token của phiên hiện tại, <code>getSession</code> sau đó 401)</li>
+<li>Test: <code>apps/gateway/src/auth/auth.spec.ts › đăng xuất không còn phiên</code> (EC20)</li>
+<li>Test: <code>apps/gateway/src/auth/auth.spec.ts › đăng xuất CSRF sai</code> (EC21)</li>
+<li>Test: <code>apps/gateway/src/auth/auth.spec.ts › revoke lỗi không chặn</code> (EC22)</li>
+<li>Test: <code>apps/gateway/src/auth/auth.spec.ts › không có end session</code> (EC23)</li>
+<li>Test của PID-00014 về route ghi khác vẫn đòi <code>X-CSRF-Token</code> (<code>session.guard.spec.ts</code>) vẫn đạt</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li><code>logout</code> đúng hợp đồng: form, 303, 403 khi CSRF sai; không còn đường trả 204, không còn lời gọi POST logout từ server.</li>
+<li>Mọi phiên của tài khoản bị thu hồi và không còn refresh token lưu; <code>/revoke</code> lỗi không chặn đăng xuất.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00038</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00038 · Slice S05 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

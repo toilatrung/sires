@@ -1,0 +1,73 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Tóm tắt nghiệp vụ đã làm rõ của ticket PID-00042.">
+<title>PID-00042 — Tóm tắt nghiệp vụ | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00042</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00042</p><h1>PID-00042 — Tóm tắt nghiệp vụ (đã làm rõ)</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam-gi">Làm gì</a></li>
+<li><a href="#quy-tac">Quy tắc</a></li>
+<li><a href="#input-da-kiem">Input đã kiểm</a></li>
+<li><a href="#output-phai-tao">Output phải tạo</a></li>
+<li><a href="#thuat-ngu">Thuật ngữ</a></li></ul></details>
+
+<p>Bản tóm tắt theo spec-read-skill, <strong>đã gộp câu trả lời ở mục Làm rõ</strong> của <a href="../index.html#s-5">trang ticket</a> (H1–H8 chốt theo đề xuất, PO ủy quyền 04/12/2026, chờ PO xem PC-10). Mỗi dòng dẫn nguồn.</p>
+<h2 id="lam-gi">Làm gì</h2>
+<p>Researcher tạo, sửa, xóa Provider Connection (APR-09) ở Settings và bấm “Kiểm tra kết nối”. identity mã hóa key bằng envelope encryption (PID-00016), chỉ trả <code>keyHint</code>; khi kiểm tra, identity gọi agent-core, agent-core lấy envelope qua <code>getProviderSecretEnvelope</code> của identity, giải mã và gọi provider, identity ghi kết quả. identity còn trả danh mục capability model cho agent-core, knowledge. Đây là phần REL-07 của cổng PH-02 (PID-00055-AC04).</p>
+<h2 id="quy-tac">Quy tắc</h2>
+<ul><li>Key chỉ đi vào identity một lần qua <code>apiKey</code> (writeOnly, tối thiểu 8 ký tự), được mã hóa ngay trong giao dịch; phản hồi, log, sự kiện, Audit Event không bao giờ chứa key; <code>keyHint</code> = 4 ký tự cuối — NFR-SECRETS-001, NFR-SECRETS-002, <code>ProviderConnection.keyHint</code>.</li>
+<li>identity chỉ có quyền Encrypt; giải mã chỉ ở agent-core, knowledge — kiến trúc 10.3, ADR-10.</li>
+<li>Thay key: hàm <code>app.replace_provider_secret</code>; xóa key: <code>app.delete_provider_secret</code>, cả hai <code>SECURITY DEFINER</code> của owner; <code>_app</code> không đọc được bản mã — DBD-15, H3.</li>
+<li>“Xóa key” = xóa kết nối (<code>deleteProviderConnection</code>), không có thao tác xóa riêng key — H2.</li>
+<li><code>baseUrl</code> https (pattern của hợp đồng); bỏ trống dùng endpoint chính thức theo provider; tính tương thích do kiểm tra kết nối quyết — INT-PROVIDER-005, NFR-TRANSIT-001, <code>ProviderConnectionCreate.baseUrl</code>.</li>
+<li>Tên duy nhất trong tài khoản: trùng → <code>409 duplicate_name</code> khi tạo và khi đổi tên — DDL <code>provider_connection_name_uq</code>, H7.</li>
+<li>Trạng thái <code>Untested → Valid | Invalid</code>, đổi <code>baseUrl</code> hoặc <code>apiKey</code> → <code>Untested</code> (giữ <code>availableModels</code>, <code>lastTestedAt</code>, <code>lastError</code>) — PRD 18.2, DDL <code>state_transition</code>, H7.</li>
+<li>Kết quả kiểm tra: <code>Valid</code>/<code>Invalid</code> ghi lại; lỗi tạm thời hoặc agent-core không trả lời → <code>503 service_unavailable</code>, không ghi; kết nối đổi trong lúc kiểm → bỏ kết quả — H4. identity chờ agent-core 40 giây — H5.</li>
+<li>Xóa bị chặn <code>409 connection_in_use</code> khi đang gán cho agent, trừ khi có kết nối thay thế hợp lệ; gán lại giữ model, qua quy tắc năng lực của PID-00043; kết nối embedding luôn chặn — AGENT-PROVIDER-002-AC03, H6.</li>
+<li><code>getProviderSecretEnvelope</code>: chỉ <code>x-callers</code> agent-core, knowledge; <code>accountId</code> của token trùng chủ kết nối; <code>Cache-Control: no-store</code>; không log thân phản hồi — hợp đồng nội bộ identity, H1.</li>
+<li><code>getModelCatalog</code> đọc file <code>model-catalog.json</code>; <code>modelPattern</code> là id hoặc tiền tố kết thúc <code>*</code>, dài nhất thắng; không có giá — kiến trúc 8.3, PC-09 E2, H8.</li>
+<li>Mỗi lệnh ghi phát một <code>provider_connection.changed</code> và một <code>audit.recorded</code> (APR-09) qua outbox cùng giao dịch; kiểm tra chỉ phát <code>test_status_changed</code> khi <code>testStatus</code> đổi, không ghi Audit Event — AsyncAPI, AGENT-PROVIDER-002 (Data &amp; State Changes), H4, H7.</li>
+<li>Trạng thái và chuyển trạng thái: <code>provider_connection</code> theo DDL identity (sáu chuyển hợp lệ giữa Untested, Valid, Invalid) — PRD 18.2.</li>
+<li>Bất biến: agent không đọc được Provider Connection (AGENT-SCOPE-001-AC03); Researcher quyết định; key người dùng tự cấp, không có key mặc định của hệ thống (AGENT-PROVIDER-002).</li></ul>
+<h2 id="input-da-kiem">Input đã kiểm</h2>
+<ul><li>Hợp đồng công khai <code>docs/api-design/paths/08-ai-assistant-and-multi-agent-orchestration.yaml</code> (6 operation) — có; thiếu 503 cho kiểm tra, 409 cho PATCH (Phải sửa ở nguồn mục 1, 2).</li>
+<li>Hợp đồng nội bộ <code>docs/api-design/internal/identity.yaml</code> (<code>getModelCatalog</code>, <code>getProviderSecretEnvelope</code>), <code>internal/agent-core.yaml</code> (<code>testProviderConnection</code>), <code>internal/schemas.yaml#/ProviderSecretEnvelope</code> — có.</li>
+<li>AsyncAPI <code>provider_connection.changed</code>, <code>audit.recorded</code> — có.</li>
+<li>DDL <code>docs/database/ddl/identity.sql</code>: <code>app.provider_connection</code>, <code>app.provider_secret</code>, <code>app.agent_model_assignment</code>, <code>app.account.embedding_provider_connection_id</code> — có; hai hàm DBD-15 chưa có (S01 thêm).</li>
+<li>Mã: <code>apps/identity/src/envelope/</code> (<code>ProviderSecretService.store</code>, <code>LocalKeyKms</code>), <code>apps/identity/src/db/schema.ts</code>, <code>apps/identity/migrations/0000_init.sql</code>, <code>0001_state_transition.sql</code> — có; <code>apps/identity/src/providers/</code> — tạo mới.</li>
+<li>PID phụ thuộc PID-00002, PID-00003, PID-00004, PID-00007, PID-00016 — đã merge; PID-00043 — Sẵn sàng, chưa merge (cần cho S03).</li></ul>
+<h2 id="output-phai-tao">Output phải tạo</h2>
+<ul><li>O1 module <code>apps/identity/src/providers/</code> → S02–S05</li>
+<li>O2 stub agent-core <code>apps/identity/test/stubs/</code> → S05</li>
+<li>O3 sự kiện qua outbox → S02, S05</li>
+<li>O4 test <code>apps/identity/src/providers/providers.spec.ts</code> → S02–S06</li>
+<li>O5 <code>apps/identity/deploy/values.yaml</code> → S06</li>
+<li>O6 migration <code>apps/identity/migrations/</code> (<code>…_provider_secret_functions.sql</code>) → S01</li>
+<li>O7 DDL tham chiếu <code>docs/database/ddl/identity.sql</code> → S01</li>
+<li>O8 <code>apps/identity/src/providers/model-catalog.json</code> → S04</li>
+<li>O9 mã có sẵn phải sửa (<code>provider-secret.service.ts</code>, <code>schema.ts</code>, <code>app.module.ts</code>, <code>migration.spec.ts</code>, <code>README.md</code>) → S01, S02, S06</li></ul>
+<h2 id="thuat-ngu">Thuật ngữ</h2>
+<ul><li><code>ProviderConnection</code> = Provider Connection (PRD 1.5); <code>testStatus</code> = trạng thái kiểm tra (Untested, Valid, Invalid).</li>
+<li><code>ProviderSecretEnvelope</code> = bản mã key (envelope encryption: ciphertext, nonce, wrapped DEK, KEK id, AAD <code>accountId|connectionId</code>).</li>
+<li><code>model catalog</code> = danh mục capability model do hệ thống duy trì (kiến trúc 8.3).</li>
+<li>Key proxy = key do PO cấp qua proxy tương thích API chính thức, tính là key provider (D-KEY).</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00042</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00042 · Tóm tắt nghiệp vụ · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

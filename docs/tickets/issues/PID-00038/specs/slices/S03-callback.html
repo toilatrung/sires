@@ -1,0 +1,58 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S03 của ticket PID-00038.">
+<title>S03 — completeLogin, tạo phiên | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00038</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00038</p><h1>S03 — <code>completeLogin</code>, tạo phiên</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>PID-00038-AC01, INT-OIDC-001-AC01, INT-OIDC-001-AC02, INT-OIDC-002-AC01</td></tr>
+<tr><th scope="row">Output spec</th><td>O1, O2 (stub <code>resolveAccount</code>), O3</td></tr>
+<tr><th scope="row">Bước spec</th><td>B3</td></tr>
+<tr><th scope="row">Edge case</th><td>EC01–EC05, EC07, EC08, EC10–EC13 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S02</td></tr>
+</tbody></table></div>
+<p>Mã cục bộ của Dev (<code>report.md</code> 22/11/2026): <code>auth.service.ts</code>, <code>test/stubs/identity.stub.ts</code>, sửa <code>session.service.ts</code>. Giữ phần đã khớp (kiểm callback và JWKS, token nội bộ, thu hồi phiên cũ); kiểm lại theo bảng edge case.</p>
+<h2 id="lam">Làm</h2>
+<ol><li>Route <code>GET /api/v1/auth/callback</code> (<code>completeLogin</code>); mọi nhánh xử lý xóa pending cookie (G5) — file: <code>apps/gateway/src/auth/auth.controller.ts</code></li>
+<li>Đọc pending cookie: thiếu, quá 10 phút hay giải mã không được → 302 <code>login_failed</code> (EC05). Có <code>error</code>: <code>access_denied</code> → <code>login_cancelled</code>, khác → <code>login_failed</code>; thiếu cả <code>code</code> lẫn <code>error</code> → <code>login_failed</code> (EC01, EC02). <code>error_description</code> chỉ ghi log — file: <code>apps/gateway/src/auth/auth.service.ts</code></li>
+<li>Đổi <code>code</code> bằng openid-client với <code>code_verifier</code>, kiểm <code>state</code>, chữ ký, <code>iss</code>, <code>aud</code>, <code>exp</code>, <code>nonce</code> (luôn kiểm, PC-06 C1). Sai → <code>login_failed</code> (EC03, EC04); không khả dụng theo S01 → <code>oidc_unavailable</code> (EC07, EC08) — file: <code>auth.service.ts</code></li>
+<li>Gọi <code>resolveAccount</code> (<code>POST /internal/accounts/resolve</code>) bằng token nội bộ của PID-00003, gửi <code>issuer</code>, <code>subject</code>, <code>name</code>, <code>email</code> từ ID token; lỗi 401, 403, 5xx, timeout hay <code>disabled: true</code> → <code>login_failed</code>, không tạo phiên (EC10, EC11) — file: <code>auth.service.ts</code>; client từ type sinh của <code>@sires/contracts</code></li>
+<li>Stub <code>resolveAccount</code> cho test: tìm hoặc tạo theo (issuer, subject) trong bộ nhớ, trả <code>created</code>, cho đặt <code>disabled</code> và lỗi; kiểm chữ ký token nội bộ — file: <code>apps/gateway/test/stubs/identity.stub.ts</code> (tạo mới)</li>
+<li>Tạo phiên bằng <code>SessionService.create</code>: <code>absoluteExpiresAt</code> = bây giờ + <code>refresh_expires_in</code> (thiếu thì cấu hình, mặc định 30 ngày), hoặc <code>exp</code> của ID token khi không có refresh token (EC13, H3); <code>refreshTokenEnc</code> = mã hóa (refresh token, hạn access token) bằng S01; <code>oidcSid</code> = claim <code>sid</code> khi có. Không lưu access token, ID token — file: <code>auth.service.ts</code>; <code>apps/gateway/src/session/session.service.ts</code> chỉ sửa nếu thiếu tham số</li>
+<li>Trình duyệt gửi kèm cookie phiên còn hợp lệ: thu hồi phiên đó với <code>revoke_reason = 'rotated'</code> trong cùng giao dịch tạo phiên mới; phiên khác của tài khoản giữ nguyên (EC12) — file: <code>apps/gateway/src/session/session.service.ts</code></li>
+<li>302 về <code>returnTo</code> của pending login kèm <code>Set-Cookie</code> của PID-00014 — file: <code>auth.controller.ts</code></li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/gateway:test</code> → đạt</li>
+<li>Test: <code>apps/gateway/src/auth/auth.spec.ts › đăng nhập lần đầu tạo phiên</code> (PID-00038-AC01, INT-OIDC-001-AC01)</li>
+<li>Test: <code>apps/gateway/src/auth/auth.spec.ts › đăng nhập lần hai dùng lại tài khoản</code> (INT-OIDC-002-AC01)</li>
+<li>Test: <code>apps/gateway/src/auth/auth.spec.ts › state sai</code>, <code>› ID token không đạt</code> (INT-OIDC-001-AC02, EC03, EC04)</li>
+<li>Test: <code>apps/gateway/src/auth/auth.spec.ts › callback người dùng hủy</code>, <code>› callback lỗi IdP khác</code>, <code>› pending login hết hạn</code>, <code>› callback IdP không khả dụng</code>, <code>› tài khoản disabled</code>, <code>› resolveAccount lỗi</code>, <code>› đăng nhập lại xoay phiên</code>, <code>› không có refresh token</code> (EC01, EC02, EC05, EC07, EC10–EC13)</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Mọi nhánh lỗi trả 302 đúng một trong ba mã của hợp đồng và không tạo dòng <code>app.session</code>.</li>
+<li>Đăng nhập thành công tạo đúng một phiên, hạn theo H3, refresh token chỉ có ở dạng mã hóa.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00038</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00038 · Slice S03 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

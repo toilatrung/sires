@@ -1,0 +1,48 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S07 của ticket PID-00050.">
+<title>S07 — API nguồn và review Discovered Result | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00050</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00050</p><h1>S07 — API nguồn và review Discovered Result</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>DISC-SCHOLAR-001-AC04, DISC-ADAPTER-001-AC01, DISC-ADAPTER-001-AC02, DISC-REVIEW-001-AC01, UX-REF-001-AC01</td></tr>
+<tr><th scope="row">Output spec</th><td>O1, O8</td></tr>
+<tr><th scope="row">Bước spec</th><td>B7</td></tr>
+<tr><th scope="row">Edge case</th><td>EC19, EC20, EC21 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01, S05; 404, 400 chưa khai trong hợp đồng (Phải sửa ở nguồn mục 6, không chặn); <code>Rejected → Selected</code> theo <a href="../../others/issues.html#i2">I2</a></td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li><code>apps/library/src/sources/discovery-sources.controller.ts</code> (tạo mới) <code>GET /discovery/sources</code>: hai nguồn với <code>role</code>, <code>available</code>, <code>accessMethod</code>, <code>supportedFilters</code>, <code>supportsAuthorSearch</code>, <code>rateLimit</code>; <code>monthlyQuota</code> của <code>google_scholar</code> theo tài khoản (<code>limit</code> cấu hình, <code>used</code> của kỳ hiện tại, <code>resetsAt</code> = 00:00 ngày 1 tháng sau theo giờ Việt Nam — PC-09 C5).</li>
+<li><code>apps/library/src/sources/discovered-results.controller.ts</code> (tạo mới): <code>GET /discovered-results</code> (lọc <code>workflowId</code> theo <code>search_workflow_id</code>, <code>importWorkflowId</code>, <code>status</code>, <code>limit</code>, <code>cursor</code>), <code>GET /discovered-results/{discoveredResultId}</code>, <code>PATCH /discovered-results/{discoveredResultId}</code> theo H11 và <code>src/domain/state-machines.ts</code>, kiểm CsrfToken; Audit Event <code>discovered_result.status_changed</code> qua outbox (H10).</li>
+<li>Trường đọc: <code>duplicateOfReferenceId</code>, <code>duplicateOfReferenceStatus</code> bằng <code>library-match.ts</code> (H6); <code>importState</code> từ cột <code>import_*</code> (chỉ đọc, luồng nhập của PID-00076 ghi); <code>searchWorkflowId</code>.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/library:test</code> → <code>sources/discovery-sources.controller.spec.ts</code>, <code>sources/discovered-results.controller.spec.ts</code>, <code>sources/library-match.spec.ts</code> đạt.</li>
+<li>Test theo các dòng S07 của <a href="../acceptance.html">acceptance.html</a>; EC19–EC21.</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Bốn operation khớp hợp đồng; mỗi lần đổi trạng thái có đúng một Audit Event không kèm <code>projectId</code>.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00050</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00050 · Slice S07 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

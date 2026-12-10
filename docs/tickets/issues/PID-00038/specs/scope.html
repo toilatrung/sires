@@ -1,0 +1,91 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Phạm vi, ngoài phạm vi và edge case của ticket PID-00038.">
+<title>PID-00038 — Phạm vi và edge case | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00038</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00038</p><h1>PID-00038 — Phạm vi, ngoài phạm vi, edge case</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#pham-vi">Phạm vi</a></li>
+<li><a href="#ngoai-pham-vi">Ngoài phạm vi</a></li>
+<li><a href="#edge-case">Edge case</a></li></ul></details>
+
+<p>Dev chỉ làm những gì nằm trong “Phạm vi”. Việc thuộc “Ngoài phạm vi” mà có người yêu cầu trong phiên → ghi mục “Yêu cầu thêm” của <code>report.md</code>, không tự làm. Mỗi dòng dẫn nguồn: mã, đường dẫn#anchor, hoặc <code>H&lt;n&gt;</code>.</p>
+<h2 id="pham-vi">Phạm vi</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Nội dung</th><th scope="col">Nguồn</th><th scope="col">Slice</th></tr></thead><tbody>
+<tr><td>P1</td><td>Cấu hình RP: biến <code>OIDC_ISSUER</code>, <code>OIDC_CLIENT_ID</code>, <code>OIDC_CLIENT_SECRET</code>, <code>OIDC_REDIRECT_URI</code>, <code>OIDC_POST_LOGOUT_REDIRECT_URI</code> (tên đã ghi ở README của OIDC mock) và cách khai endpoint tĩnh khi IdP không có discovery; <code>client_secret_basic</code>; timeout 5 giây; phân loại “không khả dụng”; khóa token <code>GATEWAY_TOKEN_KEY</code>; dừng khi thiếu hay sai cấu hình</td><td>PC-06 C4 (K1, K7), SPK-02 3.2, G4, H6, I5</td><td>S01</td></tr>
+<tr><td>P2</td><td><code>startLogin</code>: kiểm IdP còn sống, PKCE S256, <code>state</code>, <code>nonce</code>, scope <code>openid profile email</code>, pending login mã hóa 10 phút, <code>returnTo</code>, 302</td><td>hợp đồng, F-01, H6</td><td>S02</td></tr>
+<tr><td>P3</td><td><code>completeLogin</code>: kiểm callback và ID token, <code>resolveAccount</code> bằng token nội bộ, tạo phiên bằng <code>SessionService.create</code>, <code>oidc_sid</code>, xoay phiên cũ, cookie, ánh xạ mã lỗi</td><td>hợp đồng, INT-OIDC-001, INT-OIDC-002, H3, H6</td><td>S03</td></tr>
+<tr><td>P4</td><td><code>getSession</code>: <code>accountId</code>, <code>expiresAt</code> (H7), <code>csrfToken</code>; gia hạn 12 giờ do guard PID-00014 làm</td><td>hợp đồng, H7</td><td>S04</td></tr>
+<tr><td>P5</td><td>Hạn phiên theo token và làm mới token trong đường kiểm phiên; kết thúc phiên khi refresh bị từ chối; 401 khi IdP không khả dụng lúc cần refresh</td><td>INT-OIDC-003, F-01 bước 6, K10, H3, H4</td><td>S04</td></tr>
+<tr><td>P6</td><td><code>logout</code>: CSRF từ trường <code>csrfToken</code>, thu hồi mọi phiên của tài khoản, <code>/revoke</code>, xóa cookie, 303; route đi qua guard như công khai</td><td>hợp đồng, PC-06 C2, database 4.2, H5</td><td>S05</td></tr>
+<tr><td>P7</td><td>Stub <code>resolveAccount</code> và <code>/revoke</code> trong <code>apps/gateway/test/stubs/</code></td><td>spec O2, H5</td><td>S03, S05</td></tr>
+<tr><td>P8</td><td><code>values.yaml</code> (biến, secret ref, <code>helm template</code>), README, kiểm log, kiểm cục bộ TS-12-07 với OIDC mock và đối chiếu K1–K14 trên mock (AC03)</td><td>PC-08 CH.H1, PC-06 F2, H1</td><td>S06</td></tr>
+</tbody></table></div>
+<h2 id="ngoai-pham-vi">Ngoài phạm vi</h2>
+<div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Nội dung</th><th scope="col">Vì sao</th><th scope="col">Ai/ở đâu</th></tr></thead><tbody>
+<tr><td>N1</td><td>Client production eTroy OIDC, kiểm đăng nhập, đăng xuất trên production</td><td>Ticket “Không gồm”</td><td><a href="../../PID-00156/index.html">PID-00156</a></td></tr>
+<tr><td>N2</td><td>Nối eTroy OIDC thật, chạy lại K1–K14 trên eTroy, kết luận ASM-13 (nội dung cũ của AC03 và của “Gồm”)</td><td>DEC-65, PC-06 C3, PC-07 B2; H1</td><td>PID nối thật do PO cấp khi eTroy có ETR-10, ETR-07 và môi trường thử; muộn nhất trước cổng PH-07</td></tr>
+<tr><td>N3</td><td>Sửa eTroy_OIDC hay eTroy One (<code>nonce</code> trong ID token, end session, nhận <code>id_token_hint</code> ở POST logout như bản sửa provider mà <code>report.md</code> 22/11/2026 nhắc)</td><td>ETR-07, ETR-10; repo ngoài SIRes; H2</td><td>Đội eTroy</td></tr>
+<tr><td>N4</td><td>Back-channel logout (đăng xuất ở eTroy kết thúc phiên SIRes)</td><td>ETR-07; ADR-27; OQ-105</td><td>Khi eTroy hỗ trợ; trước phát hành rộng</td></tr>
+<tr><td>N5</td><td>Màn đăng nhập, thông báo theo mã lỗi, form đăng xuất, xóa nháp và đóng SSE trước khi đăng xuất</td><td>Giao diện thuộc luồng web; UX-AUTH-001, UX-AUTH-002</td><td><a href="../../PID-00036/index.html">PID-00036</a>, <a href="../../PID-00012/index.html">PID-00012</a></td></tr>
+<tr><td>N6</td><td><code>resolveAccount</code> ở identity: tạo Account, Profile, không tạo trùng, Audit Event đăng nhập, cờ <code>disabled</code></td><td>Luồng identity</td><td><a href="../../PID-00041/index.html">PID-00041</a></td></tr>
+<tr><td>N7</td><td>Định tuyến <code>/api/v1</code>, token actor cho lời gọi nội bộ; SSE <code>/events</code></td><td>Ticket khác của luồng gateway</td><td><a href="../../PID-00039/index.html">PID-00039</a>, <a href="../../PID-00040/index.html">PID-00040</a></td></tr>
+<tr><td>N8</td><td>Job dọn phiên hết hạn hoặc thu hồi</td><td>PID-00014 N5</td><td><a href="../../PID-00161/index.html">PID-00161</a></td></tr>
+<tr><td>N9</td><td>Deploy staging, secret staging, URL HTTPS</td><td>DEC-70; PC-08 CH.H1</td><td><a href="../../PID-00035/index.html">PID-00035</a> khi PO mở lại staging</td></tr>
+<tr><td>N10</td><td>Sửa FakeOidcProvider (thêm <code>/revoke</code>, chế độ treo, giống eTroy)</td><td>Luồng platform; PC-06 C4</td><td>PID mới của luồng platform khi PO giao</td></tr>
+<tr><td>N11</td><td>Module mock-auth của gateway (PR #163)</td><td>PC-09 D2: không merge</td><td>—</td></tr>
+<tr><td>N12</td><td>Kiểm cổng PH-02 bằng trình duyệt với web, identity, workspace thật</td><td>Quy tắc 2.9, DEC-70</td><td><a href="../../PID-00055/index.html">PID-00055</a></td></tr>
+<tr><td>N13</td><td>Thu hồi phiên khi khóa hay xóa tài khoản (<code>account_locked</code>, <code>account_deletion</code>)</td><td>Ticket không nêu; NFR-RET-004</td><td>PID của quy trình xóa tài khoản</td></tr>
+</tbody></table></div>
+<h2 id="edge-case">Edge case</h2>
+<p>Quét theo nhóm: luồng OIDC (hủy, lỗi IdP, <code>state</code>, ID token, pending login hết hạn); không khả dụng (lỗi mạng, 5xx, treo, phân loại sai); dữ liệu và phiên (không refresh token, đăng nhập lại, refresh đồng thời, refresh bị từ chối, 12 giờ); đăng xuất (không còn phiên, CSRF, <code>/revoke</code> lỗi, không có end session); cấu hình (thiếu biến, issuer <code>http</code>, cấu hình tĩnh, khóa ký đổi); phân quyền (<code>disabled</code>, <code>resolveAccount</code> lỗi); bảo mật (open redirect qua <code>returnTo</code>, log lộ bí mật).</p>
+<div class="table-wrap"><table><thead><tr><th scope="col">#</th><th scope="col">Tình huống</th><th scope="col">Xử lý mong đợi</th><th scope="col">Nguồn</th><th scope="col">Test</th><th scope="col">Slice</th></tr></thead><tbody>
+<tr><td>EC01</td><td>Người dùng hủy ở IdP: callback có <code>error=access_denied</code></td><td>302 <code>/sign-in?error=login_cancelled</code> kèm <code>returnTo</code>; không cookie phiên; pending cookie bị xóa</td><td>spec 4.7; hợp đồng <code>completeLogin</code></td><td><code>auth.spec.ts › callback người dùng hủy</code></td><td>S03</td></tr>
+<tr><td>EC02</td><td>IdP trả <code>error</code> khác, hoặc callback thiếu cả <code>code</code> lẫn <code>error</code></td><td>302 <code>login_failed</code>; không phiên</td><td>hợp đồng</td><td><code>auth.spec.ts › callback lỗi IdP khác</code></td><td>S03</td></tr>
+<tr><td>EC03</td><td><code>state</code> không khớp pending login</td><td>302 <code>login_failed</code>; không gọi token endpoint; không phiên</td><td>INT-OIDC-001-AC02; spec 4.7</td><td><code>auth.spec.ts › state sai</code></td><td>S03</td></tr>
+<tr><td>EC04</td><td>ID token sai chữ ký, <code>iss</code>, <code>aud</code>, <code>exp</code> hay <code>nonce</code></td><td>302 <code>login_failed</code>; không phiên</td><td>INT-OIDC-001; PC-06 C1</td><td><code>auth.spec.ts › ID token không đạt</code></td><td>S03</td></tr>
+<tr><td>EC05</td><td>Pending cookie thiếu, quá 10 phút hay giải mã không được</td><td>302 <code>login_failed</code>; mọi callback xóa pending cookie</td><td>F-01; G5; H6</td><td><code>auth.spec.ts › pending login hết hạn</code></td><td>S02, S03</td></tr>
+<tr><td>EC06</td><td>IdP không khả dụng khi bắt đầu đăng nhập: lỗi kết nối, DNS, timeout 5 giây, HTTP 5xx từ discovery hay JWKS</td><td>302 <code>/sign-in?error=oidc_unavailable</code> kèm <code>returnTo</code>; không đặt pending cookie; discovery lỗi không cache, lần sau thử lại</td><td>INT-OIDC-004-AC01; hợp đồng <code>startLogin</code>; K12; H6</td><td><code>auth.spec.ts › startLogin IdP không khả dụng</code></td><td>S01, S02</td></tr>
+<tr><td>EC07</td><td>IdP không khả dụng khi đổi <code>code</code> hay tải JWKS ở callback</td><td>302 <code>oidc_unavailable</code>; không phiên</td><td>hợp đồng <code>completeLogin</code></td><td><code>auth.spec.ts › callback IdP không khả dụng</code></td><td>S03</td></tr>
+<tr><td>EC08</td><td>Lỗi không do mạng (TypeError của thư viện, đối số sai, phản hồi hỏng)</td><td>Xếp là <code>login_failed</code>, không phải <code>oidc_unavailable</code></td><td>G4; H6</td><td><code>auth.spec.ts › phân loại lỗi</code></td><td>S01, S03</td></tr>
+<tr><td>EC09</td><td><code>returnTo</code> tuyệt đối, bắt đầu bằng <code>//</code> hay <code>/\</code>, hoặc thiếu</td><td>Dùng <code>/</code>; không chuyển ra ngoài SIRes</td><td>hợp đồng (<code>pattern: '^/'</code>); H6</td><td><code>auth.spec.ts › returnTo không an toàn</code></td><td>S02</td></tr>
+<tr><td>EC10</td><td><code>resolveAccount</code> trả <code>disabled: true</code></td><td>302 <code>login_failed</code>; không tạo phiên</td><td><code>internal/identity.yaml</code>; NFR-RET-004; H6</td><td><code>auth.spec.ts › tài khoản disabled</code></td><td>S03</td></tr>
+<tr><td>EC11</td><td><code>resolveAccount</code> lỗi 401, 403, 5xx hay timeout</td><td>302 <code>login_failed</code>; không tạo phiên</td><td>H6</td><td><code>auth.spec.ts › resolveAccount lỗi</code></td><td>S03</td></tr>
+<tr><td>EC12</td><td>Callback khi trình duyệt còn phiên hợp lệ</td><td>Tạo phiên mới (id mới); phiên cũ <code>revoked_at</code>, <code>revoke_reason = 'rotated'</code>; phiên khác của tài khoản giữ nguyên</td><td>PID-00014 N1; DDL; H6</td><td><code>auth.spec.ts › đăng nhập lại xoay phiên</code></td><td>S03</td></tr>
+<tr><td>EC13</td><td>IdP không cấp refresh token</td><td><code>absolute_expires_at</code> = <code>exp</code> của ID token; hết hạn thì phải đăng nhập lại</td><td>INT-OIDC-003; H3</td><td><code>auth.spec.ts › không có refresh token</code></td><td>S03, S04</td></tr>
+<tr><td>EC14</td><td>Access token hết hạn hoặc còn ≤ 30 giây, refresh thành công</td><td>Request đi tiếp; refresh token mới lưu mã hóa; <code>last_seen_at</code>, <code>idle_expires_at</code> không đổi</td><td>F-01 bước 6; ADR-27; H3</td><td><code>session.spec.ts › refresh khi token hết hạn</code></td><td>S04</td></tr>
+<tr><td>EC15</td><td>Hai request cùng phiên cùng cần refresh</td><td>Chỉ một lần gọi token endpoint; request còn lại dùng kết quả; không <code>invalid_grant</code> do dùng lại refresh token</td><td>K10; PC-06 C4; H3</td><td><code>session.spec.ts › refresh đồng thời</code></td><td>S04</td></tr>
+<tr><td>EC16</td><td>Refresh bị từ chối (<code>invalid_grant</code>: token thu hồi, hết hạn, family bị thu hồi)</td><td>Phiên kết thúc (<code>absolute_expires_at</code> = <code>now()</code>, <code>refresh_token_enc</code> NULL); 401 <code>unauthenticated</code>; request sau vẫn 401</td><td>INT-OIDC-003-AC01; H3</td><td><code>session.spec.ts › refresh bị từ chối</code></td><td>S04</td></tr>
+<tr><td>EC17</td><td>IdP không khả dụng đúng lúc cần refresh</td><td>401 <code>unauthenticated</code>; phiên không bị đánh hết hạn; request sau thử refresh lại</td><td>F-01 bước 6; INT-OIDC-004; H4</td><td><code>session.spec.ts › refresh khi IdP không khả dụng</code></td><td>S04</td></tr>
+<tr><td>EC18</td><td>Quá 12 giờ không hoạt động; SSE, polling, refresh chạy nền</td><td>401; SSE, polling, refresh không gia hạn</td><td>INT-OIDC-003-AC02; ADR-27; PID-00014</td><td><code>auth.spec.ts › getSession sau 12 giờ</code></td><td>S04</td></tr>
+<tr><td>EC19</td><td>Đăng xuất với phiên hợp lệ, <code>csrfToken</code> đúng</td><td>Mọi phiên chưa thu hồi của tài khoản: <code>revoked_at</code>, <code>revoke_reason = 'logout'</code>, <code>refresh_token_enc</code> NULL; <code>/revoke</code> refresh token của phiên hiện tại; xóa cookie; 303 <code>end_session_endpoint</code> kèm <code>client_id</code>, <code>post_logout_redirect_uri</code>, không <code>id_token_hint</code>, không <code>state</code></td><td>hợp đồng <code>logout</code>; PC-06 C2; database 4.2, 11.3; H5</td><td><code>auth.spec.ts › đăng xuất 303 end_session</code></td><td>S05</td></tr>
+<tr><td>EC20</td><td>Đăng xuất khi không còn phiên (không cookie, phiên hết hạn, đã đăng xuất ở tab khác)</td><td>Không kiểm CSRF, không gọi IdP; xóa cookie nếu có; 303 <code>post_logout_redirect_uri</code></td><td>hợp đồng <code>logout</code></td><td><code>auth.spec.ts › đăng xuất không còn phiên</code></td><td>S05</td></tr>
+<tr><td>EC21</td><td>Đăng xuất thiếu hay sai <code>csrfToken</code> với phiên hợp lệ</td><td>403 <code>forbidden</code>; phiên giữ nguyên</td><td>hợp đồng <code>logout</code></td><td><code>auth.spec.ts › đăng xuất CSRF sai</code></td><td>S05</td></tr>
+<tr><td>EC22</td><td><code>/revoke</code> lỗi, timeout hay IdP không khả dụng khi đăng xuất</td><td>Vẫn 303 (phiên SIRes đã thu hồi); log cảnh báo không kèm token</td><td>H5</td><td><code>auth.spec.ts › revoke lỗi không chặn</code></td><td>S05</td></tr>
+<tr><td>EC23</td><td>IdP không công bố <code>end_session_endpoint</code> (cấu hình tĩnh như eTroy hiện nay)</td><td>303 thẳng <code>post_logout_redirect_uri</code></td><td>hợp đồng <code>logout</code>; kiến trúc 8.8; K4</td><td><code>auth.spec.ts › không có end session</code></td><td>S05</td></tr>
+<tr><td>EC24</td><td>Thiếu hay sai biến OIDC, <code>GATEWAY_TOKEN_KEY</code> không phải 64 ký tự hex, issuer <code>http</code> không phải <code>localhost</code>, <code>127.0.0.1</code></td><td>Dừng lúc khởi động, không dùng giá trị mặc định</td><td>README OIDC mock (<code>allowInsecureRequests</code> chỉ localhost); cách của PID-00014 với <code>GATEWAY_CSRF_KEY</code></td><td><code>auth.spec.ts › cấu hình không hợp lệ</code></td><td>S01</td></tr>
+<tr><td>EC25</td><td>IdP không có discovery (cấu hình tĩnh)</td><td>Cùng luồng như discovery: đăng nhập, refresh, đăng xuất chạy được</td><td>K1; PC-06 C4</td><td><code>auth.spec.ts › cấu hình tĩnh</code></td><td>S01</td></tr>
+<tr><td>EC26</td><td>Khóa ký của IdP đổi (OIDC mock khởi động lại sinh <code>kid</code> mới)</td><td>Tải lại JWKS, đăng nhập vẫn được; lần refresh kế tiếp có thể bị từ chối → EC16</td><td>K11; README OIDC mock</td><td>thao tác tay (AC03)</td><td>S06</td></tr>
+<tr><td>EC27</td><td>Log của gateway trong đăng nhập, refresh, đăng xuất</td><td>Không có token, <code>code</code>, <code>code_verifier</code>, cookie, session id, client secret, khóa</td><td>INT-OIDC-003; NFR-OBS-002</td><td><code>auth.spec.ts › log không lộ bí mật</code></td><td>S06</td></tr>
+<tr><td>EC28</td><td>Phiên ở IdP (8 giờ ở eTroy và mock) hết trước 12 giờ của SIRes</td><td>Không xử lý riêng: phiên SIRes sống nhờ refresh token; lần đăng nhập lại có thể phải nhập mật khẩu ở IdP</td><td>K8</td><td>thao tác tay (ghi nhận trong báo cáo AC03)</td><td>S06</td></tr>
+</tbody></table></div>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00038</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00038 · Phạm vi và edge case · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

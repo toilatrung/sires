@@ -1,0 +1,64 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Tóm tắt nghiệp vụ đã làm rõ của ticket PID-00161.">
+<title>PID-00161 — Tóm tắt nghiệp vụ | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../index.html"><img src="../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00161</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00161</p><h1>PID-00161 — Tóm tắt nghiệp vụ (đã làm rõ)</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam-gi">Làm gì</a></li>
+<li><a href="#quy-tac">Quy tắc</a></li>
+<li><a href="#input-da-kiem">Input đã kiểm</a></li>
+<li><a href="#output-phai-tao">Output phải tạo</a></li>
+<li><a href="#thuat-ngu">Thuật ngữ</a></li></ul></details>
+
+<p>Bản tóm tắt theo spec-read-skill, <strong>đã gộp các điểm chốt ở mục Làm rõ</strong> của <a href="../index.html#s-5">trang ticket</a> (H1–H5, chốt theo đề xuất ngày 08/12/2026, chờ PO xem ở PC-10). I1 (thời gian giữ), I2 (cách chạy Job) chờ PO: S03 chưa làm được. Mỗi dòng dẫn nguồn: mã, đường dẫn#anchor, hoặc <code>H&lt;n&gt;</code>.</p>
+<h2 id="lam-gi">Làm gì</h2>
+<p>Gateway giữ mọi phiên đăng nhập trong <code>app.session</code>, kể cả phiên đã đăng xuất, bị xoay hay hết hạn. Mỗi ngày một Job của gateway xóa những phiên đã kết thúc quá thời gian giữ, theo lô nhỏ, bằng vai trò <code>sires_gateway_purge</code>, để bảng không lớn dần và refresh token mã hóa của phiên cũ không nằm lại lâu.</p>
+<h2 id="quy-tac">Quy tắc</h2>
+<ul><li>Phiên kết thúc tại mốc sớm nhất của <code>revoked_at</code>, <code>idle_expires_at</code>, <code>absolute_expires_at</code>; xóa khi mốc này + thời gian giữ đã qua (so sánh nghiêm) — database 12.2, H1.</li>
+<li>Phiên còn hạn và chưa thu hồi không bao giờ bị xóa — PID-00161-AC01.</li>
+<li>Thời gian giữ do PO chốt (I1; database 12.2 đề xuất 30 ngày); hàm nhận giá trị này làm tham số bắt buộc — H3.</li>
+<li>Xóa theo lô, mặc định 5.000 dòng mỗi câu lệnh tự commit, lặp tới khi hết; chạy lại không đổi — database 12.2, PID-00161-AC02, H3.</li>
+<li>Xóa bằng <code>sires_gateway_purge</code> (BYPASSRLS) qua <code>DATABASE_PURGE_URL</code>; <code>_app</code> không xóa được dòng của tài khoản khác — database 3.2, 12.2, PID-00161-AC03, H2.</li>
+<li>Lịch hằng ngày; cách chạy (trong tiến trình với lease <code>app.job_lock</code> bằng <code>_system</code>, hay CronJob) do PO chọn — database 12.2, 9.4, I2.</li>
+<li>Log mỗi lần chạy chỉ có tên job, số dòng, số lô, thời gian; lỗi database thì log SQLSTATE, lần sau làm tiếp — H4, NFR-OBS-002.</li>
+<li>Không đụng IdP, không đổi hạn phiên, không thêm index hay migration — ticket “Không gồm”, H1.</li></ul>
+<h2 id="input-da-kiem">Input đã kiểm</h2>
+<ul><li>DDL <code>docs/database/ddl/gateway.sql</code> bảng <code>app.session</code> — có; migration của PID-00014 đã merge</li>
+<li>Quyền: <code>_purge</code> có <code>SELECT</code>, <code>DELETE</code> mọi bảng; <code>_system</code> không <code>DELETE</code> trên <code>session</code>; <code>_app</code> có <code>DELETE</code> dưới RLS (<code>app.grant_standard</code>) — có</li>
+<li><code>libs/ts/platform/src/jobs/</code> (<code>deleteInBatches</code>, <code>acquireLease</code>, <code>startCleanupJobs</code>) — có, dùng làm mẫu và dùng lại lease</li>
+<li>Compose PID-00159: <code>sires_gateway_purge</code>, <code>sires_gateway_system</code> có LOGIN — có</li>
+<li>Test kit gateway: <code>_purge</code>, <code>_system</code> đang NOLOGIN — phải sửa (O3)</li>
+<li>Chart chung: không có template CronJob — thiếu; chỉ cần nếu I2 chọn CronJob</li>
+<li>Thời gian giữ, cách chạy Job — thiếu câu trả lời của PO (I1, I2)</li></ul>
+<h2 id="output-phai-tao">Output phải tạo</h2>
+<ul><li>O1 <code>apps/gateway/src/session/session-cleanup.ts</code> → S01, S02, S03</li>
+<li>O2 <code>apps/gateway/src/session/session-cleanup.spec.ts</code> → S01, S02</li>
+<li>O3 <code>apps/gateway/src/db/database.testkit.ts</code> → S02</li>
+<li>O4 <code>apps/gateway/src/session/session.module.ts</code> → S03</li>
+<li>O5 <code>apps/gateway/deploy/values.yaml</code> → S03</li>
+<li>O6 <code>apps/gateway/README.md</code> → S03</li></ul>
+<h2 id="thuat-ngu">Thuật ngữ</h2>
+<ul><li>Thời gian giữ = khoảng giữ dòng phiên sau khi phiên kết thúc, trước khi Job xóa (database 12.2 “30 ngày sau hết hạn”)</li>
+<li>Lô = số dòng tối đa một câu <code>DELETE</code> xóa trong một giao dịch</li>
+<li>Lease = khóa leader trong <code>app.job_lock</code> để một pod chạy một job (database 9.4)</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../index.html">← PID-00161</a><a href="../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00161 · Tóm tắt nghiệp vụ · © 2026 eTroy · <a href="../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>

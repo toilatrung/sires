@@ -1,0 +1,51 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Slice S11 của ticket PID-00050.">
+<title>S11 — Test tích hợp và kiểm nguồn thật | SIRes Delivery Plan</title>
+<link rel="icon" href="../../../../../overview/assets/brand/sires-mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<a class="skip-link" href="#main-content">Đến nội dung chính</a>
+<div class="document">
+<header class="site-header"><a class="brand" href="../../../../index.html"><img src="../../../../../overview/assets/brand/sires-mark.svg" alt="" width="22" height="22">SIRes / Delivery Plan</a><span>PID-00050</span></header>
+<main id="main-content">
+<p class="eyebrow">Ticket · PID-00050</p><h1>S11 — Test tích hợp và kiểm nguồn thật</h1>
+<details class="local-toc"><summary>Nội dung</summary><ul><li><a href="#lam">Làm</a></li>
+<li><a href="#kiem">Kiểm</a></li>
+<li><a href="#xong-khi">Xong khi</a></li></ul></details>
+
+<p>Một lát dọc làm xong và kiểm được độc lập, trong đúng luồng của ticket. Trạng thái thực hiện ghi ở <code>report.md</code> của Dev, không ghi ở đây.</p>
+<div class="table-wrap"><table><tbody>
+<tr><th scope="row">AC</th><td>DISC-SCHOLAR-002-AC02; PID-00050-AC01, PID-00050-AC02 (đầu-cuối)</td></tr>
+<tr><th scope="row">Output spec</th><td>O8, O9, O10</td></tr>
+<tr><th scope="row">Bước spec</th><td>B11</td></tr>
+<tr><th scope="row">Edge case</th><td>EC11, EC32 (từ <code>specs/scope.html</code>)</td></tr>
+<tr><th scope="row">Phụ thuộc</th><td>S01–S09; bước 3 chặn bởi key OpenAlex (PO, PC-07 B6); bước 4 chặn bởi tài khoản và key SerpApi (Vietanhhhhhh2003, PC-07 B4)</td></tr>
+</tbody></table></div>
+<h2 id="lam">Làm</h2>
+<ol><li><code>apps/library/src/sources/sources.int.spec.ts</code> (tạo mới) với Testcontainers (PostgreSQL) và <code>FakeSourceAdapter</code>: tool → lưu → đọc → PATCH; hai lần chạy song song (EC11); nguồn lỗi không ảnh hưởng thư viện (DISC-SCHOLAR-002-AC02); AC01, AC02 của ticket đầu-cuối.</li>
+<li><code>apps/library/src/sources/fixtures.spec.ts</code> (tạo mới): fixture không chứa <code>api_key</code>, <code>mailto</code> hay địa chỉ email (EC32).</li>
+<li>Chặn bởi key OpenAlex: kiểm OpenAlex thật bằng test bật theo biến môi trường, không chạy trong CI (<code>*.live.spec.ts</code>): một truy vấn, một DOI, một hồ sơ tác giả; so dạng với fixture, lệch thì ghi lại fixture (đã bỏ key).</li>
+<li>Chặn bởi key SerpApi: kiểm SerpApi thật (tối đa 5 lượt): 1 trang tìm, 1 trang hồ sơ; đối chiếu <code>scholar_quota.used</code> với số lượt tháng của Account API SerpApi trước và sau; ghi kết quả vào <code>report.md</code>; lệch với quy tắc tính lượt của H12 → dừng, báo PO.</li>
+<li>README: biến môi trường (key OpenAlex, key SerpApi, email liên hệ Crossref, hạn mức tháng, giới hạn tốc độ; tên do Dev đặt) và cách chạy kiểm thật; không ghi giá trị.</li></ol>
+<h2 id="kiem">Kiểm</h2>
+<ul><li><code>pnpm nx run @sires/library:test</code> → <code>sources/sources.int.spec.ts</code>, <code>sources/fixtures.spec.ts</code> đạt.</li>
+<li>Kiểm thật: lệnh trong <code>apps/library/README.md</code>, chạy tay khi có key; kết quả ghi ở <code>report.md</code>.</li></ul>
+<h2 id="xong-khi">Xong khi</h2>
+<ul><li>Bước 1, 2, 5 đạt; bước 3, 4 đạt khi có key, chưa có thì <code>report.md</code> ghi chờ key theo PC-07 B4, B6.</li>
+<li>Không key, không host thật, không email thật trong repo.</li></ul>
+<nav class="section-nav" aria-label="Điều hướng"><a href="../../index.html">← PID-00050</a><a href="../../../index.html">Danh sách ticket</a></nav>
+</main>
+<footer>SIRes · Ticket PID-00050 · Slice S11 · © 2026 eTroy · <a href="../../../../../../LICENSES.md">Non-commercial license</a></footer>
+</div>
+</body>
+</html>
