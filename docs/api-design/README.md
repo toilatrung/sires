@@ -6,6 +6,13 @@ PC-09 E2: thống nhất ModelCapability và context window trong hợp đồng 
 Trạng thái: **Assumption — bản đề xuất của biên soạn**, chưa phải quyết định kiến trúc; technology stack chưa chọn (DEC-27, OQ-091).
 Kế hoạch triển khai lập riêng, ngoài PRD (DEC-49); spec không gắn milestone.
 
+### Thay đổi gần nhất — workspace nghe `workflow.created` (10/12/2026)
+
+PO Trịnh Quang Trung cho Dev cập nhật (10/12/2026), theo QC PR #187 của PID-00044 S07 (Dev T1xNTH). Chỉ đổi `events/asyncapi.yaml`; type sinh ở `libs/ts/contracts` không đổi.
+
+- `workflow.created`: thêm `workspace` vào `x-consumers` và `workspaceConsumes`; `description` nêu workspace ghi `Created` vào bản sao trạng thái workflow, vì orchestration không phát `workflow.status_changed` cho trạng thái đầu.
+- `workflow.created`: envelope `required: [projectId]` như `workflow.status_changed` (PC-08). **Không tương thích ngược** với bên phát: orchestration (PID-00046, chưa có mã) phải luôn đặt `projectId`. Bên nghe planning không đổi.
+
 ### Thay đổi gần nhất — áp dụng PC-08, làm rõ sprint 1 PH-02 (05/12/2026)
 
 PO chốt [phiếu chốt PC-08](../tickets/sign-offs/PC-08-sprint-01-clarify.html) ngày 05/12/2026 (Phần I 13 mục; Phần II–IV giữ 59 mục). Phiên do PO giao áp dụng Phần IV (“Phải sửa ở nguồn” của 9 PID sprint 1) và mã đã cấp (OQ-130–OQ-137, DBQ-17–DBQ-21). Không có `default:` mới ở trường tùy chọn của request; `ManuscriptCreate.compiler` bỏ `default: pdflatex` (mặc định ghi trong mô tả). **Không tương thích ngược** ở bốn chỗ: `requestPlanProposal` trả `202 {requestId}` thay cho `WorkflowAccepted`; `PlanContent.deliverables`, `milestones` thành đối tượng có liên kết; `AgentRun.usage` có thể `null`, `adapterVersion` không còn bắt buộc; `SearchResult.objectType` bỏ `message`.

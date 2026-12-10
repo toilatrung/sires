@@ -67,7 +67,7 @@
 <h3 id="dau-vao">Đầu vào</h3>
 <ul><li><strong>PID phải xong trước:</strong> <a href="../PID-00002/index.html">PID-00002</a>, <a href="../PID-00003/index.html">PID-00003</a>, <a href="../PID-00004/index.html">PID-00004</a>, <a href="../PID-00007/index.html">PID-00007</a>, <a href="../PID-00017/index.html">PID-00017</a>, <a href="../PID-00158/index.html">PID-00158</a> — đã merge vào <code>develop</code></li>
 <li><strong>Hợp đồng:</strong> 14 operation hiện thực, 0 operation gọi (<a href="specs/index.html#s-2-3">spec mục 2.3</a>)</li>
-<li><strong>Sự kiện:</strong> phát 2, nghe 1 (<code>workflow.status_changed</code>, S07)</li>
+<li><strong>Sự kiện:</strong> phát 2, nghe 2 (<code>workflow.created</code>, <code>workflow.status_changed</code>, S07)</li>
 <li><strong>Bảng:</strong> 4 bảng có sẵn trong DDL (<code>research_project</code>, <code>research_context_version</code>, <code>conversation</code>, <code>pending_action</code> chỉ đếm); bảng bản sao workflow chưa có — S07 thêm vào DDL tham chiếu, database 4.3 và migration mới trong cùng PR theo câu trả lời DBQ workspace của Tech lead (H1, H14)</li></ul>
 <h3 id="dau-ra">Đầu ra</h3>
 <ul><li>Module: <code>apps/workspace/src/projects/</code> — Hiện thực 14 operation theo hợp đồng, quy tắc miền, cổng kiểm Workflow hoạt động, hook vòng đời (O1)</li>
@@ -79,7 +79,7 @@
 <li>Tài liệu: <code>apps/workspace/README.md</code> — Operation, sự kiện, biến môi trường, bản sao chỉ đọc (O9)</li>
 <li>Triển khai: <code>apps/workspace/deploy/values.yaml</code> — Cấu hình mới khi tính năng cần, kiểm bằng <code>helm template</code>; smoke trên môi trường cục bộ thay staging (O10, H6)</li>
 <li>Migration: <code>apps/workspace/migrations/</code> — migration mới cho bảng bản sao workflow; DDL tham chiếu <code>docs/database/ddl/workspace.sql</code> và <code>docs/database/sections/04-identity-gateway-workspace.html</code> mục 4.3 sửa cùng PR, theo câu trả lời <a href="../../../database/sections/13-decisions-risks-and-open-issues.html#dbq-17">DBQ-17</a> (O11, S07, H14; DBQ-17 mục 1 đã trả lời (PC-09 B2))</li>
-<li>Consumer: <code>apps/workspace/src/workflow-replica/</code> và <code>apps/workspace/src/workflow-replica/workflow-replica.spec.ts</code> — nghe <code>workflow.status_changed</code>, giữ bản sao (O12, S07)</li></ul>
+<li>Consumer: <code>apps/workspace/src/workflow-replica/</code> và <code>apps/workspace/src/workflow-replica/workflow-replica.spec.ts</code> — nghe <code>workflow.created</code>, <code>workflow.status_changed</code>, giữ bản sao (O12, S07)</li></ul>
 
 <h2 id="s-2">2. Tiêu chí nghiệm thu</h2>
 <ul><li><strong>PID-00044-AC01</strong> Given project Archived, When ghi bất kỳ, Then bị từ chối; mở lại về Active.</li>

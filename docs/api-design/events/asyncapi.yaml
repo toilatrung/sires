@@ -327,6 +327,7 @@ operations:
       - $ref: '#/channels/events/messages/providerConnectionIssueReported'
       - $ref: '#/channels/events/messages/planVersionStatusChanged'
       - $ref: '#/channels/events/messages/taskStatusChanged'
+      - $ref: '#/channels/events/messages/workflowCreated'
       - $ref: '#/channels/events/messages/workflowStatusChanged'
       - $ref: '#/channels/events/messages/promptStatusChanged'
       - $ref: '#/channels/events/messages/referenceStatusChanged'
@@ -816,14 +817,21 @@ components:
     workflowCreated:
       name: workflow.created
       title: Workflow được tạo — planning ghi Task.activeWorkflowId
+      description: |
+        planning: ghi `Task.activeWorkflowId`.
+        workspace: ghi trạng thái `Created` vào bản sao trạng thái workflow để kiểm “còn Workflow hoạt động” khi lưu
+        trữ, xóa project; orchestration không phát `workflow.status_changed` cho trạng thái đầu (PID-00044 S07, QC PR #187;
+        PO chốt 09/12/2026).
+        Envelope luôn có `projectId` (bắt buộc với sự kiện này, như `workflow.status_changed`; PO chốt 10/12/2026).
       x-producer: orchestration
-      x-consumers: [planning]
+      x-consumers: [planning, workspace]
       x-requirements: [CTX-CONSISTENCY-001]
       traits: [{ $ref: '#/components/messageTraits/envelopeHeaders' }]
       payload:
         allOf:
           - $ref: '#/components/schemas/Envelope'
           - type: object
+            required: [projectId]
             properties:
               type: { const: workflow.created }
               data:
