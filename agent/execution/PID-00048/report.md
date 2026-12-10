@@ -1,6 +1,6 @@
 # PID-00048 — Báo cáo thực thi
 
-**Trạng thái:** Đang làm
+**Trạng thái:** Bị chặn — S03 chờ Identity và hợp đồng timeout
 
 - **Ticket:** [PID-00048](../../../docs/tickets/issues/PID-00048/index.html) · **Luồng:** `agent-core` · **Giai đoạn:** PH-02
 - **Nhánh:** `agent-core/pid-00048-provider-registry` · **PR:** chưa mở
@@ -9,23 +9,24 @@
 
 ## 1. Tóm tắt
 
-- Slice: 0/3 xong.
+- Slice: 2/3 xong. S01 kiểm với stub Identity và ba provider. S02 kiểm với hợp đồng registry.
+- 23 ca kiểm PID-00048 đạt, gồm sai key, hạn thời gian, HTTPS, phân quyền và danh mục model.
 
 ## 2. Trạng thái công việc
 
-| Slice | Trạng thái |
-| --- | --- |
-| S01 | Đang làm |
-| S02 | Đang làm |
-| S03 | Chặn bởi endpoint envelope của Identity và hợp đồng timeout |
+| Slice | Trạng thái | Đầu ra |
+| --- | --- | --- |
+| S01 | Xong với stub | `gateway/routes.py`, `gateway/provider.py`, `main.py`, `tests/test_connection.py` trong agent-core |
+| S02 | Xong | `gateway/registry.py`, route và test hợp đồng trong agent-core |
+| S03 | Bị chặn | Helm render qua. Smoke Identity thật chờ endpoint envelope và hợp đồng timeout. |
 
 ## 3. Kết quả
 
-Đang thực hiện và kiểm thử với stub.
+Có hai endpoint nội bộ. Key sai trả `Invalid/auth_failed` qua HTTP 200 và không xuất hiện trong log hoặc phản hồi. Registry trả chín agent, gồm Analysis Agent với hai instance A/B.
 
 ## 4. Việc còn lại
 
-S01 kiểm tra provider, S02 registry và S03 hội tụ.
+S03 cần endpoint `getProviderSecretEnvelope` chạy ở Identity trong PH-02, quy tắc phản hồi lỗi tạm thời được đưa vào hợp đồng và PID-00042 áp dụng quy tắc giữ trạng thái đã lưu. Sau đó mới kiểm smoke hai service và KMS trên môi trường hội tụ.
 
 ## 5. Yêu cầu thêm
 
