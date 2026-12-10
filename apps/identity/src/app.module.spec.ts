@@ -12,6 +12,7 @@ import { LOCAL_KMS_ENV, ProviderSecretService } from './envelope';
 describe('identity AppModule', () => {
   const saved = { ...process.env };
   beforeEach(() => {
+    process.env['SERVICE_AUTH_DEV_SEED'] = 'identity-app-module-test-signing-seed';
     process.env[LOCAL_KMS_ENV.kek] = randomBytes(32).toString('base64');
     process.env[LOCAL_KMS_ENV.keyId] = 'local-kek-1';
   });

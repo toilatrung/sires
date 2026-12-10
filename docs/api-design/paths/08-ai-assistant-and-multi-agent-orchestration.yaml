@@ -125,7 +125,9 @@
     tags: [Provider Connections]
     operationId: testProviderConnection
     summary: Kiểm tra kết nối
-    description: Gọi một yêu cầu nhẹ tới provider → Valid kèm danh sách model, hoặc Invalid kèm mã lỗi chuẩn (8.6).
+    description: |
+      Gọi một yêu cầu nhẹ tới provider. Kết quả hoàn tất là Valid kèm danh sách model hoặc Invalid kèm mã lỗi chuẩn (8.6).
+      Nếu kiểm tra thất bại tạm thời, trả 503 và giữ thông tin kiểm tra đã lưu của kết nối.
     x-requirements: [AGENT-PROVIDER-002, INT-PROVIDER-001]
     x-priority: P0
     parameters:
@@ -137,6 +139,7 @@
           application/json:
             schema: { $ref: ../components/schemas/account.yaml#/ProviderConnection }
       '404': { $ref: ../components/responses.yaml#/NotFound }
+      '503': { $ref: ../components/responses.yaml#/ServiceUnavailable }
 
 /agents:
   get:

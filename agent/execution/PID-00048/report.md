@@ -26,7 +26,7 @@ Có hai endpoint nội bộ. Key sai trả `Invalid/auth_failed` qua HTTP 200 v�
 
 ## 4. Việc còn lại
 
-Ca thành công qua provider hoặc proxy thật còn chờ credential. Thay đổi đã được đẩy vào PR hợp đồng [#200](https://github.com/toilatrung/sires/pull/200), PR Identity [#201](https://github.com/toilatrung/sires/pull/201) và PR agent-core [#202](https://github.com/toilatrung/sires/pull/202).
+Ca thành công qua provider hoặc proxy thật còn chờ credential. Hợp đồng, Identity và agent-core cùng nằm trong [PR #202](https://github.com/toilatrung/sires/pull/202) theo yêu cầu gộp một PR cho PID-00048.
 
 ## 5. Yêu cầu thêm
 
