@@ -3,7 +3,7 @@
 **Trạng thái:** Xong — chờ QC
 
 - **Ticket:** [PID-00046](../../../docs/tickets/issues/PID-00046/index.html) · **Luồng:** `orchestration` · **Giai đoạn:** PH-02
-- **Nhánh:** `orchestration/pid-00046-workflow-engine` · **PR:** Chưa mở
+- **Nhánh:** `orchestration/pid-00046-workflow-engine` · **PR:** [#199 vào develop](https://github.com/toilatrung/sires/pull/199)
 - **Cập nhật:** 10/12/2026
 - **Triển khai:** [implement.md](implement.md) · **Self-QC:** [self-qc.md](self-qc.md)
 
@@ -25,7 +25,7 @@
 
 ## 4. Việc còn lại
 
-PID-00047 nối Agent Run thực qua cổng `WORKFLOW_DISPATCH`. Mã hiện ở worktree cục bộ của nhánh PID.
+PID-00047 nối Agent Run thực qua cổng `WORKFLOW_DISPATCH` sau khi PR #199 merge vào `develop`.
 
 ## 5. Yêu cầu thêm
 
