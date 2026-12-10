@@ -26,7 +26,7 @@ Ngoài ra có các bảng nền tảng của `00-common.sql`: `app.state_transit
 
 ## Bản sao chỉ đọc
 
-Dữ liệu của service khác mà manuscript giữ bản sao (database 3.4, kiến trúc 3.6.2). Chỉ vai trò `_system` (consumer) ghi; `_app` chỉ đọc, theo RLS của tài khoản. Consumer cập nhật hai bảng thuộc PID tính năng sau (cần inbox của PID-00002); PID-00030 chỉ tạo bảng.
+Dữ liệu của service khác mà manuscript giữ bản sao (database 3.4, kiến trúc 3.6.2). Vai trò `_system` ghi, vai trò `_app` đọc theo RLS của tài khoản. Consumer vòng đời project ở `src/revisions/project-lifecycle.consumer.ts` dùng inbox và bỏ các phiên bản đến muộn. Consumer Reference thuộc PID-00095.
 
 | Bản sao | Sự kiện nguồn | Dùng để |
 | --- | --- | --- |
@@ -35,7 +35,7 @@ Dữ liệu của service khác mà manuscript giữ bản sao (database 3.4, ki
 
 ## Module
 
-Khung module gắn vào `AppModule` (`src/app.module.ts`, PID-00030 S03); chưa có provider, controller hay route nghiệp vụ, service chỉ có `/health`.
+Các module gắn vào `AppModule` (`src/app.module.ts`). RevisionsModule phục vụ API Manuscript công khai qua gateway và hai operation nội bộ cho agent-core và planning.
 
 | Module | Thư mục | PID tính năng |
 | --- | --- | --- |
@@ -65,6 +65,17 @@ pnpm --filter @sires/manuscript dev
 
 Kiểm tra: `curl http://localhost:3107/health`.
 
+| Biến | Dùng cho |
+| --- | --- |
+| `RABBITMQ_URL` | Consumer `project.lifecycle_changed.*` và OutboxRelay chạy cùng tiến trình |
+| `S3_ENDPOINT`, `S3_MANUSCRIPT_BUCKET` | Endpoint và bucket đã được hạ tầng tạo |
+| `S3_ACCESS_KEY`, `S3_SECRET_KEY` | Thông tin xác thực object storage |
+| `MANUSCRIPT_MAX_FILE_BYTES` | Giới hạn mỗi file. Cấu hình PH-02 dùng `52428800` byte (50 MiB) |
+| `SERVICE_AUTH_PRIVATE_KEY`, `SERVICE_AUTH_PUBLIC_KEYS` | Khóa ký và JWKS của service. Cục bộ có thể dùng `SERVICE_AUTH_DEV_SEED` |
+| `RESEARCH_INTERNAL_URL` | Địa chỉ research hoặc stub theo hợp đồng `getFileUploadInternal`, cần khi xử lý `fileUploadId` |
+
+Blob được lưu theo khóa `manuscript/acct/<accountId>/blobs/<sha256>`. Service yêu cầu bucket có sẵn. Dùng MinIO Testcontainers để kiểm cục bộ trong khi compose chờ hạ tầng cấp bucket. Commit lưu `message` tùy chọn và trả lại trong lịch sử revision.
+
 ## Database và migration
 
 Vai trò theo database 3.2, do hạ tầng tạo (cục bộ: compose của PID-00159); migration không tạo vai trò:
@@ -73,8 +84,8 @@ Vai trò theo database 3.2, do hạ tầng tạo (cục bộ: compose của PID-
 | --- | --- | --- |
 | `sires_manuscript_owner` | Sở hữu schema, bảng, hàm; không đăng nhập | — |
 | `sires_manuscript_migrator` | Chạy migration; thành viên owner, mỗi phiên chạy bằng quyền owner (`ALTER ROLE … SET role`) | `DATABASE_MIGRATOR_URL` (chỉ lệnh migrate đọc) |
-| `sires_manuscript_app` | Request của người dùng, agent; RLS theo `app.account_id` | — (PID tính năng thêm kết nối) |
-| `sires_manuscript_system` | Consumer, job (BYPASSRLS) | — (PID tính năng thêm kết nối) |
+| `sires_manuscript_app` | Request của người dùng, agent; RLS theo `app.account_id` | `DATABASE_APP_URL` |
+| `sires_manuscript_system` | Consumer, job (BYPASSRLS) | `DATABASE_SYSTEM_URL` |
 | `sires_manuscript_purge` | Job xóa hẳn (BYPASSRLS) | — |
 
 Migration ở `migrations/` là custom migration SQL của drizzle-kit (có journal), chỉ tiến; không sửa migration đã merge:
@@ -82,7 +93,10 @@ Migration ở `migrations/` là custom migration SQL của drizzle-kit (có jour
 - `0000_init.sql`: nguyên văn `00-common.sql` (gồm bản sửa EC09 của ba hàm kiểm JSON) rồi `manuscript.sql`, trừ câu `INSERT INTO app.state_transition`.
 - `0001_state_transition.sql`: 8 dòng `app.state_transition` của `change_proposal`, `build`, `manuscript_file` sinh từ khai báo.
 
-Chưa có schema Drizzle TypeScript (`src/db/schema.ts` rỗng; PID tính năng viết).
+- `0002_manual_submission_source.sql` cho phép nguồn `manual_submission` và bắt buộc `task_id` cho nguồn này.
+- `0003_revision_message.sql` thêm cột `message` tùy chọn.
+
+Schema Drizzle ở `src/db/schema.ts` ánh xạ các bảng RevisionsModule truy vấn.
 
 - Tạo migration mới: `pnpm --filter @sires/manuscript exec drizzle-kit generate --custom --name <tên>`, rồi `node scripts/docs/add-license.mjs`.
 - Áp migration: `pnpm nx run @sires/manuscript:build` rồi `DATABASE_MIGRATOR_URL=postgres://… pnpm --filter @sires/manuscript migrate`. Lệnh là `node dist/migrate.js`, dùng `migrate()` của drizzle-orm, không cần drizzle-kit; mọi migration chưa ghi sổ áp trong một giao dịch, sổ phiên bản ở schema `drizzle`. Chạy lại khi đã ở bản mới nhất không làm gì. Thiếu DSN hay migration lỗi thì mã thoát 1; thông báo nêu lỗi PostgreSQL và SQLSTATE, không in DSN.
