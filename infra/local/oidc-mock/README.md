@@ -16,6 +16,16 @@ Sau khi sửa mã của mock, build lại image: `pnpm local:up --build`. Kiểm
 
 Chạy ngoài Docker (ví dụ khi gỡ lỗi): `pnpm --filter @sires/oidc-mock build`, rồi đặt `OIDC_MOCK_ENV=local` và `pnpm --filter @sires/oidc-mock start`. Test: `pnpm nx run @sires/oidc-mock:test` (mock chạy trong tiến trình ở cổng ngẫu nhiên, `openid-client` đóng vai gateway; không cần Docker).
 
+### Đăng nhập một lần bấm trên máy Dev
+
+```powershell
+pnpm mock:oidc
+```
+
+Launcher `scripts/dev.mjs` build package rồi chạy mock ở `http://localhost:9400`, chỉ nghe trên `127.0.0.1`. Khi client `sires-gateway-local` mở trang đăng nhập, mock hoàn tất đăng nhập ngay bằng tài khoản A, không hiện form. `pnpm mock:oidc --manual-login` giữ form để chọn tài khoản B; `--skip-build` bỏ bước build khi `dist/` đã mới. Cổng 9400 phải trống: dừng service `oidc-mock` của compose trước (`docker compose -f infra/local/compose.yaml stop oidc-mock`).
+
+Đăng nhập tự động chỉ bật qua launcher (tùy chọn `autoLoginClientId` của `startMock`), không có biến môi trường cho nó; mock từ chối khởi động nếu tùy chọn này đi cùng `OIDC_MOCK_ENV=staging`, host khác `127.0.0.1` hoặc issuer không phải `localhost`, `127.0.0.1`. Mọi phản hồi của mock có header `X-SIRes-API-Source: mock` và `X-SIRes-Auth-Provider: oidc-mock` để công cụ kiểm API phân biệt với gateway thật.
+
 Mock giữ phiên, grant, code, token trong bộ nhớ, sinh khóa ký mới (kid mới) mỗi lần khởi động: `docker compose restart oidc-mock` thì người dùng phải đăng nhập lại ở lần refresh kế tiếp, gateway tải lại JWKS.
 
 ## Endpoint
