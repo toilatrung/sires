@@ -6,6 +6,7 @@ import { Module } from '@nestjs/common';
 import { HealthModule } from '@sires/platform';
 import { BibliographyModule } from './bibliography/bibliography.module';
 import { BuildsModule } from './builds/builds.module';
+import { DatabaseModule } from './db/database.module';
 import { KpiModule } from './kpi/kpi.module';
 import { manifest } from './manifest';
 import { ProposalsModule } from './proposals/proposals.module';
@@ -15,6 +16,6 @@ import { RevisionsModule } from './revisions/revisions.module';
 export const MANUSCRIPT_MODULES = [RevisionsModule, ProposalsModule, BibliographyModule, BuildsModule, KpiModule];
 
 @Module({
-  imports: [HealthModule.forService(manifest), ...MANUSCRIPT_MODULES],
+  imports: [HealthModule.forService(manifest), DatabaseModule, ...MANUSCRIPT_MODULES],
 })
 export class AppModule {}
