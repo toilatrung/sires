@@ -36,10 +36,10 @@ export interface MockSetup {
 }
 
 /** Shell mocks, then the areas', then the generated fallback for every other operation of the public OpenAPI. */
-export function createMocks(sources: readonly MockSource[] = [], events: EventStreamOptions = {}): MockSetup {
+export function createMocks(sources: readonly MockSource[] = [], events: EventStreamOptions = {}, sessionMocks = shellMocks): MockSetup {
   const stream = createEventStream(events);
   const handlers = composeHandlers({
-    sources: [{ name: 'shell', mocks: shellMocks }, ...sources], fixtures: demoFixtures, before: [stream.handler],
+    sources: [{ name: 'shell', mocks: sessionMocks }, ...sources], fixtures: demoFixtures, before: [stream.handler],
     emit: (event) => { stream.emit(event); },
   });
   return { handlers, events: stream };
