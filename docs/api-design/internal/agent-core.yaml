@@ -83,7 +83,9 @@ paths:
       description: |
         identity gọi khi Researcher bấm “Kiểm tra kết nối” hoặc sau khi lưu key/base URL. agent-core tự lấy envelope từ
         identity, giải mã bằng KMS, gọi thao tác nhẹ của provider (liệt kê model), kiểm tra base URL https và không trỏ
-        tới địa chỉ nội bộ (SSRF). Kết quả do identity ghi vào Provider Connection.
+        tới địa chỉ nội bộ (SSRF). Identity ghi kết quả Valid hoặc Invalid vào Provider Connection.
+        Khi kiểm tra thất bại tạm thời, agent-core trả HTTP 200 với status Untested và error.code chuẩn (ví dụ timeout).
+        Untested mô tả lần kiểm này. Identity giữ nguyên trạng thái, danh mục model và thông tin lần kiểm đã lưu.
       x-callers: [identity]
       x-requirements: [AGENT-PROVIDER-001, INT-PROVIDER-005, NFR-TRANSIT-001]
       requestBody:
@@ -97,7 +99,7 @@ paths:
                 connectionId: { $ref: ../components/schemas/common.yaml#/Id }
       responses:
         '200':
-          description: Kết quả kiểm tra (kể cả khi Invalid — không dùng mã lỗi HTTP cho kết quả nghiệp vụ).
+          description: Kết quả kiểm tra, gồm Valid, Invalid và lỗi tạm thời dưới dạng Untested.
           content:
             application/json:
               schema:

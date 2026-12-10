@@ -605,7 +605,9 @@ paths:
         - Provider Connections
       operationId: testProviderConnection
       summary: Kiểm tra kết nối
-      description: Gọi một yêu cầu nhẹ tới provider → Valid kèm danh sách model, hoặc Invalid kèm mã lỗi chuẩn (8.6).
+      description: |
+        Gọi một yêu cầu nhẹ tới provider. Kết quả hoàn tất là Valid kèm danh sách model hoặc Invalid kèm mã lỗi chuẩn (8.6).
+        Nếu kiểm tra thất bại tạm thời, trả 503 và giữ thông tin kiểm tra đã lưu của kết nối.
       x-requirements:
         - AGENT-PROVIDER-002
         - INT-PROVIDER-001
@@ -621,6 +623,8 @@ paths:
                 $ref: '#/components/schemas/ProviderConnection'
         '404':
           $ref: '#/components/responses/NotFound'
+        '503':
+          $ref: '#/components/responses/ServiceUnavailable'
   /agents:
     get:
       tags:
@@ -11502,6 +11506,19 @@ components:
             code: not_found
     NoContent:
       description: Thành công, không có nội dung.
+    ServiceUnavailable:
+      description: |
+        `503 service_unavailable`: dịch vụ ngoài không khả dụng (eTroy OIDC, dịch vụ trung gian Scholar, provider) —
+        INT-OIDC-004, 17.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: https://sires.etroy.local/problems/service_unavailable
+            title: Dịch vụ tạm không khả dụng
+            status: 503
+            code: service_unavailable
     UnprocessableEntity:
       description: |
         Yêu cầu đúng cú pháp nhưng vi phạm quy tắc nghiệp vụ, ví dụ `idempotency_key_reused`, `dependency_cycle`,
@@ -11544,19 +11561,6 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/Workflow'
-    ServiceUnavailable:
-      description: |
-        `503 service_unavailable`: dịch vụ ngoài không khả dụng (eTroy OIDC, dịch vụ trung gian Scholar, provider) —
-        INT-OIDC-004, 17.
-      content:
-        application/problem+json:
-          schema:
-            $ref: '#/components/schemas/Problem'
-          example:
-            type: https://sires.etroy.local/problems/service_unavailable
-            title: Dịch vụ tạm không khả dụng
-            status: 503
-            code: service_unavailable
     PayloadTooLarge:
       description: '`413 payload_too_large`: file vượt giới hạn (PDF ≤ 50 MB — INT-DOC-001). Không cắt ngầm.'
       content:
