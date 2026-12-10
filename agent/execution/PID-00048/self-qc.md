@@ -63,6 +63,7 @@ Lượt đầu bỏ qua một test SPK-08 vì thiếu client sinh từ hợp đ�
 - G1 đã xử lý. Endpoint envelope trả `Cache-Control: no-store`, từ chối truy cập sai service hoặc khác tài khoản.
 - G2 đã xử lý. Smoke kiểm HTTP 503 và đối chiếu toàn bộ dòng kết nối trước và sau timeout ở Valid, Invalid và Untested. Outbox rỗng ở ba ca timeout.
 - G3 còn một phần. Đã chạy Identity và agent-core thật với PostgreSQL và khóa thử dùng KMS cục bộ. Chưa có credential để chạy ca qua provider hoặc proxy thật.
+- Ca thành công qua provider thật đã có trong `apps/identity/src/providers/providers.spec.ts` và chạy cùng chế độ `PID48_S03_SMOKE=1` khi môi trường test có `PID48_S03_PROVIDER_NAME`, `PID48_S03_PROVIDER_URL` và `PID48_S03_PROVIDER_KEY`. Bộ test không in giá trị credential ra báo cáo.
 
 <!-- SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 -->
 SIRes — Copyright © 2026 The eTroy development team · eTroy One platform. Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited. See [LICENSES.md](../../../LICENSES.md).
