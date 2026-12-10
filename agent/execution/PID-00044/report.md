@@ -87,10 +87,10 @@ Cơ chế nghe (mã ở commit này):
 - Đánh đổi: chặn thừa project khác của tài khoản trong khoảng từ `workflow.created` tới `workflow.status_changed` đầu tiên; Workflow thiếu `projectId` mà kẹt ở `Created` thì chặn cả tài khoản tới khi kết thúc. Chọn chặn thừa thay cho bỏ lọt (EC19).
 - Không đổi bảng, migration hay DDL: cột `project_id` vẫn `NOT NULL`, UUID nil không trùng id project nào. Nếu PO muốn cột cho phép `NULL` thì cần sửa DDL tham chiếu trước, Dev viết migration theo.
 
-**Cần PO** (cập nhật tài liệu theo quyết định trên):
+**Cần PO** (cập nhật tài liệu theo quyết định trên; 10/12/2026 PO cho Dev tự cập nhật mục 1, 2):
 
-1. Hợp đồng `docs/api-design/events/asyncapi.yaml`, `workflow.created`: thêm `workspace` vào `x-consumers`; thêm `required: [projectId]` ở envelope như `workflow.status_changed`; khi đó trường hợp chặn cả tài khoản ở trên không còn xảy ra. Dev không sửa hợp đồng (OQ-103).
-2. Hồ sơ S07, EC19, EC24, database 4.3 và chú thích ở `docs/database/ddl/workspace.sql` mới nêu `workflow.status_changed`; cần thêm `workflow.created` và cách chặn khi thiếu `projectId` ở trên.
+1. **Đã làm ở PR #198 (10/12/2026).** Hợp đồng `docs/api-design/events/asyncapi.yaml`, `workflow.created`: thêm `workspace` vào `x-consumers`; thêm `required: [projectId]` ở envelope như `workflow.status_changed`; khi đó trường hợp chặn cả tài khoản ở trên không còn xảy ra. Dev không sửa hợp đồng (OQ-103).
+2. **Đã làm (10/12/2026):** hồ sơ PID-00044 ở PR #198; database 4.3 và chú thích `workspace.sql` ở PR này. Hồ sơ S07, EC19, EC24, database 4.3 và chú thích ở `docs/database/ddl/workspace.sql` mới nêu `workflow.status_changed`; cần thêm `workflow.created` và cách chặn khi thiếu `projectId` ở trên.
 3. Hồ sơ EC01 (`428`), EC11 (`401`) đồng bộ theo mã như PO đã nêu.
 4. Khi triển khai: Secret của Deployment phải có `DATABASE_APP_URL`, `DATABASE_SYSTEM_URL`, `RABBITMQ_URL`, `SERVICE_AUTH_PUBLIC_KEYS` (nên có `LOG_ACCOUNT_HASH_KEY`); Secret của Job migration có `DATABASE_MIGRATOR_URL`. Phải truyền `secretName` và `migration.secretName`: mặc định của chart là rỗng.
 

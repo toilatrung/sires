@@ -182,7 +182,7 @@ CREATE TABLE app.project_purge (
   completed_at    timestamptz
 );
 
--- Bản sao trạng thái workflow của orchestration, từ workflow.status_changed (DBQ-17 mục 1, PC-09 B2): chặn lưu trữ và
+-- Bản sao trạng thái workflow của orchestration, từ workflow.created, workflow.status_changed (DBQ-17 mục 1, PC-09 B2): chặn lưu trữ và
 -- xóa project khi còn Workflow hoạt động. RLS và quyền theo hai hàm ở cuối file.
 CREATE TABLE replica.workflow_state (
   workflow_id     uuid PRIMARY KEY,
