@@ -12,9 +12,10 @@ import { IdempotencyKeys } from './api/idempotency';
 import { isApiError } from './api/errors';
 import { DraftStore, type DraftStorage } from './drafts/store';
 import { changeLanguage, isLocale } from './locale';
+import { endMockSession, isMockMode } from './mock-auth';
 import { NavigationStore } from './navigation/navigation';
 import { LanguagePreference } from './preferences';
-import { SessionController } from './session/session';
+import { SessionController, SIGN_IN_PATH } from './session/session';
 import { EventStream } from './sse';
 import { trackUserNavigation } from './activity';
 
@@ -142,6 +143,12 @@ export function createShellServices(options: ShellServicesOptions = {}): ShellSe
         started = false;
         session.markSignedOut();
       };
+      if (isMockMode()) {
+        endMockSession();
+        leave();
+        navigate(SIGN_IN_PATH);
+        return;
+      }
       let token: string;
       try {
         // A fresh token right before the form is sent (logout contract: “lấy từ GET /auth/session ngay trước khi gửi”).

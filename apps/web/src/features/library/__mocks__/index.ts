@@ -6,6 +6,7 @@
 // other areas (getWorkflow, cancelWorkflow, prompts, listProjects, getMe) are not claimed here; tests override them.
 
 import { ACCOUNT_ID, defineMocks, type EventInput, type Schemas } from '../../../shell/mock';
+import { publishReferenceLifecycle } from '../../../shell/mock/reference-lifecycle';
 import { operations } from './generated';
 import { libraryStore as store } from './store';
 
@@ -280,6 +281,7 @@ export default defineMocks({
       ref.approvalStatus = 'Revoked';
       ref.rowVersion += 1;
       ref.revocation = { approvedBy: researcher, decidedAt: now(), decision: 'rejected', objectType: 'reference', objectId: ref.id, objectVersion: ref.metadataVersion, apr: 'APR-04', reason: body.reason };
+      publishReferenceLifecycle(ref, emit);
       emit({ type: 'reference.status_changed', objectType: 'reference', objectId: ref.id, fromState: 'Trusted', toState: 'Revoked' });
       return { status: 200, body: { reference: structuredClone(ref) } };
     },
@@ -292,6 +294,7 @@ export default defineMocks({
       ref.approvalStatus = 'Trusted';
       ref.rowVersion += 1;
       delete ref.revocation;
+      publishReferenceLifecycle(ref, emit);
       emit({ type: 'reference.status_changed', objectType: 'reference', objectId: ref.id, fromState: from, toState: 'Trusted' });
       return { status: 200, body: structuredClone(ref) };
     },

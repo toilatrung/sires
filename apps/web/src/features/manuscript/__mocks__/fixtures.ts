@@ -7,7 +7,7 @@
 // Failed, a bibliography with one Revoked entry, and a Trusted Reference (smith2020) without entry. The Archived
 // project (credit) has a small finished manuscript to show the read-only state. The text is written for this demo.
 
-import { ACCOUNT_ID, agent, ago, id, projects, researcher } from '../../../shell/mock/fixtures/ids';
+import { ACCOUNT_ID, agent, ago, id, projects, researchClaimIds, researchEvidenceIds, researcher } from '../../../shell/mock/fixtures/ids';
 import type { Schemas } from '../../../shell/mock/types';
 
 /** Readable UUID with a prefix of this area (ids.ts has no kind for files, proposals, entries). */
@@ -27,7 +27,7 @@ export const ARCHIVED_BUILD_ID = uid('e9', 1);
 /** Writing Task of the accepted and pending proposals (planning demo Task 4). */
 export const WRITING_TASK = id('task', 4);
 export const WRITING_WORKFLOW = id('workflow', 1);
-export const CLAIMS = [id('claim', 1), id('claim', 2)] as const;
+export const CLAIMS = [researchClaimIds.vettedRetrieval, researchClaimIds.selfRag] as const;
 
 export const SYSTEM: Schemas['ActorRef'] = { type: 'system', component: 'manuscript' };
 const writing = (run: number) => agent('writing', run);
@@ -186,7 +186,7 @@ const provenance = (run: number, inputs: string[]): Schemas['Provenance'] => ({
   inputs: inputs.map((evidence) => ({ type: 'evidence', id: evidence })) as Schemas['Provenance']['inputs'],
 });
 
-const EVIDENCE = [id('evidence', 1), id('evidence', 2), id('evidence', 3)];
+const EVIDENCE = [researchEvidenceIds.lewis, researchEvidenceIds.asai, researchEvidenceIds.shi];
 
 /** Proposed (2 files, citation 2/2), Proposed with citation error (asai2024selfrg), Outdated (base r16), Accepted (r17). */
 export function demoProposals(): Schemas['ChangeProposal'][] {

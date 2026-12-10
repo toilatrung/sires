@@ -48,7 +48,12 @@ const DB = 'manuscript_ddl';
 const UTF8_PROBE = 'manuscript_utf8_probe';
 // Trộn ký tự 1, 2, 3 và 4 byte; 20 000 lần (720 KB) để stdout của pg_dump qua nhiều khúc của docker exec (#100).
 const UTF8_PROBE_TEXT = 'đã kết thúc, bất biến 𝄞 '.repeat(20_000);
-const MIGRATION_TAGS = ['0000_init', '0001_state_transition'] as const;
+const MIGRATION_TAGS = [
+  '0000_init',
+  '0001_state_transition',
+  '0002_manual_submission_source',
+  '0003_revision_message',
+] as const;
 const MIGRATION_COUNT = MIGRATION_TAGS.length;
 const APP_ROOT = join(__dirname, '..', '..');
 
@@ -450,6 +455,23 @@ describe('migration manuscript — PID-00030-AC01', () => {
       expect(await pg.admin(DB, 'SELECT tree FROM app.manuscript_revision WHERE id = $1', [a.revisionId])).toEqual([
         { tree: { 'main.tex': '00' } },
       ]);
+    });
+
+    it('manual_submission cần task_id', async () => {
+      const manuscript = await seedManuscript(pg, DB);
+      const insert = (source: string, taskId: string | null) =>
+        attempt('app', manuscript.accountId, (client) =>
+          client.query(
+            `INSERT INTO app.manuscript_revision
+             (account_id, project_id, manuscript_id, revision_number, parent_revision_id, changes, tree, source, task_id, created_by)
+           SELECT account_id, project_id, manuscript_id, 2, id, '[]', '{}', $2, $3, created_by
+           FROM app.manuscript_revision WHERE id = $1`,
+            [manuscript.revisionId, source, taskId],
+          ),
+        );
+      expect((await insert('manual_submission', null)).message).toContain('manuscript_revision_manual_ck');
+      expect((await insert('unknown_source', randomUUID())).message).toContain('manuscript_revision_source_check');
+      expect((await insert('manual_submission', randomUUID())).state).toBeUndefined();
     });
 
     it('ràng buộc file (EC08)', async () => {

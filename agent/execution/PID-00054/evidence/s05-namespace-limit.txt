@@ -1,0 +1,29 @@
+runsc version release-20261116.0
+spec: 1.2.1
+sha256:9f13f85770041ded4bcb119128b746276a0e66c0ec5af3964bb74b93697abf18
+
+=== with-flag: runsc / user.max_user_namespaces=0 ===
+runtime=runsc network=none readonly=true readonly_paths=["/proc/bus","/proc/fs","/proc/irq","/proc/sysrq-trigger","/proc/sys/fs","/proc/sys/kernel","/proc/sys/net","/proc/sys/vm"]
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+unshare: unshare failed: No space left on device
+imageVersion=mermaid11.12.0-1
+{"ok":true,"format":"pdf"}
+PASS render with --no-sandbox
+
+=== without-flag: runsc / user.max_user_namespaces=0 ===
+runtime=runsc network=none readonly=true readonly_paths=["/proc/bus","/proc/fs","/proc/irq","/proc/sysrq-trigger","/proc/sys/fs","/proc/sys/kernel","/proc/sys/net","/proc/sys/vm"]
+CapInh:	0000000000000000
+CapPrm:	0000000000000000
+CapEff:	0000000000000000
+CapBnd:	0000000000000000
+CapAmb:	0000000000000000
+NoNewPrivs:	1
+unshare: unshare failed: No space left on device
+imageVersion=mermaid11.12.0-1
+{"ok":false,"code":"render_error","message":"Failed to launch the browser process! undefined\n[22:22:1205/054600.558851:ERROR:content/browser/zygote_host/zygote_host_impl_linux.cc:130] No usable sandbox! If this is a Debian system, please install the chromium-sandbox package to solve this problem. If you are running on Ubuntu 23.10+ or another Linux distro that has disabled unprivileged user namespaces with AppArmor, see https://chromium.googlesource.com/chromium/src/+/main/docs/security/apparmor-userns-restrictions.md. If you want to live dangerously and need an immediate workaround, you can try using --no-sandbox.\n\n\nTROUBLESHOOTING: https://pptr.dev/troubleshooting\n","blockedRequests":[]}
+PASS startup failure without --no-sandbox

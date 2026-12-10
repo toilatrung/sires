@@ -76,16 +76,18 @@ CREATE TABLE app.manuscript_revision (
   parent_revision_id    uuid REFERENCES app.manuscript_revision (id),
   changes               jsonb NOT NULL,       -- [{path, operation: add|modify|delete|rename, beforeHash, afterHash}]
   tree                  jsonb NOT NULL,       -- bản chụp {path: sha256} của cả cây file tại revision (DBD-09)
-  source                text NOT NULL CHECK (source IN ('direct_edit','change_proposal','init')),
+  source                text NOT NULL CHECK (source IN ('direct_edit','change_proposal','init','manual_submission')),
   change_proposal_id    uuid,
   task_id               uuid,
   artifact_version_ids  uuid[] NOT NULL DEFAULT '{}',
   created_at            timestamptz NOT NULL DEFAULT now(),
   created_by            jsonb NOT NULL CHECK (app.is_actor_ref(created_by)),
+  message               text,
   CONSTRAINT manuscript_revision_number_uq UNIQUE (manuscript_id, revision_number),
   CONSTRAINT manuscript_revision_ms_uq UNIQUE (manuscript_id, id),
   CONSTRAINT manuscript_revision_parent_ck CHECK ((revision_number = 1) = (parent_revision_id IS NULL)),
   CONSTRAINT manuscript_revision_source_ck CHECK ((source = 'change_proposal') = (change_proposal_id IS NOT NULL)),
+  CONSTRAINT manuscript_revision_manual_ck CHECK (source <> 'manual_submission' OR task_id IS NOT NULL),
   FOREIGN KEY (account_id, project_id, manuscript_id) REFERENCES app.manuscript (account_id, project_id, id)
 );
 CREATE TRIGGER manuscript_revision_immutable BEFORE UPDATE ON app.manuscript_revision

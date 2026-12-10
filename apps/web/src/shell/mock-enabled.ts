@@ -9,5 +9,7 @@
  * True in the dev server and in tests, false in every `vite build`, including one run with NODE_ENV=development
  * (DEV is true there, MODE is still `production`). A build-time constant: guard area mocks with it
  * (`mocks: mockEnabled ? () => import('./__mocks__') : undefined`) and the bundler drops them (shell/mock/build.spec.ts).
+ * Also false in mode `gateway` (`dev:real`): the dev server talks to the local gateway with no mock code loaded.
  */
-export const mockEnabled: boolean = import.meta.env.DEV && import.meta.env.MODE !== 'production';
+export const mockEnabled: boolean =
+  import.meta.env.DEV && import.meta.env.MODE !== 'production' && import.meta.env.MODE !== 'gateway';
