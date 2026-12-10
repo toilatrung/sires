@@ -1,41 +1,53 @@
 # PID-00046 — Báo cáo thực thi
 
-**Trạng thái:** Bị chặn — cần hợp đồng If-Match cho thao tác cập nhật workflow
+**Trạng thái:** Xong — chờ QC
 
 - **Ticket:** [PID-00046](../../../docs/tickets/issues/PID-00046/index.html) · **Luồng:** `orchestration` · **Giai đoạn:** PH-02
 - **Nhánh:** `orchestration/pid-00046-workflow-engine` · **PR:** Chưa mở
-- **Cập nhật:** 05/12/2026
+- **Cập nhật:** 10/12/2026
 - **Triển khai:** [implement.md](implement.md) · **Self-QC:** [self-qc.md](self-qc.md)
 
 ## 1. Tóm tắt
 
-Slice 0/3 xong. AC 0/2 đã kiểm thử. Quy trình thực thi dừng tại S01 vì spec và OpenAPI khác nhau về điều kiện cập nhật.
+Đã hiện thực sáu operation Workflow, cơ chế heartbeat và sweeper, Recovery decision, cùng migration cho subject và hạn mức Google Scholar. Kịch bản nghiệm thu chạy trên PostgreSQL với cổng giao việc thử nghiệm.
 
 ## 2. Trạng thái công việc
 
 | Slice | Mục tiêu | Trạng thái | File tạo / sửa |
 | --- | --- | --- | --- |
-| S01 | Workflow, Step và Checkpoint | Chặn — cần chốt hợp đồng cập nhật | — |
-| S02 | Heartbeat, sweeper và tranh chấp kết quả | Chờ S01 | — |
-| S03 | Recovery decision và giao việc tiếp | Chờ S02 | — |
+| S01 | Workflow, Step và Checkpoint | Đã triển khai | `src/engine/`, `src/db/schema.ts`, migration 0003, OpenAPI và DDL tham chiếu |
+| S02 | Heartbeat, sweeper và tranh chấp kết quả | Đã triển khai | `src/engine/workflow-engine.service.ts`, `src/engine/engine.spec.ts` |
+| S03 | Recovery decision và giao việc tiếp | Đã triển khai | `src/engine/workflow-engine.service.ts`, `src/engine/workflow.controller.ts`, `src/engine/engine.spec.ts` |
 
 ## 3. Kết quả
 
-`check-pid.mjs PID-00046` xác nhận hồ sơ có đủ cấu trúc với 0 cảnh báo. Đối chiếu mục 4.2 với OpenAPI phát hiện khác biệt về `If-Match`.
+`check-pid.mjs PID-00046` xác nhận hồ sơ có đủ cấu trúc. AC01 và AC02 đạt trên PostgreSQL. Toàn bộ 32 test orchestration đạt, cùng lint, typecheck và build.
 
 ## 4. Việc còn lại
 
-Sau khi PO đồng bộ hợp đồng và spec, thực hiện S01 đến S03 và chạy nghiệm thu.
+PID-00047 nối Agent Run thực qua cổng `WORKFLOW_DISPATCH`. Mã hiện ở worktree cục bộ của nhánh PID.
 
 ## 5. Yêu cầu thêm
 
-Không có.
+Quyết định `If-Match` và quy tắc điền hạn mức cho dữ liệu cũ được ghi ở Lần 3.
 
 ## 6. Cần PO và tài liệu đi kèm
 
-- **Yêu cầu hợp đồng:** [Spec mục 4.2](../../../docs/tickets/issues/PID-00046/specs/index.html#s-4) yêu cầu cập nhật dùng `If-Match`. OpenAPI của `pauseWorkflow`, `resumeWorkflow`, `cancelWorkflow` và `decideWorkflowRecovery` chỉ khai báo `Idempotency-Key` và `X-CSRF-Token`, không có `If-Match` hoặc phản hồi `412` khi lệch phiên bản. PO xác nhận operation nào bắt buộc điều kiện phiên bản rồi đồng bộ OpenAPI hoặc spec theo quyết định.
-- **Còn mở:** S01 bổ sung ràng buộc yêu cầu hai cột hạn mức Google Scholar khác NULL cho mọi workflow loại `discovery`. Migration cần quy tắc điền dữ liệu cho các workflow `discovery` đã tồn tại. PO xác nhận giá trị hoặc nguồn dữ liệu cho hai cột khi nâng cấp.
+- **Yêu cầu hợp đồng được xử lý:** [Spec mục 4.2](../../../docs/tickets/issues/PID-00046/specs/index.html#s-4) và OpenAPI đã đồng bộ `If-Match` cho `pauseWorkflow`, `resumeWorkflow`, `cancelWorkflow` và `decideWorkflowRecovery`.
+- **Dữ liệu cũ:** Migration điền `limit = 20`, `used = 0` cho các dòng `discovery` đã tồn tại.
 - **Tài liệu đi kèm:** Không có.
+
+## Lần 2 — 10/12/2026
+
+- Đã đối chiếu với `origin/develop` tại `cedb26a`. Hồ sơ PID, OpenAPI của orchestration và DDL tham chiếu vẫn giữ nội dung từ lần trước. Hai lệnh `check-pid.mjs PID-00046` và `check-pid.mjs PID-00046 --result` đều đạt với 0 cảnh báo.
+- **Đề xuất cho PO về hợp đồng:** Bổ sung `If-Match` và phản hồi `412` cho bốn thao tác ghi đã liệt kê ở mục 6, dùng `rowVersion` mà Workflow kế thừa từ `EntityMeta`. Cách này phù hợp với [DATA-CONC-001](../../../docs/overview/sections/18-data-and-state-specifications.html#req-data-conc-001) và dùng được cột `row_version` hiện có trong DDL.
+- **Đề xuất cho PO về dữ liệu cũ:** Điền `limit = 0` và `used = 0` cho workflow `discovery` đã có nếu xác nhận các workflow này chưa dùng Google Scholar. [PID-00100](../../../docs/tickets/issues/PID-00100/index.html) ghi Discovery Agent chạy với hạn mức 0 trước khi PID đó hoàn tất. PC-09 C3 quy định ràng buộc mới nhưng chưa quy định cách điền dữ liệu khi nâng cấp.
+- S01 vẫn bị chặn. S02 phụ thuộc S01, S03 phụ thuộc S02. Chưa triển khai mã và chưa chạy test orchestration.
+
+## Lần 3 — 10/12/2026
+
+- Quyết định trong phiên: “tôi chốt triển khai If-Match limit cứ maxping đi vì test mà”. Áp dụng `If-Match` và `412` cho bốn thao tác ghi; hiểu “maxping” là mức tối đa 20 theo hợp đồng và điền số lượt đã dùng bằng 0 cho dữ liệu cũ.
+- Hoàn tất S01–S03. Kiểm qua HTTP xác nhận thiếu `If-Match` trả `428`, lệch phiên bản trả `412`. Kiểm PostgreSQL bao gồm tranh chấp với sweeper, checkpoint, khôi phục, rollback và nâng cấp dữ liệu cũ.
 
 ---
 
