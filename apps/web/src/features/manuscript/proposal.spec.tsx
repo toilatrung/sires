@@ -87,6 +87,13 @@ describe('Change Proposal trong editor (S06)', () => {
     expect((within(passing).getByRole('button', { name: 'Chấp nhận cả proposal' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
+  it('Xem evidence mở claim đầu tiên theo route của Research (PRD 4.3)', async () => {
+    await openManuscript(METHOD, 'sections/method.tex');
+    const passing = await box('Proposed', 'Citation: 2/2 phân giải');
+    const href = within(passing).getByRole('link', { name: 'Xem evidence' }).getAttribute('href');
+    expect(href).toMatch(new RegExp(`^/projects/${RAG}/claims/[^/]+$`));
+  });
+
   it('chưa có kết quả citation (EC30)', async () => {
     delete proposalOf(2).citationCheck;
     await openManuscript(METHOD, 'sections/method.tex');

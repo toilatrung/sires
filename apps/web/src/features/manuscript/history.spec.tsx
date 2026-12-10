@@ -110,8 +110,8 @@ describe('Lịch sử revision (S07)', () => {
     const run = await within(detail).findByRole('link', { name: 'Agent Run · Writing Agent' });
     expect(run.getAttribute('href')).toBe(`/projects/${RAG}/activity/workflows/${WRITING_WORKFLOW}`);
     await waitFor(() => {
-      const claims = within(detail).getAllByRole('link').filter((link) => link.getAttribute('href')?.includes('/evidence/claims/'));
-      expect(claims.map((link) => link.getAttribute('href'))).toEqual(CLAIMS.map((claimId) => `/projects/${RAG}/evidence/claims/${claimId}`));
+      const claims = within(detail).getAllByRole('link').filter((link) => link.getAttribute('href')?.includes('/claims/'));
+      expect(claims.map((link) => link.getAttribute('href'))).toEqual(CLAIMS.map((claimId) => `/projects/${RAG}/claims/${claimId}`));
     });
     await user.click(within(detail).getByRole('link', { name: 'Task T-2.1' }));
     await waitFor(() => expect(window.location.pathname === `/projects/${RAG}/tasks/${WRITING_TASK}` || screen.queryByRole('region', { name: 'Revision r17' }) === null).toBe(true));
@@ -274,7 +274,7 @@ describe('Lịch sử revision (S07)', () => {
     await user.click(within(rowOf(19)).getByRole('button', { name: 'Xem r19' }));
     const detail = await main().findByRole('region', { name: 'Revision r19' });
     expect(await within(detail).findByRole('link', { name: 'Agent Run · Writing Agent' })).toBeTruthy();
-    await waitFor(() => expect(within(detail).getAllByRole('link').filter((link) => link.getAttribute('href')?.includes('/evidence/claims/'))).toHaveLength(2));
+    await waitFor(() => expect(within(detail).getAllByRole('link').filter((link) => link.getAttribute('href')?.includes('/claims/'))).toHaveLength(2));
     expect(within(detail).queryByRole('link', { name: /^Task / })).toBeNull();
   });
 });
