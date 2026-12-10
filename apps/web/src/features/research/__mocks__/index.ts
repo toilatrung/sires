@@ -8,9 +8,11 @@
 
 import { defineMocks } from '../../../shell/mock';
 import type { EventInput, EventStreamMock, FeatureMocks } from '../../../shell/mock';
+import { isMockMode } from '../../../shell/mock-auth';
+import { observeReferenceLifecycle } from '../../../shell/mock/reference-lifecycle';
 import { operations } from './generated';
 import { createResearchOverrides } from './overrides';
-import { createResearchStore, type ResearchStore } from './store';
+import { applyReferenceLifecycle, createResearchStore, type ResearchStore } from './store';
 
 export { createResearchStore, type RecordedCall, type ResearchStore, type ResearchStoreOptions } from './store';
 export { ids, PROJECT_ID, stateDiagramSource, synthesisV2Content } from './data';
@@ -24,4 +26,8 @@ export function createResearchMocks({ store = createResearchStore({ emit: devEmi
   return defineMocks({ operations, overrides: createResearchOverrides(store) });
 }
 
-export default createResearchMocks();
+const demoStore = createResearchStore({ emit: devEmit });
+if (isMockMode()) {
+  observeReferenceLifecycle((reference, emit) => applyReferenceLifecycle(demoStore, reference, emit));
+}
+export default createResearchMocks({ store: demoStore });
