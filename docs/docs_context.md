@@ -321,3 +321,11 @@ SIRes — Copyright © 2026 The eTroy development team · eTroy One platform. So
 - 05/12/2026: Theo yêu cầu PO, chuyển dựng staging (PID-00035) và OIDC mock trên staging sang kế hoạch sau PH-02, xét mở khi lập kế hoạch PH-03. Giao Nguyễn Xuân Việt Anh triển khai môi trường cục bộ từ develop và chạy thủ công các ca hội tụ PH-02 qua PID-00055. Bỏ PID-00035 khỏi phụ thuộc PID-00055, dùng PID-00159/PID-00160 và ghi bằng chứng từng ca để PO xác nhận cổng. Các Dev phụ trách service tiếp tục thực thi PID của luồng theo task-registry.
 
 - 05/12/2026: Lập [PH-02/R-01](tickets/reports/PH-02-R-01.html) tổng hợp tiến độ SIRes theo taskboard đã đối chiếu với develop và kế hoạch Phase 02 / Sprint 01 sau PC-08, PC-09. Báo cáo ghi mốc nghiệm thu PH-01, số PID đã nghiệm thu, mức sẵn sàng và các phụ thuộc của Sprint 01. Nêu phạm vi PH-01 đã nghiệm thu, số liệu chạy cục bộ và tiêu chí kiểm từng luồng của cổng PH-02.
+
+- 08/12/2026: Theo yêu cầu PO, chia PR #163 thành các PR vào `develop`:
+  - #190: OIDC mock, ở `infra/local/oidc-mock`;
+  - #193: API mock của web;
+  - #191: API Explorer, ở `tools/api-explorer`;
+  - #192: link claim của Manuscript.
+
+  Gateway quản lý API giữa FE và BE: PO trả lời “Sau, qua PID riêng, nhưng chưa phải hiện tại, chỉ đưa vào backlog”. Đã ghi mục backlog ở tickets 3.1, chưa cấp PID, chưa làm. Không cấp mã mới (mã tiếp theo vẫn PID-00165, OQ-138, DEC-72, ASM-21, PC-10).
