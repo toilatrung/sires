@@ -157,11 +157,11 @@ export async function listTables(db: WorkspacePostgres, database: string): Promi
   return rows.map((row) => row.name);
 }
 
-/** 7 bảng của workspace.sql và 5 bảng nền tảng của 00-common.sql (workspace sở hữu project nên không có bản sao). */
+/** 8 bảng của workspace.sql (một bản sao: trạng thái workflow) và 5 bảng nền tảng của 00-common.sql. */
 export const EXPECTED_TABLES = [
   'app.conversation', 'app.idempotency_key', 'app.inbox', 'app.job_lock', 'app.message', 'app.notification',
   'app.outbox', 'app.pending_action', 'app.project_purge', 'app.research_context_version', 'app.research_project',
-  'app.state_transition',
+  'app.state_transition', 'replica.workflow_state',
 ] as const;
 
 /** SQLSTATE của lỗi PostgreSQL, kể cả khi drizzle bọc lỗi trong `cause`. */

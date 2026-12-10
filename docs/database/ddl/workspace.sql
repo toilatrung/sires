@@ -182,6 +182,19 @@ CREATE TABLE app.project_purge (
   completed_at    timestamptz
 );
 
+-- Bản sao trạng thái workflow của orchestration, từ workflow.created, workflow.status_changed (DBQ-17 mục 1, PC-09 B2): chặn lưu trữ và
+-- xóa project khi còn Workflow hoạt động. RLS và quyền theo hai hàm ở cuối file.
+CREATE TABLE replica.workflow_state (
+  workflow_id     uuid PRIMARY KEY,
+  account_id      uuid NOT NULL,
+  project_id      uuid NOT NULL,
+  status          text NOT NULL,
+  source_version  bigint NOT NULL,     -- aggregate.version của sự kiện (DBQ-04); bản cũ đến sau bị bỏ
+  synced_at       timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX workflow_state_active_idx ON replica.workflow_state (account_id, project_id)
+  WHERE status IN ('Created','Running','Waiting for User','Paused','Interrupted');
+
 -- State machine (18.2).
 INSERT INTO app.state_transition (machine, from_state, to_state) VALUES
   ('research_project','Active','Archived'), ('research_project','Archived','Active'),

@@ -18,7 +18,7 @@ import { MIGRATIONS_SCHEMA, MIGRATIONS_TABLE, runMigrationCommand, runMigrations
 const CONTAINER_TIMEOUT = 180_000;
 const MIGRATED = 'workspace_migrated';
 const REFERENCE = 'workspace_reference';
-const MIGRATION_COUNT = 3;
+const MIGRATION_COUNT = 4;
 const UTF8_PROBE = 'workspace_utf8_probe';
 // Trộn ký tự 1, 2, 3 và 4 byte; 20 000 lần (720 KB) để stdout của pg_dump qua nhiều khúc của docker exec.
 const UTF8_PROBE_TEXT = 'đã kết thúc, bất biến 𝄞 '.repeat(20_000);
@@ -46,7 +46,7 @@ describe('migration workspace — PID-00017-AC01', () => {
     // cấu hình tìm kiếm. Schema drizzle (sổ phiên bản) bị loại khỏi dump (EC04).
     expect(migratedDump).toBe(await pg.dumpSchema(REFERENCE));
 
-    // Chặn trường hợp hai dump giống nhau vì cùng rỗng: đủ 12 bảng và đối tượng tiêu biểu.
+    // Chặn trường hợp hai dump giống nhau vì cùng rỗng: đủ 13 bảng và đối tượng tiêu biểu.
     expect(await listTables(pg, MIGRATED)).toEqual([...EXPECTED_TABLES]);
     for (const fragment of [
       'CREATE UNIQUE INDEX pending_action_open_uq',
@@ -58,6 +58,9 @@ describe('migration workspace — PID-00017-AC01', () => {
       'CREATE TRIGGER research_project_state BEFORE UPDATE OF status ON app.research_project',
       'CREATE TRIGGER notification_state BEFORE UPDATE OF status ON app.notification',
       `GRANT SELECT,INSERT,UPDATE ON TABLE app.research_project TO ${ROLES.app}`,
+      'CREATE INDEX workflow_state_active_idx ON replica.workflow_state',
+      'ALTER TABLE ONLY replica.workflow_state FORCE ROW LEVEL SECURITY',
+      `GRANT SELECT ON TABLE replica.workflow_state TO ${ROLES.app}`,
     ]) {
       expect(migratedDump).toContain(fragment);
     }

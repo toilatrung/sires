@@ -64,8 +64,9 @@
 <tr><td><code>pending_action</code></td><td>PendingAction</td><td><code>kind</code> 7 giá trị của 4.4/API; <code>status</code> Open|Resolved|Expired; <code>deep_link</code>. Một PendingAction Open cho mỗi (kind, đối tượng).</td><td>PUQ (account_id, kind, object_type, object_id) WHERE Open; (account_id, status, created_at DESC)</td></tr>
 <tr><td><code>notification</code></td><td>Notification</td><td><code>kind</code> blocked_task|failure|completion|impact_warning|provider_issue (API); Unread → Read.</td><td>(account_id, created_at DESC) WHERE Unread</td></tr>
 <tr><td><code>project_purge</code></td><td>— (theo dõi purge, kiến trúc 6.8)</td><td><code>expected</code>: service phải xác nhận <code>data.purged</code>; <code>confirmed</code>; <code>completed_at</code>.</td><td>PK project_id</td></tr>
+<tr><td><code>replica.workflow_state</code></td><td>— (bản sao trạng thái Workflow của orchestration)</td><td>Từ <code>workflow.created</code> (<code>status</code> = Created) và <code>workflow.status_changed</code> qua inbox: <code>status</code>, <code>project_id</code>; <code>source_version</code> = <code>aggregate.version</code>, bỏ bản cũ đến sau; <code>synced_at</code> (DBQ-17 mục 1, PC-09 B2).</td><td>PK workflow_id; (account_id, project_id) WHERE status IN (Created, Running, Waiting for User, Paused, Interrupted)</td></tr>
 </tbody></table></div>
-<p>workspace là nơi duy nhất ghi vòng đời project; các service khác nhận qua <code>replica.project_state</code>. Lưu trữ project khi còn Workflow hoạt động bị chặn ở module domain (gọi orchestration); database không thấy được điều kiện này.</p>
+<p>workspace là nơi duy nhất ghi vòng đời project; các service khác nhận qua <code>replica.project_state</code>. Lưu trữ và xóa project khi còn Workflow hoạt động bị chặn ở module domain: workspace nghe <code>workflow.created</code>, <code>workflow.status_changed</code>, giữ bản sao <code>replica.workflow_state</code> và đọc bản sao để chặn; không gọi orchestration, database không có ràng buộc cho điều kiện này.</p>
 
 <h2 id="s-4-4">4.4. Truy vấn chính</h2>
 <div class="table-wrap"><table>
