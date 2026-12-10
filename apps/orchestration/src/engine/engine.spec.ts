@@ -2,7 +2,16 @@
 // Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited.
 // SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
 
-import { createServiceApp, deriveDevServiceKeys, formatEtag, issueServiceToken, uuidv7 } from '@sires/platform';
+import { Test, type TestingModule } from '@nestjs/testing';
+import {
+  createServiceApp,
+  deriveDevServiceKeys,
+  EventConsumer,
+  formatEtag,
+  issueServiceToken,
+  uuidv7,
+} from '@sires/platform';
+import { startRabbitMq } from '@sires/testing';
 import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
@@ -11,7 +20,7 @@ import { AppModule } from '../app.module';
 import { startOrchestrationPostgres, type OrchestrationPostgres } from '../db/database.testkit';
 import { runMigrations } from '../db/migrate';
 import { manifest } from '../manifest';
-import type { WorkflowDispatch, WorkflowRun } from './workflow-engine';
+import { WORKFLOW_DISPATCH, type Workflow, type WorkflowDispatch, type WorkflowRun } from './workflow-engine';
 import { WorkflowEngineService } from './workflow-engine.service';
 
 const DB = 'workflow_engine';
@@ -80,6 +89,22 @@ describe('Workflow Engine trên PostgreSQL', () => {
     return run;
   }
 
+  async function bootService(rabbitMqUrl?: string): Promise<TestingModule> {
+    vi.stubEnv('DATABASE_APP_URL', pg.url(DB, 'app'));
+    vi.stubEnv('DATABASE_SYSTEM_URL', pg.url(DB, 'system'));
+    vi.stubEnv('RABBITMQ_URL', rabbitMqUrl);
+    const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(WORKFLOW_DISPATCH)
+      .useValue(dispatch)
+      .compile();
+    try {
+      return await module.init();
+    } catch (error) {
+      await module.close();
+      throw error;
+    }
+  }
+
   it('AC01, EC01 — sweeper và kết quả tranh chấp chỉ có một bên thắng', async () => {
     const workflow = await create(uuidv7());
     const run = latest(workflow.id);
@@ -102,36 +127,64 @@ describe('Workflow Engine trên PostgreSQL', () => {
     if (completed) expect(await engine.completeRun(run, { replay: true })).toBe(false);
   });
 
-  it('AC02, EC02 — sweeper bỏ qua Pending, khôi phục giữ checkpoint và bước đã xong', async () => {
-    const workflow = await create(uuidv7(), 2);
-    const first = latest(workflow.id);
-    expect(await engine.sweep(cutoff)).toBe(0);
-    await engine.startRun(first, old);
-    await engine.completeRun(first, { accepted: true });
-    const second = latest(workflow.id);
-    expect(second.stepId).not.toBe(first.stepId);
-    const checkpoint = (await engine.get(accountId, workflow.id)).lastCheckpointId;
-    expect(checkpoint).toBeTruthy();
-    await engine.startRun(second, old);
-    expect(await engine.sweep(new Date(old.getTime() + 110_000 - 1))).toBe(0);
-    expect(await engine.sweep(cutoff)).toBe(1);
-    const interrupted = await engine.get(accountId, workflow.id);
-    const recovered = await engine.applyAction(
-      scope,
-      workflow.id,
-      'decideWorkflowRecovery',
-      'recovery-test',
-      formatEtag(interrupted.rowVersion),
-      { decision: 'continue' },
-    );
-    expect(recovered).toMatchObject({
-      status: 'Running',
-      lastCheckpointId: checkpoint,
-      steps: [{ status: 'Succeeded', attemptCount: 1 }, { attemptCount: 1 }],
-    });
-    expect(latest(workflow.id)).toMatchObject({ stepId: second.stepId, recovery: true });
-    expect(latest(workflow.id).agentRunId).not.toBe(second.agentRunId);
-    expect(await engine.completeRun(second, {})).toBe(false);
+  it('AC02, EC02 — service khởi động lại, phát hiện gián đoạn và giữ checkpoint', async () => {
+    let before: TestingModule | undefined;
+    let after: TestingModule | undefined;
+    try {
+      before = await bootService();
+      const running = before.get(WorkflowEngineService);
+      const workflow = await running.create(scope, {
+        projectId,
+        type: 'discovery',
+        idempotencyKey: uuidv7(),
+        steps: [{ description: 'first' }, { description: 'second' }],
+      });
+      const first = latest(workflow.id);
+      expect(await running.sweep(cutoff)).toBe(0);
+      expect(await running.startRun(first)).toBe(true);
+      expect(await running.completeRun(first, { accepted: true })).toBe(true);
+      const second = latest(workflow.id);
+      expect(second.stepId).not.toBe(first.stepId);
+      const checkpoint = (await running.get(accountId, workflow.id)).lastCheckpointId;
+      expect(checkpoint).toBeTruthy();
+      expect(await running.startRun(second)).toBe(true);
+      const heartbeatAt = new Date();
+      expect(await running.heartbeat(second, heartbeatAt)).toBe(true);
+      expect(await running.sweep(new Date(heartbeatAt.getTime() + 110_000 - 1))).toBe(0);
+      await before.close();
+      before = undefined;
+
+      // Làm trôi thời gian trong lúc service dừng bằng cách lùi heartbeat đã lưu 2 phút.
+      await pg.admin(DB, "UPDATE app.workflow SET heartbeat_at = now() - interval '2 minutes' WHERE id = $1", [
+        workflow.id,
+      ]);
+      after = await bootService();
+      const restarted = after.get(WorkflowEngineService);
+      expect(restarted).not.toBe(running);
+      await expect.poll(async () => (await restarted.get(accountId, workflow.id)).status).toBe('Interrupted');
+      expect(latest(workflow.id)).toEqual(second);
+      const interrupted = await restarted.get(accountId, workflow.id);
+      const recovered = await restarted.applyAction(
+        scope,
+        workflow.id,
+        'decideWorkflowRecovery',
+        'recovery-test',
+        formatEtag(interrupted.rowVersion),
+        { decision: 'continue' },
+      );
+      expect(recovered).toMatchObject({
+        status: 'Running',
+        lastCheckpointId: checkpoint,
+        steps: [{ status: 'Succeeded', attemptCount: 1 }, { attemptCount: 1 }],
+      });
+      expect(latest(workflow.id)).toMatchObject({ stepId: second.stepId, recovery: true });
+      expect(latest(workflow.id).agentRunId).not.toBe(second.agentRunId);
+      expect(dispatched.filter((item) => item.stepId === first.stepId)).toHaveLength(1);
+      expect(await restarted.completeRun(second, {})).toBe(false);
+    } finally {
+      await Promise.all([before?.close(), after?.close()]);
+      vi.unstubAllEnvs();
+    }
   });
 
   it('EC03 — giữ UUIDv7 cấp trước và kiểm If-Match với phát lại idempotent', async () => {
@@ -174,11 +227,21 @@ describe('Workflow Engine trên PostgreSQL', () => {
         ...scope,
       });
       const url = `${await app.getUrl()}/workflows/${workflow.id}`;
+      const listUrl = `${await app.getUrl()}/workflows`;
       const authorization = `Bearer ${token}`;
       const read = await fetch(url, { headers: { authorization } });
       expect(read.status).toBe(200);
       const current = await engine.get(accountId, workflow.id);
       expect(read.headers.get('etag')).toBe(formatEtag(current.rowVersion));
+      for (const filter of ['status=Running&status=Paused', 'status=Running,Paused']) {
+        const list = await fetch(`${listUrl}?${filter}`, { headers: { authorization } });
+        expect(list.status).toBe(200);
+        const { items } = (await list.json()) as { items: Workflow[] };
+        expect(items).toContainEqual(expect.objectContaining({ id: workflow.id, status: 'Running' }));
+        expect(items.every(({ status }) => status === 'Running' || status === 'Paused')).toBe(true);
+      }
+      const invalidFilter = await fetch(`${listUrl}?status=Running&status=Unknown`, { headers: { authorization } });
+      expect(invalidFilter.status).toBe(400);
       for (const operation of ['pause', 'resume', 'cancel', 'recovery-decision']) {
         const path = `${url}/${operation}`;
         const body = operation === 'recovery-decision' ? JSON.stringify({ decision: 'continue' }) : undefined;
@@ -205,6 +268,59 @@ describe('Workflow Engine trên PostgreSQL', () => {
     }
   });
 
+  it('service phát workflow.created và workflow.status_changed qua RabbitMQ', async () => {
+    const rabbit = await startRabbitMq();
+    const workflowId = uuidv7();
+    const received: string[] = [];
+    const consumer = new EventConsumer({
+      db: drizzle(system),
+      amqpUrl: rabbit.amqpUrl,
+      service: 'planning',
+      prefetch: 1,
+      handlers: [
+        {
+          routingKeys: ['workflow.created', 'workflow.status_changed.*'],
+          async handle(event) {
+            if (event.aggregate.id === workflowId) received.push(event.type);
+          },
+        },
+      ],
+    });
+    let runtime: TestingModule | undefined;
+    try {
+      await consumer.start();
+      runtime = await bootService(rabbit.amqpUrl);
+      const workflowEngine = runtime.get(WorkflowEngineService);
+      await workflowEngine.create(scope, {
+        id: workflowId,
+        projectId,
+        type: 'discovery',
+        idempotencyKey: workflowId,
+        steps: [{ description: 'first' }],
+      });
+      expect(await workflowEngine.startRun(latest(workflowId))).toBe(true);
+      await expect
+        .poll(() => [...received], { timeout: 15_000 })
+        .toEqual(['workflow.created', 'workflow.status_changed']);
+      await expect
+        .poll(async () =>
+          pg.admin(
+            DB,
+            "SELECT published_at IS NOT NULL AS confirmed FROM app.outbox WHERE payload #>> '{aggregate,id}' = $1",
+            [workflowId],
+          ),
+        )
+        .toEqual([{ confirmed: true }, { confirmed: true }]);
+    } finally {
+      try {
+        await Promise.all([runtime?.close(), consumer.stop()]);
+      } finally {
+        await rabbit.stop();
+        vi.unstubAllEnvs();
+      }
+    }
+  }, 160_000);
+
   it('rollback kết quả, checkpoint và outbox khi lỗi ở bước giao tiếp theo', async () => {
     const workflow = await engine.create(scope, {
       projectId,
@@ -227,6 +343,59 @@ describe('Workflow Engine trên PostgreSQL', () => {
         [workflow.id],
       ),
     ).toEqual([{ type: 'workflow.created' }, { type: 'workflow.status_changed' }]);
+  });
+
+  it('DEC-53 — giữ prompt Open khi pause và resume, rồi hủy cùng workflow', async () => {
+    const workflow = await create(uuidv7());
+    const run = latest(workflow.id);
+    await engine.startRun(run);
+    const promptId = uuidv7();
+    await pg.admin(
+      DB,
+      `INSERT INTO app.interactive_agent_prompt
+       (id, account_id, project_id, workflow_id, step_id, created_by_agent_run_id, type, question, pending_action, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, 'approval', 'Duyệt?', '{}', $7)`,
+      [promptId, accountId, projectId, workflow.id, run.stepId, run.agentRunId, scope.actor],
+    );
+    await pg.admin(DB, "UPDATE app.workflow_step SET status = 'Waiting for User', open_prompt_id = $2 WHERE id = $1", [
+      run.stepId,
+      promptId,
+    ]);
+    await pg.admin(DB, "UPDATE app.workflow SET status = 'Waiting for User' WHERE id = $1", [workflow.id]);
+    const waiting = await engine.get(accountId, workflow.id);
+    const paused = await engine.applyAction(
+      scope,
+      workflow.id,
+      'pauseWorkflow',
+      'pause-open-prompt',
+      formatEtag(waiting.rowVersion),
+    );
+    expect(paused.status).toBe('Paused');
+    const resumed = await engine.applyAction(
+      scope,
+      workflow.id,
+      'resumeWorkflow',
+      'resume-open-prompt',
+      formatEtag(paused.rowVersion),
+    );
+    expect(resumed.status).toBe('Waiting for User');
+    expect(dispatched.filter(({ workflowId }) => workflowId === workflow.id)).toHaveLength(1);
+    const promptStatus = () =>
+      pg.admin(DB, 'SELECT status FROM app.interactive_agent_prompt WHERE id = $1', [promptId]);
+    expect(await promptStatus()).toEqual([{ status: 'Open' }]);
+    const cancelled = await engine.applyAction(
+      scope,
+      workflow.id,
+      'cancelWorkflow',
+      'cancel-open-prompt',
+      formatEtag(resumed.rowVersion),
+    );
+    expect(cancelled.status).toBe('Cancelled');
+    expect(await promptStatus()).toEqual([{ status: 'Cancelled' }]);
+    expect(await engine.completeRun(run, {})).toBe(false);
+    expect(await pg.admin(DB, 'SELECT discarded FROM app.agent_run WHERE id = $1', [run.agentRunId])).toEqual([
+      { discarded: true },
+    ]);
   });
 
   it('chuyển bước và workflow sang Failed khi agent chưa sẵn sàng', async () => {

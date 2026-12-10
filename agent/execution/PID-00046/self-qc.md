@@ -71,6 +71,18 @@ Chưa chạy vòng self-QC đầy đủ. Mâu thuẫn giữa spec và OpenAPI đ
 
 Tự đối chiếu theo `spec-converge-skill`: hai sự kiện nghiệp vụ đi qua outbox, thao tác HTTP dùng RLS theo tài khoản, trạng thái workflow dùng khai báo của PID-00019. Cổng giao việc và test dùng stub theo phạm vi PID-00046. Kiểm tích hợp worker thật thuộc PID-00047.
 
+## Lần 4 — 10/12/2026
+
+| Phát hiện đã kiểm lại | Bằng chứng | Kết quả |
+| --- | --- | --- |
+| B4 — outbox cần relay trong service | Test boot `AppModule`, consumer nhận cả hai sự kiện từ RabbitMQ và outbox ghi `published_at` | Đạt |
+| B5 — bộ lọc trạng thái của Agent Activity | Test HTTP kiểm tham số lặp, chuỗi phân cách bằng dấu phẩy và giá trị sai trả 400 | Đạt |
+| AC02, EC02 — khởi động lại | Test đóng instance Nest đang chạy giữa bước, lùi heartbeat trong DB để mô phỏng downtime, boot instance mới, kiểm Interrupted và Recovery giữ checkpoint | Đạt |
+| DEC-53 và hủy | Test Waiting for User → Paused → Waiting for User khi prompt còn Open, sau đó hủy và đánh dấu kết quả đến muộn | Đạt |
+
+- `pnpm nx run-many -p @sires/orchestration -t lint typecheck test build --parallel=2` đạt, 34/34 test.
+- `check-pid.mjs PID-00046 --result`, `git diff --check` và kiểm tra ranh giới trên thay đổi Lần 4 đều đạt. Kiểm giấy phép toàn worktree chỉ báo hai `.gitignore` sinh ra từ cache Python ngoài phạm vi.
+
 ---
 
 <!-- SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 -->

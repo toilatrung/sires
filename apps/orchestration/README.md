@@ -113,7 +113,9 @@ Năm module theo [tickets 1.6](../../docs/tickets/sections/01-tracks-and-boundar
 
 Engine là lõi: module khác đổi trạng thái Workflow qua giao diện xuất ở `src/engine/index.ts` (`import { … } from '../engine'`), không sửa bảng của engine trực tiếp. Luật `no-restricted-imports` ở [`eslint.config.mjs`](eslint.config.mjs) của app báo lỗi khi file ngoài `src/engine/` import file khác trong `src/engine/`. Luật chỉ áp khi chạy `eslint` trong thư mục app (target `lint`).
 
-API workflow dùng token từ gateway và vai trò `DATABASE_APP_URL`. Sweeper dùng `DATABASE_SYSTEM_URL` để xét workflow của các tài khoản. Bốn thao tác ghi yêu cầu `If-Match` bằng `ETag` nhận từ lần đọc trước và `Idempotency-Key`. Cổng `WORKFLOW_DISPATCH` có stub cho đến khi PID-00047 nối Agent Run thực.
+API workflow dùng token từ gateway và vai trò `DATABASE_APP_URL`. Bốn thao tác ghi yêu cầu `If-Match` bằng `ETag` nhận từ lần đọc trước và `Idempotency-Key`. Bộ lọc `status` nhận chuỗi phân cách bằng dấu phẩy hoặc nhiều tham số `status` cùng tên.
+
+Sweeper dùng `DATABASE_SYSTEM_URL`, quét ngay khi service khởi động và sau đó mỗi 10 giây. Khi có cả `DATABASE_SYSTEM_URL` và `RABBITMQ_URL`, relay chuyển outbox của service sang RabbitMQ. Cổng `WORKFLOW_DISPATCH` có stub cho đến khi PID-00047 nối Agent Run thực.
 
 ## Kiểm thử
 
@@ -129,7 +131,7 @@ Test database cần Docker (Linux, hoặc Docker trong WSL2 với `DOCKER_HOST=t
 | `src/db/migrate.spec.ts` | Lệnh migrate trên database rỗng, chạy hai lần; thiếu DSN; image có `dist/`, `migrations/`, không cần drizzle-kit |
 | `src/db/ddl-behaviour.spec.ts` | Hành vi DDL bằng vai trò `_app`: chuyển trạng thái ngoài bảng bị từ chối (mọi cặp của bảy machine), một Workflow chưa kết thúc cho mỗi Task, bản ghi bất biến, RLS chặn đọc chéo tài khoản, project không `Active` chặn ghi Workflow |
 | `src/engine/engine-boundary.spec.ts` | Luật lint chặn import nội bộ engine |
-| `src/engine/engine.spec.ts` | Khóa phiên bản qua HTTP, idempotency, checkpoint, sweeper và Recovery decision trên PostgreSQL |
+| `src/engine/engine.spec.ts` | Khóa phiên bản và bộ lọc qua HTTP, idempotency, checkpoint và khởi động lại service trên PostgreSQL, phát sự kiện qua RabbitMQ |
 | `src/app.module.spec.ts` | `/health`, `AppModule` nạp đủ năm module |
 
 ## Chạy

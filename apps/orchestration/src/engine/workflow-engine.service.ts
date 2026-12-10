@@ -104,14 +104,16 @@ export class WorkflowEngineService implements WorkflowEngine, OnModuleInit, Befo
 
   onModuleInit(): void {
     if (!this.database.system) return;
-    this.timer = setInterval(() => {
+    const runSweep = () => {
       if (this.activeSweep) return;
       this.activeSweep = this.sweep()
         .catch(() => this.logger.error('Workflow sweep failed'))
         .finally(() => {
           this.activeSweep = undefined;
         });
-    }, SWEEP_INTERVAL_MS).unref();
+    };
+    runSweep();
+    this.timer = setInterval(runSweep, SWEEP_INTERVAL_MS).unref();
   }
 
   async beforeApplicationShutdown(): Promise<void> {
@@ -216,12 +218,14 @@ export class WorkflowEngineService implements WorkflowEngine, OnModuleInit, Befo
           )})`,
         );
       if (filters.after) predicates.push(sql`id < ${filters.after}`);
-      const { rows } = await tx.execute<{ id: string }>(sql`SELECT id FROM app.workflow
+      const { rows } = await tx.execute<{
+        workflow: Workflow;
+      }>(sql`SELECT ${workflowSummary} AS workflow FROM app.workflow w
         WHERE ${sql.join(predicates, sql` AND `)} ORDER BY id DESC LIMIT ${filters.limit + 1}`);
       const page = rows.slice(0, filters.limit);
       return {
-        items: await Promise.all(page.map(({ id }) => this.read(tx, accountId, id, false))),
-        nextCursor: rows.length > filters.limit ? (page.at(-1)?.id ?? null) : null,
+        items: page.map(({ workflow }) => workflow),
+        nextCursor: rows.length > filters.limit ? (page.at(-1)?.workflow.id ?? null) : null,
       };
     });
   }
@@ -581,18 +585,9 @@ export class WorkflowEngineService implements WorkflowEngine, OnModuleInit, Befo
     return true;
   }
 
-  private async read(tx: TenantTransaction, accountId: string, id: string, details = true): Promise<Workflow> {
+  private async read(tx: TenantTransaction, accountId: string, id: string): Promise<Workflow> {
     const [result] = (
-      await tx.execute<{ workflow: Workflow }>(sql`SELECT jsonb_strip_nulls(jsonb_build_object(
-      'id', w.id, 'accountId', w.account_id, 'projectId', w.project_id, 'createdAt', w.created_at,
-      'createdBy', w.created_by, 'updatedAt', w.updated_at, 'updatedBy', w.updated_by, 'rowVersion', w.row_version,
-      'type', w.type, 'taskId', w.task_id, 'planVersionId', w.plan_version_id, 'triggeredBy', w.triggered_by,
-      'status', w.status, 'currentStepId', w.current_step_id, 'startedAt', w.started_at, 'endedAt', w.ended_at,
-      'lastError', w.last_error, 'idempotencyKey', w.idempotency_key,
-      'subject', CASE WHEN w.subject_id IS NOT NULL THEN jsonb_build_object('id', w.subject_id, 'type', w.subject_type) END,
-      'scholarSearch', CASE WHEN w.type = 'discovery' THEN jsonb_build_object(
-        'limit', w.scholar_search_limit, 'used', w.scholar_search_used, 'limitReached', w.scholar_limit_reached) END
-    )) || jsonb_build_object('lastCheckpointId', w.last_checkpoint_id) || CASE WHEN ${details} THEN jsonb_build_object(
+      await tx.execute<{ workflow: Workflow }>(sql`SELECT ${workflowSummary} || jsonb_build_object(
       'lastCheckpoint', (SELECT jsonb_build_object('id', c.id, 'stepId', c.step_id, 'sequence', c.sequence,
         'stepStatuses', c.step_statuses, 'savedOutputRefs', c.saved_output_refs, 'openPromptIds', c.open_prompt_ids,
         'consistent', c.consistent, 'at', c.at) FROM app.checkpoint c WHERE c.id = w.last_checkpoint_id),
@@ -601,9 +596,20 @@ export class WorkflowEngineService implements WorkflowEngine, OnModuleInit, Befo
         'inputRefs', s.input_refs, 'outputRefs', s.output_refs, 'openPromptId', s.open_prompt_id,
         'agentRunIds', ARRAY(SELECT r.id FROM app.agent_run r WHERE r.step_id = s.id ORDER BY r.created_at, r.id)
       )) ORDER BY s."order") FROM app.workflow_step s WHERE s.workflow_id = w.id), '[]'::jsonb)
-    ) ELSE '{}'::jsonb END AS workflow FROM app.workflow w WHERE w.id = ${id} AND w.account_id = ${accountId}`)
+    ) AS workflow FROM app.workflow w WHERE w.id = ${id} AND w.account_id = ${accountId}`)
     ).rows;
     if (!result) throw new ProblemException('not_found');
     return result.workflow;
   }
 }
+
+const workflowSummary = sql`jsonb_strip_nulls(jsonb_build_object(
+  'id', w.id, 'accountId', w.account_id, 'projectId', w.project_id, 'createdAt', w.created_at,
+  'createdBy', w.created_by, 'updatedAt', w.updated_at, 'updatedBy', w.updated_by, 'rowVersion', w.row_version,
+  'type', w.type, 'taskId', w.task_id, 'planVersionId', w.plan_version_id, 'triggeredBy', w.triggered_by,
+  'status', w.status, 'currentStepId', w.current_step_id, 'startedAt', w.started_at, 'endedAt', w.ended_at,
+  'lastError', w.last_error, 'idempotencyKey', w.idempotency_key,
+  'subject', CASE WHEN w.subject_id IS NOT NULL THEN jsonb_build_object('id', w.subject_id, 'type', w.subject_type) END,
+  'scholarSearch', CASE WHEN w.type = 'discovery' THEN jsonb_build_object(
+    'limit', w.scholar_search_limit, 'used', w.scholar_search_used, 'limitReached', w.scholar_limit_reached) END
+)) || jsonb_build_object('lastCheckpointId', w.last_checkpoint_id)`;

@@ -9,7 +9,7 @@
 
 ## 1. Tóm tắt
 
-Đã hiện thực sáu operation Workflow, cơ chế heartbeat và sweeper, Recovery decision, cùng migration cho subject và hạn mức Google Scholar. Kịch bản nghiệm thu chạy trên PostgreSQL với cổng giao việc thử nghiệm.
+Đã hiện thực sáu operation Workflow, cơ chế heartbeat và sweeper, Recovery decision, cùng migration cho subject và hạn mức Google Scholar. Kịch bản nghiệm thu chạy trên PostgreSQL và RabbitMQ với cổng giao việc thử nghiệm.
 
 ## 2. Trạng thái công việc
 
@@ -21,7 +21,7 @@
 
 ## 3. Kết quả
 
-`check-pid.mjs PID-00046` xác nhận hồ sơ có đủ cấu trúc. AC01 và AC02 đạt trên PostgreSQL. Toàn bộ 32 test orchestration đạt, cùng lint, typecheck và build.
+`check-pid.mjs PID-00046` xác nhận hồ sơ có đủ cấu trúc. AC01 và AC02 đạt trên PostgreSQL. Toàn bộ 34 test orchestration đạt, cùng lint, typecheck và build.
 
 ## 4. Việc còn lại
 
@@ -48,6 +48,12 @@ Quyết định `If-Match` và quy tắc điền hạn mức cho dữ liệu cũ
 
 - Quyết định trong phiên: “tôi chốt triển khai If-Match limit cứ maxping đi vì test mà”. Áp dụng `If-Match` và `412` cho bốn thao tác ghi; hiểu “maxping” là mức tối đa 20 theo hợp đồng và điền số lượt đã dùng bằng 0 cho dữ liệu cũ.
 - Hoàn tất S01–S03. Kiểm qua HTTP xác nhận thiếu `If-Match` trả `428`, lệch phiên bản trả `412`. Kiểm PostgreSQL bao gồm tranh chấp với sweeper, checkpoint, khôi phục, rollback và nâng cấp dữ liệu cũ.
+
+## Lần 4 — 10/12/2026
+
+- Nối relay RabbitMQ vào vòng đời của orchestration. Test khởi động service và nhận cả `workflow.created` lẫn `workflow.status_changed` từ broker.
+- Kiểm qua HTTP bộ lọc `status` dạng tham số lặp của Agent Activity và dạng phân cách bằng dấu phẩy theo OpenAPI.
+- AC02 dừng một instance Nest, giữ dữ liệu trong PostgreSQL và khởi động instance mới. Sweeper phát hiện gián đoạn khi khởi động. Recovery tiếp tục ở bước dở từ checkpoint. Ca DEC-53 kiểm pause và resume khi prompt chặn còn Open.
 
 ---
 

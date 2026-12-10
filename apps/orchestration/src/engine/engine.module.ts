@@ -7,12 +7,14 @@ import { SERVICE_AUTH_ENV, SERVICE_AUTH_OPTIONS, ServiceAuthGuard, serviceAuthKe
 import { WorkflowController } from './workflow.controller';
 import { WORKFLOW_DISPATCH, WORKFLOW_ENGINE, type WorkflowDispatch } from './workflow-engine';
 import { WORKFLOW_DATABASE, WorkflowDatabase, WorkflowEngineService } from './workflow-engine.service';
+import { WorkflowOutbox } from './workflow-outbox';
 
 @Module({
   controllers: [WorkflowController],
   providers: [
     { provide: WORKFLOW_DATABASE, useClass: WorkflowDatabase },
     WorkflowEngineService,
+    WorkflowOutbox,
     { provide: WORKFLOW_ENGINE, useExisting: WorkflowEngineService },
     {
       provide: WORKFLOW_DISPATCH,

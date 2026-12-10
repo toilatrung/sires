@@ -71,15 +71,26 @@ export class WorkflowController {
   constructor(@Inject(WorkflowEngineService) private readonly engine: WorkflowEngineService) {}
 
   @Get()
-  list(@ServiceAuth() auth: ServiceAuthContext | undefined, @Query() query: Record<string, string | undefined>) {
+  list(
+    @ServiceAuth() auth: ServiceAuthContext | undefined,
+    @Query()
+    query: {
+      limit?: string;
+      type?: string;
+      status?: string | string[];
+      projectId?: string;
+      taskId?: string;
+      cursor?: string;
+    },
+  ) {
     const limit = Number(query.limit ?? 50);
     if (!Number.isInteger(limit) || limit < 1 || limit > 200) return invalid('limit');
     const type = query.type as WorkflowType | undefined;
     if (type !== undefined && !WORKFLOW_TYPES.includes(type)) return invalid('type');
-    if (query.status !== undefined && typeof query.status !== 'string') return invalid('status');
-    const statuses = query.status
-      ?.split(',')
-      .map((status) => workflowStateMachine.states.find((value) => value === status) ?? invalid('status'));
+    const statusValues = Array.isArray(query.status) ? query.status : query.status?.split(',');
+    const statuses = statusValues?.map(
+      (status) => workflowStateMachine.states.find((value) => value === status) ?? invalid('status'),
+    );
     const request = scope(auth);
     const projectId = query.projectId === undefined ? request.projectId : uuid(query.projectId, 'projectId');
     if (request.projectId && request.projectId !== projectId) throw new ProblemException('caller_not_allowed');
