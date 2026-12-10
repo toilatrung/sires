@@ -1,6 +1,6 @@
 # PID-00048 — Báo cáo thực thi
 
-**Trạng thái:** Bị chặn — S03 chờ Identity và hợp đồng timeout
+**Trạng thái:** Đang làm — S03 đã qua smoke cục bộ, chờ ca với provider hoặc proxy được cấp
 
 - **Ticket:** [PID-00048](../../../docs/tickets/issues/PID-00048/index.html) · **Luồng:** `agent-core` · **Giai đoạn:** PH-02
 - **Nhánh:** `agent-core/pid-00048-provider-registry` · **PR:** chưa mở
@@ -18,7 +18,7 @@
 | --- | --- | --- |
 | S01 | Xong với stub | `gateway/routes.py`, `gateway/provider.py`, `main.py`, `tests/test_connection.py` trong agent-core |
 | S02 | Xong | `gateway/registry.py`, route và test hợp đồng trong agent-core |
-| S03 | Bị chặn | Helm render qua. Smoke Identity thật chờ endpoint envelope và hợp đồng timeout. |
+| S03 | Smoke cục bộ đạt | Identity, agent-core, PostgreSQL và KMS cục bộ chạy qua HTTP với provider giả lập. Còn ca dùng credential được cấp. |
 
 ## 3. Kết quả
 
@@ -26,7 +26,7 @@ Có hai endpoint nội bộ. Key sai trả `Invalid/auth_failed` qua HTTP 200 v�
 
 ## 4. Việc còn lại
 
-S03 cần endpoint `getProviderSecretEnvelope` chạy ở Identity trong PH-02, quy tắc phản hồi lỗi tạm thời được đưa vào hợp đồng và PID-00042 áp dụng quy tắc giữ trạng thái đã lưu. Sau đó mới kiểm smoke hai service và KMS trên môi trường hội tụ.
+Ca thành công qua provider hoặc proxy thật còn chờ credential. Thay đổi mã và hợp đồng đang trong worktree cục bộ.
 
 ## 5. Yêu cầu thêm
 
@@ -34,9 +34,13 @@ S03 cần endpoint `getProviderSecretEnvelope` chạy ở Identity trong PH-02, 
 
 ## 6. Cần PO và tài liệu đi kèm
 
-- **Yêu cầu hợp đồng:** biểu diễn `timeout` để PID-00042 giữ trạng thái kết nối.
-- **Còn mở:** giao endpoint đọc envelope cho PH-02. Hai điều kiện này chặn S03.
+- **Yêu cầu hợp đồng:** đã cập nhật kết quả `Untested/timeout` nội bộ và HTTP 503 phía Settings.
+- **Còn mở:** cần credential đã được cấp cho ca smoke với provider hoặc proxy thật.
 - **Tài liệu đi kèm:** không có.
+
+## Lần 2 — 10/12/2026
+
+Theo yêu cầu “ok triển khai đi”, giao đọc envelope qua PID-00042 và cập nhật timeout. Bảy ca smoke dùng hai service thật, PostgreSQL và KMS cục bộ, với provider giả lập. Đã kiểm Valid, Invalid, timeout từ cả ba trạng thái, phân quyền envelope và registry qua token của Identity.
 
 <!-- SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 -->
 SIRes — Copyright © 2026 The eTroy development team · eTroy One platform. Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited. See [LICENSES.md](../../../LICENSES.md).
