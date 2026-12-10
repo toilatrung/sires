@@ -1,0 +1,32 @@
+<!doctype html>
+<!--
+  SIRes — Copyright © 2026 The eTroy development team · eTroy One platform.
+  Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only. Commercial use in any form is prohibited.
+  SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PID-00042 — S01 Kiểm tra kết nối với agent-core</title>
+<link rel="stylesheet" href="../../../../../overview/assets/styles.css?v=3">
+</head>
+<body>
+<main id="main-content">
+<h1>S01 · Kiểm tra kết nối với agent-core</h1>
+<p>Phạm vi PH-02 thuộc PID-00042. Đầu ra O1 và O4, sự kiện thuộc O3 khi kết quả làm đổi trạng thái. Đáp ứng phần kiểm tra của PID-00042-AC01 và tiêu chí phân quyền đọc envelope đã chuyển từ PID-00062-AC01.</p>
+<h2>Làm</h2>
+<ol>
+<li>Triển khai <code>getProviderSecretEnvelope</code> theo <a href="../../../../../api-design/internal/identity.yaml">hợp đồng Identity</a>. Chỉ agent-core và knowledge có quyền gọi. Tra theo cả chủ tài khoản và ID kết nối. Trả envelope mã hóa với <code>Cache-Control: no-store</code>.</li>
+<li>Nhận yêu cầu kiểm kết nối từ gateway, chuyển <code>connectionId</code> qua <a href="../../../../../api-design/internal/agent-core.yaml">hợp đồng agent-core</a> với service token chứa đúng account.</li>
+<li>Ghi kết quả Valid hoặc Invalid. Nếu trạng thái đổi, ghi <code>provider_connection.changed</code> qua outbox trong cùng giao dịch. Khi agent-core trả lỗi tạm thời dạng Untested, trả HTTP 503 và giữ trạng thái, danh mục model và dữ liệu lần kiểm đã lưu.</li>
+</ol>
+<h2>Kiểm</h2>
+<p>Dùng PostgreSQL thật, khóa thử và stub provider. Kiểm từ chối truy cập envelope chéo tài khoản, Valid, Invalid, timeout trên cả ba trạng thái và outbox.</p>
+<pre>pnpm nx run @sires/identity:test
+PID48_S03_SMOKE=1 pnpm --filter @sires/identity exec vitest run src/providers/providers.spec.ts</pre>
+<p>Kiểm hội tụ đầy đủ theo <a href="../../../PID-00048/index.html#s-6">PID-00048 S03</a>. CRUD và danh mục model hệ thống theo phần còn lại của PID-00042.</p>
+<p><a href="../../index.html">← Ticket PID-00042</a></p>
+</main>
+</body>
+</html>

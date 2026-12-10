@@ -24,6 +24,10 @@ Ngoài ra có các bảng nền tảng của `00-common.sql`: `app.state_transit
 
 ## State machine
 
+Hai route Provider Connection phục vụ hội tụ PID-00048. Identity dùng `SERVICE_AUTH_PRIVATE_KEY` cùng `SERVICE_AUTH_PUBLIC_KEYS`, hoặc `SERVICE_AUTH_DEV_SEED` ở cục bộ. `DATABASE_SYSTEM_URL` chỉ dùng đọc envelope qua tài khoản đã xác thực. `DATABASE_APP_URL` dùng cho lần kiểm và ghi kết quả qua RLS. Đặt `AGENT_CORE_INTERNAL_URL` cho agent-core cục bộ. Giá trị mặc định là `http://agent-core.sires.svc.cluster.local:8080`.
+
+`POST /provider-connections/{connectionId}/test` dành cho gateway với Researcher đã xác thực. Khi kiểm tra thất bại tạm thời, Identity trả 503 và giữ dữ liệu đã lưu. Kiểm thử hai service cục bộ với PostgreSQL thật và provider giả lập bằng `PID48_S03_SMOKE=1 pnpm --filter @sires/identity exec vitest run src/providers/providers.spec.ts` sau khi chạy `uv sync`.
+
 Khai báo một lần, dạng dữ liệu, ở `src/domain/state-machines.ts` (PID-00016; helper `defineStateMachine` của `@sires/platform`, PID-00158). PID-00041, PID-00042 dùng lại, không khai báo lại.
 
 | Machine | Cột | Cặp |
