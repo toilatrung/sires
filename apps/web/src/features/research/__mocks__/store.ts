@@ -155,6 +155,41 @@ export function touch<T extends { rowVersion: number; updatedAt?: string; update
   return row;
 }
 
+export function applyReferenceLifecycle(store: ResearchStore, reference: Schemas['Reference'], emit: (event: EventInput) => void): void {
+  const projectId = store.projectId;
+  const revoked = reference.approvalStatus === 'Revoked';
+  for (const selection of store.references.filter((row) => row.referenceId === reference.id)) {
+    selection.reference = structuredClone(reference);
+    if (revoked && selection.status === 'Active') {
+      selection.status = 'Removed';
+      touch(store, selection);
+      emit({ type: 'project_reference.changed', projectId, objectType: 'project_reference', objectId: reference.id, fromState: 'Active', toState: 'Removed' });
+    }
+  }
+  if (!revoked) return;
+
+  const staleIds = new Set<string>();
+  for (const row of store.evidence.filter((item) => item.referenceId === reference.id && item.status !== 'Stale')) {
+    const fromState = row.status;
+    row.status = 'Stale';
+    row.statusReason = 'Reference đã bị thu hồi khỏi Trusted Library.';
+    touch(store, row);
+    staleIds.add(row.id);
+    emit({ type: 'research.object_status_changed', projectId, objectType: 'evidence', objectId: row.id, fromState, toState: 'Stale' });
+  }
+  for (const claim of store.claims) {
+    const staleLinks = claim.evidenceLinks?.filter((link) => staleIds.has(link.evidenceId)) ?? [];
+    if (!staleLinks.length) continue;
+    claim.needsReview = true;
+    const reasons = staleLinks.map(({ evidenceId }) => ({
+      cause: 'evidence_stale', sourceType: 'evidence', sourceId: evidenceId, at: store.now().toISOString(),
+    }));
+    Object.assign(claim, { needsReviewReasons: [...(claim.needsReviewReasons ?? []), ...reasons] });
+    touch(store, claim);
+    emit({ type: 'research.object_status_changed', projectId, objectType: 'claim', objectId: claim.id, toState: claim.approvalStatus });
+  }
+}
+
 /**
  * Deterministic Mermaid check of the mock (DIAG-VALIDATE-001): a known header on the first line, no `->` arrow
  * (Mermaid uses `-->`; `->>` belongs to sequence diagrams), balanced square brackets per line. A source with the

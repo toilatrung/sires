@@ -8,9 +8,11 @@
 
 import { setupWorker } from 'msw/browser';
 import type { Feature } from '../feature';
+import { getMockSessionExpiry } from '../mock-auth';
 import type { EventInput, EventStreamMock } from './events';
 import { id, projectIds } from './fixtures';
 import { createMocks, loadFeatureMocks } from './index';
+import { createSessionMocks } from './session';
 import { workerStartOptions } from './worker-options';
 
 const DEMO_INTERVAL_MS = 20_000;
@@ -33,7 +35,7 @@ function playDemo(events: EventStreamMock) {
 }
 
 export async function startMockWorker(features: readonly Feature[]): Promise<EventStreamMock> {
-  const { handlers, events } = createMocks(await loadFeatureMocks(features));
+  const { handlers, events } = createMocks(await loadFeatureMocks(features), {}, createSessionMocks(getMockSessionExpiry));
   const worker = setupWorker(...handlers);
   await worker.start(workerStartOptions); // quiet: no request bodies (API keys) in the console
   playDemo(events);

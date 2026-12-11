@@ -9,28 +9,29 @@
 
 import { ACCOUNT_ID, id, projectIds } from '../../../shell/mock';
 import type { Schemas } from '../../../shell/mock';
+import { researchReferenceId, researchReferences } from '../../../shell/mock/fixtures/research-references';
+import { researchClaimIds, researchEvidenceIds } from '../../../shell/mock/fixtures/ids';
 
 type ActorRef = Schemas['ActorRef'];
-type Reference = Schemas['Reference'];
 
 export const PROJECT_ID = projectIds.rag;
 
 /** Ids of the sample rows, so tests name what they check (`ids.claim.unsupported`). */
 export const ids = {
   reference: {
-    lewis: id('reference', 101), shi: id('reference', 102), liu: id('reference', 103), karpukhin: id('reference', 104),
-    doe: id('reference', 105), ji: id('reference', 106), maynez: id('reference', 107), gao: id('reference', 108),
-    manakul: id('reference', 109), min: id('reference', 110), asai: id('reference', 111), huang: id('reference', 112),
-    izacard: id('reference', 113), guu: id('reference', 114),
+    lewis: researchReferenceId(101), shi: researchReferenceId(102), liu: researchReferenceId(103), karpukhin: researchReferenceId(104),
+    doe: researchReferenceId(105), ji: researchReferenceId(106), maynez: researchReferenceId(107), gao: researchReferenceId(108),
+    manakul: researchReferenceId(109), min: researchReferenceId(110), asai: researchReferenceId(111), huang: researchReferenceId(112),
+    izacard: researchReferenceId(113), guu: researchReferenceId(114),
   },
   evidence: {
-    lewisP7: id('evidence', 101), shiP2: id('evidence', 102), karpukhinP3: id('evidence', 103), doeStale: id('evidence', 104),
+    lewisP7: researchEvidenceIds.lewis, shiP2: researchEvidenceIds.shi, karpukhinP3: id('evidence', 103), doeStale: id('evidence', 104),
     lewisExcluded: id('evidence', 105), jiNoBefore: id('evidence', 106), maynez: id('evidence', 107), liu: id('evidence', 108),
-    manakulUnused: id('evidence', 109), asai: id('evidence', 110), minUnused: id('evidence', 111),
+    manakulUnused: id('evidence', 109), asai: researchEvidenceIds.asai, minUnused: id('evidence', 111),
   },
   claim: {
-    conflicting: id('claim', 101), definition: id('claim', 102), longContext: id('claim', 103), intrinsic: id('claim', 104),
-    unsupported: id('claim', 105), entropy: id('claim', 106), notAssessed: id('claim', 107), accepted: id('claim', 108),
+    conflicting: researchClaimIds.vettedRetrieval, definition: id('claim', 102), longContext: id('claim', 103), intrinsic: id('claim', 104),
+    unsupported: id('claim', 105), entropy: id('claim', 106), notAssessed: researchClaimIds.selfRag, accepted: id('claim', 108),
     rareEntities: id('claim', 109),
   },
   artifact: {
@@ -61,63 +62,11 @@ function meta(now: Date, rowId: string, hours: number, by: ActorRef = researcher
   } satisfies Schemas['EntityMeta'];
 }
 
-interface Paper {
-  n: number;
-  authors: string[];
-  year: number;
-  title: string;
-  venue: string;
-  approval: Schemas['ReferenceApprovalStatus'];
-  indexing: Schemas['IndexingStatus'];
-  pages?: number;
-}
-
-const papers: Paper[] = [
-  { n: 101, authors: ['Patrick Lewis', 'Ethan Perez', 'Aleksandra Piktus'], year: 2020, title: 'Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks', venue: 'NeurIPS', approval: 'Trusted', indexing: 'Indexed', pages: 19 },
-  { n: 102, authors: ['Freda Shi', 'Xinyun Chen', 'Kanishka Misra'], year: 2023, title: 'Large Language Models Can Be Easily Distracted by Irrelevant Context', venue: 'ICML', approval: 'Trusted', indexing: 'Indexed', pages: 16 },
-  { n: 103, authors: ['Nelson F. Liu', 'Kevin Lin', 'John Hewitt'], year: 2024, title: 'Lost in the Middle: How Language Models Use Long Contexts', venue: 'TACL', approval: 'Trusted', indexing: 'Unavailable' },
-  { n: 104, authors: ['Vladimir Karpukhin', 'Barlas Oğuz', 'Sewon Min'], year: 2020, title: 'Dense Passage Retrieval for Open-Domain Question Answering', venue: 'EMNLP', approval: 'Trusted', indexing: 'Indexed', pages: 13 },
-  { n: 105, authors: ['Jane Doe', 'John Roe', 'Alex Poe'], year: 2023, title: 'Hallucination detection preprint (đã rút)', venue: 'arXiv', approval: 'Revoked', indexing: 'Indexed', pages: 9 },
-  { n: 106, authors: ['Ziwei Ji', 'Nayeon Lee', 'Rita Frieske'], year: 2023, title: 'Survey of Hallucination in Natural Language Generation', venue: 'ACM Computing Surveys', approval: 'Trusted', indexing: 'Indexed', pages: 38 },
-  { n: 107, authors: ['Joshua Maynez', 'Shashi Narayan', 'Bernd Bohnet'], year: 2020, title: 'On Faithfulness and Factuality in Abstractive Summarization', venue: 'ACL', approval: 'Trusted', indexing: 'Indexed', pages: 14 },
-  { n: 108, authors: ['Yunfan Gao', 'Yun Xiong', 'Xinyu Gao'], year: 2023, title: 'Retrieval-Augmented Generation for Large Language Models: A Survey', venue: 'arXiv', approval: 'Trusted', indexing: 'Indexing', pages: 21 },
-  { n: 109, authors: ['Potsawee Manakul', 'Adian Liusie', 'Mark Gales'], year: 2023, title: 'SelfCheckGPT: Zero-Resource Black-Box Hallucination Detection for Generative Large Language Models', venue: 'EMNLP', approval: 'Trusted', indexing: 'Indexed', pages: 15 },
-  { n: 110, authors: ['Sewon Min', 'Kalpesh Krishna', 'Xinxi Lyu'], year: 2023, title: 'FActScore: Fine-grained Atomic Evaluation of Factual Precision in Long Form Text Generation', venue: 'EMNLP', approval: 'Trusted', indexing: 'Indexed', pages: 17 },
-  { n: 111, authors: ['Akari Asai', 'Zeqiu Wu', 'Yizhong Wang'], year: 2024, title: 'Self-RAG: Learning to Retrieve, Generate, and Critique through Self-Reflection', venue: 'ICLR', approval: 'Trusted', indexing: 'Indexed', pages: 30 },
-  { n: 112, authors: ['Lei Huang', 'Weijiang Yu', 'Weitao Ma'], year: 2023, title: 'A Survey on Hallucination in Large Language Models', venue: 'arXiv', approval: 'Trusted', indexing: 'Failed' },
-  { n: 113, authors: ['Gautier Izacard', 'Edouard Grave'], year: 2021, title: 'Leveraging Passage Retrieval with Generative Models for Open Domain Question Answering', venue: 'EACL', approval: 'Trusted', indexing: 'Queued', pages: 8 },
-  { n: 114, authors: ['Kelvin Guu', 'Kenton Lee', 'Zora Tung'], year: 2020, title: 'REALM: Retrieval-Augmented Language Model Pre-Training', venue: 'ICML', approval: 'Trusted', indexing: 'Not Indexed', pages: 12 },
-];
-
-function reference(now: Date, paper: Paper): Reference {
-  const refId = id('reference', paper.n);
-  return {
-    id: refId, accountId: ACCOUNT_ID, createdAt: before(now, 24 * 20), createdBy: researcher, rowVersion: 1,
-    metadata: {
-      title: paper.title,
-      authors: paper.authors.map((name) => ({ name })),
-      year: paper.year,
-      venue: paper.venue,
-      publicationType: paper.venue === 'arXiv' ? 'preprint' : 'conference',
-      identifiers: { doi: `10.5555/sires.${paper.year}.${paper.n}`, sourceId: `W5${paper.n}`, url: `https://doi.org/10.5555/sires.${paper.year}.${paper.n}` },
-      source: 'openalex',
-      retrievedAt: before(now, 24 * 20),
-    },
-    metadataVersion: 1,
-    bibtexKey: `${paper.authors[0]!.split(' ').pop()!.toLowerCase()}${paper.year}`,
-    origin: 'discovered',
-    approvalStatus: paper.approval,
-    indexingStatus: paper.indexing,
-    ...(paper.indexing === 'Failed' ? { indexingError: { code: 'pdf_without_text_layer', message: 'PDF chỉ có ảnh quét, không có lớp văn bản.' } } : {}),
-    ...(paper.pages ? { document: { id: id('document', paper.n), fileName: `${paper.n}.pdf`, sizeBytes: 900_000 + paper.n * 1000, pageCount: paper.pages } } : {}),
-  };
-}
-
 export function buildReferences(now: Date): Schemas['ProjectReferenceSelection'][] {
-  return papers.map((paper) => ({
-    ...meta(now, id('assignment', paper.n), 24 * 15),
-    referenceId: id('reference', paper.n),
-    reference: reference(now, paper),
+  return researchReferences().map(({ number, reference }) => ({
+    ...meta(now, id('assignment', number), 24 * 15),
+    referenceId: reference.id,
+    reference,
     status: 'Active',
     selectedBy: researcher,
   }));

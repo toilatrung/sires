@@ -9,6 +9,7 @@
 
 import type { PublicApi } from '@sires/contracts';
 import { ACCOUNT_ID, id, projectIds, type EventInput, type Fixtures, type Overrides } from '../../../shell/mock';
+import { mockProjects } from '../../../shell/mock/projects';
 
 type Schemas = PublicApi.components['schemas'];
 type Project = Schemas['ResearchProject'];
@@ -81,15 +82,30 @@ export function resetProjectChatMockState(): void {
   state = null;
 }
 
+function projectRow(fixtures: Fixtures, projectId: string): Project | undefined {
+  return mockProjects(fixtures).rows.find((p) => p.id === projectId && !p.deletedAt);
+}
+
 function project(fixtures: Fixtures, projectId: string): Project | undefined {
-  const row = fixtures.ResearchProject?.find((p) => p.id === projectId);
+  const row = projectRow(fixtures, projectId);
   if (!row) return undefined;
   const s = init(fixtures);
   return s.activeTask.has(projectId) ? { ...row, activeTaskId: s.activeTask.get(projectId) ?? undefined } : structuredClone(row);
 }
 
+function contextVersions(fixtures: Fixtures, projectId: string): ContextVersion[] | undefined {
+  const { contexts } = init(fixtures);
+  const existing = contexts.get(projectId);
+  if (existing) return existing;
+  const initial = mockProjects(fixtures).initialContexts.get(projectId);
+  if (!initial) return undefined;
+  const versions = [initial];
+  contexts.set(projectId, versions);
+  return versions;
+}
+
 function currentContext(fixtures: Fixtures, projectId: string): ContextVersion | undefined {
-  const versions = init(fixtures).contexts.get(projectId) ?? [];
+  const versions = contextVersions(fixtures, projectId) ?? [];
   return versions[versions.length - 1];
 }
 
@@ -176,12 +192,14 @@ export const overrides: Overrides = {
     return { status: 200 as const, body: project(fixtures, params.projectId)! };
   },
   listContextVersions: ({ params, fixtures }) => {
-    const versions = init(fixtures).contexts.get(params.projectId) ?? [];
+    if (!projectRow(fixtures, params.projectId)) return problem(404, 'not_found', 'Không có project');
+    const versions = contextVersions(fixtures, params.projectId) ?? [];
     return { status: 200 as const, body: { items: [...versions].reverse(), nextCursor: null } };
   },
   createContextVersion: ({ params, body, fixtures }) => {
-    const s = init(fixtures);
-    const versions = s.contexts.get(params.projectId);
+    const row = projectRow(fixtures, params.projectId);
+    if (!row) return problem(404, 'not_found', 'Không có project');
+    const versions = contextVersions(fixtures, params.projectId);
     if (!versions) return problem(404, 'not_found', 'Không có project');
     if (!body?.researchQuestion?.trim()) return problem(400, 'validation_failed', 'Thiếu câu hỏi nghiên cứu');
     const latest = versions[versions.length - 1];
@@ -190,6 +208,10 @@ export const overrides: Overrides = {
     delete input.basedOnVersionId;
     const next = version(params.projectId, (latest?.versionNumber ?? 0) + 1, { ...input, researchQuestion: body.researchQuestion }, 0);
     versions.push(next);
+    row.currentContextVersionId = next.id;
+    row.rowVersion += 1;
+    row.updatedAt = next.createdAt;
+    row.lastActivityAt = next.createdAt;
     return { status: 201 as const, body: next };
   },
   getSharedContext: ({ params, fixtures }) => {
