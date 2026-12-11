@@ -28,15 +28,21 @@ Kiểm tra: `curl http://localhost:8102/health`.
 
 ## Module con
 
-Theo tickets 1.6 và kiến trúc 7; mỗi gói có docstring nói phạm vi và PID làm nội dung. Chưa có logic.
+Theo tickets 1.6 và kiến trúc 7, mỗi gói có docstring ghi phạm vi và PID.
 
 | Đường dẫn | Nội dung |
 | --- | --- |
-| `src/knowledge/extraction/` | Trích xuất PDF bằng pypdfium2 + pdfplumber (ADR-15) — PID-00051 |
-| `src/knowledge/chunking/` | Chia chunk giữ vị trí trang, đoạn — PID-00051 |
+| `src/knowledge/extraction/` | Kiểm file, trích xuất PDF bằng pypdfium2 và nhận diện vùng References, phụ lục (PID-00051, ADR-15) |
+| `src/knowledge/chunking/` | Chia chunk theo trang và vùng, giữ vị trí đoạn và sinh khóa ổn định (PID-00051) |
 | `src/knowledge/embedding/` | Embedding bằng key của người dùng, tách bảng vector theo model — PID-00077 |
 | `src/knowledge/retrieval/` | Truy xuất lai có lọc theo tài khoản, project, reference — PID-00093 |
 | `src/knowledge/domain/` | Quy tắc miền dùng chung: khai báo state machine (mục dưới) |
+
+## Trích xuất PDF và chia chunk
+
+PID-00105 gọi `knowledge.chunking.process_pdf(path, source_document_id)` với đường dẫn trên hệ tệp và UUID của Source Document. Hàm trả `PdfRejected` gồm mã lỗi và số liệu của cổng, hoặc `ProcessedPdf` gồm số trang, phiên bản `pdfium@1`, văn bản và khối đoạn theo trang, cùng danh sách chunk. PID-00105 dùng kết quả trong bộ nhớ để lưu dữ liệu và cập nhật trạng thái indexing.
+
+Cổng và trích xuất dùng chung một tiến trình con với timeout **180 giây**. Chunk dùng khoảng 500–800 token. Phép đếm tất định tính mỗi chuỗi ký tự khớp `\w+` hoặc mỗi ký tự ngoài khoảng trắng còn lại là một token. Đoạn dài được tách ở dấu kết câu và giữ nguyên từng câu. Vị trí `[char_start, char_end)` dùng chỉ số code point trên văn bản trang NFC.
 
 ## State machine
 
@@ -79,8 +85,18 @@ pnpm nx run knowledge:test        # cần Docker (Testcontainers, PostgreSQL 16 
 | --- | --- |
 | `tests/test_migrations.py` | Database dựng từ revision khớp database dựng từ DDL ở `app`, `replica`, `vec` (bảng, cột gồm `vector(1536)`, ràng buộc, index gồm HNSW, trigger, hàm, RLS, policy, quyền, extension, `app.sires_simple`) và dòng danh mục; dòng `state_transition` bằng tập helper sinh từ khai báo; trigger từ chối Indexed → Queued; chạy lại; rollback khi thiếu vai trò; từ chối downgrade; chạy bằng migrator của database 3.2 (cần `vector` tạo sẵn); đúng lệnh `migration.command` (kèm log từng revision) |
 | `tests/test_ddl_behaviour.py` | Hành vi DDL bằng vai trò `_app` (`_system` ở danh mục): RLS chặn đọc chéo tài khoản ở `app`, `replica`, `vec`; `tsv` tự tính; job indexing trùng bị chặn; danh mục model chỉ đọc; xóa SourceDocument xóa theo chunk, văn bản, vector; ghi và đọc vector 1.536 chiều qua index HNSW |
-| `tests/test_skeleton.py` | Bốn module con chỉ có docstring phạm vi; trạng thái của khai báo `indexing_job` bằng CHECK của DDL |
+| `tests/test_skeleton.py` | Hai module embedding và retrieval có docstring phạm vi; trạng thái của khai báo `indexing_job` bằng CHECK của DDL |
 | `tests/test_health.py` | `/health` |
+| `tests/test_extraction.py` | Cổng PDF, bố cục, làm sạch, vùng và bộ mẫu SPK-05 tùy chọn |
+| `tests/test_chunking.py` | Chunk và vị trí trên từng trang, kết quả đầu–cuối với PDF sinh trong test |
+
+Chạy test PDFium trên Linux bằng WSL2, container hoặc CI. Smart App Control trên Windows có thể chặn `pdfium.dll`. Các test mặc định tự sinh PDF. Để kiểm bộ mẫu SPK-05 đã có sẵn, chạy từ `apps/knowledge` trên Linux:
+
+```bash
+SPK05_DATA=/path/to/spk05-data uv run pytest tests/test_extraction.py -k test_spk05_samples
+```
+
+Mỗi mẫu thiếu file tự bỏ qua. Hướng dẫn chuẩn bị bộ mẫu nằm trong [SPK-05](spikes/spk_05/README.md).
 
 Máy có Smart App Control chặn `python.exe` trong `.venv` (Windows): target Nx (`uv run …`) không chạy. Chạy ruff, mypy, pytest trong container `ghcr.io/astral-sh/uv` (Linux) với repo mount ở `/repo`, `UV_PROJECT_ENVIRONMENT` trỏ thư mục ngoài repo và `/var/run/docker.sock` cho Testcontainers, hoặc bằng trình thông dịch gốc của uv như [PID-00005 report.md Lần 3](../../agent/execution/PID-00005/report.md); `test_migrate_command` gọi `uv run` nên chỉ chạy được trên Linux (CI, WSL, container).
 
