@@ -1,15 +1,15 @@
 # PID-00052 — Báo cáo thực thi
 
-**Trạng thái:** Đang làm
+**Trạng thái:** Xong — chờ QC
 
 - **Ticket:** [PID-00052](../../../docs/tickets/issues/PID-00052/index.html) · **Luồng:** research · **Giai đoạn:** PH-02
 - **Nhánh:** `research/pid-00052-evidence-integration` · **PR:** [#186 (nháp)](https://github.com/toilatrung/sires/pull/186)
-- **Cập nhật:** 08/12/2026
+- **Cập nhật:** 11/12/2026
 - **Triển khai:** [implement.md](implement.md) · **Self-QC:** [self-qc.md](self-qc.md)
 
 ## 1. Tóm tắt
 
-PR chứa S01–S06 và S09. S07 và S08 đang chờ [PID-00163 #185](https://github.com/toilatrung/sires/pull/185) merge theo H11.
+PR triển khai S01–S09. [PID-00163 #185](https://github.com/toilatrung/sires/pull/185) đã merge vào `develop` ngày 10/12/2026, mở H11 cho S07 và S08.
 
 ## 2. Trạng thái công việc
 
@@ -21,8 +21,8 @@ PR chứa S01–S06 và S09. S07 và S08 đang chờ [PID-00163 #185](https://gi
 | S04 | Consumer cập nhật bản sao | Đã viết mã, xem Self-QC |
 | S05 | Loại và khôi phục evidence | Đã viết mã, xem Self-QC |
 | S06 | Danh sách evidence và truy xuất RAG | Đã viết mã, xem Self-QC |
-| S07 | Ghi evidence theo lô | Bị chặn theo H11, chờ #185 merge |
-| S08 | Đọc evidence trong ngữ cảnh | Bị chặn theo H11, chờ #185 merge |
+| S07 | Ghi evidence theo lô | Đã viết mã, xem Self-QC |
+| S08 | Đọc evidence trong ngữ cảnh | Đã viết mã, xem Self-QC |
 | S09 | Tìm tiêu đề artifact | Đã viết mã, xem Self-QC |
 
 ## 3. Kết quả
@@ -31,7 +31,7 @@ PR chứa S01–S06 và S09. S07 và S08 đang chờ [PID-00163 #185](https://gi
 
 ## 4. Việc còn lại
 
-Sau khi #185 merge, đối chiếu quy ước offset đã chốt trước khi đưa S07/S08 trở lại. Kiểm tra hội tụ với Knowledge và Library thật thuộc PH-06. Kết quả hiện tại chỉ xác nhận phần xây với stub.
+Kiểm tra hội tụ với Knowledge và Library thật thuộc PH-06. Kết quả hiện tại xác nhận phần xây với PostgreSQL và stub theo hợp đồng.
 
 ## 5. Yêu cầu thêm ở lần 1
 
@@ -43,13 +43,19 @@ Người dùng chốt tạm S07 và S08 để triển khai và kiểm thử tron
 
 ## 6. Cần PO và tài liệu đi kèm
 
-- **Còn mở:** #185 vẫn đang ở trạng thái nháp. QC ghi nhận đường gọi Knowledge/Library thật trả 404.
+- **Còn mở:** QC độc lập cho lượt khôi phục S07/S08. Các endpoint Knowledge và Library trả 404 trong lượt kiểm dịch vụ thật trước đó.
 - **Tài liệu đi kèm:** Không có.
 
 ## Lần 2 — 08/12/2026
 
 - Rút S07/S08 khỏi PR theo H11. Mã thử nghiệm trước QC còn ở commit `c4f79c4`.
 - Đưa contracts và cấu hình Vitest trong CI về trạng thái của `develop`. Bản vá cross-spawn đã vào `develop` qua #184.
+
+## Lần 3 — 11/12/2026
+
+- Mở lại hai endpoint Research sau khi H11 được gỡ. Dùng helper của `@sires/contracts` để cắt quote và ngữ cảnh theo code point.
+- Lệnh gọi Knowledge và Library mang phạm vi tài khoản và project. S07 hoàn tác giao dịch khi vị trí do Knowledge trả không hợp lệ. S08 vẫn trả evidence nếu thiếu ngữ cảnh.
+- Nx affected đạt lint, typecheck, test và build. Research đạt 71/71 test trong 13 file.
 
 ---
 

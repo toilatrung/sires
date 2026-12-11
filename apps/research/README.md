@@ -57,14 +57,13 @@ Test so schema bằng `pg_dump --schema-only` trên PostgreSQL 16 + pgvector và
 
 ## Module và bản sao chỉ đọc
 
-PID-00052 cung cấp danh sách evidence, truy xuất RAG, loại và khôi phục evidence cho Gateway.
-`searchResearch` tìm tiêu đề artifact cho Gateway.
-S07 (`createEvidenceBatch`) và S08 (`getEvidence`) chờ PID-00163 merge theo H11.
-Truy xuất RAG đã được kiểm với stub Knowledge. Kiểm tra hội tụ với dịch vụ thật thuộc PH-06.
+PID-00052 cung cấp danh sách evidence, truy xuất RAG, Evidence Inspector, loại và khôi phục evidence cho Gateway.
+Endpoint nội bộ `createEvidenceBatch` nhận kết quả từ Orchestration. `searchResearch` tìm tiêu đề artifact cho Gateway.
+Truy xuất, ghi lô và Evidence Inspector được kiểm với stub Knowledge và Library. Kiểm tra hội tụ với dịch vụ thật thuộc PH-06.
 
 Các request dùng vai trò `_app` qua `DATABASE_APP_URL`. Consumer, outbox relay và kiểm tra phạm vi reference dùng
 `DATABASE_SYSTEM_URL`. Service dùng khóa nội bộ qua `SERVICE_AUTH_PRIVATE_KEY` và `SERVICE_AUTH_PUBLIC_KEYS`, hoặc
-`SERVICE_AUTH_DEV_SEED` khi phát triển. `KNOWLEDGE_BASE_URL` cấu hình URL cho truy xuất RAG.
+`SERVICE_AUTH_DEV_SEED` khi phát triển. `KNOWLEDGE_BASE_URL` và `LIBRARY_BASE_URL` cấu hình URL dịch vụ phụ thuộc.
 `RESEARCH_DEPENDENCY_TIMEOUT_MS` mặc định 5000.
 
 Khi cấu hình `RABBITMQ_URL`, consumer cập nhật các bản sao trong bảng dưới. Research ghi

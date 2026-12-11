@@ -54,13 +54,26 @@ describe('research AppModule', () => {
       const auth = (token: string) => ({ authorization: `Bearer ${token}` });
       expect((await fetch(`${origin}/internal/search?q=anything`, { headers: auth(orchestration) })).status).toBe(403);
       expect((await fetch(`${origin}/internal/search?q=`, { headers: auth(gateway) })).status).toBe(400);
-      // H11 gates S07 and S08 until the shared offset helpers merge.
-      expect((await fetch(`${origin}/internal/projects/${projectId}/evidence`, {
-        method: 'POST', headers: auth(orchestration),
-      })).status).toBe(404);
-      expect((await fetch(`${origin}/projects/${projectId}/evidence/${randomUUID()}`, {
-        headers: auth(gateway),
-      })).status).toBe(404);
+      const evidencePath = `${origin}/projects/${projectId}/evidence`;
+      expect((await fetch(`${evidencePath}/invalid-id`, { headers: auth(gateway) })).status).toBe(400);
+      expect((await fetch(`${evidencePath}/${randomUUID()}`, { headers: auth(orchestration) })).status).toBe(403);
+      const batchPath = `${origin}/internal/projects/${projectId}/evidence`;
+      expect((await fetch(batchPath, { method: 'POST', headers: auth(gateway) })).status).toBe(403);
+      const meta = {
+        agentRunId: accountId, outputIndex: 0,
+        provenance: { createdBy: { type: 'agent', agent: 'synthesis', agentRunId: accountId }, inputs: [] },
+      };
+      expect((await fetch(batchPath, {
+        method: 'POST', headers: { ...auth(orchestration), 'content-type': 'application/json' },
+        body: JSON.stringify({ meta, items: [] }),
+      })).status).toBe(400);
+      const oversized = JSON.stringify({
+        meta, items: Array.from({ length: 101 }, () => ({ quote: 'test', referenceId: randomUUID(), chunkId: randomUUID() })),
+      });
+      expect((await fetch(batchPath, {
+        method: 'POST', headers: { ...auth(orchestration), 'content-type': 'application/json', 'idempotency-key': 'test-excess-1' },
+        body: oversized,
+      })).status).toBe(400);
     } finally {
       await app.close();
     }

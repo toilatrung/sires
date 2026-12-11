@@ -1,9 +1,9 @@
 # PID-00052 — Self-QC của Dev
 
-**Kết luận:** Kiểm thử cục bộ đạt cho các slice độc lập. S07 và S08 chờ PID-00163 merge theo H11.
+**Kết luận:** Đạt. Kiểm thử Research với PostgreSQL và stub sau khi S07/S08 được mở lại. Chờ QC độc lập.
 
 - **Ticket:** [PID-00052](../../../docs/tickets/issues/PID-00052/index.html) · **Báo cáo:** [report.md](report.md) · **Triển khai:** [implement.md](implement.md)
-- **Cập nhật:** 08/12/2026
+- **Cập nhật:** 11/12/2026
 
 ## Lần 1 — 07/12/2026
 
@@ -106,6 +106,14 @@
 - `pnpm nx run-many -p @sires/research -t lint typecheck test build --parallel=1 --skip-nx-cache` đạt. Vitest chạy 61/61 test trong 11 file với PostgreSQL và stub cho các lời gọi phụ thuộc.
 - Kiểm hồ sơ PID-00052 và `--result` đạt, 0 cảnh báo. Kiểm giấy phép và chỉ mục tài liệu đều đạt.
 - Kiểm tra hội tụ với Knowledge và Library thật vẫn mở. QC ghi nhận các đường gọi thật trả 404.
+
+## Lần 3 — 11/12/2026
+
+- H11 đã gỡ. Đầu nhánh chứa merge commit `bcaeab4c` của #185. S07/S08 gọi helper code point từ `@sires/contracts`.
+- `pnpm nx affected -t lint typecheck test build --base=origin/develop --head=HEAD --parallel=2` đạt với cache tắt. Nx chọn Research và 4 tác vụ phụ thuộc. Vitest đạt 71/71 test trong 13 file với PostgreSQL và stub.
+- S07 kiểm quote nguyên văn có ký tự ngoài BMP, provenance, mục bị từ chối, lô rỗng, trùng mục, project Archived, rollback và dùng lại key, từ chối key cũ với thân khác, audit khi reference thuộc tài khoản khác. Kiểm HTTP xác nhận quyền gọi, giới hạn lô và yêu cầu key.
+- S08 kiểm ngữ cảnh Unicode, khớp nguyên văn duy nhất cho evidence cũ, offset sai, thiếu chunk, lỗi dependency, evidence Stale, claim, artifact version và phạm vi tài khoản/project. Kiểm HTTP xác nhận route và quyền gọi.
+- Chưa chạy lại hội tụ với dịch vụ thật trong lượt này. Việc đó thuộc PH-06.
 
 ---
 

@@ -4,14 +4,14 @@
 
 import type { LibraryInternal } from '@sires/contracts';
 import type { ServiceTokenClient } from '@sires/platform';
-import { callResearchDependency } from './knowledge.client';
+import { callResearchDependency, type DependencyScope } from './knowledge.client';
 
 type Lookup = LibraryInternal.operations['lookupReferences'];
 type LookupRequest = NonNullable<Lookup['requestBody']>['content']['application/json'];
 type LookupResponse = Lookup['responses'][200]['content']['application/json'];
 
 export interface LibraryClient {
-  lookupReferences(input: LookupRequest): Promise<LookupResponse>;
+  lookupReferences(input: LookupRequest, scope?: DependencyScope): Promise<LookupResponse>;
 }
 
 export class HttpLibraryClient implements LibraryClient {
@@ -21,9 +21,9 @@ export class HttpLibraryClient implements LibraryClient {
     private readonly timeoutMs: number,
   ) {}
 
-  lookupReferences(input: LookupRequest): Promise<LookupResponse> {
+  lookupReferences(input: LookupRequest, scope?: DependencyScope): Promise<LookupResponse> {
     return callResearchDependency(
-      this.tokenClient, 'library', this.baseUrl, '/internal/references/lookup', 'lookupReferences', input, this.timeoutMs,
+      this.tokenClient, 'library', this.baseUrl, '/internal/references/lookup', 'lookupReferences', input, this.timeoutMs, scope,
     );
   }
 }

@@ -16,8 +16,8 @@ export interface DependencyScope {
 
 export interface KnowledgeClient {
   retrieveEvidence(input: Request<'retrieveEvidence'>, scope?: DependencyScope): Promise<ResponseBody<'retrieveEvidence'>>;
-  getChunks(input: Request<'getChunks'>): Promise<ResponseBody<'getChunks'>>;
-  verifyQuotes(input: Request<'verifyQuotes'>): Promise<ResponseBody<'verifyQuotes'>>;
+  getChunks(input: Request<'getChunks'>, scope?: DependencyScope): Promise<ResponseBody<'getChunks'>>;
+  verifyQuotes(input: Request<'verifyQuotes'>, scope?: DependencyScope): Promise<ResponseBody<'verifyQuotes'>>;
 }
 
 export class ResearchDependencyError extends Error {
@@ -66,12 +66,12 @@ export class HttpKnowledgeClient implements KnowledgeClient {
     return this.post('retrieveEvidence', '/internal/retrievals', input, scope);
   }
 
-  getChunks(input: Request<'getChunks'>) {
-    return this.post('getChunks', '/internal/chunks/get', input);
+  getChunks(input: Request<'getChunks'>, scope?: DependencyScope) {
+    return this.post('getChunks', '/internal/chunks/get', input, scope);
   }
 
-  verifyQuotes(input: Request<'verifyQuotes'>) {
-    return this.post('verifyQuotes', '/internal/chunks/verify-quotes', input);
+  verifyQuotes(input: Request<'verifyQuotes'>, scope?: DependencyScope) {
+    return this.post('verifyQuotes', '/internal/chunks/verify-quotes', input, scope);
   }
 
   private post<K extends keyof Operations>(operation: K, path: string, input: Request<K>, scope?: DependencyScope): Promise<ResponseBody<K>> {
