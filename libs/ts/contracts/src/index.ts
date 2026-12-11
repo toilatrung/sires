@@ -3,3 +3,4 @@
 // SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 — see LICENSES.md
 
 export type * from './generated/index';
+export { codePointToUtf16Index, sliceByCodePoint, utf16IndexToCodePoint } from './code-point';

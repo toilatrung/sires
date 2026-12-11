@@ -9,6 +9,8 @@
 
 import type { EventInput, Schemas } from '../../../shell/mock';
 import { ACCOUNT_ID } from '../../../shell/mock';
+import { isMockMode } from '../../../shell/mock-auth';
+import { researchReferences } from '../../../shell/mock/fixtures/research-references';
 import { demoReferences, demoResults, demoSources, demoUsage, projects, workflowId } from './data';
 
 type Reference = Schemas['Reference'];
@@ -49,7 +51,7 @@ const clone = <T>(value: T): T => structuredClone(value);
 // usedInProjectCount is readOnly in the contract (server-computed); the mock server computes it.
 const setUsed = (ref: Reference, count: number) => { (ref as { usedInProjectCount?: number }).usedInProjectCount = count; };
 
-export function createLibraryStore() {
+export function createLibraryStore(sharedReferences: readonly Reference[] = []) {
   let scenario: LibraryScenario = {};
   let references = new Map<string, Reference>();
   let results: DiscoveredResult[] = [];
@@ -67,6 +69,11 @@ export function createLibraryStore() {
     reset(next: LibraryScenario = {}) {
       scenario = next;
       references = new Map((next.references ?? demoReferences()).map((row) => [row.id, clone(row)]));
+      if (!next.references) {
+        for (const reference of sharedReferences) {
+          references.set(reference.id, clone(reference));
+        }
+      }
       usage = clone(next.usage ?? demoUsage());
       results = [];
       selections = [];
@@ -170,5 +177,5 @@ export function createLibraryStore() {
   return store;
 }
 
-export const libraryStore = createLibraryStore();
+export const libraryStore = createLibraryStore(isMockMode() ? researchReferences().map(({ reference }) => reference) : []);
 export type LibraryStore = ReturnType<typeof createLibraryStore>;
