@@ -1,7 +1,7 @@
 # PID-00046 — Triển khai
 
 - **Báo cáo:** [report.md](report.md)
-- **Cập nhật:** 10/12/2026
+- **Cập nhật:** 11/12/2026
 
 ## 1. Luồng đã triển khai
 
@@ -11,9 +11,11 @@ Gateway gọi sáu route Workflow bằng token nội bộ. Hai route đọc tr�
 
 Monitoring và Discover gửi `If-Match` từ `rowVersion` đã đọc. Khi nhận xung đột, client đọc lại Workflow để hiển thị trạng thái và phiên bản hiện tại.
 
-`WorkflowEngine` tạo Workflow và các bước theo thứ tự rồi gọi cổng giao việc. Agent Run hiện hành hoàn tất thì engine lưu Step Succeeded và checkpoint trong một giao dịch. Pause đợi Agent Run hiện tại kết thúc, hoặc chuyển ngay sang Paused nếu đang chờ prompt. Resume trở lại Waiting for User nếu prompt chặn còn Open.
+`WorkflowEngine` tạo Workflow và các bước theo thứ tự rồi gọi cổng giao việc. Agent Run hiện hành hoàn tất thì engine lưu Step Succeeded và checkpoint trong một giao dịch. Checkpoint chụp trạng thái mọi bước, toàn bộ `outputRefs` kèm version theo thứ tự bước và các prompt đang mở. Pause đợi Agent Run hiện tại kết thúc, hoặc chuyển ngay sang Paused nếu đang chờ prompt. Resume trở lại Waiting for User nếu prompt chặn còn Open.
 
 Sweeper chọn Workflow Running có Agent Run Running mất heartbeat. Sau khi khóa hàng, engine kiểm lại heartbeat và run hiện hành. Kết quả đến trước thì sweeper bỏ qua; sweeper đến trước thì đánh dấu run Failed, ghi usage chưa có dữ liệu và chuyển workflow Interrupted. Recovery decision tiếp tục từ checkpoint nhất quán, chạy lại bước dừng với Agent Run mới hoặc hủy.
+
+Khi checkpoint gần nhất không nhất quán, chi tiết Workflow Interrupted trả checkpoint nhất quán trước đó có sequence cao nhất. Monitoring báo các bản chụp không dùng được trước khi Researcher xác nhận. Lệnh `continue` kiểm lại lựa chọn dưới khóa giao dịch, cập nhật con trỏ và ghi cảnh báo vào Audit Event. Engine giữ đầu ra đã đăng ký và tiếp tục ở bước chưa Succeeded đầu tiên. Nếu hết checkpoint nhất quán, `continue` trả `409 invalid_transition`.
 
 ## 2. Hàm, thuật toán, class ảnh hưởng cao
 

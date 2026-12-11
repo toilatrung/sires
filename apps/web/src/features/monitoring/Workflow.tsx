@@ -197,6 +197,9 @@ function WorkflowView({ projectId, detail, tasks, onWorkflow, reload }: { projec
           </header>
 
           <ResultBanner workflow={workflow} cancelled={detail.cancelled} task={task} actorName={actorName} />
+          {workflow.status === 'Running' && workflow.lastError?.code === 'interrupted' && workflow.lastError.message && (
+            <div className="sires-mon__banner" data-tone="neutral" role="status">{workflow.lastError.message}</div>
+          )}
           {workflow.status === 'Interrupted' && <RecoveryDecision workflow={workflow} runs={runs} task={task} commands={commands} />}
 
           <div className="sires-mon__summary">
@@ -322,6 +325,8 @@ function RecoveryDecision({ workflow, runs, task, commands }: { workflow: Workfl
   const checkpoint = workflow.lastCheckpoint ?? null;
   const consistent = checkpoint?.consistent === true;
   const checkpointStep = checkpoint ? steps.find((s) => s.id === checkpoint.stepId) : undefined;
+  const nextStep = steps.find((s) => s.status !== 'Succeeded');
+  const kept = steps.filter((s) => s.status === 'Succeeded').length;
   const stoppedRun = stopped ? runs.filter((r) => r.stepId === stopped.id).at(-1) : undefined;
   const stoppedAt = stoppedRun?.endedAt ?? stoppedRun?.startedAt;
   const busy = commands.busy === workflow.id;
@@ -344,6 +349,7 @@ function RecoveryDecision({ workflow, runs, task, commands }: { workflow: Workfl
           ? t('recovery.checkpoint', { n: n(checkpointStep), count: checkpoint.savedOutputRefs?.length ?? 0, time: formatTime(checkpoint.at) })
           : t('recovery.noCheckpoint')}
       </p>
+      {workflow.lastError?.message && <p>{workflow.lastError.message}</p>}
       <fieldset className="sires-mon__choices">
         <legend className="sires-field__label">{t('recovery.choose')}</legend>
         <label className="sires-mon__choice" data-disabled={!consistent || undefined}>
@@ -351,7 +357,7 @@ function RecoveryDecision({ workflow, runs, task, commands }: { workflow: Workfl
           <span>
             <strong>{t('recovery.continue')}</strong>
             <span className="sires-mon__muted sires-mon__block">
-              {consistent ? t('recovery.continueEffect', { from: n(checkpointStep) + 1, kept: n(checkpointStep) }) : t('recovery.continueDisabled')}
+              {consistent ? t('recovery.continueEffect', { from: n(nextStep) || n(checkpointStep) + 1, kept }) : t('recovery.continueDisabled')}
             </span>
           </span>
         </label>

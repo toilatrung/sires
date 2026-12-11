@@ -4,7 +4,7 @@
 
 - **Ticket:** [PID-00046](../../../docs/tickets/issues/PID-00046/index.html) · **Luồng:** `orchestration` · **Giai đoạn:** PH-02
 - **Nhánh:** `orchestration/pid-00046-workflow-engine` · **PR:** [#199 vào develop](https://github.com/toilatrung/sires/pull/199)
-- **Cập nhật:** 10/12/2026
+- **Cập nhật:** 11/12/2026
 - **Triển khai:** [implement.md](implement.md) · **Self-QC:** [self-qc.md](self-qc.md)
 
 ## 1. Tóm tắt
@@ -54,6 +54,11 @@ Quyết định `If-Match` và quy tắc điền hạn mức cho dữ liệu cũ
 - Nối relay RabbitMQ vào vòng đời của orchestration. Test khởi động service và nhận cả `workflow.created` lẫn `workflow.status_changed` từ broker.
 - Kiểm qua HTTP bộ lọc `status` dạng tham số lặp của Agent Activity và dạng phân cách bằng dấu phẩy theo OpenAPI.
 - AC02 dừng một instance Nest, giữ dữ liệu trong PostgreSQL và khởi động instance mới. Sweeper phát hiện gián đoạn khi khởi động. Recovery tiếp tục ở bước dở từ checkpoint. Ca DEC-53 kiểm pause và resume khi prompt chặn còn Open.
+
+## Lần 5 — 11/12/2026
+
+- G1: Recovery dùng checkpoint nhất quán gần nhất trước checkpoint hỏng. Monitoring báo phần bản chụp không dùng được và Audit Event ghi lại fallback khi Researcher chọn tiếp tục.
+- G2: Checkpoint mới chụp đủ refs và version của mọi bước. Test hồi quy đối chiếu checkpoint nhiều bước trước và sau Recovery, đồng thời kiểm ca không còn checkpoint nhất quán.
 
 ---
 

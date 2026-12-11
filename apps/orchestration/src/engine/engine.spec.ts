@@ -89,6 +89,22 @@ describe('Workflow Engine trên PostgreSQL', () => {
     return run;
   }
 
+  async function pointToInconsistentCheckpoint(run: WorkflowRun, sequence: number) {
+    const checkpointId = uuidv7();
+    await pg.admin(
+      DB,
+      `WITH bad_checkpoint AS (
+        INSERT INTO app.checkpoint (id, account_id, project_id, workflow_id, step_id, sequence,
+          step_statuses, saved_output_refs, open_prompt_ids, consistent, created_by)
+        VALUES ($1, $2, $3, $4, $5, $6, '{}', '[]', '{}', false, $7) RETURNING id
+      )
+      UPDATE app.workflow SET last_checkpoint_id = bad_checkpoint.id
+      FROM bad_checkpoint WHERE app.workflow.id = $4`,
+      [checkpointId, accountId, projectId, run.workflowId, run.stepId, sequence, scope.actor],
+    );
+    return checkpointId;
+  }
+
   async function bootService(rabbitMqUrl?: string): Promise<TestingModule> {
     vi.stubEnv('DATABASE_APP_URL', pg.url(DB, 'app'));
     vi.stubEnv('DATABASE_SYSTEM_URL', pg.url(DB, 'system'));
@@ -185,6 +201,88 @@ describe('Workflow Engine trên PostgreSQL', () => {
       await Promise.all([before?.close(), after?.close()]);
       vi.unstubAllEnvs();
     }
+  });
+
+  it('WF-06.E1 — dùng checkpoint nhất quán gần nhất và giữ đủ đầu ra có phiên bản', async () => {
+    const { id } = await create(uuidv7(), 3);
+    const referenceId = uuidv7();
+    const a = { type: 'reference', id: referenceId, version: 1 };
+    const b = { type: 'reference', id: referenceId, version: 2 };
+    const first = latest(id);
+    expect(await engine.startRun(first, old)).toBe(true);
+    expect(await engine.completeRun(first, {}, [a])).toBe(true);
+    const firstCheckpoint = (await engine.get(accountId, id)).lastCheckpoint;
+    expect(firstCheckpoint).toMatchObject({ sequence: 1, savedOutputRefs: [a] });
+
+    const second = latest(id);
+    expect(await engine.startRun(second, old)).toBe(true);
+    expect(await engine.completeRun(second, {}, [b])).toBe(true);
+    const secondCheckpoint = (await engine.get(accountId, id)).lastCheckpoint;
+    expect(secondCheckpoint).toMatchObject({ sequence: 2, savedOutputRefs: [a, b] });
+    const snapshots = await pg.admin<{ saved_output_refs: unknown[] }>(
+      DB,
+      'SELECT saved_output_refs FROM app.checkpoint WHERE workflow_id = $1 ORDER BY sequence',
+      [id],
+    );
+    expect(snapshots.map((row) => row.saved_output_refs)).toEqual([[a], [a, b]]);
+
+    const stopped = latest(id);
+    expect(await engine.startRun(stopped, old)).toBe(true);
+    expect(await engine.sweep(cutoff)).toBe(1);
+    await pointToInconsistentCheckpoint(stopped, 3);
+    const badId = await pointToInconsistentCheckpoint(stopped, 4);
+    const interrupted = await engine.get(accountId, id);
+    expect(interrupted).toMatchObject({
+      status: 'Interrupted',
+      lastCheckpointId: secondCheckpoint?.id,
+      lastCheckpoint: secondCheckpoint,
+      lastError: { code: 'interrupted', message: expect.stringContaining('từ checkpoint 3 đến 4') },
+    });
+    expect(latest(id)).toEqual(stopped);
+
+    const version = formatEtag(interrupted.rowVersion);
+    const recover = () =>
+      engine.applyAction(scope, id, 'decideWorkflowRecovery', 'fallback', version, { decision: 'continue' });
+    const recovered = await recover();
+    expect(recovered).toMatchObject({
+      status: 'Running',
+      lastCheckpointId: secondCheckpoint?.id,
+      lastCheckpoint: secondCheckpoint,
+      lastError: interrupted.lastError,
+      steps: [{ status: 'Succeeded', outputRefs: [a] }, { status: 'Succeeded', outputRefs: [b] }, { attemptCount: 1 }],
+    });
+    expect(latest(id)).toMatchObject({ stepId: stopped.stepId, recovery: true });
+    expect(latest(id).agentRunId).not.toBe(stopped.agentRunId);
+    expect(await recover()).toEqual(recovered);
+    expect(dispatched.filter((run) => run.workflowId === id)).toHaveLength(4);
+    const audit = await pg.admin<{ summary: string }>(
+      DB,
+      `SELECT payload #>> '{data,summary}' AS summary FROM app.outbox
+        WHERE routing_key = 'audit.recorded' AND payload #>> '{data,objectId}' = $1
+          AND payload #>> '{data,fromState}' = 'Interrupted' AND payload #>> '{data,toState}' = 'Running'`,
+      [id],
+    );
+    expect(audit).toEqual([{ summary: interrupted.lastError?.message }]);
+    const bad = await pg.admin<{ consistent: boolean }>(DB, 'SELECT consistent FROM app.checkpoint WHERE id = $1', [
+      badId,
+    ]);
+    expect(bad).toEqual([{ consistent: false }]);
+  });
+
+  it('WF-06.E1 — không giao Run mới khi không còn checkpoint nhất quán', async () => {
+    const { id } = await create(uuidv7());
+    const stopped = latest(id);
+    expect(await engine.startRun(stopped, old)).toBe(true);
+    expect(await engine.sweep(cutoff)).toBe(1);
+    await pointToInconsistentCheckpoint(stopped, 1);
+    const interrupted = await engine.get(accountId, id);
+    expect(interrupted).toMatchObject({ status: 'Interrupted', lastCheckpoint: null, lastCheckpointId: null });
+    const version = formatEtag(interrupted.rowVersion);
+    await expect(
+      engine.applyAction(scope, id, 'decideWorkflowRecovery', 'no-consistent', version, { decision: 'continue' }),
+    ).rejects.toMatchObject({ status: 409, code: 'invalid_transition' });
+    expect(await engine.get(accountId, id)).toEqual(interrupted);
+    expect(latest(id)).toEqual(stopped);
   });
 
   it('EC03 — giữ UUIDv7 cấp trước và kiểm If-Match với phát lại idempotent', async () => {

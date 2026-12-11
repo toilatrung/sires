@@ -103,6 +103,33 @@ describe('Workflow: Recovery decision (S03)', () => {
     expect(calls('PUT', /^\/workflows\//)).toHaveLength(0);
   });
 
+  it('hiện phần checkpoint bị mất và cho tiếp tục từ bước chưa xong', async () => {
+    const base = three('Interrupted').wf;
+    const { wf, runs } = interrupted({ ...good(base)!, stepId: base.steps![0]!.id, sequence: 1 });
+    const notice = 'Dùng checkpoint 1. Không dùng được bản chụp từ checkpoint 2 đến 3.';
+    wf.lastError = { code: 'interrupted', message: notice };
+    const running: Workflow = { ...wf, status: 'Running', rowVersion: wf.rowVersion + 1 };
+    let current: Workflow = wf;
+    serve(() => current, () => runs, {
+      decideWorkflowRecovery: () => {
+        current = running;
+        return { status: 200, body: current };
+      },
+    });
+
+    const { user, calls } = await open(wf);
+    const block = screen.getByRole('region', { name: 'Recovery decision' });
+    expect(within(block).getByText(notice)).toBeTruthy();
+    expect(textOf(block)).toContain('Chạy tiếp từ bước 3, giữ đầu ra của bước 1–2.');
+    await user.click(within(block).getByRole('radio', { name: /Tiếp tục từ checkpoint/ }));
+    expect(calls('POST', /^\/workflows\//)).toHaveLength(0);
+    await user.click(within(block).getByRole('button', { name: 'Xác nhận' }));
+    await waitFor(() => expect(calls('POST', `/workflows/${wf.id}/recovery-decision`)).toHaveLength(1));
+    expect(bodyOf(calls('POST', `/workflows/${wf.id}/recovery-decision`)[0])).toEqual({ decision: 'continue' });
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Recovery decision' })).toBeNull());
+    expect(screen.getByText(notice).getAttribute('role')).toBe('status');
+  });
+
   it('không có checkpoint (EC14)', async () => {
     for (const checkpoint of [null, { ...good(three('Interrupted').wf)!, consistent: false }]) {
       const { wf, runs } = interrupted(checkpoint);

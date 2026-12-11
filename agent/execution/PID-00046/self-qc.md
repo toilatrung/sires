@@ -3,7 +3,7 @@
 **Kết luận:** Đạt — AC01 và AC02 trên PostgreSQL với cổng giao việc thử nghiệm
 
 - **Báo cáo:** [report.md](report.md)
-- **Cập nhật:** 10/12/2026
+- **Cập nhật:** 11/12/2026
 
 ## 1. Lệnh
 
@@ -82,6 +82,18 @@ Tự đối chiếu theo `spec-converge-skill`: hai sự kiện nghiệp vụ đ
 
 - `pnpm nx run-many -p @sires/orchestration -t lint typecheck test build --parallel=2` đạt, 34/34 test.
 - `check-pid.mjs PID-00046 --result`, `git diff --check` và kiểm tra ranh giới trên thay đổi Lần 4 đều đạt. Kiểm giấy phép toàn worktree chỉ báo hai `.gitignore` sinh ra từ cache Python ngoài phạm vi.
+
+## Lần 5 — 11/12/2026
+
+| Phát hiện QC độc lập | Bằng chứng kiểm hồi quy | Kết quả |
+| --- | --- | --- |
+| G1 · HIGH — WF-06.E1 | PostgreSQL có checkpoint 1–2 nhất quán và 3–4 không nhất quán. Engine trả checkpoint 2 và cảnh báo trước quyết định. Sau `continue`, Audit Event có cảnh báo và đúng một Agent Run mới nhận bước dở, kể cả khi lệnh được phát lại. Nếu mọi checkpoint đều hỏng, lệnh trả 409 và không giao Run. | Đạt |
+| G1 · Monitoring | Hiện cảnh báo và bước sẽ chạy tiếp trước khi xác nhận. Sau xác nhận, cảnh báo hiện trên Workflow Running. | Đạt |
+| G2 · MEDIUM — kiến trúc 5.4 | Hai bước trả hai version của cùng ref. Snapshot 1 vẫn giữ ref đầu, snapshot 2 giữ cả hai version theo thứ tự và Recovery đọc lại đúng snapshot. | Đạt |
+
+- Orchestration lint, typecheck, build và test đạt. Vitest chạy **36/36** test trên 6 file, với PostgreSQL và RabbitMQ qua Testcontainers.
+- Web lint, typecheck và build đạt. Vitest của Monitoring Workflow và Discover đạt **54/54** test trên 2 file.
+- Kiểm hồ sơ PID, chỉ mục và `git diff --check` đạt. Kiểm giấy phép toàn worktree chỉ báo hai `.gitignore` từ cache Python ngoài phạm vi. Checker ranh giới vẫn cảnh báo các luồng trong diff đầy đủ của PR #199.
 
 ---
 

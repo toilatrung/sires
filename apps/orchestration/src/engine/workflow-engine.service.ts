@@ -268,12 +268,17 @@ export class WorkflowEngineService implements WorkflowEngine, OnModuleInit, Befo
             await this.cancel(tx, workflow, scope);
           } else {
             if (input.stepId && input.stepId !== workflow.current_step_id) this.invalidTransition(workflow);
+            let recoveryNotice: Workflow['lastError'];
             if (input.decision === 'continue') {
-              const checkpoint = await tx.execute(sql`SELECT 1 FROM app.checkpoint WHERE workflow_id = ${id}
-              AND id = ${workflow.last_checkpoint_id} AND consistent`);
-              if (!checkpoint.rowCount) this.invalidTransition(workflow);
+              const recovery = await this.read(tx, scope.accountId, id);
+              const checkpoint = recovery.lastCheckpoint;
+              if (!checkpoint?.consistent) this.invalidTransition(workflow);
+              if (checkpoint.id !== workflow.last_checkpoint_id) {
+                recoveryNotice = recovery.lastError;
+                await tx.execute(sql`UPDATE app.workflow SET last_checkpoint_id = ${checkpoint.id} WHERE id = ${id}`);
+              }
             }
-            const running = await this.changeStatus(tx, workflow, scope, 'Running');
+            const running = await this.changeStatus(tx, workflow, scope, 'Running', false, recoveryNotice);
             await this.dispatchNext(tx, running, scope, true);
           }
         }
@@ -339,7 +344,11 @@ export class WorkflowEngineService implements WorkflowEngine, OnModuleInit, Befo
         (account_id, project_id, workflow_id, step_id, sequence, step_statuses, saved_output_refs, open_prompt_ids, consistent, created_by)
         SELECT ${ref.accountId}, ${workflow.project_id}, ${ref.workflowId}, ${ref.stepId},
           (SELECT coalesce(max(sequence), 0) + 1 FROM app.checkpoint WHERE workflow_id = ${ref.workflowId}),
-          jsonb_object_agg(id, status), ${savedRefs}::jsonb,
+          jsonb_object_agg(id, status),
+          (SELECT coalesce(jsonb_agg(output.ref ORDER BY s."order", output.position), '[]'::jsonb)
+           FROM app.workflow_step s
+           CROSS JOIN LATERAL jsonb_array_elements(s.output_refs) WITH ORDINALITY AS output(ref, position)
+           WHERE s.workflow_id = ${ref.workflowId}),
           ARRAY(SELECT id FROM app.interactive_agent_prompt WHERE workflow_id = ${ref.workflowId} AND status = 'Open'),
           true, ${scope.actor}
         FROM app.workflow_step WHERE workflow_id = ${ref.workflowId} RETURNING id`)
@@ -505,6 +514,7 @@ export class WorkflowEngineService implements WorkflowEngine, OnModuleInit, Befo
       objectVersion: row.row_version,
       fromState: from.status,
       toState: status,
+      summary: from.status === 'Interrupted' && status === 'Running' ? lastError?.message : undefined,
     });
     return row;
   }
@@ -587,19 +597,41 @@ export class WorkflowEngineService implements WorkflowEngine, OnModuleInit, Befo
 
   private async read(tx: TenantTransaction, accountId: string, id: string): Promise<Workflow> {
     const [result] = (
-      await tx.execute<{ workflow: Workflow }>(sql`SELECT ${workflowSummary} || jsonb_build_object(
-      'lastCheckpoint', (SELECT jsonb_build_object('id', c.id, 'stepId', c.step_id, 'sequence', c.sequence,
+      await tx.execute<{ workflow: Workflow; skipped_through: number | null }>(sql`
+      SELECT ${workflowSummary} || jsonb_build_object(
+      'lastCheckpointId', c.id,
+      'lastCheckpoint', CASE WHEN c.id IS NOT NULL THEN jsonb_build_object('id', c.id, 'stepId', c.step_id, 'sequence', c.sequence,
         'stepStatuses', c.step_statuses, 'savedOutputRefs', c.saved_output_refs, 'openPromptIds', c.open_prompt_ids,
-        'consistent', c.consistent, 'at', c.at) FROM app.checkpoint c WHERE c.id = w.last_checkpoint_id),
+        'consistent', c.consistent, 'at', c.at) END,
       'steps', coalesce((SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', s.id, 'order', s."order",
         'description', s.description, 'status', s.status, 'assignedAgent', s.assigned_agent, 'attemptCount', s.attempt_count,
         'inputRefs', s.input_refs, 'outputRefs', s.output_refs, 'openPromptId', s.open_prompt_id,
         'agentRunIds', ARRAY(SELECT r.id FROM app.agent_run r WHERE r.step_id = s.id ORDER BY r.created_at, r.id)
       )) ORDER BY s."order") FROM app.workflow_step s WHERE s.workflow_id = w.id), '[]'::jsonb)
-    ) AS workflow FROM app.workflow w WHERE w.id = ${id} AND w.account_id = ${accountId}`)
+      ) AS workflow, CASE WHEN c.id <> latest.id THEN latest.sequence END AS skipped_through
+      FROM app.workflow w
+      LEFT JOIN app.checkpoint latest ON latest.id = w.last_checkpoint_id AND latest.workflow_id = w.id
+      LEFT JOIN LATERAL (
+        SELECT candidate.* FROM app.checkpoint candidate
+        WHERE candidate.workflow_id = w.id AND (
+          (w.status <> 'Interrupted' AND candidate.id = latest.id)
+          OR (w.status = 'Interrupted' AND candidate.consistent AND candidate.sequence <= latest.sequence)
+        )
+        ORDER BY candidate.sequence DESC LIMIT 1
+      ) c ON true
+      WHERE w.id = ${id} AND w.account_id = ${accountId}`)
     ).rows;
     if (!result) throw new ProblemException('not_found');
-    return result.workflow;
+    const { workflow, skipped_through: skippedThrough } = result;
+    if (workflow.lastCheckpoint && skippedThrough !== null) {
+      const { sequence } = workflow.lastCheckpoint;
+      workflow.lastError = {
+        ...workflow.lastError,
+        code: INTERRUPTED.code,
+        message: `Dùng checkpoint ${sequence}. Không dùng được bản chụp từ checkpoint ${sequence + 1} đến ${skippedThrough}. Các đầu ra đã đăng ký vẫn còn, kết quả chưa hoàn tất của bước bị gián đoạn phải chạy lại.`,
+      };
+    }
+    return workflow;
   }
 }
 
