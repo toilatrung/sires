@@ -111,11 +111,11 @@ export class EvidenceBatch {
         if (chunk?.referenceId === item.referenceId && !notFound?.includes(item.chunkId)) return [{ item, index, chunk }];
         rejected.push({ index, code: 'not_found' });
         return [];
-      }, scope);
+      });
       if (present.length === 0) return [];
       const { items: verifications } = await this.knowledge.verifyQuotes({
         items: present.map(({ item }) => ({ chunkId: item.chunkId, quote: item.quote })),
-      });
+      }, scope);
       if (verifications.length !== present.length) throw new RangeError('Unexpected Knowledge verification count');
 
       return present.flatMap(({ item, index, chunk }, offset) => {

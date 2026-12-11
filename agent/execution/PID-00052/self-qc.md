@@ -113,6 +113,7 @@
 - `pnpm nx affected -t lint typecheck test build --base=origin/develop --head=HEAD --parallel=2` đạt với cache tắt. Nx chọn Research và 4 tác vụ phụ thuộc. Vitest đạt 71/71 test trong 13 file với PostgreSQL và stub.
 - S07 kiểm quote nguyên văn có ký tự ngoài BMP, provenance, mục bị từ chối, lô rỗng, trùng mục, project Archived, rollback và dùng lại key, từ chối key cũ với thân khác, audit khi reference thuộc tài khoản khác. Kiểm HTTP xác nhận quyền gọi, giới hạn lô và yêu cầu key.
 - S08 kiểm ngữ cảnh Unicode, khớp nguyên văn duy nhất cho evidence cũ, offset sai, thiếu chunk, lỗi dependency, evidence Stale, claim, artifact version và phạm vi tài khoản/project. Kiểm HTTP xác nhận route và quyền gọi.
+- [CI lần đầu](https://github.com/toilatrung/sires/actions/runs/48712006510) phát hiện đối số phạm vi bị truyền nhầm vào thao tác lọc chunk. Đã chuyển đối số sang lời gọi `verifyQuotes`; test lô ghi kiểm phạm vi của cả hai lời gọi Knowledge.
 - Chưa chạy lại hội tụ với dịch vụ thật trong lượt này. Việc đó thuộc PH-06.
 
 ---
