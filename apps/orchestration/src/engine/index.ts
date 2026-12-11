@@ -5,4 +5,12 @@
 // Điểm vào duy nhất của engine cho phần còn lại của service (PID-00019-AC02): file ngoài engine/ chỉ import từ
 // đây; import file khác trong engine/ bị luật lint của apps/orchestration/eslint.config.mjs chặn.
 export { EngineModule } from './engine.module';
-export { WORKFLOW_ENGINE, type WorkflowEngine } from './workflow-engine';
+export {
+  WORKFLOW_DISPATCH,
+  WORKFLOW_ENGINE,
+  type CreateWorkflow,
+  type WorkflowDispatch,
+  type WorkflowEngine,
+  type WorkflowRun,
+  type WorkflowScope,
+} from './workflow-engine';

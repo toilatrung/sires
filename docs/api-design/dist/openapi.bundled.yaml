@@ -4920,6 +4920,10 @@ paths:
       responses:
         '200':
           description: Workflow.
+          headers:
+            ETag:
+              schema:
+                type: string
           content:
             application/json:
               schema:
@@ -4941,6 +4945,7 @@ paths:
         được trả lời. Trạng thái khác (Created, Paused, Interrupted, Succeeded, Failed, Cancelled) trả `409`
         `invalid_transition` kèm `currentState` (DATA-STATE-001).
       x-requirements:
+        - DATA-CONC-001
         - ORCH-FAILURE-001
         - DATA-STATE-001
         - DATA-STATE-002
@@ -4949,18 +4954,31 @@ paths:
       x-priority: P0
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
         - $ref: '#/components/parameters/CsrfToken'
       responses:
         '200':
-          description: Workflow Paused.
+          description: Workflow Paused, hoặc Running trong khi Agent Run hiện tại hoàn tất trước khi chuyển Paused.
+          headers:
+            ETag:
+              schema:
+                type: string
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Workflow'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
   /workflows/{workflowId}/resume:
     parameters:
       - $ref: '#/components/parameters/WorkflowId'
@@ -4976,22 +4994,36 @@ paths:
       x-decisions:
         - DEC-53
       x-requirements:
+        - DATA-CONC-001
         - ORCH-FAILURE-001
       x-priority: P0
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
         - $ref: '#/components/parameters/CsrfToken'
       responses:
         '200':
           description: Workflow Running.
+          headers:
+            ETag:
+              schema:
+                type: string
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Workflow'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
   /workflows/{workflowId}/cancel:
     parameters:
       - $ref: '#/components/parameters/WorkflowId'
@@ -5005,6 +5037,7 @@ paths:
         Blocked theo readiness (T-10); đầu ra đã lưu giữ ở Draft. Agent Run trả kết quả sau đó bị đánh dấu discarded
         (DATA-IDEMP-003-AC01).
       x-requirements:
+        - DATA-CONC-001
         - ORCH-FAILURE-001
         - CTX-CONSISTENCY-002
       x-transition:
@@ -5012,6 +5045,7 @@ paths:
       x-priority: P0
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
         - $ref: '#/components/parameters/CsrfToken'
       requestBody:
         content:
@@ -5024,14 +5058,26 @@ paths:
       responses:
         '200':
           description: Workflow Cancelled.
+          headers:
+            ETag:
+              schema:
+                type: string
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Workflow'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
   /workflows/{workflowId}/recovery-decision:
     parameters:
       - $ref: '#/components/parameters/WorkflowId'
@@ -5044,11 +5090,13 @@ paths:
         `continue` tiếp tục từ checkpoint nhất quán gần nhất; `rerun_step` chạy lại bước (Agent Run mới); `cancel` hủy.
         Trước quyết định này không có Agent Run mới hay lời gọi provider nào (NFR-REC-002-AC01).
       x-requirements:
+        - DATA-CONC-001
         - CTX-RECOVERY-001
         - NFR-REC-002
       x-priority: P0
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/IfMatch'
         - $ref: '#/components/parameters/CsrfToken'
       requestBody:
         required: true
@@ -5059,14 +5107,26 @@ paths:
       responses:
         '200':
           description: Workflow sau quyết định.
+          headers:
+            ETag:
+              schema:
+                type: string
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/Workflow'
         '400':
           $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
         '409':
           $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+        '428':
+          $ref: '#/components/responses/PreconditionRequired'
   /workflows/{workflowId}/agent-runs:
     parameters:
       - $ref: '#/components/parameters/WorkflowId'

@@ -87,7 +87,7 @@ pnpm --filter @sires/orchestration dev</pre>
 <h3 id="s-4-1">4.1. Dữ liệu</h3>
 <p>Không có bảng mới.</p>
 <h3 id="s-4-2">4.2. API</h3>
-<p>Hiện thực đúng 6 operation ở mục 2.3. Lỗi theo <code>components/responses.yaml</code>; lệnh ghi có <code>Idempotency-Key</code>; cập nhật dùng <code>If-Match</code>.</p>
+<p>Hiện thực đúng 6 operation ở mục 2.3. Lệnh ghi có <code>Idempotency-Key</code>. Bốn lệnh cập nhật <code>pauseWorkflow</code>, <code>resumeWorkflow</code>, <code>cancelWorkflow</code> và <code>decideWorkflowRecovery</code> dùng <code>If-Match</code> theo <code>rowVersion</code>. Phiên bản lệch trả <code>412</code>; thiếu header trả <code>428</code>. <code>getWorkflow</code> và bốn lệnh cập nhật trả <code>ETag</code> khi thành công.</p>
 <h3 id="s-4-3">4.3. Sự kiện</h3>
 <p>Phát qua outbox trong cùng giao dịch. Nghe qua inbox idempotent; bỏ bản cũ theo <code>aggregate.version</code>.</p>
 <h3 id="s-4-4">4.4. Quy tắc và trạng thái</h3>

@@ -37,6 +37,17 @@ CREATE TABLE app.workflow (
   updated_at          timestamptz,
   updated_by          jsonb CHECK (updated_by IS NULL OR app.is_actor_ref(updated_by)),
   row_version         integer NOT NULL DEFAULT 1,
+  subject_type        text,
+  subject_id          uuid,
+  scholar_search_limit smallint,
+  scholar_search_used smallint,
+  scholar_limit_reached jsonb,
+  CONSTRAINT workflow_subject_type_check CHECK (subject_type IN ('claim', 'artifact')),
+  CONSTRAINT workflow_subject_pair_ck CHECK ((subject_type IS NULL) = (subject_id IS NULL)),
+  CONSTRAINT workflow_scholar_search_limit_check CHECK (scholar_search_limit BETWEEN 0 AND 20),
+  CONSTRAINT workflow_scholar_search_used_check CHECK (scholar_search_used >= 0),
+  CONSTRAINT workflow_scholar_discovery_ck
+    CHECK ((type = 'discovery') = (scholar_search_limit IS NOT NULL AND scholar_search_used IS NOT NULL)),
   CONSTRAINT workflow_idem_uq UNIQUE (account_id, idempotency_key),
   CONSTRAINT workflow_tenant_uq UNIQUE (account_id, project_id, id),
   CONSTRAINT workflow_task_ck CHECK (type <> 'task_execution' OR task_id IS NOT NULL),
@@ -48,6 +59,7 @@ CREATE UNIQUE INDEX workflow_one_active_per_task_uq ON app.workflow (task_id)
 -- Sweeper 10 s (5.4): index partial trên Running.
 CREATE INDEX workflow_heartbeat_idx ON app.workflow (heartbeat_at) WHERE status = 'Running';
 CREATE INDEX workflow_project_idx ON app.workflow (account_id, project_id, created_at DESC);
+CREATE INDEX workflow_subject_idx ON app.workflow (account_id, subject_type, subject_id) WHERE subject_id IS NOT NULL;
 CREATE INDEX workflow_attention_idx ON app.workflow (account_id) WHERE status IN ('Waiting for User','Interrupted');
 CREATE TRIGGER workflow_row_version BEFORE UPDATE ON app.workflow
   FOR EACH ROW EXECUTE FUNCTION app.tg_row_version();
