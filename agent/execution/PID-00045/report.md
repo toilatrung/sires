@@ -11,15 +11,15 @@ Lần chạy sau cập nhật trạng thái ở trên và thêm mục `Lần N �
 
 ## 1. Tóm tắt
 
-- Slice: S02, S03, S04 xong. S01 xong trừ phần dead-letter của EC04, EC06. S05 xong với các `action` đã có tên ở nguồn.
-- AC: 8/8 đạt, kiểm cục bộ với sự kiện do test đăng. Edge case: 24/26 đã giải quyết; EC04, EC06 chưa đạt phần dead-letter.
+- Slice: S01, S02, S03, S04 xong. S05 xong với các `action` đã có tên ở nguồn.
+- AC: 8/8 đạt, kiểm cục bộ với sự kiện do test đăng. Edge case: 26/26 đã giải quyết; EC04, EC06 đạt phần dead-letter sau PR #188 (Lần 4).
 - Yêu cầu thêm: 0.
 
 ## 2. Trạng thái công việc
 
 | Slice | Mục tiêu | Trạng thái | File tạo / sửa |
 | --- | --- | --- | --- |
-| S01 | Nhận `audit.recorded` qua inbox, lưu chỉ ghi thêm; migration `provider`, `model` (DBQ-21, PC-09 B5) | Xong một phần: dead-letter của EC04, EC06 chưa đạt | `eec972b`: `apps/audit/src/events/`, `src/config/messaging.ts`, `src/db/schema.ts`, `migrations/0001_*`, `docs/database/ddl/audit.sql`, database 9.1 |
+| S01 | Nhận `audit.recorded` qua inbox, lưu chỉ ghi thêm; migration `provider`, `model` (DBQ-21, PC-09 B5) | Xong (dead-letter của EC04, EC06 đạt ở Lần 4, `f7aedced`) | `eec972b`: `apps/audit/src/events/`, `src/config/messaging.ts`, `src/db/schema.ts`, `migrations/0001_*`, `docs/database/ddl/audit.sql`, database 9.1 |
 | S02 | `listProjectAuditEvents`, `listAccountAuditEvents`; không sửa xóa qua API | Xong | `432fbc2`: `audit-events.controller.ts`, `audit-events.service.ts`, `audit-events.query.ts` |
 | S03 | Cơ chế `category`: gán khi đọc, lọc ở server | Xong; bảng thật điền ở S05 | `c3220ee`: `audit-category.ts` |
 | S04 | README, `values.yaml`, chạy và smoke cục bộ | Xong: `helm template` và smoke đạt; `values.yaml` không cần đổi | `bc1bf72`: `apps/audit/README.md` |
@@ -33,7 +33,6 @@ Lần chạy sau cập nhật trạng thái ở trên và thêm mục `Lần N �
 
 ## 4. Việc còn lại
 
-- Khi bản sửa `EventConsumer` vào `develop`: merge, thay hai `it.todo` của EC04, EC06 bằng test dead-letter, sửa đoạn "Còn mở" ở README.
 - Khi có tên `action` cho `decision`, `change`: thêm mục vào `audit-category.ts`.
 
 ## 5. Yêu cầu thêm
@@ -42,7 +41,7 @@ Không có.
 
 ## 6. Cần PO và tài liệu đi kèm
 
-- **Còn mở 1 — EC04, EC06 chưa đạt phần "vào dead-letter"** (nguyên nhân ở `libs/ts/platform`, ngoài luồng audit). Khi handler ném lỗi,
+- **Còn mở 1 — đã giải quyết ở PR #188 (Lần 4).** EC04, EC06 chưa đạt phần "vào dead-letter" (nguyên nhân ở `libs/ts/platform`, ngoài luồng audit). Khi handler ném lỗi,
   `EventConsumer.process()` (`libs/ts/platform/src/inbox/consumer.ts`) gọi `nack(message, false, true)`. Đo 07/12/2026 trên RabbitMQ 4.4.1
   (image `rabbitmq:4-management`), quorum queue, `x-delivery-limit` = 2, mỗi cách 4 giây:
 
@@ -114,6 +113,7 @@ const { startRabbitMq } = r('@sires/testing'); const { connect } = r('amqplib');
 - README bỏ đoạn "Còn mở", ghi điều kiện quorum queue kèm dead-letter (PID-00057).
 - `@sires/audit` lint, typecheck, test: 5 file, 85/85 đạt. Chi tiết: [self-qc.md](self-qc.md) Lần 5.
 - Slice S01 xong; EC04, EC06 đạt. Còn mở 2, 3 và "Tài liệu còn lệch" ở mục 6 vẫn chờ PO.
+- QC độc lập của sires-w4 tại `f7aedced`: đạt, 0 CRITICAL, 0 HIGH, 0 MEDIUM, 2 LOW, đã sửa: EC06 kiểm message được giao hơn một lần và mọi lần là lỗi handler (đột biến `nack` không requeue làm EC06 vẫn xanh); phần đầu báo cáo cập nhật theo Lần 4.
 
 ---
 

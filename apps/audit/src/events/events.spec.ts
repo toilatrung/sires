@@ -190,6 +190,10 @@ describe('nhận', () => {
     await bus.publish(event);
     await bus.publish(good);
     expect(await bus.dead(1)).toEqual([event.id]);
+    // Vào dead-letter theo x-delivery-limit: được giao lại trước, mọi lần đều lỗi handler (QC w4 LOW-1).
+    const tries = bus.outcomes.filter((o) => o.id === event.id);
+    expect(tries.length).toBeGreaterThan(1);
+    expect(tries.every((o) => o.outcome === 'failed')).toBe(true);
     // Message tốt phía sau vẫn được lưu.
     await until(() => bus.outcomes.some((o) => o.id === good.id && o.outcome === 'applied'), 'message tốt được lưu');
     expect((await stored()).map((row) => row.id)).toEqual([good.id]);
