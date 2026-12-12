@@ -408,6 +408,16 @@ Tranh chấp kéo dài trên số message bằng `prefetch` giữ các message k
 
 Không chạy lại `nx affected` trên máy; CI của PR chạy.
 
+## Lần 10 — 12/12/2026
+
+QC độc lập Lần 6 của congminh1705 tại `e133f7de` (PR #188, 10/12/2026): đạt, 0 CRITICAL, 0 HIGH, 0 MEDIUM, 1 LOW.
+
+| Nguồn | Mức | Phát hiện | Xử lý |
+| --- | --- | --- | --- |
+| congminh1705 | LOW | G11: `implement.md` còn ghi `start()` lần đầu ném khi broker lỗi, chỉ kết nối lại sau lần đầu thành công | Sửa `implement.md` mục 1 bước 1 và mục 3 theo mã, README: không ném, log `warn`, thử lại có backoff |
+
+Chỉ sửa tài liệu, không đổi mã; không chạy lại test.
+
 ---
 
 <!-- SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 -->
