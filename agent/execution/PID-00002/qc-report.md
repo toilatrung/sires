@@ -1,6 +1,6 @@
 # PID-00002 — Báo cáo QC độc lập
 
-**Kết luận mới nhất:** Merge được PR #117 — 0 CRITICAL, 0 HIGH, 0 MEDIUM, 1 LOW (Lần 5, 27/11/2026). G8 đóng theo PC-05 P25: `stop()` hủy cả lần kết nối đang dở qua `AbortController` (socket đóng, không chờ 10 s); G9 đóng theo PC-05 P36: `start()` chờ `stop()` đang chạy, `stop()` gọi sau thắng. Test thật (broker câm) và test amqplib giả đều đỏ khi bỏ từng dòng sửa. Còn G10 LOW (self-QC cho lượt G5 của #106).
+**Kết luận mới nhất:** PR #188 đạt QC cục bộ — 0 CRITICAL, 0 HIGH, 0 MEDIUM, 1 LOW (Lần 6, 10/12/2026). Lỗi HIGH về tranh chấp PostgreSQL đã sửa; tuyến quorum/dead-letter triển khai cần xác nhận riêng ở PID-00057.
 
 - **Ticket:** [PID-00002](../../../docs/tickets/issues/PID-00002/index.html)
 - **Kết quả của Dev:** `report.md`, `implement.md`, `self-qc.md` trong thư mục này
@@ -420,3 +420,78 @@ AC của PID-00002 không đổi; CI chạy mới `@sires/platform` 178/178 (174
 
 <!-- SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 -->
 SIRes — Copyright © 2026 The eTroy development team · eTroy One platform. Sole decision-maker: PO Trịnh Quang Trung. Non-commercial use only; commercial use in any form is prohibited. See [LICENSES.md](../../../LICENSES.md).
+
+## Lần 6 — 10/12/2026 · spec-converge-skill · PR #188
+
+Người chạy: **congminh1705**. Nhánh `platform/event-consumer-dead-letter`, commit **`e133f7de11f0b804f17a6d3b6f3d5b9b1c541c2e`**, base `develop`. Worktree riêng `D:/sires/.sires/worktrees/pr-188`; checkout chính không đổi nhánh. Phiên này chỉ cập nhật báo cáo QC; giữ nguyên các lần QC trước và báo cáo Dev.
+
+### Phạm vi và nguồn
+
+Đây là QC bản sửa EventConsumer thuộc PID-00002 trên [PR #188](https://github.com/toilatrung/sires/pull/188), không phải nghiệm thu lại mọi service dùng platform. Đọc mã hiện tại `inbox/consumer.ts`, `transient.ts`, các test inbox/transient/lifecycle, README; đối chiếu PID-00002 S02, AC02/AC03, DATA-IDEMP-005-AC01, EC07–EC09, kiến trúc inbox/ack sau commit và phạm vi topology N1/PID-00057. Đối chiếu lời khai report/self-QC Lần 6–9 và [review HIGH của PO](https://github.com/toilatrung/sires/pull/188#discussion_r4839399344). Chạy toàn bộ test platform và sample-service để kiểm hồi quy các phần liên quan.
+
+### Khoảng trống
+
+| Mã | Nguồn | Loại | Mức | Bằng chứng | Việc cần làm |
+| --- | --- | --- | --- | --- | --- |
+| G11 | Tài liệu hiện thực PID-00002, hành vi khởi động consumer | contradicts | LOW | `agent/execution/PID-00002/implement.md` mục 3 vẫn ghi start lần đầu ném khi broker lỗi và chỉ reconnect sau lần đầu thành công. `libs/ts/platform/src/inbox/consumer.ts` trong `start()` bắt lỗi, log rồi scheduleReconnect; README và test mô tả đúng hành vi mới. | Dev cập nhật đoạn mô tả cũ trong implement.md cho khớp mã hiện tại. QC không sửa báo cáo Dev. |
+
+Không phát hiện khoảng trống CRITICAL/HIGH/MEDIUM trong phạm vi sửa của PR. G11 là điểm tài liệu, không thay đổi kết quả runtime. G10 của lần trước nói thiếu self-QC ở một lượt PR cũ; không lấy nó làm lỗi thiếu Self-QC của PR #188 vì đã có Lần 6–9 riêng cho bản sửa này.
+
+### AC và hành vi đã xác minh
+
+Mức kiểm: Windows Node v24.22.3, pnpm 10.34.9; Docker 29.6.1 qua WSL distro Ubuntu. PostgreSQL/RabbitMQ thật trong Testcontainers; handler lỗi, proxy cắt kết nối và cấu hình queue do test dựng. Đây là kiểm thư viện cục bộ, chưa xác minh topology môi trường triển khai.
+
+| Nguồn/ca | Kết quả độc lập |
+| --- | --- |
+| PID-00002-AC02, DATA-IDEMP-005-AC01 | Đạt: cùng id chỉ áp một lần, inbox cùng giao dịch, duplicate được bỏ. |
+| PID-00002-AC03, EC09 | Đạt: replica bỏ version cũ/bằng, giữ bản mới. |
+| EC07: handler lỗi | Đạt: rollback không giữ inbox/tác động; message được giao lại. Với quorum và DLX, handler luôn lỗi hết lượt rồi vào dead-letter; message tốt vẫn được áp. |
+| EC08: vỏ sự kiện sai | Đạt: không chạy handler, nack không requeue; không log payload. |
+| HIGH của PO: 40001/40P01 | Đạt: quorum delivery-limit=2, ba lần lỗi ở handler, lỗi bọc cause hoặc COMMIT → deferred ×3 rồi applied; mỗi event một note, không vào dead-letter. |
+| Deadlock PostgreSQL thật | Đạt: hai handler giữ advisory lock ngược thứ tự, queue giới hạn 0; hai sự kiện áp đúng một lần, có một deferred, không dead-letter. |
+| 40001 do app.tg_row_version | Đạt: lỗi ghi sai row_version là lỗi handler, 10 message lỗi vào dead-letter; message tốt phía sau vẫn được áp. Unit test nhận cả where có schema và không có schema. |
+| Database gián đoạn | Đạt: proxy cắt kết nối 3 giây với 100 message, quorum giới hạn 2; không message tốt nào vào dead-letter, mỗi message một tác động. Các nhánh trước handler, mất kết nối trong handler/COMMIT và constraint DEFERRED cũng đạt. |
+| Lỗi HTTP của handler | Đạt: rollback được thì phân lỗi handler, không nhận nhầm thành lỗi database để hoãn vô hạn. |
+| stop/start và backoff | Đạt: stop cắt thời gian chờ; trả message về queue, start lại áp đủ; khoảng chờ từ 500 ms tới trần 10 s. Test lifecycle/reconnect hiện có đạt. |
+| Các module nền còn lại | Toàn bộ suite platform đạt, gồm outbox, audit, idempotency, tenancy, jobs; sample-service test tích hợp đạt. Không tuyên bố đã nghiệm thu lại mọi AC liên service của PID gốc. |
+
+Về mã: lỗi được phân theo bước inbox/handler/commit; handler thành công chỉ ack sau khi transaction trả về; lỗi tạm thời chờ rồi nack(requeue), lỗi handler reject(requeue), vỏ sai nack không requeue. Ngoại lệ serialization/deadlock được nhận trước phân loại bước, phân biệt trigger row_version bằng ngữ cảnh PostgreSQL. Sử dụng cause chain có giới hạn, không đổi public API đang dùng ngoài việc thêm outcome deferred đã được tài liệu hóa.
+
+### Lệnh và kết quả
+
+| Lệnh/kiểm tra | Kết quả |
+| --- | --- |
+| `pnpm.cmd install --frozen-lockfile` | Thoát 0; không đổi lockfile. |
+| `pnpm.cmd nx run-many -t lint typecheck test build --projects=@sires/platform,@sires/sample-service --skip-nx-cache --outputStyle=static` | Thoát 0; cả bốn target của hai project và ba task phụ thuộc đạt. Platform **24 file, 197/197**; sample-service **4 file, 15/15**. |
+| `node agent/skills/dev/spec-execution-skill/scripts/check-pid.mjs PID-00002 --result` | Kết quả đủ; 1 cảnh báo vì trạng thái “Xong — đã nghiệm thu (…)” của PID gốc không nằm trong danh sách script. Không phải thiếu file hay lỗi test. |
+| `node scripts/development/check-tracks.mjs --base origin/develop` | Thoát 0, platform và repo. |
+| `node scripts/docs/add-license.mjs --check` | Thoát 0, 0 file thiếu thông báo. |
+| `node scripts/docs/update-index.mjs --check` | Thoát 0, chỉ mục/taskboard khớp 164 PID. |
+| `git diff --check` | Đạt trước khi ghi báo cáo. |
+| CI đúng SHA e133f7de | typescript, build, tracks, docs success. contracts **skipped**, không ghi là pass. [TypeScript](https://github.com/toilatrung/sires/actions/runs/48223238676/job/148028620774), [build](https://github.com/toilatrung/sires/actions/runs/48223238676/job/148030312224). |
+| Toàn bộ `nx affected` | Không chạy lại cục bộ; chạy bốn target hai project và đối chiếu CI đúng SHA. Không lấy lượt affected ở commit cũ của Dev làm kết quả tự chạy. |
+
+Log ngoài Git: `D:/sires/.sires/qc-pr188-install.log`, `D:/sires/.sires/qc-pr188-nx.log`. Không chạy thêm đột biến hoặc probe riêng trong phiên này; các ca nêu trên là test trong suite được QC tự chạy lại và đọc mã đối chiếu.
+
+### Lệch với Self-QC
+
+- Khớp số test cuối Lần 9: platform 197/197 và sample-service 15/15. Các số 193/213 trong lịch sử không phải kết quả bản cuối.
+- HIGH của review PO đã sửa và các test tương ứng đạt. Nhận diện tên trigger không phụ thuộc schema ở head e133f7de được unit test phủ.
+- Không tự chạy lại các phép đo ngắt DB 1/5/15 giây, SERIALIZABLE 30 message hoặc đột biến do phiên khác báo; phiên này xác minh ca 3 giây/100 message và deadlock thật trong suite hiện tại.
+- Đoạn implement.md về start vẫn cũ (G11); README và consumer hiện tại đã đúng.
+
+### Giới hạn và việc phụ thuộc
+
+- **Topology thực tế:** classic queue không có delivery limit nên message luôn lỗi vẫn có thể lặp vô hạn. Quorum không cấu hình DLX/queue nhận sẽ có nguy cơ mất message khi hết lượt; PR không tự cung cấp topology. PID-00057 phải cấu hình và kiểm tuyến dead-letter trước khi bật giới hạn trong môi trường thật. Không nâng phần ngoài phạm vi N1 này thành lỗi thiếu Output của PR.
+- Lỗi vĩnh viễn trước handler như thiếu bảng/quyền vẫn được hoãn với warn; cần vận hành theo dõi và sửa cấu hình. Handler luôn tranh chấp có thể giữ hết prefetch. Các giới hạn này đã được Dev ghi rõ, không tuyên bố PR giải quyết mọi trường hợp queue kẹt.
+- Handler phải giữ cause hoặc code/severity/where khi bọc lỗi PostgreSQL; AggregateError và lỗi đã bị nuốt không được phân loại đầy đủ. Nhận diện row_version dựa where vẫn phụ thuộc thông tin lỗi; đổi SQLSTATE trigger cần PO duyệt DDL/migration riêng.
+- Những vấn đề cũ được PR công khai về handler nuốt lỗi rồi consumer ack, log lỗi Drizzle có tham số, pg pool thiếu error listener, Drizzle giữ client khi BEGIN lỗi chưa được phiên này tái hiện/khắc phục trên service thật. Cần theo dõi việc riêng; không coi test thư viện đạt là đã đóng chúng.
+- Không kiểm Python consumer, cluster, staging, broker failover production hay migration classic → quorum; không có UI cần review.
+
+### Việc còn lại và đề xuất cho PO
+
+1. Dev đồng bộ implement.md (G11).
+2. PO/infra xác nhận tuyến quorum → dead-letter thực tế ở PID-00057 trước khi triển khai giới hạn giao; kiểm các handler dùng thư viện giữ thông tin lỗi cần thiết.
+3. Theo dõi riêng các rủi ro tích hợp đã nêu, đặc biệt error listener của pg và xử lý BEGIN/rollback. Không gộp thay đổi ngoài scope vào báo cáo QC này.
+
+**Có thể xem xét merge PR #188 về mặt mã nguồn: 0 CRITICAL/HIGH/MEDIUM, 1 LOW tài liệu.** Kết luận này áp dụng đúng SHA đã QC, không đồng nghĩa mọi consumer triển khai đã có tuyến dead-letter hoạt động.
