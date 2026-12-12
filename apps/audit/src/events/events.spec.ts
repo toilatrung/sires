@@ -170,10 +170,30 @@ describe('nhận', () => {
       .toEqual([[late.id, '2026-12-02T00:00:00.000Z'], [early.id, '2026-12-01T00:00:00.000Z']]);
   });
 
-  // Phần "vào dead-letter": EventConsumer trả message bằng nack, RabbitMQ 4.4 không tính nack vào x-delivery-limit nên
-  // message được giao lại không dừng (report.md mục 6). Audit kiểm phần của mình: không lưu, rollback, giao lại, log.
-  it.todo('thiếu actor vào dead-letter (EC04)');
-  it.todo('dữ liệu không khớp vỏ vào dead-letter (EC06)');
+  // Lỗi handler: EventConsumer trả message bằng reject, được tính vào x-delivery-limit của quorum queue (PR #188), nên
+  // message luôn lỗi vào dead-letter sau đủ số lần giao; không lưu, không có dòng inbox.
+  it('thiếu actor vào dead-letter (EC04)', async () => {
+    const bus = await listen({ deadLetter: true });
+    const events = [auditRecorded({ actor: undefined as never }), auditRecorded({ actor: { type: 'agent', agent: 'synthesis' } as never })];
+    for (const event of events) await bus.publish(event);
+    expect((await bus.dead(2)).sort()).toEqual(events.map((event) => event.id).sort());
+    expect(bus.outcomes.filter((o) => o.outcome !== 'failed')).toEqual([]);
+    for (const { id } of events) expect(bus.outcomes.filter((o) => o.id === id).length).toBeGreaterThan(1);
+    expect(await stored()).toEqual([]);
+    expect(await inbox()).toEqual([]);
+  });
+
+  it('dữ liệu không khớp vỏ vào dead-letter (EC06)', async () => {
+    const bus = await listen({ deadLetter: true });
+    const event = auditRecorded({}, { accountId: ACCOUNT_B });
+    const good = auditRecorded();
+    await bus.publish(event);
+    await bus.publish(good);
+    expect(await bus.dead(1)).toEqual([event.id]);
+    // Message tốt phía sau vẫn được lưu.
+    await until(() => bus.outcomes.some((o) => o.id === good.id && o.outcome === 'applied'), 'message tốt được lưu');
+    expect((await stored()).map((row) => row.id)).toEqual([good.id]);
+  });
 
   it('thiếu actor không lưu, được giao lại (EC04)', async () => {
     const bus = await listen();
@@ -221,7 +241,7 @@ describe('nhận', () => {
       ['at', { at: '9999-12-31T23:59:59-15:59' }],
       ['at', { at: '0001-01-01T00:00:00+15:59' }],
     ];
-    // Message lỗi được giao lại mãi (EC04 còn mở) và chiếm chỗ trong prefetch 10: mỗi nhóm nhỏ một queue.
+    // Queue classic: message lỗi được giao lại mãi và chiếm chỗ trong prefetch 10: mỗi nhóm nhỏ một queue.
     for (let start = 0; start < cases.length; start += 5) {
       const group = cases.slice(start, start + 5).map(([field, data]) => ({ field, event: auditRecorded(data, { occurredAt: '2026-12-01T10:00:00Z' }) }));
       const bus = await listen();

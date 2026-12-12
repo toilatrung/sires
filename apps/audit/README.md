@@ -22,12 +22,13 @@ Service nguồn ghi Audit Event vào outbox trong giao dịch của nó (ADR-23)
 
 - Giao lại không tạo dòng mới: inbox `(audit, id)`, rồi `ON CONFLICT (id) DO NOTHING`. Cùng `id` khác nội dung giữ bản đầu.
 - `data` phải đúng `AuditEvent` và khớp vỏ (`id`, `accountId`, `projectId`); `actor` theo luật ActorRef. Sai thì không lưu,
-  message được giao lại. Message không đúng vỏ sự kiện vào thẳng dead-letter nếu queue có cấu hình.
+  message được giao lại; với quorum queue có `x-delivery-limit` và dead-letter, hết số lần giao thì vào dead-letter. Message không
+  đúng vỏ sự kiện vào thẳng dead-letter nếu queue có cấu hình.
 - `category` và trường ngoài `AuditEvent` bị bỏ. `summary` cắt còn 2.000 ký tự. Log không chứa payload.
 - Broker chưa có thì service vẫn lên, consumer tự nối lại.
 
-Còn mở: với RabbitMQ 4.4.1, message bị handler từ chối được giao lại mãi, không vào dead-letter theo `x-delivery-limit`
-(nguyên nhân ở `EventConsumer` của platform). Chi tiết: `agent/execution/PID-00045/report.md` mục 6.
+Queue classic (mặc định cục bộ, `RABBITMQ_QUEUE_ARGUMENTS` trống) không có giới hạn giao lại: message luôn lỗi được giao lại mãi và
+chiếm chỗ trong prefetch. Môi trường chạy thật cần quorum queue kèm dead-letter (PID-00057).
 
 ## Đọc Audit Event
 

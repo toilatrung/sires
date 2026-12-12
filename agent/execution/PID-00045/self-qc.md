@@ -156,6 +156,23 @@ mã mới `deferred` 4 lần rồi `applied`, lưu 1 dòng; mã cũ `failed` 3 l
 
 Chưa đạt, như Lần 1: EC04, EC06 phần vào dead-letter (hai `it.todo`), chờ PR #188 vào `develop`.
 
+## Lần 5 — 12/12/2026
+
+Người chạy: sires-lead. Sau khi merge `origin/platform/event-consumer-dead-letter` `aa991787` (PR #188).
+
+| Lệnh | Kết quả |
+| --- | --- |
+| `pnpm nx run @sires/platform:build --skip-nx-cache` | Đạt (dist cũ trong worktree làm test dead-letter lỗi trước khi build lại) |
+| `npx vitest run src/events/events.spec.ts -t "dead-letter"` (apps/audit) | 2/2 đạt |
+| `pnpm nx run-many -t lint,typecheck,test -p @sires/audit --skip-nx-cache` | Đạt; test 5 file, 85/85 |
+
+| Edge case | Test | Kết quả |
+| --- | --- | --- |
+| EC04 | `events.spec.ts › thiếu actor vào dead-letter (EC04)` | Đạt: hai message vào dead-letter sau hơn một lần giao, không lưu, không dòng inbox |
+| EC06 | `events.spec.ts › dữ liệu không khớp vỏ vào dead-letter (EC06)` | Đạt: message sai vào dead-letter, message tốt phía sau được lưu |
+
+Chưa kiểm: queue thật của môi trường (PID-00057), consumer Python.
+
 ---
 
 <!-- SPDX-License-Identifier: LicenseRef-eTroy-NC-1.0 -->

@@ -1,10 +1,10 @@
 # PID-00045 — Báo cáo thực thi
 
-**Trạng thái:** Bị chặn — dead-letter của EC04, EC06 chờ sửa `EventConsumer` của platform
+**Trạng thái:** Xong — chờ QC (PR xếp trên PR #188; còn mở 2, 3 chờ PO)
 
 - **Ticket:** [PID-00045](../../../docs/tickets/issues/PID-00045/index.html) · **Luồng:** `audit` · **Giai đoạn:** PH-02
-- **Nhánh:** `audit/pid-00045-audit-events` (từ `origin/develop` `0ac99ed`, đã merge `bfa1720`) · **PR:** chưa mở
-- **Cập nhật:** 08/12/2026 (Lần 3)
+- **Nhánh:** `audit/pid-00045-audit-events` (từ `origin/develop` `0ac99ed`, đã merge `bfa1720`, `origin/platform/event-consumer-dead-letter` `aa991787`) · **PR:** chưa mở
+- **Cập nhật:** 12/12/2026 (Lần 4)
 - **Triển khai:** [implement.md](implement.md) · **Self-QC:** [self-qc.md](self-qc.md)
 
 Lần chạy sau cập nhật trạng thái ở trên và thêm mục `Lần N — dd/mm/yyyy` ở cuối file, không ghi đè.
@@ -105,6 +105,15 @@ const { startRabbitMq } = r('@sires/testing'); const { connect } = r('amqplib');
 - Sửa 4 LOW của QC sires-w1 (`1111ac8`): method ghi có body thì đóng kết nối sau 405; thêm ca chunked; `at` kiểm năm sau khi đổi sang UTC; viết lại Còn mở 3. Chi tiết: [self-qc.md](self-qc.md) Lần 3.
 - Merge `origin/develop` `bfa1720`, không xung đột.
 - Trạng thái không đổi: bị chặn ở dead-letter của EC04, EC06.
+
+## Lần 4 — 12/12/2026
+
+- Còn mở 1 đã giải quyết ở PR #188 (`platform/event-consumer-dead-letter`, QC độc lập Lần 6 của congminh1705 đạt 10/12/2026): lỗi handler trả bằng `reject`, được quorum queue tính vào `x-delivery-limit`.
+- Merge `origin/platform/event-consumer-dead-letter` `aa991787` (gồm `develop`), không xung đột. PR của PID này xếp trên PR #188: merge PR #188 trước.
+- Thay hai `it.todo` bằng test thật: `events.spec.ts › thiếu actor vào dead-letter (EC04)`, `› dữ liệu không khớp vỏ vào dead-letter (EC06)` (quorum, `x-delivery-limit` 2, DLX; message tốt phía sau vẫn được lưu).
+- README bỏ đoạn "Còn mở", ghi điều kiện quorum queue kèm dead-letter (PID-00057).
+- `@sires/audit` lint, typecheck, test: 5 file, 85/85 đạt. Chi tiết: [self-qc.md](self-qc.md) Lần 5.
+- Slice S01 xong; EC04, EC06 đạt. Còn mở 2, 3 và "Tài liệu còn lệch" ở mục 6 vẫn chờ PO.
 
 ---
 
