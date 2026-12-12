@@ -1,9 +1,9 @@
 # PID-00002 — Self-QC của Dev
 
-**Kết luận:** Đạt (Lần 5, 25/11/2026) — 0 CRITICAL, 0 HIGH, 0 MEDIUM; QC-G8, QC-G9 sửa theo PC-05 P25, P36 ở nhánh `platform/consumer-stop-start`
+**Kết luận:** Đạt, còn một tác dụng phụ chờ T1xNTH quyết (Lần 8, 08/12/2026): message lỗi vào dead-letter khi hết số lần giao, database gián đoạn không đẩy message tốt vào đó; nhánh `platform/event-consumer-dead-letter`, chưa push
 
 - **Ticket:** [PID-00002](../../../docs/tickets/issues/PID-00002/index.html) · **Báo cáo:** [report.md](report.md) · **Triển khai:** [implement.md](implement.md)
-- **Cập nhật:** 25/11/2026 (Lần 5: `stop()` hủy lần kết nối đang dở, `start()` chờ `stop()` đang chạy, theo PC-05 P25, P36; bổ sung test sau QC sires-w3)
+- **Cập nhật:** 08/12/2026 (Lần 8: xếp lỗi theo chỗ lỗi; Lần 7: phân biệt lỗi hạ tầng tạm thời; Lần 6: `reject` thay `nack` khi handler lỗi); 25/11/2026 (Lần 5: `stop()` hủy lần kết nối đang dở, `start()` chờ `stop()` đang chạy, theo PC-05 P25, P36; bổ sung test sau QC sires-w3)
 
 Chỉ ghi kết quả thật của lệnh đã chạy. Không chạy được thì ghi “không chạy — lý do”. Test lỗi là lỗi, không ghi “đạt”. Lần chạy sau cập nhật kết luận và thêm mục `Lần N — dd/mm/yyyy` ở cuối file, không ghi đè.
 
@@ -264,6 +264,149 @@ QC nhánh này ĐẠT, có 1 LOW (G1): không test nào giữ dòng `consumer.ts
 | G | Loại | Mức | Mô tả | Bằng chứng | Sau sửa |
 | --- | --- | --- | --- | --- | --- |
 | QC-w3-G1 | test | LOW | Dòng `consumer.ts:149` không có test giữ; biến `opened` không được assert | Bỏ dòng `:149` thì 4 test vẫn xanh (QC sires-w3) | Đã thêm assert như trên; bỏ `:149` thì test đỏ |
+
+## Lần 6 — 08/12/2026
+
+Sửa lỗi PID-00045 phát hiện (EC04, EC06): handler luôn lỗi thì message không bao giờ vào dead-letter. Nhánh `platform/event-consumer-dead-letter` từ `origin/develop` `bfa1720`, mã ở `e75ba7c`.
+
+**Nguyên nhân:** `process()` trả message bằng `nack(message, false, true)`; số đo dưới đây cho thấy quorum queue không đếm cách trả này vào `x-delivery-limit`. **Sửa:** `reject(message, true)`. Vỏ sai vẫn `nack` không requeue (EC08).
+
+### Số đo trên broker
+
+07/12/2026, RabbitMQ 4.4.1 (image `rabbitmq:4-management`), một message, consumer amqplib luôn trả lại sau 20 ms, 4 giây mỗi ca, mỗi ca một lần. Mỗi ô: số lần giao / vào dead-letter / còn trong queue.
+
+| Cấu hình queue | Trước: `nack` | Sau: `reject` |
+| --- | --- | --- |
+| quorum, `x-delivery-limit` 2, có DLX | 169 / 0 / 1 | 3 / 1 / 0 |
+| quorum, không khai giới hạn, có DLX | 59 / 0 / 1 | 21 / 1 / 0 |
+| quorum, không khai giới hạn, không DLX | 160 / 0 / 1 | 21 / 0 / 0: **mất message** |
+| quorum, `x-delivery-limit` -1, không DLX | 51 / 0 / 1 | 76 / 0 / 1 |
+| classic, không giới hạn | 190 / 0 / 1 | 189 / 0 / 1 |
+
+Số lần giao của các ca không dừng chỉ cho biết message còn được giao lại, không dùng để so tốc độ. Chưa đo phiên bản RabbitMQ khác.
+
+### Test
+
+| Test mới ở `inbox.spec.ts` | Với `nack` | Với `reject` |
+| --- | --- | --- |
+| `handler luôn lỗi: giao lại tới x-delivery-limit rồi vào dead-letter` | Đỏ: chờ 5 giây, 1025 lần giao, dead-letter trống | Đạt: 3 lần giao, 1 message ở dead-letter, không có dòng inbox |
+| `prefetch > 1: chỉ message lỗi được giao lại…` | Đạt | Đạt |
+| `queue classic không có x-delivery-limit: giao lại tới khi handler thành công` | Đạt | Đạt: 25 lần lỗi rồi áp một lần |
+
+| Lệnh | Kết quả |
+| --- | --- |
+| `pnpm nx run-many -t lint typecheck build test -p @sires/platform @sires/sample-service --skip-nx-cache` | Thoát 0; platform 23 file, 182/182; sample-service 4 file, 15/15 |
+| `pnpm nx affected -t lint typecheck test build --base=origin/develop` | Thoát 0, 12 project |
+| `node libs/ts/contracts/scripts/check-drift.mjs` | Đạt |
+| `node scripts/development/check-tracks.mjs --base origin/develop` | Thoát 0: `platform` (chạy sau commit mã) |
+| `node scripts/docs/add-license.mjs --check` | Báo 3 file `.mypy_cache/.gitignore` do công cụ Python sinh, không nằm trong git |
+
+### Còn lại
+
+| G | Mức | Mô tả | Xử lý |
+| --- | --- | --- | --- |
+| L6-G1 | MEDIUM | Quorum queue thiếu dead-letter: message lỗi mất khi hết số lần giao; trước đây ở lại queue. Chưa thấy cấu hình quorum nào trong `apps`, `infra`, `libs` ở `bfa1720` | Đã ghi ở README và `queueArguments`; mã không chặn. Chờ T1xNTH quyết có nhận không |
+| L6-G2 | MEDIUM | Giao lại không có khoảng chờ: lỗi tạm thời có thể dùng hết giới hạn và đẩy sự kiện tốt vào dead-letter. Suy từ 1025 lần giao trong khoảng 5 giây, chưa đo với database gián đoạn | Không thêm cơ chế chờ; đề xuất cho PID-00057 ở [report.md](report.md) Lần 6 |
+| L6-G3 | — | Consumer Python (`messaging.py`) cũng gọi `nack(requeue=True)`, có thể cùng lỗi | Chưa đo, ngoài phạm vi lần này |
+
+## Lần 7 — 08/12/2026
+
+QC của sires-w1 trên `6587f04` chưa đạt: 1 HIGH, 2 LOW. Mã sửa ở `8dfa44e`, cùng nhánh, chưa push.
+
+**HIGH:** database ngắt ngắn thì message tốt vào dead-letter, vì giao lại không chờ nên hết lượt rất nhanh. Số đo của w1 (quorum, DLX, 100 message tốt): ngắt 1 giây, giới hạn 20 → 60 vào dead-letter; 3 giây → cả 100; 3 giây, giới hạn 200 → 20; bản `nack` cũ → 0.
+
+**Sửa** (`inbox/transient.ts`, `inbox/consumer.ts`):
+
+- Lỗi hạ tầng tạm thời → chờ rồi `nack`, không bị đếm; outcome mới `deferred`, log `warn`. Xét cả chuỗi `cause`. Gồm: lỗi mạng của Node; SQLSTATE lớp 08, 57P01–57P03, 53300; bốn lỗi không có mã của `pg`, `pg-pool`, so đúng nguyên văn thông báo.
+- Khoảng chờ bằng thời gian đã gián đoạn, từ 500 ms tới 10 s; `stop()` cắt chờ sau khi hủy consumer.
+- Lỗi khác, gồm lỗi không nhận diện được → `reject` như Lần 6.
+
+| Mã xét riêng | Chọn | Lý do |
+| --- | --- | --- |
+| 40001 | Lỗi của handler | `app.tg_row_version` (00-common.sql) ném mã này khi handler ghi sai `row_version`; lỗi đó lặp lại ở mọi lần giao, coi là tạm thời thì lặp mãi. Xung đột thật vẫn được giao lại ngay, trong giới hạn |
+| 40P01 | Lỗi của handler | Giao lại ngay thường đủ; handler luôn deadlock phải vào dead-letter |
+| 08P01 | Tạm thời chỉ khi `severity` là FATAL | ERROR là câu lệnh sai số tham số, tức lỗi của mã |
+| ENOTFOUND | Lỗi của handler | Có thể do tên host sai, không tự hết |
+
+| Test | Trước sửa (`6587f04`) | Sau sửa |
+| --- | --- | --- |
+| `inbox.spec.ts › database đứt kết nối 3 giây…`: proxy TCP, 100 message tốt | Đỏ, giới hạn 20: 89 vào dead-letter | Đạt với giới hạn 2, chặt hơn: 0 vào dead-letter, mỗi message áp đúng một lần. Thử thêm ngắt 15 giây: đạt |
+| `› stop() lúc đang chờ database…` | Đỏ: 63 dòng log trong 3 giây | Đạt: `stop()` dưới 500 ms, 3 message về queue, `start()` lại áp đủ |
+| `› handler luôn lỗi…` | Đạt | Đạt: 3 lần giao rồi vào dead-letter |
+| `transient.spec.ts`: phân loại, lỗi Drizzle bọc, khoảng chờ | — | Đạt 29/29 |
+
+Đột biến, mỗi cái làm đỏ một ca, đã trả lại: `deferred` dùng `reject`; bỏ khoảng chờ; `stop()` không cắt chờ; `start()` không tạo lại tín hiệu dừng; coi mọi lỗi là tạm thời. Ba ca tích hợp trên chạy lặp 3 lần đều đạt.
+
+**2 LOW:** sửa chú thích "only reject counts" (mất kết nối AMQP khi chưa ack cũng bị đếm, theo w1) và câu về giới hạn thấp ở README, `queueArguments`.
+
+| Lệnh | Kết quả |
+| --- | --- |
+| `pnpm nx run-many -t lint typecheck build test -p @sires/platform @sires/sample-service --skip-nx-cache` | Lần đầu thoát 1: `local-timeouts.spec.ts` chặn `60_000` thừa ở hai ca mới. Bỏ đi, chạy lại thoát 0: platform 24 file, 213/213; sample-service 15/15 |
+| `pnpm nx affected -t lint typecheck test build --base=origin/develop` | Thoát 0, 12 project |
+| `check-drift.mjs`, `git diff --check` | Đạt |
+| `check-tracks.mjs --base origin/develop` | Thoát 0: `platform, repo` (sau commit mã) |
+| `add-license.mjs --check` | Như Lần 6: 3 file `.mypy_cache/.gitignore` không nằm trong git |
+
+L6-G2 đã xử lý cho lỗi hạ tầng. L6-G1 (chờ T1xNTH), L6-G3 (Python) giữ nguyên. Phát hiện thêm, có từ trước, ngoài phạm vi:
+
+| G | Mức | Mô tả | Bằng chứng |
+| --- | --- | --- | --- |
+| L7-G1 | HIGH | Chưa thấy service nào gắn listener `error` cho pool `pg` (tìm trong `apps/*/src`: audit, gateway, planning, workspace). Mất kết nối database khi đó dừng cả tiến trình, consumer không kịp chờ; message chưa ack bị broker đếm | Script riêng, `pg` 8.23.1, `pg_terminate_backend`: pool rảnh và client trong giao dịch đều `Unhandled 'error' event`, thoát 1. Chưa thử trên service thật. Đã ghi yêu cầu ở README |
+| L7-G2 | MEDIUM | Drizzle 0.45.4 không trả client về pool khi `begin` lỗi: mỗi lần mất một chỗ, hết chỗ thì giao dịch treo | Script riêng, pool `max` 1, đứt kết nối ngay trước `begin`: lần sau treo quá 3 giây (dừng đo ở đó) |
+
+## Lần 8 — 08/12/2026
+
+QC của sires-w1 trên `8494680`: đạt, HIGH của Lần 6 đã hết; còn 2 MEDIUM, 3 LOW. Mã sửa ở `a76cd00`, cùng nhánh, chưa push. Các danh sách mã, thông báo lỗi của Lần 7 bị bỏ: `isInfrastructureOutage` xét giao dịch inbox lỗi ở đâu.
+
+| Chỗ lỗi | Hạ tầng: chờ, `nack`, không bị đếm | Message hay handler: `reject`, bị đếm |
+| --- | --- | --- |
+| Lấy kết nối, BEGIN, ghi `app.inbox` | Mọi lỗi khác, bất kể mã | PostgreSQL từ chối dữ liệu của message: SQLSTATE lớp 22, 23 |
+| Handler | `rollback` của Drizzle cũng lỗi: kết nối database đã mất | `rollback` xong, tức database còn đó: mọi lỗi handler ném, gồm lỗi mạng của HTTP, 40001, 40P01 |
+| COMMIT | Không có câu trả lời của server. Giao dịch có thể đã commit; giao lại thì inbox bỏ trùng | Server từ chối bằng SQLSTATE (ràng buộc DEFERRED, 40001): do dữ liệu handler ghi |
+
+Cách xét ở bước handler dựa vào việc Drizzle 0.45.4 ném lỗi của `rollback` thay cho lỗi của handler khi `rollback` lỗi. Nâng Drizzle mà điều này đổi thì test `mất kết nối database lúc handler chạy…` đỏ.
+
+| G của w1 | Mức | Xử lý | Test ở `inbox.spec.ts` |
+| --- | --- | --- | --- |
+| G1 | MEDIUM | Xét theo chỗ lỗi | `lỗi trước khi handler chạy là hạ tầng…`: database chỉ đọc (25006), sai mật khẩu, host không có, pool hết chỗ, server không trả lời; mỗi ca 4 lần giao trở lên với giới hạn 2, 0 vào dead-letter. Đỏ trên `8494680`. `app.inbox từ chối dữ liệu của message`: routing key có U+0000 → 3 lần giao rồi dead-letter (`id` sai dạng đã bị vỏ sự kiện chặn trước) |
+| G2 | MEDIUM | Lỗi mạng của handler là lỗi của handler | `handler gọi HTTP bị từ chối kết nối`: 10 message lỗi vào dead-letter, message tốt vẫn được áp. Đỏ trên `8494680`. COMMIT: `mất kết nối database lúc handler chạy hay lúc COMMIT` (`deferred` rồi `duplicate`, áp một lần), `COMMIT bị từ chối vì ràng buộc DEFERRED` |
+| G3 | LOW | Ghi chú ở README và `transient.ts`: quá `idle_in_transaction_session_timeout` thì mất kết nối và được giao lại không giới hạn | — |
+| G4 | LOW | Không còn so thông báo của `pg`, `pg-pool`. Lỗi do `pg`, `pg-pool` tạo thật: hết chỗ, hết giờ kết nối, đứt lúc đang truy vấn, đứt lúc rảnh | Hai ca `lỗi trước khi handler chạy…`, `mất kết nối database…` |
+| G5 | LOW | 40P01 giữ `reject`, ghi chú ở `transient.ts`, README | `transient.spec.ts` |
+
+Sáu đột biến của `isInfrastructureOutage` (mỗi bước: luôn là hạ tầng, luôn là lỗi handler) đều làm đỏ `inbox.spec.ts`; đã trả lại. `vitest run src/inbox` chạy lặp 3 lần: 30/30 mỗi lần.
+
+| Lệnh | Kết quả |
+| --- | --- |
+| `pnpm nx run-many -t lint typecheck build test -p @sires/platform @sires/sample-service --skip-nx-cache` | Thoát 0; platform 24 file, 193/193 (ít hơn Lần 7 vì bỏ các ca theo từng mã lỗi); sample-service 15/15 |
+| `pnpm nx affected -t lint typecheck test build --base=origin/develop` | Thoát 0, 12 project |
+| `check-drift.mjs`, `git diff --check` | Đạt |
+| `check-tracks.mjs --base origin/develop` | `platform, repo` (sau commit mã) |
+| `add-license.mjs --check` | Như Lần 6 |
+
+Còn lại: L6-G1 (chờ T1xNTH), L6-G3, L7-G1, L7-G2 giữ nguyên; L7-G1, L7-G2 làm ở việc riêng.
+
+## Lần 9 — 09/12/2026
+
+QC độc lập của PO trên PR #188 (`7812ed9`): 1 HIGH, `40001`, `40P01` trừ lượt giao nên sự kiện hợp lệ vào dead-letter. Sửa ở `bf836a11`; phiên w1 QC bản đó: chưa đạt, 1 HIGH (G1); sửa tiếp ở `05d10d0a`. `isInfrastructureOutage` đổi tên thành `isTransient`.
+
+| Phát hiện | Mức | Xử lý | Test ở `inbox.spec.ts` |
+| --- | --- | --- | --- |
+| PO | HIGH | `40001`, `40P01` là tạm thời ở mọi bước, tìm cả trong chuỗi `cause` | `40001, 40P01 ở handler hay lúc COMMIT…`: quorum, giới hạn 2, lỗi 3 lần, gồm handler bọc lỗi → `deferred` ×3 rồi `applied`, một note. `deadlock thật giữa hai message…`: giới hạn 0. Cả hai đỏ trước khi sửa |
+| w1 G1 | HIGH | `40001` có ngữ cảnh `app.tg_row_version()` là lỗi của handler. Trên `bf836a11` nó được hoãn mãi và làm đứng queue | `40001 của app.tg_row_version là lỗi handler…`: 10 message lỗi vào dead-letter, message tốt được áp. Đỏ trên `bf836a11` |
+| w1, QC lại `768cac50` (đạt) | LOW ×2 | So tên trigger không kèm schema, vì PostgreSQL bỏ schema khi `app` nằm trong `search_path`; README và chú thích tách riêng hậu quả của việc thiếu `where` | `transient.spec.ts`: hai dạng ngữ cảnh |
+| w1 G2 | MEDIUM | Handler của audit (nhánh PID-00045) bỏ mã lỗi: đã chép `code`, `severity` ở `01f4394a` của nhánh đó | — |
+| w1 G3 | LOW | `AggregateError`, hoặc nuốt `40001` rồi chạy câu tiếp, vẫn bị đếm: ghi ở README | — |
+| w1 G4 | LOW | Khoảng chờ không về 500 ms khi consumer khác áp message đã hoãn: lần sau có thể chờ tới 10 s. Có từ Lần 7, không sửa | — |
+
+Tranh chấp kéo dài trên số message bằng `prefetch` giữ các message khác lại tới khi hết tranh chấp (w1 đo). Ca SERIALIZABLE thật của w1: 30 message, 30 được áp, 0 vào dead-letter.
+
+| Lệnh | Kết quả |
+| --- | --- |
+| `pnpm nx run-many -t lint typecheck build test -p @sires/platform @sires/sample-service --skip-nx-cache` | Thoát 0; platform 24 file, 197/197; sample-service 15/15 |
+| `vitest run src/inbox/inbox.spec.ts src/inbox/transient.spec.ts`, lặp 3 lần | 31/31 mỗi lần |
+
+Không chạy lại `nx affected` trên máy; CI của PR chạy.
 
 ---
 
