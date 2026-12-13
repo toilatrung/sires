@@ -91,7 +91,7 @@ const { startRabbitMq } = r('@sires/testing'); const { connect } = r('amqplib');
   bảng thật để trống hai nhóm này, cơ chế kiểm bằng bảng thử. Cần PO cho biết ai bổ sung bảng khi service nguồn đặt tên `action`.
 - **Còn mở 3 — U+0000 trong `summary`.** `app.outbox.payload` là jsonb và PostgreSQL không nhận ký tự này (22P05, QC sires-w1): `emitAudit` lỗi ngay ở service nguồn
   và hủy cả giao dịch nghiệp vụ, sự kiện không tới audit. Câu hỏi cho PO: `emitAudit` (platform) có nên bỏ ký tự này khỏi `summary` không? Audit vẫn từ chối nếu nhận được.
-- **Tài liệu còn lệch:** mô tả `provider`, `model` ở `orchestration.yaml` và `auditRecorded` ở `asyncapi.yaml` vẫn ghi chờ DBQ-21, dù đã đóng (PC-09 B5).
+- **Tài liệu còn lệch (đã sửa ở PR #204, 13/12/2026):** mô tả `provider`, `model` ở `orchestration.yaml` và `auditRecorded` ở `asyncapi.yaml` vẫn ghi chờ DBQ-21, dù đã đóng (PC-09 B5).
 
 ## Lần 2 — 08/12/2026
 
