@@ -27,7 +27,10 @@ CREATE TABLE app.audit_event (
   summary         text CHECK (length(summary) <= 2000),
   correlation_id  text,                       -- trace id
   at              timestamptz NOT NULL,       -- thời điểm ở service nguồn
-  received_at     timestamptz NOT NULL DEFAULT now()
+  received_at     timestamptz NOT NULL DEFAULT now(),
+  provider        text CHECK (provider IN ('anthropic','openai','google')),  -- của Agent Run, khi actor là agent (DBQ-21)
+  model           text,
+  CONSTRAINT audit_event_provider_model_ck CHECK ((provider IS NULL) = (model IS NULL))
 );
 CREATE INDEX audit_event_project_idx ON app.audit_event (account_id, project_id, at DESC);
 CREATE INDEX audit_event_object_idx ON app.audit_event (account_id, object_type, object_id, at DESC);

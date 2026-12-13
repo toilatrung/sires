@@ -12,5 +12,7 @@ export default defineConfig({
   test: {
     testTimeout: 60_000,
     hookTimeout: 180_000,
+    // AppModule đọc khóa service-auth khi nạp; khóa thử dẫn xuất từ seed này.
+    env: { SERVICE_AUTH_DEV_SEED: 'audit-test-service-auth-seed' },
   },
 });

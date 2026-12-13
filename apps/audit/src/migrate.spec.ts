@@ -24,11 +24,11 @@ describe('migrate CLI audit — EC13', () => {
   it('lệnh migrate áp lên database rỗng', async () => {
     const options = {cwd:tmpdir(), env:{...process.env, DATABASE_MIGRATOR_URL:pg.url('audit_cli','migrator')}};
     const first = await exec(process.execPath, [entry], options);
-    expect(first.stdout).toContain('áp 1 migration mới, đã ghi sổ 1');
+    expect(first.stdout).toContain('áp 2 migration mới, đã ghi sổ 2');
     expect(first.stderr).toBe('');
     expect(await pg.query('audit_cli', "SELECT count(*)::integer AS n FROM pg_tables WHERE schemaname='app'")).toEqual([{n:8}]);
     const second = await exec(process.execPath, [entry], options);
-    expect(second.stdout).toContain('áp 0 migration mới, đã ghi sổ 1');
+    expect(second.stdout).toContain('áp 0 migration mới, đã ghi sổ 2');
   });
 
   it('thiếu cấu hình hoặc kết nối lỗi trả exit 1, không in DSN', async () => {

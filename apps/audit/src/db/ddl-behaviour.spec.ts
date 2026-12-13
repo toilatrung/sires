@@ -8,6 +8,7 @@ import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../app.module';
 import { AUDIT_DATABASE_CONFIG, readDatabaseConfig } from '../config/database';
+import { AUDIT_MESSAGING_CONFIG, readMessagingConfig } from '../config/messaging';
 import { AuditDatabase } from './database.module';
 import { ACCOUNT_A, ACCOUNT_B, PROJECT, type AuditPostgres, insertEvent, startAuditPostgres } from './database.testkit';
 import { runMigrations } from './migrate';
@@ -58,6 +59,9 @@ describe('audit DDL — PID-00018-AC01, CTX-AUDIT-001-AC04', () => {
     {name:'agent thiếu agentRunId', input:{actor:{type:'agent',agent:'synthesis'}}},
     {name:'APR-11', input:{apr:'APR-11'}},
     {name:'summary 2001 ký tự', input:{summary:'a'.repeat(2001)}},
+    {name:'provider ngoài danh sách (DBQ-21)', input:{provider:'other',model:'model-x'}},
+    {name:'provider thiếu model (DBQ-21)', input:{provider:'anthropic'}},
+    {name:'model thiếu provider (DBQ-21)', input:{model:'model-x'}},
   ];
   it.each(invalidCases)('check — $name (EC09)', async ({input}) => {
     await expect(pg.asRole(DATABASE, 'system', undefined, (client) => insertEvent(client, input)))
@@ -105,6 +109,11 @@ describe('audit DDL — PID-00018-AC01, CTX-AUDIT-001-AC04', () => {
     }
   });
 
+  it.each(['anthropic','openai','google'])('check — provider %s kèm model hợp lệ (DBQ-21)', async (provider) => {
+    const result = await pg.asRole(DATABASE, 'system', undefined, (client) => insertEvent(client, {provider, model:'model-x'}));
+    expect(result.rowCount).toBe(1);
+  });
+
   it('rls — tài khoản B và thiếu context không đọc được dòng của A (EC10)', async () => {
     for (const account of [ACCOUNT_B, undefined]) {
       expect((await pg.asRole(DATABASE, 'app', account, (client) => client.query('SELECT * FROM app.audit_event'))).rows).toEqual([]);
@@ -144,7 +153,8 @@ describe('audit DDL — PID-00018-AC01, CTX-AUDIT-001-AC04', () => {
     const moduleRef = await Test.createTestingModule({imports:[AppModule]})
       .overrideProvider(AUDIT_DATABASE_CONFIG).useValue(readDatabaseConfig({
         DATABASE_APP_URL:pg.url(DATABASE,'app'), DATABASE_SYSTEM_URL:pg.url(DATABASE,'system'),
-      })).compile();
+      }))
+      .overrideProvider(AUDIT_MESSAGING_CONFIG).useValue(readMessagingConfig({RABBITMQ_URL:'amqp://127.0.0.1:1'})).compile();
     await moduleRef.init();
     const db = moduleRef.get(AuditDatabase);
     try {

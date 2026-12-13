@@ -4,7 +4,7 @@
 
 - **Ticket:** [PID-00002](../../../docs/tickets/issues/PID-00002/index.html) · **Luồng:** `platform` · **Giai đoạn:** PH-01
 - **Nhánh:** `platform/ts-outbox-inbox` (đã commit, đã push) · **PR:** [#36](https://github.com/toilatrung/sires/pull/36) · đã merge, sửa thêm ở [#70](https://github.com/toilatrung/sires/pull/70)); sửa sau rà 24/11: [#86](https://github.com/toilatrung/sires/pull/86); sửa theo PC-05 P25, P36: [#117](https://github.com/toilatrung/sires/pull/117)
-- **Cập nhật:** 25/11/2026 (dòng PR sau merge; kết quả rà 24/11/2026 ở `self-qc.md` Lần 4, PC-04 A7; PR #117 theo PC-05 P25, P36, `self-qc.md` Lần 5)
+- **Cập nhật:** 09/12/2026 (Lần 9, PR [#188](https://github.com/toilatrung/sires/pull/188)); 25/11/2026 (dòng PR sau merge; kết quả rà 24/11/2026 ở `self-qc.md` Lần 4, PC-04 A7; PR #117 theo PC-05 P25, P36, `self-qc.md` Lần 5)
 - **Triển khai:** [implement.md](implement.md) · **Self-QC:** [self-qc.md](self-qc.md)
 
 Lần chạy sau cập nhật trạng thái ở trên và thêm mục `Lần N — dd/mm/yyyy` ở cuối file, không ghi đè.
@@ -117,6 +117,40 @@ Sửa G4 (LOW) của `qc-report.md` Lần 2: `EventConsumer.process` bắt lỗi
 - PO xác nhận ngày 05/12/2026: PID đã merge là đã QC và nghiệm thu.
 - PR đã merge vào `main`: [#36](https://github.com/toilatrung/sires/pull/36) (21/11/2026), [#70](https://github.com/toilatrung/sires/pull/70) (22/11/2026), [#86](https://github.com/toilatrung/sires/pull/86) (24/11/2026), [#106](https://github.com/toilatrung/sires/pull/106) (25/11/2026).
 - Trạng thái trước: `Xong — chờ QC`.
+
+## Lần 6 — 08/12/2026
+
+Đánh số theo `self-qc.md`. Trạng thái nghiệm thu ở trên là của mã đã merge; bản sửa này chưa push, chưa có PR.
+
+- **Đã sửa** (`e75ba7c`, nhánh `platform/event-consumer-dead-letter`): handler luôn lỗi thì message vào dead-letter khi hết `x-delivery-limit`, trước đây được giao lại mãi (PID-00045 EC04, EC06). Số đo và test: [self-qc.md](self-qc.md) Lần 6.
+- **Chờ T1xNTH quyết trước khi mở PR:** có nhận tác dụng phụ này không: quorum queue không khai giới hạn và không có dead-letter thì message lỗi mất sau 21 lần giao (đo trên RabbitMQ 4.4.1), trước đây ở lại queue.
+- **Đề xuất cho PID-00057** (chưa sửa ticket):
+  1. Bắt buộc `x-dead-letter-exchange` và queue nhận cho mọi quorum queue `<service>.events`; nên có bước kiểm cấu hình báo lỗi khi thiếu.
+  2. Khai `x-delivery-limit` rõ ràng, chọn số có tính tới việc giao lại không có khoảng chờ: handler lỗi nhanh có thể dùng hết 20 lần trong chưa tới một giây. Nếu cần chịu được gián đoạn vài giây thì cần thêm khoảng chờ, không chỉ tăng giới hạn.
+  3. Queue classic không có giới hạn: message luôn lỗi vẫn chiếm chỗ trong `prefetch`. Bản sửa này không chữa trường hợp đó.
+
+## Lần 7 — 08/12/2026
+
+- **Đã sửa** HIGH và 2 LOW của QC sires-w1 (`8dfa44e`): database gián đoạn thì consumer chờ rồi trả message về queue mà không bị đếm; lỗi của handler vẫn tới giới hạn rồi vào dead-letter. Chi tiết, số đo: [self-qc.md](self-qc.md) Lần 7.
+- **Đề xuất cho PID-00057, thay mục 2 của Lần 6:** khai `x-delivery-limit` rõ ràng và đừng đặt quá thấp. Database gián đoạn không còn dùng hết giới hạn, nhưng mất kết nối AMQP khi chưa ack, `40001`, `40P01` và lỗi không nhận diện được vẫn bị đếm. Mục 1 và 3 giữ nguyên.
+- **Cần giao việc riêng:** gắn listener `error` cho pool `pg` ở các service (L7-G1, HIGH); Drizzle giữ client khi `begin` lỗi (L7-G2).
+- **PID-00045:** `auditRecordedHandler` thay lỗi database bằng lỗi chỉ nêu SQLSTATE. Khi merge bản này cần giữ `code` trên lỗi đó, nếu không lỗi hạ tầng trong handler có thể bị coi là lỗi của handler.
+- Câu hỏi chờ T1xNTH ở Lần 6 (quorum queue thiếu dead-letter) không đổi.
+
+## Lần 8 — 08/12/2026
+
+- **Đã sửa** 2 MEDIUM, 3 LOW của QC sires-w1 (`a76cd00`): consumer xếp lỗi theo chỗ lỗi thay cho danh sách mã. Chi tiết: [self-qc.md](self-qc.md) Lần 8.
+- **Bỏ lưu ý về PID-00045 ở Lần 7:** handler không cần giữ `code` hay `cause` của lỗi database nữa.
+- **Đề xuất cho PID-00057:** như Lần 7; lỗi mạng của lời gọi HTTP trong handler cũng bị đếm vào giới hạn.
+
+## Lần 9 — 09/12/2026
+
+Sửa theo QC độc lập của PO ở PR [#188](https://github.com/toilatrung/sires/pull/188) (08/12/2026; 1 HIGH). Mã ở `bf836a11`, `05d10d0a`. Chi tiết: [self-qc.md](self-qc.md) Lần 9.
+
+- **Đã sửa:** `40001`, `40P01` ở handler hay lúc COMMIT đi qua khoảng chờ và không bị đếm vào `x-delivery-limit`. Lỗi vĩnh viễn của handler và lỗi ràng buộc vẫn vào dead-letter, gồm `40001` do trigger `app.tg_row_version` ném khi handler ghi sai `row_version`.
+- **Thay các câu ở Lần 7, Lần 8** nói `40001`, `40P01` bị đếm, và câu ở Lần 8 nói handler không cần giữ mã lỗi: handler ném lỗi riêng phải giữ `cause`, hoặc chép `code`, `severity`, `where`. PID-00045 đã chép `code`, `severity` (`01f4394a`, chưa có PR).
+- **Đề xuất cho PO (không chặn):** đổi `ERRCODE` của `app.tg_row_version` sang mã khác `serialization_failure`, để không phải phân biệt bằng ngữ cảnh lỗi. Đụng DDL và migration của mọi service nên không làm ở đây.
+- **PID-00057:** queue classic vẫn giao lại vô hạn. Cần xác nhận tuyến dead-letter thực tế trước khi bật giới hạn giao cho quorum queue (PO nêu ở PR #188); mục 1 và 3 của Lần 6 giữ nguyên.
 
 ---
 

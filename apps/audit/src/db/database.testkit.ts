@@ -82,9 +82,11 @@ export type AuditPostgres = Awaited<ReturnType<typeof startAuditPostgres>>;
 
 export async function insertEvent(client: Client, options: {
   id?: string; actor?: unknown; apr?: string | null; summary?: string | null; account?: string;
+  provider?: string | null; model?: string | null;
 } = {}) {
   return client.query(`INSERT INTO app.audit_event
-    (id, account_id, project_id, source_service, actor, action, object_type, object_id, apr, summary, at)
-    VALUES (coalesce($1::uuid, app.uuid_v7()), $2, $3, 'audit-test', $4::jsonb, 'created', 'project', $3, $5, $6, now()) RETURNING id, actor_type`,
-  [options.id ?? null, options.account ?? ACCOUNT_A, PROJECT, JSON.stringify(options.actor ?? {type: 'system', component: 'audit-test'}), options.apr ?? null, options.summary ?? null]);
+    (id, account_id, project_id, source_service, actor, action, object_type, object_id, apr, summary, provider, model, at)
+    VALUES (coalesce($1::uuid, app.uuid_v7()), $2, $3, 'audit-test', $4::jsonb, 'created', 'project', $3, $5, $6, $7, $8, now()) RETURNING id, actor_type`,
+  [options.id ?? null, options.account ?? ACCOUNT_A, PROJECT, JSON.stringify(options.actor ?? {type: 'system', component: 'audit-test'}), options.apr ?? null, options.summary ?? null,
+    options.provider ?? null, options.model ?? null]);
 }

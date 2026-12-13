@@ -25,6 +25,9 @@ describe('migration audit — PID-00018-AC01', () => {
     expect(dump).toContain('CREATE TRIGGER audit_event_append_only BEFORE UPDATE');
     expect(dump).toContain('GENERATED ALWAYS AS');
     expect(dump).toContain('UNIQUE NULLS NOT DISTINCT');
+    const columns = await pg.query('audit_migrated', `SELECT column_name, data_type, is_nullable FROM information_schema.columns
+      WHERE table_schema = 'app' AND table_name = 'audit_event' AND column_name IN ('provider', 'model') ORDER BY ordinal_position`);
+    expect(columns).toEqual(['provider', 'model'].map((column_name) => ({column_name, data_type: 'text', is_nullable: 'YES'})));
     expect(await pg.query('audit_migrated', 'SELECT extname FROM pg_extension ORDER BY extname'))
       .toEqual(['pg_trgm', 'pgcrypto', 'plpgsql', 'unaccent'].map((extname) => ({extname})));
     expect(await pg.query('audit_migrated', 'SELECT * FROM app.state_transition')).toEqual([]);
@@ -35,7 +38,7 @@ describe('migration audit — PID-00018-AC01', () => {
 
   it('chạy lần hai không đổi', async () => {
     const before = await pg.dump('audit_migrated');
-    expect(await runMigrations(pg.url('audit_migrated', 'migrator'))).toEqual({applied: 0, total: 1});
+    expect(await runMigrations(pg.url('audit_migrated', 'migrator'))).toEqual({applied: 0, total: 2});
     expect(await pg.dump('audit_migrated')).toBe(before);
   });
 });
