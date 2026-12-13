@@ -6,6 +6,14 @@ PC-09 E2: thống nhất ModelCapability và context window trong hợp đồng 
 Trạng thái: **Assumption — bản đề xuất của biên soạn**, chưa phải quyết định kiến trúc; technology stack chưa chọn (DEC-27, OQ-091).
 Kế hoạch triển khai lập riêng, ngoài PRD (DEC-49); spec không gắn milestone.
 
+### Thay đổi gần nhất — mô tả `provider`, `model` của Audit Event theo DBQ-21 đã đóng (13/12/2026)
+
+Theo yêu cầu của Dev T1xNTH (PID-00045, PR #203): DBQ-21 đã đóng ngày 05/12/2026 (PC-09 B5) nhưng mô tả còn ghi chờ. Chỉ sửa `description`, không đổi schema; tương thích ngược.
+
+- `components/schemas/orchestration.yaml` `AuditEvent.provider`, `model`: bỏ “chờ DBQ-21”; audit lưu và trả hai trường; cùng có hoặc cùng vắng (CHECK của DDL).
+- `events/asyncapi.yaml` `audit.recorded`: bỏ “cột DDL chờ DBQ-21”.
+- `dist/openapi.bundled.yaml` dựng lại. Hồ sơ PID-00045 (brief, spec 3) ghi DBQ-21 đã đóng.
+
 ### Thay đổi gần nhất — áp dụng PC-08, làm rõ sprint 1 PH-02 (05/12/2026)
 
 PO chốt [phiếu chốt PC-08](../tickets/sign-offs/PC-08-sprint-01-clarify.html) ngày 05/12/2026 (Phần I 13 mục; Phần II–IV giữ 59 mục). Phiên do PO giao áp dụng Phần IV (“Phải sửa ở nguồn” của 9 PID sprint 1) và mã đã cấp (OQ-130–OQ-137, DBQ-17–DBQ-21). Không có `default:` mới ở trường tùy chọn của request; `ManuscriptCreate.compiler` bỏ `default: pdflatex` (mặc định ghi trong mô tả). **Không tương thích ngược** ở bốn chỗ: `requestPlanProposal` trả `202 {requestId}` thay cho `WorkflowAccepted`; `PlanContent.deliverables`, `milestones` thành đối tượng có liên kết; `AgentRun.usage` có thể `null`, `adapterVersion` không còn bắt buộc; `SearchResult.objectType` bỏ `message`.

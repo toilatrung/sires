@@ -574,13 +574,14 @@ AuditEvent:
       description: |
         Provider của Agent Run tạo sự kiện; chỉ có khi `actor` là agent (CTX-AUDIT-001-AC02, trường export của
         CTX-AUDIT-002). Service phát điền khi actor là agent; vắng với actor khác. Thêm 05/12/2026 (PO chốt PC-08 mục
-        00045.C1, OQ-131). Cột `provider` của `app.audit_event` chờ Tech lead trả lời DBQ-21 — tới khi DDL, migration có,
-        audit chưa lưu và chưa trả trường này.
+        00045.C1, OQ-131). Audit lưu ở cột `provider` của `app.audit_event` (DBQ-21 đóng 05/12/2026, PC-09 B5: CHECK
+        `provider` thuộc `ProviderName`, `provider` và `model` cùng có hoặc cùng vắng) và trả khi đọc.
     model:
       type: string
       description: |
         Model của Agent Run tạo sự kiện; chỉ có khi `actor` là agent, cùng điều kiện với `provider`. Thêm 05/12/2026 (PO
-        chốt PC-08 mục 00045.C1, OQ-131; cột DDL chờ DBQ-21).
+        chốt PC-08 mục 00045.C1, OQ-131). Có `model` thì phải có `provider` và ngược lại; audit lưu ở cột `model`
+        (DBQ-21, PC-09 B5).
     summary:
       type: string
       maxLength: 2000
